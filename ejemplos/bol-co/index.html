@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bol &amp; Co · Bols de fruta y açaí en Gràcia</title>
+<meta name="description" content="Bols de açaí y fruta de temporada en Gràcia. Pide para llevar antes de llegar o reserva mesa en un minuto.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Outfit:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOZ: fresca y golosa. IDEA: la fruta cae en el bol mientras bajas. COLOR: açaí, nata, menta y mango. TIPO: Young Serif + Outfit. */
+:root{--acai:#3f1a45;--acai2:#5b2a63;--nata:#fbf5ec;--tinta:#22131f;--suave:#6f5a68;--menta:#3f8a5c;--mango:#f2a33a;--linea:#eadfd1}
+*{box-sizing:border-box;margin:0}
+body{background:var(--nata);color:var(--tinta);font:17px/1.6 Outfit,sans-serif}
+a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:18px 5vw;z-index:10;color:#fff;transition:color .4s,background .4s}
+header.claro{color:var(--tinta);background:rgba(251,245,236,.88);backdrop-filter:blur(10px)}
+.logo{font:400 24px "Young Serif",serif;text-decoration:none}
+header nav{display:flex;gap:24px;font-size:15px;align-items:center}header nav a{text-decoration:none}
+.pide{background:var(--mango);color:var(--tinta);padding:9px 16px;border-radius:99px;font-weight:700}
+#portada{height:400vh;position:relative;background:#1d0f1c}
+.pegado{position:sticky;top:0;height:100vh;overflow:hidden}
+#lienzo{position:absolute;inset:0;width:100%;height:100%}
+.velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(40,14,38,.45) 0,rgba(40,14,38,0) 22%),linear-gradient(0deg,rgba(40,14,38,.78) 0,rgba(40,14,38,.25) 42%,rgba(40,14,38,0) 65%),linear-gradient(90deg,rgba(40,14,38,.45) 0,rgba(40,14,38,0) 55%)}
+.capitulo{position:absolute;left:5vw;bottom:10vh;max-width:620px;color:#fff;opacity:0;transform:translateY(26px);transition:opacity .7s,transform .7s cubic-bezier(.2,.7,.2,1)}
+.capitulo.ver{opacity:1;transform:none}
+.capitulo h1,.capitulo h2{font:400 clamp(40px,6.6vw,92px)/.98 "Young Serif",serif;letter-spacing:-.02em}
+.capitulo p{margin-top:14px;font-size:18px;max-width:440px;opacity:.9}
+.boton{display:inline-block;margin-top:24px;background:var(--mango);color:var(--tinta);padding:14px 26px;border-radius:99px;font-weight:700;text-decoration:none;border:0;font-size:16px;cursor:pointer}
+.ingr{position:absolute;right:5vw;top:24vh;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.ingr span{background:rgba(40,14,38,.62);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:99px;padding:6px 14px;font-size:14px;opacity:0;transform:translateX(20px);transition:.5s}
+.ingr span.ver{opacity:1;transform:none}
+section{padding:15vh 5vw;max-width:1180px;margin:auto}
+h2.t{font:400 clamp(34px,4.6vw,58px)/1.02 "Young Serif",serif;letter-spacing:-.02em;margin-bottom:12px}
+.entr{color:var(--suave);max-width:540px;margin-bottom:40px}
+.aparece{opacity:0;transform:translateY(24px);transition:opacity .8s,transform .8s cubic-bezier(.2,.7,.2,1)}.aparece.ver{opacity:1;transform:none}
+</style></head><body>
+<a href="../../#sectores" style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;background:#16181d;color:#e9e7e1;font:600 13px Outfit,sans-serif;padding:9px 16px;border-radius:99px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.3)">← Volver a Nexora</a>
+<header id="cab"><a class="logo" href="#">Bol &amp; Co</a><nav><a href="#carta">Carta</a><a href="#mesa">Reservar</a><a class="pide" href="#carta">Pedir para llevar</a></nav></header>
+
+<div id="portada"><div class="pegado">
+  <canvas id="lienzo"></canvas><div class="velo"></div>
+  <div class="ingr" id="ingr"><span data-t=".08">Fresas</span><span data-t=".2">Plátano</span><span data-t=".32">Arándanos</span><span data-t=".46">Kiwi</span><span data-t=".58">Menta fresca</span></div>
+  <div class="capitulo" data-de="0" data-a=".32"><h1>Bols que te arreglan el día</h1><p>Açaí cremoso y fruta cortada al momento, en Gràcia desde las 9 de la mañana.</p></div>
+  <div class="capitulo" data-de=".36" data-a=".66"><h2>Lo que ves es lo que te llevas</h2><p>Fruta de temporada del mercado de la Llibertat. Sin azúcar añadido y sin siropes.</p></div>
+  <div class="capitulo" data-de=".7" data-a="1.01"><h2>Pide antes y recógelo sin cola</h2><p>Elige tu bol, di a qué hora pasas y te lo tenemos listo.</p><a class="boton" href="#carta">Ver la carta</a></div>
+</div></div>
+
+<style>
+.carta{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:5vw;align-items:start}
+.plato{display:grid;grid-template-columns:1fr auto;gap:4px 18px;padding:20px 0;border-bottom:1px solid var(--linea)}
+.plato h3{font:400 24px "Young Serif",serif}
+.plato .pr{font-weight:700;font-size:18px;white-space:nowrap}
+.plato p{color:var(--suave);font-size:15px;grid-column:1}
+.plato .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.plato .chips i{font-style:normal;font-size:12px;background:#efe5f0;color:var(--acai2);border-radius:99px;padding:2px 9px}
+.mas{grid-row:1/4;grid-column:2;align-self:center;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.mas button{width:44px;height:44px;border-radius:50%;border:0;background:var(--acai);color:#fff;font-size:22px;cursor:pointer;transition:transform .2s}
+.mas button:active{transform:scale(.9)}
+.bolsa{position:sticky;top:90px;background:var(--acai);color:#fff;border-radius:22px;padding:26px}
+.bolsa h3{font:400 26px "Young Serif",serif;margin-bottom:12px}
+.bolsa ul{list-style:none;padding:0;margin:0 0 14px;min-height:40px}
+.bolsa li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:15px}
+.bolsa .vacia{color:#cdb6cf;font-size:15px}
+.bolsa label{display:block;font-size:14px;color:#d8c5da;margin:14px 0 6px}
+.horas{display:flex;gap:6px;flex-wrap:wrap}
+.horas button{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:10px;padding:8px 11px;font:500 14px Outfit;cursor:pointer;min-height:40px}
+.horas button[aria-pressed=true]{background:#fff;color:var(--acai)}
+.total{display:flex;justify-content:space-between;font-size:20px;font-weight:700;margin-top:16px}
+.bolsa .boton{width:100%;text-align:center;margin-top:16px}
+.hecho{margin-top:12px;background:rgba(63,138,92,.25);border:1px solid #5fb07f;border-radius:12px;padding:10px 12px;font-size:15px;display:none}
+@media (max-width:760px){.carta{grid-template-columns:1fr}.bolsa{position:static}header nav a:not(.pide){display:none}.ingr{top:15vh}}
+</style>
+<section id="carta"><h2 class="t aparece">La carta</h2><p class="entr aparece">Toca + para añadir y elige a qué hora pasas a recogerlo. Ejemplo hecho por Nexora con un negocio inventado.</p>
+<div class="carta"><div id="platos"></div>
+<aside class="bolsa aparece" id="bolsa"><h3>Tu pedido</h3><ul id="lista"><li class="vacia">Aún no has añadido nada.</li></ul>
+<label>¿A qué hora pasas?</label><div class="horas" id="horas"></div>
+<div class="total"><span>Total</span><span id="total">0,00 €</span></div>
+<button class="boton" id="confirmar">Pedir para recoger</button><div class="hecho" id="hecho" role="status"></div></aside></div></section>
+
+<style>
+.mesa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5vw;align-items:center}
+.mesa img{width:100%;border-radius:22px;aspect-ratio:780/564;object-fit:cover}
+.form{background:#fff;border:1px solid var(--linea);border-radius:22px;padding:26px}
+.form .fila{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 18px}
+.form .fila button{border:1px solid var(--linea);background:var(--nata);border-radius:12px;padding:10px 14px;font:500 15px Outfit;cursor:pointer;min-height:44px}
+.form .fila button[aria-pressed=true]{background:var(--acai);color:#fff;border-color:var(--acai)}
+.form b{font-size:14px;color:var(--suave);font-weight:500}
+.form .boton{background:var(--acai);color:#fff}
+.form .hecho{background:#e4f2e8;border-color:#9bc9aa;color:#1f5434}
+footer{padding:8vh 5vw;background:var(--acai);color:#e7d6e8;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:14px}
+@media (max-width:760px){.mesa{grid-template-columns:1fr}}
+</style>
+<section id="mesa"><div class="mesa"><img class="aparece" src="frames/bol.webp" alt="Bol de açaí con fresas, kiwi, plátano y menta"><div class="form aparece">
+<h2 class="t">Reserva mesa</h2><p class="entr" style="margin-bottom:16px">Somos pequeños: 8 mesas. Reserva y te la guardamos 15 minutos.</p>
+<b>Día</b><div class="fila" id="dias"></div><b>Hora</b><div class="fila" id="horasMesa"></div><b>Personas</b><div class="fila" id="pers"></div>
+<button class="boton" id="reservar">Reservar mesa</button><div class="hecho" id="hecho2" role="status"></div></div></div></section>
+<footer><span>Bol &amp; Co · Carrer de Verdi 31, Gràcia · De 9 a 20 h</span><span>Ejemplo de web hecho por Nexora · negocio inventado</span></footer>
+
+<script>
+{
+// ---- Portada: la fruta cae en el bol al bajar
+const N = 66, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
+const cv = document.getElementById("lienzo"), g = cv.getContext("2d"), img = [], cab = document.getElementById("cab");
+let actual = 0, objetivo = 0;
+for (let i = 1; i <= N; i++) { const im = new Image(); im.onload = () => i === 1 && dibuja(); img.push(im); }
+[...Array(N).keys()].sort((a, b) => (a % 4 ? 1 : 0) - (b % 4 ? 1 : 0) || a - b).forEach(i => img[i].src = RUTA(i + 1));
+function cercano(i) { for (let d = 0; d < N; d++) for (const k of [i - d, i + d]) if (img[k] && img[k].complete && img[k].naturalWidth) return img[k]; }
+function dibuja() { const im = cercano(Math.round(actual)); if (!im) return; const W = cv.width, H = cv.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; dibuja(); }
+const port = document.getElementById("portada"), caps = [...document.querySelectorAll(".capitulo")], ing = [...document.querySelectorAll("#ingr span")];
+function scroll() { const r = port.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); objetivo = t * (N - 1);
+  caps.forEach(c => c.classList.toggle("ver", t >= +c.dataset.de && t < +c.dataset.a)); ing.forEach(s => s.classList.toggle("ver", t >= +s.dataset.t)); cab.classList.toggle("claro", r.bottom < 80); }
+(function bucle() { const a = actual; actual += (objetivo - actual) * .18; if (Math.abs(actual - a) > .01) dibuja(); requestAnimationFrame(bucle); })();
+addEventListener("scroll", scroll, { passive: true }); addEventListener("resize", tam); tam(); scroll();
+
+// ---- Carta y pedido para llevar
+const P = [["Bol Clásico", 8.5, "Açaí, plátano, fresas, granola casera y miel.", ["420 kcal", "Sin gluten opcional"]],
+  ["Verde Menta", 9.2, "Açaí, kiwi, espinaca, manzana verde y menta fresca.", ["350 kcal", "Vegano"]],
+  ["Tropical", 9.8, "Mango, maracuyá, coco rallado, piña y chía.", ["390 kcal", "Vegano"]],
+  ["Proteico", 10.5, "Açaí, mantequilla de cacahuete, plátano, cacao y avena.", ["560 kcal", "28 g de proteína"]],
+  ["Mini para peques", 5.5, "Açaí suave con plátano y fresas cortaditas.", ["220 kcal"]]];
+const eur = n => n.toFixed(2).replace(".", ",") + " €", bolsa = new Map();
+document.getElementById("platos").innerHTML = P.map(([n, p, d, ch], i) => `<div class="plato aparece"><h3>${n}</h3><div class="mas"><span class="pr">${eur(p)}</span><button data-i="${i}" aria-label="Añadir ${n}">+</button></div><p>${d}</p><div class="chips">${ch.map(c => `<i>${c}</i>`).join("")}</div></div>`).join("");
+function pinta() { const L = document.getElementById("lista"); let t = 0;
+  L.innerHTML = bolsa.size ? [...bolsa].map(([i, q]) => { t += P[i][1] * q; return `<li><span>${q} × ${P[i][0]}</span><span>${eur(P[i][1] * q)}</span></li>`; }).join("") : '<li class="vacia">Aún no has añadido nada.</li>';
+  document.getElementById("total").textContent = eur(t); }
+document.querySelectorAll(".mas button").forEach(b => b.addEventListener("click", () => { const i = +b.dataset.i; bolsa.set(i, (bolsa.get(i) || 0) + 1); pinta();
+  const bo = document.getElementById("bolsa"); bo.animate([{ transform: "scale(1)" }, { transform: "scale(1.03)" }, { transform: "scale(1)" }], { duration: 300 }); }));
+const elige = (id, xs, ini) => { const c = document.getElementById(id); c.innerHTML = xs.map((x, k) => `<button aria-pressed="${k === ini}">${x}</button>`).join("");
+  c.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { c.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); })); };
+const val = id => document.querySelector(`#${id} [aria-pressed=true]`).textContent;
+elige("horas", ["En 15 min", "En 30 min", "13:00", "13:30", "14:00"], 0);
+document.getElementById("confirmar").addEventListener("click", () => { const h = document.getElementById("hecho"); h.style.display = "block";
+  h.textContent = bolsa.size ? `Pedido recibido. Recógelo ${val("horas").toLowerCase().startsWith("en") ? val("horas").toLowerCase() : "a las " + val("horas")} en el mostrador. (Es un ejemplo: no se envía nada.)` : "Añade al menos un bol."; });
+// ---- Reserva de mesa
+const d = new Date(), dias = [0, 1, 2, 3, 4].map(k => { const x = new Date(d); x.setDate(d.getDate() + k); return k === 0 ? "Hoy" : k === 1 ? "Mañana" : x.toLocaleDateString("es-ES", { weekday: "short", day: "numeric" }); });
+elige("dias", dias, 0); elige("horasMesa", ["9:30", "11:00", "13:00", "14:30", "17:00", "18:30"], 2); elige("pers", ["1", "2", "3", "4", "5+"], 1);
+document.getElementById("reservar").addEventListener("click", () => { const h = document.getElementById("hecho2"); h.style.display = "block";
+  h.textContent = `Mesa reservada: ${val("dias").toLowerCase()} a las ${val("horasMesa")}, ${val("pers")} ${val("pers") === "1" ? "persona" : "personas"}. (Es un ejemplo: no se envía nada.)`; });
+// ---- Aparecer al entrar
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("ver"); io.unobserve(e.target); } }), { threshold: .15 });
+document.querySelectorAll(".aparece").forEach(e => io.observe(e));
+}
+</script></body></html>
