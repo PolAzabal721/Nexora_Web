@@ -43,6 +43,11 @@ header nav a{text-decoration:none;opacity:.85}
 .detalles{display:flex;gap:20px;margin-top:26px;font-size:14px;color:#5b4f40;flex-wrap:wrap}
 .detalles b{display:block;font:400 26px Fraunces,serif;color:var(--tinta)}
 @media (max-width:760px){#giro .pegado{grid-template-columns:1fr;align-content:center;gap:0;padding:70px 6vw 0}.escenario{max-height:52vh;width:auto}.ficha h2{font-size:34px}.ficha p{margin:8px 0 14px;font-size:15px}.detalles{display:none}}
+#cerca{height:260vh;position:relative;background:#b4442a}
+#lienzoC{position:absolute;inset:0;width:100%;height:100%}
+.etq{position:absolute;color:#fff;font:400 clamp(22px,2.6vw,34px)/1.1 Fraunces,serif;opacity:0;transform:translateY(16px);transition:opacity .6s,transform .6s;max-width:300px;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+.etq small{display:block;font:400 15px/1.5 Karla,sans-serif;margin-top:6px;opacity:.92}
+.etq.ver{opacity:1;transform:none}
 /* secciones */
 section{padding:16vh 5vw;max-width:1240px;margin:auto}
 h2.t{font:400 clamp(34px,4.8vw,62px)/1 Fraunces,serif;letter-spacing:-.025em;margin-bottom:14px}
@@ -91,6 +96,12 @@ footer{padding:8vh 5vw;border-top:1px solid var(--linea);display:flex;justify-co
     <div class="detalles"><div><b>55 % lino</b>45 % algodón orgánico</div><div><b>220 g</b>tejido grueso, no transparenta</div><div><b>29 €</b>tallas S a XL</div></div></div>
 </div></div>
 
+<div id="cerca"><div class="pegado"><canvas id="lienzoC"></canvas>
+  <div class="etq" data-t=".05" style="left:6vw;top:16vh">Cuello reforzado<small>Doble pespunte para que no se dé de sí.</small></div>
+  <div class="etq" data-t=".38" style="right:6vw;top:40vh;text-align:right">Lino lavado a la piedra<small>Suave desde el primer día.</small></div>
+  <div class="etq" data-t=".7" style="left:6vw;bottom:12vh">Etiqueta impresa<small>Nada que pique en la nuca.</small></div>
+</div></div>
+
 <section id="coleccion"><h2 class="t aparece">Lo que queda esta semana</h2><p class="entradilla aparece">Toca una talla y te decimos cuántas quedan en la tienda de Sabadell.</p><div class="prendas" id="prendas"></div></section>
 
 <section id="taller"><div class="franja"><img class="aparece" id="fotoTaller" alt="Camisetas de lino colgadas en el taller"><div class="aparece"><h2 class="t">Cosemos poco y bien</h2><p class="entradilla" style="margin-bottom:0">Cada prenda sale de un taller de Sabadell en tandas pequeñas. Cuando una talla se acaba, la web lo sabe en el mismo segundo.</p>
@@ -136,6 +147,17 @@ function scrollG() { const r = giro.getBoundingClientRect(), t = Math.min(1, Mat
 (function bucleG() { const a = gAct; gAct += (gObj - gAct) * .2; if (Math.abs(gAct - a) > .02) pintaG(); requestAnimationFrame(bucleG); })();
 addEventListener("scroll", scrollG, { passive: true }); scrollG();
 document.querySelectorAll("#muestras button").forEach(b => b.addEventListener("click", () => { colG = b.dataset.c; document.querySelectorAll("#muestras button").forEach(x => x.setAttribute("aria-pressed", x === b)); document.getElementById("nombreColor").textContent = NOMC[colG]; pintaG(); }));
+
+// ---- De cerca: la cámara recorre el tejido al bajar
+{ const NC = 81, ci = [], cc = document.getElementById("lienzoC"), gc = cc.getContext("2d"), cer = document.getElementById("cerca"), et = [...document.querySelectorAll(".etq")];
+  let a = 0, o = 0;
+  for (let i = 1; i <= NC; i++) { const im = new Image(); im.loading = "lazy"; im.src = `frames/c/f${String(i).padStart(3, "0")}.webp`; im.onload = () => i === 1 && pc(); ci.push(im); }
+  function pc() { let im = ci[Math.round(a)]; for (let d = 1; !(im && im.complete && im.naturalWidth) && d < NC; d++) im = ci[Math.round(a) - d] || ci[Math.round(a) + d]; if (!im) return;
+    const W = cc.width, H = cc.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; gc.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+  function tm() { const r = Math.min(devicePixelRatio, 2); cc.width = innerWidth * r; cc.height = innerHeight * r; pc(); }
+  function sc() { const r = cer.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); o = t * (NC - 1); et.forEach(e => e.classList.toggle("ver", t >= +e.dataset.t)); }
+  (function b() { const x = a; a += (o - a) * .18; if (Math.abs(a - x) > .01) pc(); requestAnimationFrame(b); })();
+  addEventListener("scroll", sc, { passive: true }); addEventListener("resize", tm); tm(); sc(); }
 
 // ---- Colección con stock por talla
 const P = [["Camiseta Lino 01", 29, "p1", ["#e8dcc4", "#8d9c84", "#b4603f"], { S: 4, M: 1, L: 6, XL: 0 }], ["Camiseta Salvia", 32, "p2", ["#8d9c84", "#2f3a4d"], { S: 2, M: 5, L: 2, XL: 3 }],
