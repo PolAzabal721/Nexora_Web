@@ -17,6 +17,7 @@ h1,h2,h3{font-family:Montserrat,sans-serif;margin:0}
 .wrap{max-width:1200px;margin:0 auto;padding:0 24px}
 .btn{display:inline-flex;align-items:center;gap:10px;background:var(--champan);color:var(--noche);text-decoration:none;font-weight:700;padding:16px 28px;border-radius:12px;border:0;font:inherit;font-weight:700;cursor:pointer;transition:transform .2s,box-shadow .3s}
 .btn:hover{box-shadow:0 10px 40px -10px rgba(182,154,112,.7)}
+.ver-ej{margin-top:22px}.ver-ej[hidden]{display:none}
 .btn.sec{background:transparent;color:var(--marfil);border:1px solid rgba(233,231,225,.25)}
 .eyebrow{color:var(--champan);font-size:14px;letter-spacing:.12em;font-weight:600}
 
@@ -292,7 +293,7 @@ NEXORA</a>
 <h2 class="titulo-grande rev" style="color:#fff;margin-top:12px">Elige tu negocio y míralo funcionando.</h2>
 <div class="tabs" id="tabs" role="tablist"></div>
 <div class="panel rev">
-<div><p class="eyebrow" id="s-nombre"></p><h3 id="s-titulo"></h3><p id="s-texto"></p></div>
+<div><p class="eyebrow" id="s-nombre"></p><h3 id="s-titulo"></h3><p id="s-texto"></p><a class="btn ver-ej" id="s-ej" hidden>Ver prueba <span aria-hidden="true">→</span></a></div>
 <div class="app" id="s-app"></div>
 </div>
 </div>
@@ -446,7 +447,7 @@ $$(".tilt").forEach((c) => {
 /* Sectores: pestañas con su mini aplicación */
 const S = [
   { n: "Peluquería", t: "Nunca te quedes sin tinte en mitad de un día lleno", x: "Controlamos tus productos y te avisamos antes de que se acaben, con citas online que se confirman solas.", f: [["Tinte rubio 9.1", "Quedan 2 · pedir"], ["Cita 17:30 · Laura", "Confirmada ✓"], ["Champú hidratante", "Stock bien"]] },
-  { n: "Tienda de ropa", t: "Sabe qué tallas se agotan antes de que pase", x: "Inventario conectado a tu tienda online y física, con avisos de stock bajo por talla y color.", f: [["Camisa lino · M", "Stock bajo"], ["Pedido web #1042", "Enviado"], ["Vaquero slim · 42", "12 uds."]] },
+  { n: "Tienda de ropa", ej: "ejemplos/hilo-studio/", t: "Sabe qué tallas se agotan antes de que pase", x: "Inventario conectado a tu tienda online y física, con avisos de stock bajo por talla y color.", f: [["Camisa lino · M", "Stock bajo"], ["Pedido web #1042", "Enviado"], ["Vaquero slim · 42", "12 uds."]] },
   { n: "Restaurante", t: "Reservas y pedidos sin un teléfono que no para", x: "Reservas online, pedidos para llevar y avisos a cocina, todo en un mismo sitio.", f: [["Mesa 4 · 21:00", "Reservada"], ["Pedido para llevar", "En cocina"], ["Mesa 7 · 21:30", "Libre"]] },
   { n: "Reparto", t: "Cada entrega, localizada y en orden", x: "Seguimiento de entregas y rutas organizadas para que nada se quede por el camino.", f: [["Ruta norte · 14 paradas", "En curso"], ["Pedido 3381", "Entregado ✓"], ["Pedido 3390", "Sale 16:00"]] },
   { n: "Almacén", t: "Entradas y salidas controladas al momento", x: "Registro de mercancía con lectura de códigos y un panel que te dice qué hay y dónde está.", f: [["Palé 22 · Pasillo B", "Entrada"], ["Caja 108", "Salida"], ["Ocupación", "78 %"]] },
@@ -455,7 +456,7 @@ const S = [
 const tabs = $("#tabs");
 function elegir(i) {
   $$("button", tabs).forEach((b, k) => b.setAttribute("aria-selected", k === i));
-  const s = S[i]; $("#s-nombre").textContent = s.n.toUpperCase(); $("#s-titulo").textContent = s.t; $("#s-texto").textContent = s.x;
+  const s = S[i]; $("#s-nombre").textContent = s.n.toUpperCase(); $("#s-titulo").textContent = s.t; $("#s-texto").textContent = s.x; const ej = $("#s-ej"); ej.hidden = !s.ej; if (s.ej) ej.href = s.ej;
   const app = $("#s-app"); app.innerHTML = "";
   s.f.forEach(([a, b], k) => { const d = document.createElement("div"); d.className = "fila"; d.style.animationDelay = k * .12 + "s";
     const x = document.createElement("span"); x.textContent = a; x.style.flex = "1"; const y = document.createElement("span"); y.textContent = b; y.style.cssText = "color:var(--champan);font-weight:700;white-space:nowrap"; d.append(x, y); app.append(d); });

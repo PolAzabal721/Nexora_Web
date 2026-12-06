@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hilo Studio · Ropa de diario hecha para durar</title>
+<meta name="description" content="Básicos de lino y algodón orgánico cosidos en Sabadell. Mira qué tallas quedan en tienda y resérvala 48 horas.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=Karla:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--fondo:#efe9df;--tinta:#1f1d1a;--suave:#6d665c;--linea:#d8cebf;--teja:#b4603f;--salvia:#8d9c84}
+*{box-sizing:border-box;margin:0}
+body{background:var(--fondo);color:var(--tinta);font:17px/1.6 Karla,sans-serif}
+a{color:inherit}
+header{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:20px 5vw;z-index:10;color:#fff;transition:color .4s,background .4s}
+header.claro{color:var(--tinta);background:rgba(239,233,223,.86);backdrop-filter:blur(10px)}
+.logo{font:600 22px Fraunces,serif;letter-spacing:-.01em;text-decoration:none}
+header nav{display:flex;gap:26px;font-size:15px}
+header nav a{text-decoration:none;opacity:.85}
+/* portada: vídeo que avanza con el scroll */
+#portada{height:420vh;position:relative;background:#1c1915}
+.pegado{position:sticky;top:0;height:100vh;overflow:hidden}
+#lienzo{position:absolute;inset:0;width:100%;height:100%}
+.velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,16,12,.35) 0,rgba(20,16,12,0) 28%),linear-gradient(0deg,rgba(20,14,10,.72) 0,rgba(20,14,10,.25) 45%,rgba(20,14,10,0) 70%),linear-gradient(90deg,rgba(20,14,10,.5) 0,rgba(20,14,10,0) 55%)}
+.capitulo{position:absolute;left:5vw;bottom:11vh;max-width:640px;color:#fff;opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s cubic-bezier(.2,.7,.2,1)}
+.capitulo.ver{opacity:1;transform:none}
+.capitulo h1,.capitulo h2{font:300 clamp(42px,7.2vw,104px)/.95 Fraunces,serif;letter-spacing:-.035em}
+.capitulo p{margin-top:16px;font-size:18px;max-width:440px;opacity:.88}
+.capitulo .boton{margin-top:26px}
+.boton{display:inline-block;background:#fff;color:var(--tinta);padding:14px 26px;border-radius:999px;font-weight:600;text-decoration:none;pointer-events:auto}
+.boton.oscuro{background:var(--tinta);color:#fff}
+.progreso{position:absolute;right:5vw;bottom:11vh;width:2px;height:120px;background:rgba(255,255,255,.25)}
+.progreso i{display:block;width:100%;background:#fff;height:0}
+.carga{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:14px;opacity:.7}
+/* la prenda en 3D: gira con el scroll y cambia de color */
+#giro{height:340vh;position:relative;background:#ecc187}
+#giro .pegado{display:grid;grid-template-columns:1.1fr .9fr;align-items:center;gap:4vw;padding:0 6vw}
+.escenario{position:relative;aspect-ratio:1;max-height:86vh;width:100%;justify-self:center}
+#lienzoG{width:100%;height:100%;display:block;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 55%,transparent 71%);mask-image:radial-gradient(circle at 50% 50%,#000 55%,transparent 71%)}
+.grados{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);font:600 13px Karla,sans-serif;letter-spacing:.08em;color:#6d5a3e;background:rgba(255,255,255,.55);border-radius:99px;padding:4px 12px}
+.ficha h2{font:300 clamp(38px,5.4vw,76px)/.95 Fraunces,serif;letter-spacing:-.03em}
+.ficha p{color:#5b4f40;margin:16px 0 24px;max-width:380px}
+.muestras{display:flex;gap:12px;margin-bottom:18px}
+.muestras button{width:44px;height:44px;border-radius:50%;border:3px solid #ecc187;outline:1.5px solid #0003;cursor:pointer;transition:transform .25s,outline-color .25s}
+.muestras button[aria-pressed=true]{outline:2px solid var(--tinta);transform:scale(1.08)}
+.nombreColor{font:400 22px Fraunces,serif}
+.detalles{display:flex;gap:20px;margin-top:26px;font-size:14px;color:#5b4f40;flex-wrap:wrap}
+.detalles b{display:block;font:400 26px Fraunces,serif;color:var(--tinta)}
+@media (max-width:760px){#giro .pegado{grid-template-columns:1fr;align-content:center;gap:0;padding:70px 6vw 0}.escenario{max-height:52vh;width:auto}.ficha h2{font-size:34px}.ficha p{margin:8px 0 14px;font-size:15px}.detalles{display:none}}
+/* secciones */
+section{padding:16vh 5vw;max-width:1240px;margin:auto}
+h2.t{font:400 clamp(34px,4.8vw,62px)/1 Fraunces,serif;letter-spacing:-.025em;margin-bottom:14px}
+.entradilla{color:var(--suave);max-width:520px;margin-bottom:44px}
+.prendas{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px}
+.prenda{cursor:pointer}
+.foto{aspect-ratio:4/5;border-radius:4px;overflow:hidden;background:#ddd4c6;position:relative}
+.foto img{width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.prenda:hover .foto img{transform:scale(1.04)}
+.prenda h3{font:400 21px Fraunces,serif;margin-top:14px;display:flex;justify-content:space-between}
+.colores{display:flex;gap:6px;margin-top:8px}
+.colores i{width:14px;height:14px;border-radius:50%;border:1px solid #0002}
+.tallas{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.tallas b{font-weight:600;font-size:13px;border:1px solid var(--linea);border-radius:4px;padding:3px 9px}
+.tallas b.poco{border-color:var(--teja);color:var(--teja)}
+.tallas b.no{text-decoration:line-through;opacity:.4}
+.aviso{font-size:13px;color:var(--teja);margin-top:8px;min-height:20px}
+.franja{display:grid;grid-template-columns:1.1fr 1fr;gap:6vw;align-items:center}
+.franja img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:4px}
+.datos{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:36px;border-top:1px solid var(--linea);padding-top:24px}
+.datos strong{display:block;font:300 44px/1 Fraunces,serif}
+.datos span{color:var(--suave);font-size:14px}
+.reserva{background:#e6ddcf;border-radius:6px;padding:48px 5vw;display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap}
+footer{padding:8vh 5vw;border-top:1px solid var(--linea);display:flex;justify-content:space-between;color:var(--suave);font-size:14px;gap:16px;flex-wrap:wrap}
+.aparece{opacity:0;transform:translateY(26px);transition:opacity .8s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.aparece.ver{opacity:1;transform:none}
+@media (max-width:760px){header nav{display:none}.franja{grid-template-columns:1fr}.datos{grid-template-columns:1fr 1fr 1fr}.datos strong{font-size:32px}.progreso{display:none}}
+@media (prefers-reduced-motion:reduce){.capitulo,.aparece{transition:none}}
+</style></head><body>
+<a href="../../#sectores" style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;background:#16181d;color:#e9e7e1;font:600 13px Karla,sans-serif;padding:9px 16px;border-radius:99px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.3)">← Volver a Nexora</a>
+<header id="cab"><a class="logo" href="#">Hilo Studio</a><nav><a href="#coleccion">Colección</a><a href="#taller">El taller</a><a href="#tienda">Tienda</a></nav></header>
+
+<div id="portada"><div class="pegado">
+  <canvas id="lienzo"></canvas><div class="velo"></div><div class="carga" id="carga">Cargando…</div>
+  <div class="capitulo" data-de="0" data-a=".3"><h1>Ropa de diario hecha para durar</h1><p>Básicos de lino y algodón orgánico, cosidos a 20 minutos de la tienda.</p></div>
+  <div class="capitulo" data-de=".34" data-a=".64"><h2>Tejidos que mejoran con cada lavado</h2><p>Lino lavado a la piedra y algodón de 220 g. Nada de mezclas que hacen bolitas.</p></div>
+  <div class="capitulo" data-de=".68" data-a="1.01"><h2>Mira qué talla queda antes de venir</h2><p>El stock de la web es el mismo que el de la tienda, al momento.</p><a class="boton" href="#coleccion">Ver la colección</a></div>
+  <div class="progreso"><i id="barra"></i></div>
+</div></div>
+
+<div id="giro"><div class="pegado">
+  <div class="escenario"><canvas id="lienzoG" width="760" height="760"></canvas><span class="grados" id="grados">0°</span></div>
+  <div class="ficha"><h2>Camiseta Lino 01</h2><p>Baja y gírala. Elige el color y mira cómo le queda el tejido con la luz.</p>
+    <div class="muestras" id="muestras"><button aria-pressed="true" data-c="teja" style="background:#a8362a" aria-label="Teja"></button><button aria-pressed="false" data-c="salvia" style="background:#7f9473" aria-label="Salvia"></button><button aria-pressed="false" data-c="marino" style="background:#283750" aria-label="Marino"></button><button aria-pressed="false" data-c="arena" style="background:#d8c3a0" aria-label="Arena"></button></div>
+    <div class="nombreColor" id="nombreColor">Teja</div>
+    <div class="detalles"><div><b>55 % lino</b>45 % algodón orgánico</div><div><b>220 g</b>tejido grueso, no transparenta</div><div><b>29 €</b>tallas S a XL</div></div></div>
+</div></div>
+
+<section id="coleccion"><h2 class="t aparece">Lo que queda esta semana</h2><p class="entradilla aparece">Toca una talla y te decimos cuántas quedan en la tienda de Sabadell.</p><div class="prendas" id="prendas"></div></section>
+
+<section id="taller"><div class="franja"><img class="aparece" id="fotoTaller" alt="Camisetas de lino colgadas en el taller"><div class="aparece"><h2 class="t">Cosemos poco y bien</h2><p class="entradilla" style="margin-bottom:0">Cada prenda sale de un taller de Sabadell en tandas pequeñas. Cuando una talla se acaba, la web lo sabe en el mismo segundo.</p>
+<div class="datos"><div><strong data-n="12">0</strong><span>personas en el taller</span></div><div><strong data-n="40">0</strong><span>prendas por tanda</span></div><div><strong data-n="3">0</strong><span>años de garantía en costuras</span></div></div></div></div></section>
+
+<section id="tienda"><div class="reserva aparece"><div><h2 class="t" style="margin-bottom:6px">Te la guardamos 48 horas</h2><p style="color:var(--suave)">Reserva online y recógela en Carrer del Sol 14, Sabadell. De lunes a sábado, de 10 a 20 h.</p></div><a class="boton oscuro" href="#coleccion">Reservar una prenda</a></div></section>
+<footer><span>Hilo Studio · Sabadell</span><span>Ejemplo de web hecho por Nexora · negocio inventado</span></footer>
+
+<script>
+// ---- Portada: la secuencia de fotogramas avanza con el scroll (como las webs de producto de Apple)
+const N = 81, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
+const cv = document.getElementById("lienzo"), g = cv.getContext("2d"), img = [], cab = document.getElementById("cab");
+let listos = 0, actual = 0, objetivo = 0;
+for (let i = 1; i <= N; i++) { const im = new Image(); im.decoding = "async"; im.onload = () => { listos++; if (listos === 1 || i === 1) dibuja(true); if (listos > N * .25) document.getElementById("carga").style.display = "none"; }; img.push(im); }
+// primero el fotograma 1, luego uno de cada 4 y después el resto: así se puede bajar enseguida
+const orden = [...Array(N).keys()].sort((a, b) => (a % 4 ? 1 : 0) - (b % 4 ? 1 : 0) || a - b); orden.forEach(i => img[i].src = RUTA(i + 1));
+function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; dibuja(true); }
+function cercano(i) { for (let d = 0; d < N; d++) { for (const k of [i - d, i + d]) if (img[k] && img[k].complete && img[k].naturalWidth) return img[k]; } }
+function dibuja() { const im = cercano(Math.round(actual)); if (!im) return; const W = cv.width, H = cv.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+  const w = im.naturalWidth * s, h = im.naturalHeight * s; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+const port = document.getElementById("portada"), caps = [...document.querySelectorAll(".capitulo")], barra = document.getElementById("barra");
+function scroll() { const r = port.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight)));
+  objetivo = t * (N - 1); barra.style.height = t * 100 + "%";
+  caps.forEach(c => c.classList.toggle("ver", t >= +c.dataset.de && t < +c.dataset.a));
+  cab.classList.toggle("claro", r.bottom < 80); }
+(function bucle() { const antes = actual; actual += (objetivo - actual) * .18; if (Math.abs(actual - antes) > .01) dibuja(); requestAnimationFrame(bucle); })();
+addEventListener("scroll", scroll, { passive: true }); addEventListener("resize", tam); tam(); scroll();
+
+// ---- La prenda gira con el scroll (fotogramas de un vídeo de 360°) y se tiñe del color elegido
+const NG = 81, gi = [], cg = document.getElementById("lienzoG"), gg = cg.getContext("2d", { willReadFrequently: true }), giro = document.getElementById("giro");
+for (let i = 1; i <= NG; i++) { const im = new Image(); im.src = `frames/g/f${String(i).padStart(3, "0")}.webp`; im.onload = () => i === 1 && pintaG(true); gi.push(im); }
+const COL = { teja: null, salvia: [96, .16, -.02], marino: [218, .34, -.30], arena: [36, .28, .22] }, NOMC = { teja: "Teja", salvia: "Salvia", marino: "Marino", arena: "Arena" };
+let colG = "teja", gAct = 0, gObj = 0;
+function tine(c) { if (!COL[c]) return; const [h, sat, luz] = COL[c], d = gg.getImageData(0, 0, 760, 760), a = d.data;
+  for (let k = 0; k < a.length; k += 4) { const r = a[k] / 255, g = a[k + 1] / 255, b = a[k + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dd = mx - mn;
+    if (dd < .18 || mx !== r || g > r * .62) continue;   // solo los rojos de la camiseta (el fondo beige es poco saturado)
+    let L = Math.min(.95, Math.max(.04, l + luz * (1 - Math.abs(2 * l - 1)))), S = sat, C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = L - C / 2;
+    let [rr, g2, bb] = h < 60 ? [C, X, 0] : h < 120 ? [X, C, 0] : h < 180 ? [0, C, X] : h < 240 ? [0, X, C] : h < 300 ? [X, 0, C] : [C, 0, X];
+    const t = Math.min(1, (dd - .18) / .12); a[k] = ((rr + m) * t + r * (1 - t)) * 255; a[k + 1] = ((g2 + m) * t + g * (1 - t)) * 255; a[k + 2] = ((bb + m) * t + b * (1 - t)) * 255; }
+  gg.putImageData(d, 0, 0); }
+function pintaG() { const i = Math.round(gAct); let im = gi[i]; for (let d = 1; !(im && im.complete && im.naturalWidth) && d < NG; d++) im = gi[i - d] || gi[i + d]; if (!im) return; gg.drawImage(im, 0, 0, 760, 760); tine(colG); }
+function scrollG() { const r = giro.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); gObj = t * (NG - 1); document.getElementById("grados").textContent = Math.round(t * 360) + "°"; }
+(function bucleG() { const a = gAct; gAct += (gObj - gAct) * .2; if (Math.abs(gAct - a) > .02) pintaG(); requestAnimationFrame(bucleG); })();
+addEventListener("scroll", scrollG, { passive: true }); scrollG();
+document.querySelectorAll("#muestras button").forEach(b => b.addEventListener("click", () => { colG = b.dataset.c; document.querySelectorAll("#muestras button").forEach(x => x.setAttribute("aria-pressed", x === b)); document.getElementById("nombreColor").textContent = NOMC[colG]; pintaG(); }));
+
+// ---- Colección con stock por talla
+const P = [["Camiseta Lino 01", 29, "p1", ["#e8dcc4", "#8d9c84", "#b4603f"], { S: 4, M: 1, L: 6, XL: 0 }], ["Camiseta Salvia", 32, "p2", ["#8d9c84", "#2f3a4d"], { S: 2, M: 5, L: 2, XL: 3 }],
+  ["Básica Arena", 25, "p3", ["#d9c7a4", "#f2ede4"], { S: 0, M: 3, L: 1, XL: 2 }], ["Camiseta Teja", 29, "p4", ["#b4603f", "#e8dcc4"], { S: 6, M: 4, L: 0, XL: 1 }]];
+document.getElementById("prendas").innerHTML = P.map(([n, p, f, cs, t], k) => `<div class="prenda aparece" style="transition-delay:${k * .08}s"><div class="foto"><img src="frames/${f}.webp" alt="${n}" loading="lazy"></div>
+  <h3>${n}<span>${p} €</span></h3><div class="colores">${cs.map(c => `<i style="background:${c}"></i>`).join("")}</div>
+  <div class="tallas">${Object.entries(t).map(([s, q]) => `<b class="${q === 0 ? "no" : q <= 1 ? "poco" : ""}" data-q="${q}">${s}</b>`).join("")}</div><div class="aviso"></div></div>`).join("");
+document.querySelectorAll(".tallas b").forEach(b => b.addEventListener("click", () => { const q = +b.dataset.q, av = b.parentNode.nextElementSibling;
+  av.textContent = q === 0 ? "Agotada. Te avisamos cuando vuelva." : q === 1 ? "Queda 1 en tienda." : `Quedan ${q} en tienda.`; }));
+document.getElementById("fotoTaller").src = "frames/taller.webp";
+// ---- Aparecer al entrar en pantalla y contadores
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add("ver"); io.unobserve(e.target);
+  e.target.querySelectorAll("[data-n]").forEach(el => { const fin = +el.dataset.n, t0 = performance.now(); (function paso(t) { const p = Math.min(1, (t - t0) / 1200); el.textContent = Math.round(fin * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(paso); })(t0); }); }), { threshold: .2 });
+document.querySelectorAll(".aparece").forEach(e => io.observe(e));
+</script></body></html>
