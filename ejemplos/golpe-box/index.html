@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Golpe Box Club · Boxeo en Hospitalet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--negro:#0d0c0b;--rojo:#d8261e;--hueso:#f1ebe1;--gris:#8b847b;--lona:#1b1916}
+*{box-sizing:border-box;margin:0}
+html{background:var(--negro)}
+body{color:var(--hueso);font:17px/1.55 Archivo,sans-serif;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+header{position:fixed;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:18px 5vw;z-index:10}
+.logo{font:400 24px Anton,sans-serif;letter-spacing:.02em}
+.logo b{color:var(--rojo);font-weight:400}
+.cta{background:var(--rojo);padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px}
+#escena{height:380vh;position:relative}
+.fijo{position:sticky;top:0;height:100vh;overflow:hidden}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.velo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(13,12,11,.7) 0,rgba(13,12,11,0) 55%),linear-gradient(0deg,rgba(13,12,11,.6) 0,rgba(13,12,11,0) 40%)}
+.capa{position:absolute;inset:0;pointer-events:none}
+.grande{position:absolute;left:5vw;top:12vh;font:400 clamp(64px,11vw,170px)/.86 Anton,sans-serif;text-transform:uppercase;letter-spacing:-.005em;transform-origin:0 0}
+.grande span{display:block}
+.grande .r{color:var(--rojo)}
+.lado{position:absolute;right:5vw;top:15vh;text-align:right;max-width:300px;font-size:16px;color:#cfc7bb}
+.lado b{display:block;font:400 34px/1 Anton,sans-serif;color:var(--hueso);margin-bottom:8px}
+.contador{position:absolute;right:5vw;top:31vh;text-align:right}
+.contador strong{font:400 clamp(48px,7vw,96px)/1 Anton,sans-serif;color:var(--rojo);display:block}
+.contador small{color:var(--gris)}
+.destello{position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#fff8 0,#fff0 45%);opacity:0;mix-blend-mode:screen}
+section.s{padding:16vh 5vw;max-width:1200px;margin:auto}
+h2{font:400 clamp(44px,7vw,96px)/.9 Anton,sans-serif;text-transform:uppercase;margin-bottom:40px}
+.horario{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px;background:#2a2723;border:2px solid #2a2723}
+.dia{background:var(--negro);padding:22px}
+.dia h3{font:400 26px Anton,sans-serif;margin-bottom:12px}
+.clase{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #2a2723;font-size:15px}
+.clase em{font-style:normal;color:var(--gris)}
+.clase.llena em{color:var(--rojo)}
+.precios{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
+.plan{border:2px solid #2a2723;padding:28px;position:relative}
+.plan.top{border-color:var(--rojo)}
+.plan h3{font:400 30px Anton,sans-serif}
+.plan .p{font:400 64px/1 Anton,sans-serif;margin:14px 0}
+.plan .p small{font:600 16px Archivo;color:var(--gris)}
+.plan ul{list-style:none;padding:0;color:#cfc7bb}
+.plan li{padding:6px 0;border-top:1px solid #2a2723}
+footer{padding:8vh 5vw;border-top:2px solid #2a2723;display:flex;justify-content:space-between;color:var(--gris);font-size:14px;gap:20px;flex-wrap:wrap}
+@media (max-width:700px){.lado{top:auto;bottom:6vh;left:5vw;text-align:left}.contador{display:none}.grande{top:11vh}}
+</style>
+
+</head><body>
+<a href="../../#sectores" style="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;background:#f1ebe1;color:#0d0c0b;font:600 13px Archivo,sans-serif;padding:9px 16px;border-radius:99px;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.4)">← Volver a Nexora</a>
+<header><span class="logo">GOLPE <b>BOX</b> CLUB</span><a class="cta" href="#planes">Prueba gratis</a></header>
+
+<div id="escena"><div class="fijo">
+  <canvas id="c"></canvas><div class="velo"></div>
+  <div class="destello" id="destello"></div>
+  <div class="capa">
+    <div class="lado" id="lado"><b>Primera clase gratis</b>Vendas, guantes y saco los ponemos nosotros. Tú solo vienes con ganas.</div>
+    <div class="grande" id="grande"><span>Pega</span><span class="r">fuerte</span></div>
+    <div class="contador" id="cont"><strong id="num">0</strong><small>golpes esta semana en el club</small></div>
+  </div>
+</div></div>
+
+<section class="s"><h2>Clases de la semana</h2><div class="horario" id="horario"></div></section>
+<section class="s" id="planes"><h2>Elige tu plan</h2><div class="precios">
+  <div class="plan"><h3>Suelto</h3><div class="p">12 € <small>la clase</small></div><ul><li>Cualquier clase del horario</li><li>Guantes de préstamo</li></ul></div>
+  <div class="plan top"><h3>Mensual</h3><div class="p">49 € <small>al mes</small></div><ul><li>Clases sin límite</li><li>Seguimiento de tus golpes en la app</li><li>Taquilla propia</li></ul></div>
+  <div class="plan"><h3>Pareja</h3><div class="p">85 € <small>al mes, los dos</small></div><ul><li>Clases sin límite para dos</li><li>Una sesión de técnica al mes</li></ul></div>
+</div></section>
+<footer><span>Golpe Box Club · Carrer de Mallorca 88, L'Hospitalet</span><span>Ejemplo de web hecho por Nexora · negocio inventado</span></footer>
+
+<script>
+{
+const N = 46, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
+const cv = document.getElementById("c"), g = cv.getContext("2d"), img = [];
+let actual = 0, objetivo = 0, golpeado = false;
+for (let i = 1; i <= N; i++) { const im = new Image(); im.onload = () => i === 1 && dibuja(); img.push(im); }
+[...Array(N).keys()].sort((a, b) => (a % 4 ? 1 : 0) - (b % 4 ? 1 : 0) || a - b).forEach(i => img[i].src = RUTA(i + 1));
+function cercano(i) { for (let d = 0; d < N; d++) for (const k of [i - d, i + d]) if (img[k] && img[k].complete && img[k].naturalWidth) return img[k]; }
+function dibuja(sh = 0) { const im = cercano(Math.round(actual)); if (!im) return; const W = cv.width, H = cv.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * (1 + sh * .02), w = im.naturalWidth * s, h = im.naturalHeight * s;
+  g.drawImage(im, (W - w) / 2 + (Math.random() - .5) * sh * 14, (H - h) / 2 + (Math.random() - .5) * sh * 10, w, h); }
+function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; dibuja(); }
+const esc = document.getElementById("escena"), grande = document.getElementById("grande"), lado = document.getElementById("lado"), num = document.getElementById("num"), dest = document.getElementById("destello");
+let t = 0;
+function scroll() { const r = esc.getBoundingClientRect(); t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); objetivo = t * (N - 1);
+  lado.style.opacity = Math.min(1, Math.max(0, (t - .05) * 8)) * (t > .92 ? 0 : 1); grande.style.opacity = t > .9 ? Math.max(0, 1 - (t - .9) * 10) : 1;
+  num.textContent = Math.round((1 - Math.pow(1 - Math.min(1, t / .9), 3)) * 18240).toLocaleString("es-ES"); }
+const IMPACTO = 23; // fotograma en el que el guante toca el saco
+(function bucle() { const a = actual; actual += (objetivo - actual) * .2; const cerca = Math.abs(actual - IMPACTO) < 2.2, sh = cerca ? 1 - Math.abs(actual - IMPACTO) / 2.2 : 0;
+  dest.style.opacity = sh * .5; grande.style.transform = `scale(${1 + sh * .06})`;
+  if (Math.abs(actual - a) > .01 || sh > 0) dibuja(sh); requestAnimationFrame(bucle); })();
+addEventListener("scroll", scroll, { passive: true }); addEventListener("resize", tam); tam(); scroll();
+}
+// horario
+const H = [["Lunes", [["07:30", "Boxeo técnica", ""], ["19:00", "Saco y cardio", "llena"], ["20:30", "Sparring", ""]]], ["Martes", [["09:00", "Iniciación", ""], ["19:30", "Boxeo técnica", ""]]], ["Miércoles", [["07:30", "Saco y cardio", ""], ["19:00", "Iniciación", "llena"], ["20:30", "Sparring", ""]]], ["Jueves", [["19:30", "Boxeo técnica", ""], ["21:00", "Mujeres", ""]]], ["Sábado", [["10:00", "Familias", ""], ["11:30", "Open gym", ""]]]];
+document.getElementById("horario").innerHTML = H.map(([d, cs]) => `<div class="dia"><h3>${d}</h3>${cs.map(([h, n, e]) => `<div class="clase ${e}"><span>${h} · ${n}</span><em>${e ? "Llena" : "Plazas"}</em></div>`).join("")}</div>`).join("");
+</script></body></html>
