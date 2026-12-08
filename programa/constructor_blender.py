@@ -315,14 +315,16 @@ def plantilla(o):
             for j in range(n): i = kz * (n + 1) + j; fs.append((i, i + 1, i + n + 2, i + n + 1))
         piezas.append(malla(f"obj{o['id']}_cortina", vs, fs, [cm], suave=True))
     elif tipo == "escalera":
-        gr = mat(f"m{o['id']}_peldano", col, rough=0.35, bump=0.1)
+        gr = mat(f"m{o['id']}_peldano", col, rough=0.35, bump=0.1); cuerpo_ = mat("escalera_cuerpo", (236, 234, 228), rough=0.8)
         n = max(2, round(alto / 0.18)); larg_x = ex >= ey; Lp = 2 * max(ex, ey); an = min(ex, ey)
         sube = o.get("sube", 1)
         for j in range(n):
             a0 = -Lp / 2 + Lp * j / n; a1 = Lp / 2
             zt = z0 + alto * (j + 1) / n
             if sube < 0: a0, a1 = -Lp / 2, Lp / 2 - Lp * j / n
-            piezas.append(caja(f"obj{o['id']}_p{j}", a0, a1, -an, an, z0 + alto * j / n, zt, gr) if larg_x else caja(f"obj{o['id']}_p{j}", -an, an, a0, a1, z0 + alto * j / n, zt, gr))
+            piezas.append(caja(f"obj{o['id']}_p{j}", a0, a1, -an, an, z0 + alto * j / n, zt - 0.03, cuerpo_) if larg_x else caja(f"obj{o['id']}_p{j}", -an, an, a0, a1, z0 + alto * j / n, zt - 0.03, cuerpo_))
+            h0, h1 = (a0 - 0.02, a0 + Lp / n + 0.01) if sube > 0 else (a1 - Lp / n - 0.01, a1 + 0.02)   # huella de piedra con vuelo
+            piezas.append(caja(f"obj{o['id']}_h{j}", h0, h1, -an - 0.01, an + 0.01, zt - 0.03, zt, gr, bev=0.004) if larg_x else caja(f"obj{o['id']}_h{j}", -an - 0.01, an + 0.01, h0, h1, zt - 0.03, zt, gr, bev=0.004))
         # barandilla blanca de balaustres torneados en el lado libre, pasamanos inclinado
         if o.get("barandilla"):
             bl = mat("baranda", (238, 236, 230), rough=0.4); sb = o["barandilla"] * (an - 0.04)

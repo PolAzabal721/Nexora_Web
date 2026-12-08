@@ -81,6 +81,11 @@ def ejecutar(t):
         for tv in teles:
             tv["id"] = max([o["id"] for o in objs] + [-1]) + 1; objs.append(tv)
             t.mensaje(f"Tele encontrada encima del mueble: {tv['caja']['sx']:.2f} m de ancho")
+    # cortinas: del vídeo solo salen trozos (tela clara y translúcida). Se extienden por la pared mientras siga la tela
+    # (a contraluz es mucho más clara que la pared) y van del suelo a la barra
+    for o in objs:
+        if o["tipo"] != "cortina": continue
+        ampliar_cortina(t, o, paredes, H)
     # sillas: el respaldo (lado +y local de la plantilla) mirando hacia fuera de la mesa más cercana
     mesas = [o for o in objs if o["tipo"] in ("mesa", "mesita")]
     for o in objs:
@@ -211,3 +216,32 @@ def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):
     w1 = np.minimum(np.arange(n), np.arange(n)[::-1]) / (n / 2)
     w = np.clip(np.minimum(w1[:, None], w1[None, :]) * 2, 0, 1)[..., None]
     return np.clip(p * w + q * (1 - w), 0, 255).astype(np.uint8)
+
+
+
+def ampliar_cortina(t, o, paredes, H, px_m=220):
+    from scipy import ndimage
+    b = o["caja"]; p = np.array([b["cx"], b["cy"]]); mejor = None
+    for w in paredes:
+        a = np.array(w["a"]); e = np.array(w["b"]) - a; L = np.linalg.norm(e); eu = e / L; nor = np.array([eu[1], -eu[0]])
+        d = float((p - a) @ nor)
+        if -0.1 < d < 0.6 and (mejor is None or d < mejor[0]): mejor = (d, w, a, eu, L)
+    if mejor is None: return
+    d, w, a, eu, L = mejor
+    img = np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("L")).astype(np.float32)
+    banda = img[int((H - 2.0) * px_m):int((H - 0.6) * px_m)].mean(0)
+    banda = ndimage.uniform_filter1d(banda, 30)
+    uc = float((p - a) @ eu); c = int(np.clip(uc * px_m, 0, len(banda) - 1))
+    ref = banda[c]; fondo = np.percentile(banda, 15)   # la pared (la cortina puede ocupar más de media pared)
+    if ref < fondo * 1.15: return   # no se distingue de la pared: se deja como está
+    lim = fondo + (ref - fondo) * 0.45
+    i0 = c
+    while i0 > 0 and banda[i0 - 1] > lim: i0 -= 1
+    i1 = c
+    while i1 < len(banda) - 1 and banda[i1 + 1] > lim: i1 += 1
+    u0, u1 = i0 / px_m, (i1 + 1) / px_m
+    if u1 - u0 <= max(b["sx"], b["sy"]): return
+    cen = a + eu * (u0 + u1) / 2 + np.array([eu[1], -eu[0]]) * max(d, 0.08)
+    b["cx"], b["cy"] = float(cen[0]), float(cen[1]); b["yaw"] = math.atan2(eu[1], eu[0])
+    b["sx"], b["sy"] = float(u1 - u0 + 0.1), 0.06; b["z0"], b["z1"] = 0.01, float(H - 0.06)
+    t.mensaje(f"Cortina ampliada a {u1 - u0:.2f} m de ancho")
