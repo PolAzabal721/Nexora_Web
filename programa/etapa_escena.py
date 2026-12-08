@@ -68,6 +68,10 @@ def ejecutar(t):
         t.mensaje(f"Textura {n}: {cob * 100:.0f} % vista")
     img, cob = g.textura_plano(cams, np.array([X0, Y0, 0.0]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=220, normal=up, solo_frontal=0.15)
     suelo = dict(textura=guardar(t, "suelo.jpg", img), cobertura=cob)
+    # parche repetible del suelo: el trozo de 60 cm más visto, sin muebles encima y de color más uniforme
+    parche = parche_suelo(img, g.ULTIMA_MASCARA, objs, X0, Y0, 220)
+    if parche is not None:
+        suelo["parche"] = guardar(t, "suelo_parche.jpg", parche); suelo["parche_m"] = 0.6
     img, cob = g.textura_plano(cams, np.array([X0, Y0, H]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=120, normal=-up, solo_frontal=0.1)
     techo = dict(textura=guardar(t, "techo.jpg", img) if cob > 0.4 else None, cobertura=cob)
     t.mensaje(f"Suelo {suelo['cobertura'] * 100:.0f} % visto, techo {cob * 100:.0f} %")
@@ -77,6 +81,28 @@ def ejecutar(t):
         for tv in teles:
             tv["id"] = max([o["id"] for o in objs] + [-1]) + 1; objs.append(tv)
             t.mensaje(f"Tele encontrada encima del mueble: {tv['caja']['sx']:.2f} m de ancho")
+    # sillas: el respaldo (lado +y local de la plantilla) mirando hacia fuera de la mesa más cercana
+    mesas = [o for o in objs if o["tipo"] in ("mesa", "mesita")]
+    for o in objs:
+        if o["tipo"] != "silla" or not mesas: continue
+        b = o["caja"]; p = np.array([b["cx"], b["cy"]])
+        m = min(mesas, key=lambda q: np.hypot(q["caja"]["cx"] - p[0], q["caja"]["cy"] - p[1]))["caja"]
+        v = np.array([m["cx"], m["cy"]]) - p
+        if abs(v[0]) > abs(v[1]): yaw = 0.0 if v[0] < 0 else math.pi   # +y local = lejos de la mesa
+        else: yaw = -math.pi / 2 if v[1] < 0 else math.pi / 2
+        uy = np.array([-math.sin(yaw), math.cos(yaw)])
+        if uy @ v > 0: yaw += math.pi
+        b["yaw"] = yaw; b["sx"] = b["sy"] = float(np.clip(max(b["sx"], b["sy"]), 0.42, 0.5))   # asiento cuadrado de silla
+    # escalera: la barandilla va en el lado que no toca pared
+    for o in objs:
+        if o["tipo"] != "escalera": continue
+        b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"])
+        corto = np.array([-s_, c]) if b["sx"] >= b["sy"] else np.array([c, s_])
+        p = np.array([b["cx"], b["cy"]]); an = min(b["sx"], b["sy"]) / 2
+        def libre(sg):
+            q = p + sg * corto * (an + 0.1)
+            return min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1])
+        o["barandilla"] = 1 if libre(1) > libre(-1) else -1
     # muebles: caras con fotos reales
     for o in objs:
         b = o["caja"]; tx = {}
@@ -100,6 +126,8 @@ def ejecutar(t):
             im = Image.open(t.ruta("texturas", tx["arriba"])); w, h = im.size
             im.crop((w * 0.35, h * 0.35, w * 0.65, h * 0.65)).save(t.ruta("texturas", f"obj{o['id']}_tela.jpg"), quality=90)
             tx["tela"] = f"obj{o['id']}_tela.jpg"
+            a_ = np.asarray(Image.open(t.ruta("texturas", tx["tela"])).convert("RGB")).astype(np.float32)
+            o["tela_uniforme"] = bool(a_.std(axis=(0, 1)).mean() < 14)   # si salen cojines o mantas, mejor color liso
         o["texturas"] = tx
         if o["tipo"] in ("sofa", "sillon") and "respaldo" not in o:
             c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
@@ -112,7 +140,7 @@ def ejecutar(t):
             o["respaldo"] = 1 if dist_pared(uy) < dist_pared(-uy) else -1
     puntos = puntos_de_grabacion(t, cams, med)
     esc = dict(medidas=med, paredes=paredes, suelo=suelo, techo=techo, objetos=objs, puntos=puntos,
-               render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-0.9))
+               render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-1.3))
     t.escribir("escena.json", esc); t.escribir("objetos.json", objs)
     t.mensaje(f"Escena lista: {len(objs)} muebles, {len(puntos)} puntos de vista 360")
     return esc
@@ -156,3 +184,30 @@ def buscar_teles(t, objs, paredes, H, px_m=220):
         caja = dict(cx=float(cen[0]), cy=float(cen[1]), sx=float(ancho), sy=0.06, z0=float(zt0), z1=float(zt1), yaw=yaw)
         out.append(dict(tipo="tele", nombre="tele", confianza=1.0, detecciones=0, puntos=0, caja=caja, color=[15, 15, 16], desde_fotos=True))
     return out
+
+
+
+def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):
+    if vista is None: return None
+    H_, W_ = vista.shape; libre = vista.copy()
+    for o in objs:   # quitar lo que tapan los muebles
+        b = o["caja"]; r = max(b["sx"], b["sy"]) / 2 + 0.1
+        c0 = int((b["cx"] - r - X0) * px_m); c1 = int((b["cx"] + r - X0) * px_m)
+        r0 = int((b["cy"] - r - Y0) * px_m); r1 = int((b["cy"] + r - Y0) * px_m)
+        # la imagen tiene la fila 0 arriba (y máxima)
+        libre[max(0, H_ - r1):max(0, H_ - r0), max(0, c0):max(0, c1)] = False
+    n = int(lado_m * px_m); mejor = None
+    lum = img.astype(np.float32).mean(2)
+    for r in range(0, H_ - n, n // 4):
+        for c in range(0, W_ - n, n // 4):
+            f = libre[r:r + n, c:c + n].mean()
+            if f < 0.97: continue
+            v = lum[r:r + n, c:c + n].std()
+            if mejor is None or v < mejor[0]: mejor = (v, r, c)
+    if mejor is None: return None
+    _, r, c = mejor; p = img[r:r + n, c:c + n].astype(np.float32)
+    # hacerlo repetible sin costuras: mezclar con su copia desplazada media vuelta en los bordes
+    q = np.roll(np.roll(p, n // 2, 0), n // 2, 1)
+    w1 = np.minimum(np.arange(n), np.arange(n)[::-1]) / (n / 2)
+    w = np.clip(np.minimum(w1[:, None], w1[None, :]) * 2, 0, 1)[..., None]
+    return np.clip(p * w + q * (1 - w), 0, 255).astype(np.uint8)

@@ -1,5 +1,6 @@
 # Servidor del PC: recibe los vídeos desde la web, los pone en cola, los procesa uno a uno y sirve los resultados.
 # Arranque: ARRANCAR.bat  (o: python servidor.py)
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # el Python portátil no añade la carpeta del script
 import os, sys, json, time, uuid, threading, subprocess, re, base64, queue
 from aiohttp import web
 from comun import CFG, Trabajo, AQUI
@@ -27,7 +28,14 @@ async def cors(req, handler):
     return r
 
 
+async def pagina(req):
+    """la página para subir vídeos, servida por el propio PC (no hace falta tocar la web)"""
+    return web.FileResponse(os.path.join(AQUI, "pagina_subida.html"))
+
+
 async def inicio(req):
+    if "text/html" in req.headers.get("accept", ""):
+        raise web.HTTPFound("/subir")
     return j({"ok": True, "programa": "Salón 3D automático", "en_marcha": EN_MARCHA["id"], "en_cola": COLA.qsize()})
 
 
@@ -118,17 +126,18 @@ def tunel():
 def publicar_url(url):
     """escribe la dirección del túnel en la web (subir-video/servidor.json) para que la página sepa dónde enviar"""
     tok = CFG.get("github_token"); repo = CFG.get("github_repo", "PolAzabal721/Nexora_Web"); ruta = "subir-video/servidor.json"
+    rama = CFG.get("github_rama", "subir-video")   # nunca en main: la web publicada no se toca sin permiso
     if not tok:
         return
     import urllib.request
     h = {"Authorization": "Bearer " + tok, "Accept": "application/vnd.github+json", "User-Agent": "salon3d"}
     sha = None
     try:
-        r = urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{repo}/contents/{ruta}?ref=main", headers=h))
+        r = urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{repo}/contents/{ruta}?ref={rama}", headers=h))
         sha = json.load(r).get("sha")
     except Exception:
         pass
-    cuerpo = {"message": "servidor salon3d: nueva dirección", "branch": "main",
+    cuerpo = {"message": "servidor salon3d: nueva dirección", "branch": rama,
               "content": base64.b64encode(json.dumps({"url": url, "desde": time.strftime("%Y-%m-%d %H:%M")}).encode()).decode()}
     if sha: cuerpo["sha"] = sha
     try:
@@ -144,7 +153,7 @@ async def info(req):
 
 def app():
     a = web.Application(middlewares=[cors], client_max_size=64 * 1024 * 1024)
-    a.add_routes([web.get("/", inicio), web.get("/api/servidor", info), web.post("/api/trabajos", crear), web.get("/api/trabajos", lista),
+    a.add_routes([web.get("/", inicio), web.get("/subir", pagina), web.get("/api/servidor", info), web.post("/api/trabajos", crear), web.get("/api/trabajos", lista),
                   web.get("/api/trabajos/{id}", ver), web.put("/api/trabajos/{id}/videos/{nombre}", subir),
                   web.post("/api/trabajos/{id}/empezar", empezar)])
     a.router.add_static("/trabajos/", CFG["trabajos"], show_index=False)
@@ -154,9 +163,10 @@ def app():
 if __name__ == "__main__":
     # retomar trabajos que se quedaron a medias si se apagó el PC
     for tid in sorted(os.listdir(CFG["trabajos"])):
-        if Trabajo(tid).estado().get("fase") not in ("terminado", "error", "subiendo vídeos", "nuevo"):
+        if tid.startswith("prueba"): continue
+        if Trabajo(tid).estado().get("fase") not in (None, "terminado", "error", "subiendo vídeos", "nuevo"):
             COLA.put(tid)
     threading.Thread(target=trabajador, daemon=True).start()
     threading.Thread(target=tunel, daemon=True).start()
-    print(f"Servidor en http://localhost:{CFG['puerto']}")
+    print(f"Servidor en http://localhost:{CFG['puerto']}/subir")
     web.run_app(app(), port=CFG["puerto"], print=None)

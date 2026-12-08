@@ -293,6 +293,18 @@ def crecer_y_unir(objetos, X, C, cand, sub, med):
         if o["tipo"] in ("sofa", "sillon") and larg > 1.2:
             r_ = forma_sofa(X[np.array(o["idx"])], b)
             if isinstance(r_, tuple): o["partes"], o["respaldo"] = r_
+        if o["tipo"] == "escalera":   # hacia dónde sube: la altura de lo más alto crece a lo largo del eje largo
+            P_ = X[np.array(o["idx"])]; c_, s_ = np.cos(b["yaw"]), np.sin(b["yaw"])
+            d_ = P_[:, :2] - [b["cx"], b["cy"]]; lx_ = d_[:, 0] * c_ + d_[:, 1] * s_
+            if b["sy"] > b["sx"]: lx_ = -d_[:, 0] * s_ + d_[:, 1] * c_
+            q = np.digitize(lx_, np.linspace(lx_.min(), lx_.max(), 9))
+            zs = [np.percentile(P_[q == k, 2], 95) for k in range(1, 10) if (q == k).sum() > 50]
+            if len(zs) > 3: o["sube"] = 1 if np.polyfit(np.arange(len(zs)), zs, 1)[0] > 0 else -1
+        if o["tipo"] == "mesa" and b["z0"] > 0.3:   # "mesa" que no toca el suelo (rascador, cosas encima de otro mueble)
+            o["tipo"] = "descartar"
+        if o["tipo"] == "mesa" and larg < 0.75 and b["z1"] < 0.8:   # cosas pequeñas a ras de suelo (camas de mascota…): fuera
+            o["tipo"] = "descartar"
+        if o["tipo"] == "descartar": continue
         if o["tipo"] == "silla":   # el color de la carcasa (lo más claro), no la media con patas y suelo
             Cc = C[np.array(o["idx"])].astype(float); lum = Cc.mean(1)
             o["color_fijo"] = [int(v) for v in np.median(Cc[lum >= np.percentile(lum, 70)], 0)]
@@ -300,6 +312,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med):
         o["color"] = [int(v) for v in np.median(C[np.array(o["idx"])], 0)]
         if "color_fijo" in o: o["color"] = o.pop("color_fijo")
         o["puntos"] = len(o["idx"])
+    objetos = [o for o in objetos if o["tipo"] != "descartar"]
     for k, o in enumerate(objetos): o["id"] = k
     return objetos
 
@@ -364,7 +377,8 @@ def vistas_y_recortes(t, objetos, X):
     for o in objetos:
         P = X[np.array(o["idx"])]
         vis = vistas_de(cams, P)
-        o["vistas"] = [v[1].nombre for v in vis[:8]]; o["n_vistas"] = len(vis)
+        sel = vis if len(vis) <= 150 else [vis[i] for i in np.linspace(0, len(vis) - 1, 150).astype(int)]
+        o["vistas"] = [v[1].nombre for v in sel]; o["n_vistas"] = len(vis)   # la revisión elige entre ellas las más variadas
         if vis:
             _, c, (u0, v0, u1, v1) = vis[0]
             im = Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB"); pad = 0.12 * max(u1 - u0, v1 - v0)

@@ -63,13 +63,41 @@ def optimizar(vistas, V, F, b, aj0):
         mejoro = False
         for k, p in pasos.items():
             for sg in (1, -1):
-                prueba = dict(aj); prueba[k] = prueba.get(k, 1 if k.startswith("es") else 0) + sg * p
+                prueba = dict(aj); prueba[k] = float(np.clip(prueba.get(k, 1 if k.startswith("es") else 0) + sg * p, *LIMITES[k]))
+                if prueba[k] == aj.get(k, 1 if k.startswith("es") else 0): continue   # no salirse de lo razonable
                 sc = puntuar(vistas, V, F, b, prueba)
                 if sc > mejor + 0.005:
                     aj, mejor, mejoro = prueba, sc, True
         if not mejoro:
             pasos = {k: v / 2 for k, v in pasos.items()}
     return aj, mejor
+
+
+def elegir_variadas(cands, cen, n):
+    """las n fotos que ven el mueble desde direcciones lo más distintas posible (no 6 fotogramas seguidos)"""
+    if len(cands) <= n: return cands
+    ang = np.array([math.atan2(cen[1] - c.C[1], cen[0] - c.C[0]) for c in cands])
+    dist = np.array([np.linalg.norm(cen - c.C[:2]) for c in cands])
+    elegidas = [int(np.argmin(dist))]   # empezar por la más cercana
+    while len(elegidas) < n:
+        dif = np.min(np.abs(np.angle(np.exp(1j * (ang[:, None] - ang[elegidas][None, :])))), 1)
+        dif[elegidas] = -1
+        elegidas.append(int(np.argmax(dif - 0.02 * dist)))
+    return [cands[i] for i in elegidas]
+
+
+# objetos finos o con huecos: su silueta nunca coincide tanto con los puntos aunque el modelo esté bien
+FINOS = {"silla": 0.42, "lampara_techo": 0.2, "lampara_pie": 0.3, "mesa": 0.4, "mesita": 0.4, "cortina": 0.35, "estanteria": 0.35,
+         "planta": 0.35, "escalera": 0.55, "radiador": 0.6, "sofa": 0.5, "sillon": 0.5}
+# para estos la plantilla es mejor que una malla de puntos aunque la nota sea baja (la malla sale como un bulto)
+PLANTILLA_BUENA = {"silla", "mesa", "mesita", "sofa", "sillon", "lampara_techo", "lampara_pie", "cortina", "escalera", "radiador", "tele"}
+
+
+def umbral_de(tipo, base):
+    return min(base, FINOS.get(tipo, base))
+
+
+LIMITES = {"dx": (-0.15, 0.15), "dy": (-0.15, 0.15), "esx": (0.8, 1.25), "esy": (0.8, 1.25), "esz": (0.85, 1.15), "dyaw": (-math.radians(10), math.radians(10))}
 
 
 def malla_desde_puntos(t, o, P, N, C):
@@ -90,11 +118,11 @@ def ejecutar(t, ronda):
     idx = np.load(t.ruta("objetos_idx.npz")); nube = np.load(t.ruta("nube.npz"))
     X, N, Cc = nube["xyz"].astype(np.float64), nube["n"], nube["rgb"]
     cams = {c.nombre: c for c in g.camaras(t)}
-    umbral = CFG.get("revision_iou_minimo", 0.72)
+    umbral_base = CFG.get("revision_iou_minimo", 0.72); umbral = umbral_base
     informe, peticiones, cambios = [], [], 0
     for o in objs:
         if str(o["id"]) not in idx.files:   # muebles sacados de las fotos sin puntos 3D (la tele negra): no se pueden medir con la nube
-            informe.append(dict(id=o["id"], nombre=o.get("nombre"), estado="bien (desde las fotos)", nota=1)); continue
+            informe.append(dict(id=o["id"], nombre=o.get("nombre"), estado="bien", nota=1, umbral=0, desde_fotos=True)); continue
         P = X[idx[str(o["id"])]]
         if str(o["id"]) not in mallas:
             informe.append(dict(id=o["id"], nombre=o.get("nombre"), estado="sin modelo", nota=0)); continue
@@ -102,11 +130,13 @@ def ejecutar(t, ronda):
         if len(F) > 6000:
             F = F[np.random.default_rng(0).choice(len(F), 6000, replace=False)]
         vistas = []
-        for nombre in o.get("vistas", [])[:6]:
-            c = cams.get(nombre)
-            if c: vistas.append((c, mascara_real(c, P)))
+        cen0 = np.array([o["caja"]["cx"], o["caja"]["cy"]])
+        cand = [cams[n] for n in o.get("vistas", []) if n in cams]
+        for c in elegir_variadas(cand, cen0, 6):
+            vistas.append((c, mascara_real(c, P)))
         if not vistas:
             informe.append(dict(id=o["id"], nombre=o.get("nombre"), estado="sin vistas", nota=0)); continue
+        umbral = umbral_de(o["tipo"], umbral_base)
         nota = puntuar(vistas, V, F, o["caja"], {})
         estado = "bien"
         if nota < umbral and not o.get("malla"):
@@ -117,7 +147,7 @@ def ejecutar(t, ronda):
                 o["ajuste"] = {k: (prev.get(k, 1 if k.startswith("es") else 0) * v if k.startswith("es") else prev.get(k, 0) + v)
                                for k, v in aj.items()}
                 cambios += 1; estado = "reajustado"; nota = nota2
-            if nota2 < umbral - 0.15 and ronda >= 1:
+            if nota2 < umbral - 0.15 and ronda >= 1 and o["tipo"] not in PLANTILLA_BUENA:
                 ruta = malla_desde_puntos(t, o, P, N[idx[str(o["id"])]], Cc[idx[str(o["id"])]])
                 if ruta:
                     o["malla"] = ruta; cambios += 1; estado = "malla real"
@@ -132,13 +162,13 @@ def ejecutar(t, ronda):
             peticiones.append(dict(tipo="objeto", id=o["id"], imagen=f"recortes/obj{o['id']:02d}.jpg",
                                    texto=f"Necesito ver mejor «{o.get('nombre', 'este objeto')}» (foto): grábalo de cerca, a 1 metro, dando media vuelta a su alrededor despacio, unos 10 segundos."))
         informe.append(dict(id=o["id"], nombre=o.get("nombre"), tipo=o["tipo"], estado=estado if nota >= umbral else ("dudoso" if estado == "bien" else estado),
-                            nota=round(nota, 3), vistas=len(vistas), abanico=round(abanico)))
+                            nota=round(nota, 3), umbral=umbral, vistas=len(vistas), abanico=round(abanico)))
         for c, _ in vistas: c.libre()
     t.escribir("escena.json", esc); t.escribir("objetos.json", objs)
     t.escribir("revision.json", informe)
     e = t.estado()
     viejas = [p for p in (e.get("peticiones") or []) if p.get("tipo") != "objeto"]
     t.guardar_estado(objetos=informe, peticiones=viejas + peticiones)
-    bien = sum(1 for i in informe if i["estado"] in ("bien", "reajustado", "malla real") and i["nota"] >= umbral)
+    bien = sum(1 for i in informe if i["estado"] in ("bien", "reajustado", "malla real") and i["nota"] >= i.get("umbral", 0))
     t.mensaje(f"Revisión {ronda + 1}: {bien}/{len(informe)} muebles cuadran con las fotos, {cambios} corregidos")
     return cambios

@@ -126,16 +126,19 @@ def pared_textura(n, a, b, tex, normal_dentro):
 
 for p in E["paredes"]:
     pared_textura(p["nombre"], p["a"], p["b"], p["textura"], None)
-ms = mat("m_suelo", img=E["suelo"]["textura"], uv=True, rough=0.45, coat=0.1)
+if E["suelo"].get("parche"):   # suelo continuo (tarima, baldosa…) a partir de un trozo bien visto, repetido
+    pm_ = E["suelo"].get("parche_m", 0.6); ms = mat("m_suelo", img=E["suelo"]["parche"], tile=(pm_, pm_), rough=0.45, coat=0.1)
+else:
+    ms = mat("m_suelo", img=E["suelo"]["textura"], uv=True, rough=0.45, coat=0.1)
 malla("suelo", [(X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0)], [(0, 1, 2, 3)], [ms], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
 mt = mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
 malla("techo", [(X0, Y0, H), (X0, Y1, H), (X1, Y1, H), (X1, Y0, H)], [(0, 1, 2, 3)], [mt], uvs=[(0, 0), (0, 1), (1, 1), (1, 0)])
 # luz: área en el techo + mundo suave
 luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (X1 - X0) * 0.6; luz.size_y = (Y1 - Y0) * 0.6
-luz.energy = 60 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.97, 0.92)
+luz.energy = 35 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.97, 0.92)
 lo = link(bpy.data.objects.new("luz_techo", luz)); lo.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, H - 0.02)
 w = bpy.data.worlds.new("mundo"); sc.world = w; w.use_nodes = True
-w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.85, 0.85, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
+w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.85, 0.85, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.4
 
 # ------------------------------------------------------------------ muebles
 ACTUAL[0] = coleccion("muebles")
@@ -195,7 +198,7 @@ def plantilla(o):
         d = min(ey, 0.03)
         piezas = [caja(f"obj{o['id']}_tele", -ex, ex, -d, d, z0, z1, ne, bev=0.004), caja(f"obj{o['id']}_pant", -ex + 0.01, ex - 0.01, -d - 0.002, -d, z0 + 0.01, z1 - 0.01, pa)]
     elif tipo in ("sofa", "sillon"):
-        te = mat(f"m{o['id']}_tela", col, img=tx.get("tela"), tile=(0.3, 0.3), rough=0.9, sheen=0.6, bump=0.2)
+        te = mat(f"m{o['id']}_tela", col, img=tx.get("tela") if o.get("tela_uniforme") else None, tile=(0.3, 0.3), rough=0.9, sheen=0.6, bump=0.15)
         # el respaldo va hacia la pared más cercana (lado y+ en coordenadas locales si 'respaldo'=1)
         sgn = o.get("respaldo", 1); prof = min(0.25, ey * 0.35); asiento = min(0.48, z0 + alto * 0.55)
         if o.get("partes") and len(o["partes"]) == 2:   # sofá en L: cuerpo principal + chaise longue, respaldo corrido
@@ -231,7 +234,14 @@ def plantilla(o):
         piezas.append(blando(f"obj{o['id']}_asiento", -s, s, -s, s, hs - 0.04, hs, cm, 0.03, 0.05))
         piezas.append(blando(f"obj{o['id']}_respaldo", -s, s, s - 0.05, s, hs, z1, cm, 0.03, 0.08))
         for sx in (-1, 1):
-            for sy in (-1, 1): piezas.append(cil(f"obj{o['id']}_pata", (sx * s * 0.75, sy * s * 0.75, hs - 0.04), (sx * s * 0.95, sy * s * 0.95, z0), 0.015, pa))
+            for sy in (-1, 1): piezas.append(cil(f"obj{o['id']}_pata", (sx * s * 0.75, sy * s * 0.75, hs - 0.04), (sx * s * 0.95, sy * s * 0.95, z0), 0.015, pa, r1=0.011))
+        # varillas metálicas en X entre las patas (estilo nórdico, como las del vídeo)
+        al_ = mat("alambre", (25, 25, 25), metal=0.8, rough=0.35); zw = z0 + (hs - z0) * 0.45; k_ = 0.75 + 0.2 * 0.55
+        esq = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        for j in range(4):
+            a_, b_ = esq[j], esq[(j + 1) % 4]
+            piezas.append(cil(f"obj{o['id']}_x", (a_[0] * s * k_, a_[1] * s * k_, zw - 0.05), (b_[0] * s * k_, b_[1] * s * k_, zw + 0.05), 0.003, al_, seg=6))
+            piezas.append(cil(f"obj{o['id']}_x", (a_[0] * s * k_, a_[1] * s * k_, zw + 0.05), (b_[0] * s * k_, b_[1] * s * k_, zw - 0.05), 0.003, al_, seg=6))
     elif tipo in ("mesa", "mesita"):
         tm = mat(f"m{o['id']}_tablero", col, img=tx.get("arriba"), uv=bool(tx.get("arriba")), rough=0.25, coat=0.3)
         pm = mat(f"m{o['id']}_patas", o.get("color_patas", col), rough=0.5)
@@ -282,7 +292,7 @@ def plantilla(o):
             for j in range(n): i = kz * (n + 1) + j; fs.append((i, i + 1, i + n + 2, i + n + 1))
         piezas.append(malla(f"obj{o['id']}_cortina", vs, fs, [cm], suave=True))
     elif tipo == "escalera":
-        gr = mat(f"m{o['id']}_peldano", col, img=tx.get("parche"), tile=(0.4, 0.4), rough=0.35)
+        gr = mat(f"m{o['id']}_peldano", col, rough=0.35, bump=0.1)
         n = max(2, round(alto / 0.18)); larg_x = ex >= ey; Lp = 2 * max(ex, ey); an = min(ex, ey)
         sube = o.get("sube", 1)
         for j in range(n):
@@ -290,6 +300,25 @@ def plantilla(o):
             zt = z0 + alto * (j + 1) / n
             if sube < 0: a0, a1 = -Lp / 2, Lp / 2 - Lp * j / n
             piezas.append(caja(f"obj{o['id']}_p{j}", a0, a1, -an, an, z0 + alto * j / n, zt, gr) if larg_x else caja(f"obj{o['id']}_p{j}", -an, an, a0, a1, z0 + alto * j / n, zt, gr))
+        # barandilla blanca de balaustres torneados en el lado libre, pasamanos inclinado
+        if o.get("barandilla"):
+            bl = mat("baranda", (238, 236, 230), rough=0.4); sb = o["barandilla"] * (an - 0.04)
+            hue = Lp / n; zpaso = alto / n
+            for j in range(n):
+                for k in range(2):
+                    a = -Lp / 2 + hue * (j + 0.25 + 0.5 * k) if sube > 0 else Lp / 2 - hue * (j + 0.25 + 0.5 * k)
+                    zb = z0 + zpaso * (j + 1)
+                    ztop = min(zb + 0.9, H - 0.03)
+                    if ztop - zb < 0.2: continue
+                    pz = (a, sb, zb) if larg_x else (sb, a, zb); pt = (a, sb, ztop) if larg_x else (sb, a, ztop)
+                    piezas.append(cil(f"obj{o['id']}_bal", pz, pt, 0.018, bl, seg=10, r1=0.014))
+            a_ini = -Lp / 2 if sube > 0 else Lp / 2; a_fin = -a_ini
+            p0 = (a_ini, sb, z0 + zpaso + 0.92) if larg_x else (sb, a_ini, z0 + zpaso + 0.92)
+            zf = min(z0 + alto + 0.92, H - 0.03); a_fin = a_ini + (a_fin - a_ini) * (zf - (z0 + zpaso + 0.92)) / max(1e-3, alto - zpaso)
+            p1 = (a_fin, sb, zf) if larg_x else (sb, a_fin, zf)
+            piezas.append(cil(f"obj{o['id']}_pasamanos", p0, p1, 0.03, bl, seg=12))
+            pp = (a_ini, sb, z0) if larg_x else (sb, a_ini, z0)
+            piezas.append(caja(f"obj{o['id']}_poste", pp[0] - 0.05, pp[0] + 0.05, pp[1] - 0.05, pp[1] + 0.05, z0, z0 + zpaso + 1.0, bl, bev=0.01))
     elif tipo == "cama":
         tl = mat(f"m{o['id']}_ropa", col, img=tx.get("arriba"), uv=False, tile=(1, 1), rough=0.9, sheen=0.5)
         piezas += [blando(f"obj{o['id']}_colchon", -ex, ex, -ey, ey, z0, z1 * 0.85, tl, 0.06, 0.05)]

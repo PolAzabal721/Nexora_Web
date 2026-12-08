@@ -4,6 +4,8 @@ import numpy as np
 from PIL import Image
 import etapa_colmap as ec
 
+ULTIMA_MASCARA = None
+
 
 class Camara:
     def __init__(self, d, dir_fotos, dir_dense=None):
@@ -106,6 +108,8 @@ def textura_plano(cams, origen, eje_u, eje_v, ancho_m, alto_m, px_m=200, max_cam
     S = np.stack(pila)
     med = np.nanmedian(S, 0)
     cob = float(np.mean(~np.isnan(med[:, 0])))
+    global ULTIMA_MASCARA
+    ULTIMA_MASCARA = (~np.isnan(med[:, 0])).reshape(H, W)   # píxeles vistos de verdad (lo demás es relleno)
     med = rellenar(med.reshape(H, W, 3))
     return np.clip(med, 0, 255).astype(np.uint8), cob
 

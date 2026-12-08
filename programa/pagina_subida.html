@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Habitación en 3D desde un vídeo</title><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Subir vídeos de una habitación: el PC los convierte en un 3D de Blender revisado mueble a mueble */
+:root{color-scheme:dark;--fondo:#121315;--panel:#1b1c1f;--borde:#2c2d31;--tinta:#f3f1ec;--suave:#a9a59c;--acento:#e8b04a;--bien:#7fbf7a;--mal:#e07a62}
+*{box-sizing:border-box;margin:0}
+body{background:var(--fondo);color:var(--tinta);font:15px/1.5 Figtree,system-ui,sans-serif;padding:28px 18px 60px}
+main{max-width:760px;margin:0 auto}
+h1{font:800 30px/1.15 Figtree;letter-spacing:-.01em}
+.intro{color:var(--suave);margin:8px 0 22px;max-width:60ch}
+section{background:var(--panel);border:1px solid var(--borde);border-radius:18px;padding:18px;margin-bottom:16px}
+h2{font:800 17px Figtree;margin-bottom:10px}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}
+input[type=text],input[type=password],input[type=number]{width:100%;background:#111214;border:1px solid var(--borde);color:var(--tinta);border-radius:12px;padding:11px 12px;font:inherit}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.archivo{border:2px dashed var(--borde);border-radius:14px;padding:22px;text-align:center;cursor:pointer;color:var(--suave)}
+.archivo.sobre{border-color:var(--acento);color:var(--tinta)}
+button{font:inherit;font-weight:800;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;min-height:46px}
+.prim{background:var(--tinta);color:#111}
+.prim:disabled{opacity:.4;cursor:not-allowed}
+.sec{background:transparent;border:1px solid var(--borde);color:var(--tinta)}
+.consejos{color:var(--suave);font-size:14px;padding-left:18px}
+.consejos li{margin:4px 0}
+.barra{height:8px;border-radius:4px;background:#2a2b2e;overflow:hidden;margin:10px 0 4px}
+.barra i{display:block;height:100%;background:var(--acento);width:0;transition:width .3s}
+.trab{border:1px solid var(--borde);border-radius:14px;padding:12px 14px;margin-top:10px;cursor:pointer}
+.trab[aria-expanded=true]{border-color:var(--acento)}
+.trab .fila{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.trab small{color:var(--suave)}
+.detalle{margin-top:12px;border-top:1px solid var(--borde);padding-top:12px;cursor:auto}
+.pet{display:flex;gap:12px;align-items:center;background:#2a2316;border:1px solid #5a4723;border-radius:12px;padding:10px;margin:8px 0}
+.pet img{width:72px;height:72px;object-fit:cover;border-radius:8px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--borde)}
+.ok{color:var(--bien)} .no{color:var(--mal)}
+.log{font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--suave);max-height:180px;overflow:auto;background:#111214;border-radius:10px;padding:8px;margin-top:8px;white-space:pre-wrap}
+.estado-srv{font-size:13px;color:var(--suave)}
+.estado-srv b{color:var(--tinta)}
+.ver{display:inline-block;margin-top:10px;background:var(--acento);color:#111;text-decoration:none;font-weight:800;border-radius:12px;padding:11px 16px}
+</style></head><body><main>
+<h1>Tu habitación en 3D a partir de un vídeo</h1>
+<p class="intro">Sube uno o varios vídeos del móvil. El ordenador saca las medidas, construye la habitación en Blender mueble a mueble, compara cada pieza con tus fotos y la corrige. Si algo no se ve bien en el vídeo, te dirá exactamente qué volver a grabar.</p>
+
+<section>
+  <h2>Cómo grabar para que salga bien</h2>
+  <ul class="consejos">
+    <li>Luz encendida y persianas abiertas. Móvil en vertical, a la altura del pecho.</li>
+    <li>Ponte en el centro y gira despacio una vuelta entera (unos 30 segundos). Repite en 2 o 3 sitios distintos de la habitación.</li>
+    <li>Después recorre las paredes y acércate a cada mueble a 1 metro, dando media vuelta a su alrededor.</li>
+    <li>Sin movimientos bruscos. Mejor varios vídeos cortos que uno muy largo.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="t-subir">
+  <h2 id="t-subir">Subir vídeos</h2>
+  <p class="estado-srv" id="srv">Buscando el ordenador que procesa…</p>
+  <label for="pin">Código de acceso</label>
+  <input id="pin" type="password" autocomplete="current-password" placeholder="El código que te ha dado Pol">
+  <label for="nombre">Nombre de la habitación</label>
+  <input id="nombre" type="text" placeholder="Salón, dormitorio…">
+  <label for="techo">Altura del techo en metros (opcional, mejora las medidas)</label>
+  <input id="techo" type="number" step="0.01" min="2" max="5" placeholder="2,50">
+  <label>Vídeos</label>
+  <div class="archivo" id="zona" tabindex="0" role="button">Toca para elegir vídeos o arrástralos aquí</div>
+  <input id="fich" type="file" accept="video/*" multiple hidden>
+  <p class="estado-srv" id="elegidos"></p>
+  <div class="barra" aria-hidden="true"><i id="pb"></i></div>
+  <p class="estado-srv" id="pt"></p>
+  <button class="prim" id="enviar" disabled>Subir y empezar</button>
+</section>
+
+<section aria-labelledby="t-trab">
+  <h2 id="t-trab">Trabajos</h2>
+  <p class="estado-srv">Toca uno para ver cómo va, los muebles revisados y lo que falta grabar.</p>
+  <div id="lista"></div>
+</section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+// si la página la sirve el propio PC (localhost o el túnel), el servidor es esta misma dirección
+const MISMO = /trycloudflare\.com$|^localhost$|^127\.0\.0\.1$|^192\.168\./.test(location.hostname);
+let URL_SRV = MISMO ? location.origin : (localStorage.getItem("srv") || "");
+const pin = $("#pin"); pin.value = localStorage.getItem("pin") || "";
+pin.oninput = () => { localStorage.setItem("pin", pin.value); comprobar(); cargarLista(); };
+let ficheros = [], abierto = null, añadirA = null;
+
+async function buscarServidor() {
+  if (!MISMO) try { const r = await fetch("https://raw.githubusercontent.com/PolAzabal721/Nexora_Web/subir-video/subir-video/servidor.json?" + Date.now()); if (r.ok) { const d = await r.json(); if (d.url) { URL_SRV = d.url; localStorage.setItem("srv", URL_SRV); } } } catch (e) {}
+  try { const r = await fetch(URL_SRV + "/", { cache: "no-store" }); const d = await r.json();
+    $("#srv").innerHTML = `Ordenador <b>encendido</b>${d.en_marcha ? " · procesando un trabajo" : ""}${d.en_cola ? ` · ${d.en_cola} en cola` : ""}.`; return true;
+  } catch (e) { $("#srv").innerHTML = "El ordenador que procesa está <b>apagado</b> o sin conexión. Puedes volver a probar más tarde."; return false; }
+}
+const api = (ruta, op = {}) => fetch(URL_SRV + ruta, { ...op, headers: { "x-pin": pin.value, ...(op.headers || {}) } });
+function comprobar() { $("#enviar").disabled = !(ficheros.length && pin.value); }
+function elegir(lista) { ficheros = [...lista].filter(f => f.type.startsWith("video") || /\.(mov|mp4|m4v)$/i.test(f.name));
+  $("#elegidos").textContent = ficheros.length ? `${ficheros.length} vídeo(s), ${(ficheros.reduce((a, f) => a + f.size, 0) / 1e6).toFixed(0)} MB` + (añadirA ? " · se añadirán al trabajo elegido" : "") : ""; comprobar(); }
+$("#zona").onclick = () => $("#fich").click(); $("#zona").onkeydown = e => { if (e.key === "Enter" || e.key === " ") $("#fich").click(); };
+$("#fich").onchange = e => elegir(e.target.files);
+["dragover", "dragenter"].forEach(ev => $("#zona").addEventListener(ev, e => { e.preventDefault(); $("#zona").classList.add("sobre"); }));
+["dragleave", "drop"].forEach(ev => $("#zona").addEventListener(ev, e => { e.preventDefault(); $("#zona").classList.remove("sobre"); }));
+$("#zona").addEventListener("drop", e => elegir(e.dataTransfer.files));
+
+$("#enviar").onclick = async () => {
+  $("#enviar").disabled = true;
+  try {
+    let id = añadirA;
+    if (!id) { const r = await api("/api/trabajos", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: $("#nombre").value, altura_techo: parseFloat($("#techo").value.replace(",", ".")) || null }) });
+      if (r.status === 403) throw new Error("El código de acceso no es correcto"); id = (await r.json()).id; }
+    const TROZO = 16 * 1024 * 1024; const total = ficheros.reduce((a, f) => a + f.size, 0); let enviado = 0;
+    for (const f of ficheros) {
+      const n = Math.max(1, Math.ceil(f.size / TROZO)); const nombre = Date.now() + "_" + f.name;
+      for (let k = 0; k < n; k++) {
+        const parte = f.slice(k * TROZO, (k + 1) * TROZO);
+        const r = await api(`/api/trabajos/${id}/videos/${encodeURIComponent(nombre)}?parte=${k}&total=${n}`, { method: "PUT", body: parte });
+        if (!r.ok) throw new Error("Falló la subida (" + r.status + ")");
+        enviado += parte.size; $("#pb").style.width = (enviado / total * 100) + "%"; $("#pt").textContent = `Subiendo… ${(enviado / 1e6).toFixed(0)} de ${(total / 1e6).toFixed(0)} MB`;
+      }
+    }
+    await api(`/api/trabajos/${id}/empezar`, { method: "POST" });
+    $("#pt").textContent = "Subido. Ya está en marcha: puedes cerrar esta página y volver luego."; ficheros = []; añadirA = null; elegir([]); abierto = id; cargarLista();
+  } catch (e) { $("#pt").textContent = "No se pudo subir: " + e.message; }
+  comprobar();
+};
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function cargarLista() {
+  if (!pin.value || !URL_SRV) return;
+  try { const r = await api("/api/trabajos"); if (!r.ok) { $("#lista").innerHTML = '<p class="estado-srv">Pon el código de acceso para ver los trabajos.</p>'; return; }
+    const L = await r.json();
+    $("#lista").innerHTML = L.length ? L.map(t => `<div class="trab" data-id="${t.id}" aria-expanded="${t.id === abierto}" tabindex="0">
+      <div class="fila"><b>${esc(t.nombre)}</b><small>${esc(t.actualizado || "")}</small></div>
+      <div class="barra"><i style="width:${t.progreso || 0}%"></i></div><small>${esc(t.fase)}${t.error ? " · " + esc(t.error) : ""}</small>
+      ${t.id === abierto ? '<div class="detalle" id="det">Cargando…</div>' : ""}</div>`).join("") : '<p class="estado-srv">Aún no hay trabajos.</p>';
+    document.querySelectorAll(".trab").forEach(d => d.onclick = e => { if (e.target.closest(".detalle")) return; abierto = abierto === d.dataset.id ? null : d.dataset.id; cargarLista(); });
+    if (abierto) detalle(abierto);
+  } catch (e) {}
+}
+async function detalle(id) {
+  const r = await api(`/api/trabajos/${id}`); if (!r.ok) return; const e = await r.json(); const base = `${URL_SRV}/trabajos/${id}/`;
+  let h = "";
+  if (e.fase === "terminado") h += `<a class="ver" href="${base}resultado/visor/index.html" target="_blank" rel="noopener">Ver la habitación en 3D</a>`;
+  if ((e.peticiones || []).length) h += `<h2 style="margin-top:14px">Lo que falta grabar</h2>` + e.peticiones.map(p => `<div class="pet">${p.imagen ? `<img src="${base}${p.imagen}" alt="">` : ""}<span>${esc(p.texto)}</span></div>`).join("") +
+    `<button class="sec" id="añadir">Subir los vídeos que faltan a este trabajo</button>`;
+  if ((e.objetos || []).length) h += `<h2 style="margin-top:14px">Revisión mueble a mueble</h2><table><tr><th>Mueble</th><th>Parecido con las fotos</th><th>Estado</th></tr>` +
+    e.objetos.map(o => `<tr><td>${esc(o.nombre)}</td><td class="${o.nota >= 0.72 ? "ok" : "no"}">${Math.round((o.nota || 0) * 100)} %</td><td>${esc(o.estado)}</td></tr>`).join("") + "</table>";
+  h += `<div class="log">${esc((e.mensajes || []).slice().reverse().join("\n"))}</div>`;
+  const d = $("#det"); if (d) { d.innerHTML = h; const b = $("#añadir"); if (b) b.onclick = () => { añadirA = id; $("#zona").scrollIntoView({ behavior: "smooth" }); $("#fich").click(); }; }
+}
+(async () => { await buscarServidor(); cargarLista(); setInterval(() => { buscarServidor(); cargarLista(); }, 8000); })();
+</script></body></html>

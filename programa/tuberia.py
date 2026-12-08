@@ -1,5 +1,6 @@
 # Orden de trabajo completo de un vídeo: python tuberia.py <id_trabajo>
 # Cada etapa deja su resultado en la carpeta del trabajo; si se corta, al relanzar sigue donde iba.
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # el Python portátil no añade la carpeta del script
 import os, sys, traceback, time
 from comun import CFG, Trabajo, AQUI
 import etapa_fotos, etapa_colmap, etapa_medidas, etapa_objetos, etapa_escena, etapa_revision, etapa_visor

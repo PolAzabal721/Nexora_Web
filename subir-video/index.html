@@ -79,13 +79,15 @@ td,th{text-align:left;padding:6px 4px;border-bottom:1px solid var(--borde)}
 </main>
 <script>
 const $ = s => document.querySelector(s);
-let URL_SRV = localStorage.getItem("srv") || "";
+// si la página la sirve el propio PC (localhost o el túnel), el servidor es esta misma dirección
+const MISMO = /trycloudflare\.com$|^localhost$|^127\.0\.0\.1$|^192\.168\./.test(location.hostname);
+let URL_SRV = MISMO ? location.origin : (localStorage.getItem("srv") || "");
 const pin = $("#pin"); pin.value = localStorage.getItem("pin") || "";
 pin.oninput = () => { localStorage.setItem("pin", pin.value); comprobar(); cargarLista(); };
 let ficheros = [], abierto = null, añadirA = null;
 
 async function buscarServidor() {
-  try { const r = await fetch("servidor.json?" + Date.now()); if (r.ok) { const d = await r.json(); if (d.url) { URL_SRV = d.url; localStorage.setItem("srv", URL_SRV); } } } catch (e) {}
+  if (!MISMO) try { const r = await fetch("https://raw.githubusercontent.com/PolAzabal721/Nexora_Web/subir-video/subir-video/servidor.json?" + Date.now()); if (r.ok) { const d = await r.json(); if (d.url) { URL_SRV = d.url; localStorage.setItem("srv", URL_SRV); } } } catch (e) {}
   try { const r = await fetch(URL_SRV + "/", { cache: "no-store" }); const d = await r.json();
     $("#srv").innerHTML = `Ordenador <b>encendido</b>${d.en_marcha ? " · procesando un trabajo" : ""}${d.en_cola ? ` · ${d.en_cola} en cola` : ""}.`; return true;
   } catch (e) { $("#srv").innerHTML = "El ordenador que procesa está <b>apagado</b> o sin conexión. Puedes volver a probar más tarde."; return false; }
