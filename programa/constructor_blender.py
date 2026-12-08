@@ -33,8 +33,19 @@ def srgb(c):
 _M = {}
 
 
-def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile=(1, 1), bump=0.0, sheen=0.0, emit=0.0, alpha=1.0, transm=0.0, coat=0.0):
+BIB = {}
+try:
+    BIB = json.load(open(E.get("biblioteca", ""), encoding="utf8")).get("materiales", {})
+except Exception:
+    pass
+
+
+def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile=(1, 1), bump=0.0, sheen=0.0, emit=0.0, alpha=1.0, transm=0.0, coat=0.0, tint=None, ext="EXTEND",
+        pbr=None, pbr_color=False, pbr_tile=1.0, pbr_normal=1.0):
     k = (n, img)
+    if pbr and pbr in BIB and pbr_color and not img:   # color de la textura PBR teñido al color real
+        img = BIB[pbr]["color"]; tile = (pbr_tile, pbr_tile); uv = False
+        media = BIB[pbr].get("media", (128, 128, 128)); tint = tuple(max(0.3, min(2.2, 0.85 * (a + 4) / (b + 4))) for a, b in zip(color[:3], media))
     if k in _M: return _M[k]
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
     o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0], o.inputs[0])
@@ -44,23 +55,71 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
     if transm: b.inputs["Transmission Weight"].default_value = transm
     if alpha < 1: b.inputs["Alpha"].default_value = alpha
     if emit: b.inputs["Emission Color"].default_value = srgb(color); b.inputs["Emission Strength"].default_value = emit
-    if img and os.path.exists(os.path.join(TEX, img)):
+    ruta_img = img if (img and os.path.isabs(img)) else (os.path.join(TEX, img) if img else None)
+    if ruta_img and os.path.exists(ruta_img):
         tc = nt.nodes.new("ShaderNodeTexCoord"); tx = nt.nodes.new("ShaderNodeTexImage")
-        tx.image = bpy.data.images.load(os.path.join(TEX, img), check_existing=True)
+        tx.image = bpy.data.images.load(ruta_img, check_existing=True)
         if uv:
-            L(tc.outputs["UV"], tx.inputs[0]); tx.extension = "EXTEND"
+            L(tc.outputs["UV"], tx.inputs[0]); tx.extension = ext
         else:
             mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / tile[0], 1 / tile[1], 1 / tile[1])
             L(tc.outputs["Object"], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0]); tx.projection = "BOX"; tx.projection_blend = 0.2
-        L(tx.outputs[0], b.inputs["Base Color"])
-        if emit: L(tx.outputs[0], b.inputs["Emission Color"])
+        src = tx.outputs[0]
+        if tint:   # llevar la textura de la plantilla al color real medido
+            mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1.0
+            L(src, mx.inputs[6]); mx.inputs[7].default_value = (tint[0], tint[1], tint[2], 1); src = mx.outputs[2]
+        L(src, b.inputs["Base Color"])
+        if emit: L(src, b.inputs["Emission Color"])
         if bump:
             bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = 0.002
             L(tx.outputs[0], bp.inputs["Height"]); L(bp.outputs[0], b.inputs["Normal"])
     elif bump:
         nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 300; bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump
         L(nz.outputs[0], bp.inputs["Height"]); L(bp.outputs[0], b.inputs["Normal"])
+    if pbr and pbr in BIB:
+        relieve_pbr(nt, b, BIB[pbr], rough, pbr_tile, pbr_normal)
+    elif not emit and not metal and alpha >= 1:
+        microdetalle(nt, b, rough)
     _M[k] = m; return m
+
+
+def relieve_pbr(nt, b, mapas, rough, tile, fuerza):
+    """mapas de relieve (normal) y brillo (rugosidad) de la textura de la biblioteca, proyectados en caja"""
+    L = nt.links.new
+    tc = nt.nodes.new("ShaderNodeTexCoord"); mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / tile,) * 3
+    L(tc.outputs["Object"], mp.inputs[0])
+    if mapas.get("normal"):
+        tn = nt.nodes.new("ShaderNodeTexImage"); tn.image = bpy.data.images.load(mapas["normal"], check_existing=True)
+        tn.image.colorspace_settings.name = "Non-Color"; tn.projection = "BOX"; tn.projection_blend = 0.25; L(mp.outputs[0], tn.inputs[0])
+        nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = fuerza
+        L(tn.outputs[0], nm.inputs["Color"]); L(nm.outputs[0], b.inputs["Normal"])
+    if mapas.get("rugosidad"):
+        tr = nt.nodes.new("ShaderNodeTexImage"); tr.image = bpy.data.images.load(mapas["rugosidad"], check_existing=True)
+        tr.image.colorspace_settings.name = "Non-Color"; tr.projection = "BOX"; tr.projection_blend = 0.25; L(mp.outputs[0], tr.inputs[0])
+        mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = max(0.02, rough * 0.6); mr.inputs["To Max"].default_value = min(1.0, rough * 1.4)
+        L(tr.outputs[0], mr.inputs["Value"]); L(mr.outputs["Result"], b.inputs["Roughness"])
+
+
+def microdetalle(nt, b, rough):
+    """capa de 'materiales' como en las escenas buenas: la rugosidad nunca es uniforme (zonas más usadas, polvo),
+    y el color varía un pelo. Todo procedural, sin texturas descargadas."""
+    L = nt.links.new
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 6.0; nz.inputs["Detail"].default_value = 8; nz.inputs["Roughness"].default_value = 0.6
+    L(tc.outputs["Object"], nz.inputs["Vector"])
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = max(0.02, rough * 0.8); mr.inputs["To Max"].default_value = min(1.0, rough * 1.2 + 0.03)
+    L(nz.outputs["Fac"], mr.inputs["Value"]); L(mr.outputs["Result"], b.inputs["Roughness"])
+    # variación de color muy suave (±3 %) multiplicando el color base que ya tenga
+    entrada = b.inputs["Base Color"]
+    src = entrada.links[0].from_socket if entrada.is_linked else None
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1.0
+    if src is not None: L(src, mx.inputs[6])
+    else: mx.inputs[6].default_value = entrada.default_value[:]
+    nz2 = nt.nodes.new("ShaderNodeTexNoise"); nz2.inputs["Scale"].default_value = 2.5; L(tc.outputs["Object"], nz2.inputs["Vector"])
+    mr2 = nt.nodes.new("ShaderNodeMapRange"); mr2.inputs["To Min"].default_value = 0.97; mr2.inputs["To Max"].default_value = 1.03
+    L(nz2.outputs["Fac"], mr2.inputs["Value"])
+    cmb = nt.nodes.new("ShaderNodeCombineColor"); [L(mr2.outputs["Result"], cmb.inputs[i]) for i in range(3)]
+    L(cmb.outputs[0], mx.inputs[7]); L(mx.outputs[2], b.inputs["Base Color"])
 
 
 def malla(n, verts, caras, mats, uvs=None, mat_idx=None, suave=False):
@@ -134,6 +193,13 @@ def concha(n, s, hs, z1, m):
     return o
 
 
+try:
+    AQUI_PROG = os.path.dirname(os.path.abspath(__file__))
+except NameError:
+    AQUI_PROG = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("-P") + 1]))
+exec(open(os.path.join(AQUI_PROG, "modelos_pro.py"), encoding="utf8").read())
+
+
 # ------------------------------------------------------------------ habitación
 med = E["medidas"]; B = med["caja"]; H = med["alto"]
 X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
@@ -142,7 +208,7 @@ ACTUAL[0] = coleccion("habitacion")
 
 def pared_textura(n, a, b, tex, normal_dentro):
     """plano vertical de a=(x,y) a b=(x,y) con la foto real proyectada (u de a->b, v de suelo a techo)"""
-    m = mat("m_" + n, img=tex, uv=True, rough=0.85)
+    m = mat("m_" + n, img=tex, uv=True, rough=0.85, emit=0.35, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
     v = [(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], H), (a[0], a[1], H)]
     o = malla(n, v, [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
     return o
@@ -151,7 +217,7 @@ def pared_textura(n, a, b, tex, normal_dentro):
 for p in E["paredes"]:
     pared_textura(p["nombre"], p["a"], p["b"], p["textura"], None)
 if E["suelo"].get("parche"):   # suelo continuo (tarima, baldosa…) a partir de un trozo bien visto, repetido
-    pm_ = E["suelo"].get("parche_m", 0.6); ms = mat("m_suelo", img=E["suelo"]["parche"], tile=(pm_, pm_), rough=0.45, coat=0.1)
+    pm_ = E["suelo"].get("parche_m", 0.6); ms = mat("m_suelo", img=E["suelo"]["parche"], tile=(pm_, pm_), rough=0.4, coat=0.15, pbr="laminado", pbr_tile=1.5, pbr_normal=0.5)
 else:
     ms = mat("m_suelo", img=E["suelo"]["textura"], uv=True, rough=0.45, coat=0.1)
 malla("suelo", [(X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0)], [(0, 1, 2, 3)], [ms], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
@@ -159,10 +225,28 @@ mt = mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["tec
 malla("techo", [(X0, Y0, H), (X0, Y1, H), (X1, Y1, H), (X1, Y0, H)], [(0, 1, 2, 3)], [mt], uvs=[(0, 0), (0, 1), (1, 1), (1, 0)])
 # luz: área en el techo + mundo suave
 luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (X1 - X0) * 0.6; luz.size_y = (Y1 - Y0) * 0.6
-luz.energy = 35 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.97, 0.92)
+luz.energy = 6 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.96, 0.9)
 lo = link(bpy.data.objects.new("luz_techo", luz)); lo.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, H - 0.02)
+# luz de día por cada ventana (donde hay cortinas), como en el modelo a mano
+for o_ in E["objetos"]:
+    if o_["tipo"] != "cortina": continue
+    bc = o_["caja"]; ancho = max(bc["sx"], bc["sy"])
+    lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = ancho; lv.size_y = min(2.3, H - 0.1)
+    lv.energy = 140 * ancho; lv.color = (1.0, 0.98, 0.95)
+    ov = link(bpy.data.objects.new("luz_ventana", lv))
+    c_, s_ = math.cos(bc["yaw"]), math.sin(bc["yaw"]); dentro = Vector((-s_, c_, 0)) * -o_.get("detras", 1)
+    ov.location = Vector((bc["cx"], bc["cy"], H / 2)) - dentro * 0.02
+    # el área mira hacia -z local: girarla para que alumbre hacia dentro de la habitación
+    ov.rotation_euler = dentro.to_track_quat("-Z", "Y").to_euler()
 w = bpy.data.worlds.new("mundo"); sc.world = w; w.use_nodes = True
-w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.85, 0.85, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.4
+w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.88, 0.92, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.15
+try:   # cielo real (HDRI) para lo que se ve por las ventanas
+    cielo_ = json.load(open(E.get("biblioteca", ""), encoding="utf8")).get("cielo")
+    if cielo_ and os.path.exists(cielo_):
+        en = w.node_tree.nodes.new("ShaderNodeTexEnvironment"); en.image = bpy.data.images.load(cielo_, check_existing=True)
+        w.node_tree.links.new(en.outputs[0], w.node_tree.nodes["Background"].inputs[0])
+except Exception as e_:
+    print("sin cielo", e_)
 
 # ------------------------------------------------------------------ muebles
 ACTUAL[0] = coleccion("muebles")
@@ -188,6 +272,12 @@ def mueble_caja(o, b, ex, ey):
     # orden de materiales: abajo, arriba, -y (frente "y0"), +y, -x, +x
     nombres = ["abajo", "arriba", "y0", "y1", "x0", "x1"]
     mats = [cara(k, col) for k in nombres]
+    if o.get("color_tapa"):
+        ct = o["color_tapa"]
+        if max(ct) - min(ct) > 22:   # madera: veta de roble llevada al color real
+            mats[1] = mat(f"m{o['id']}_tapa", ct, rough=0.5, pbr="roble", pbr_color=True, pbr_tile=0.8, pbr_normal=0.5)
+        else:
+            mats[1] = mat(f"m{o['id']}_tapa", alb(ct), rough=0.35, coat=0.2)
     uvs = [(0, 0), (1, 0), (1, 1), (0, 1),   # abajo
            (0, 0), (0, 1), (1, 1), (1, 0),   # arriba (u = x, v = y)
            (0, 0), (0, 1), (1, 1), (1, 0),   # y0 (visto desde -y: u = x)
@@ -215,6 +305,17 @@ def plantilla(o):
         a = nt.nodes.new("ShaderNodeVertexColor"); nt.links.new(a.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
         nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.7; ob.data.materials.append(m)
         ob["objeto"] = o["id"]; return [ob]
+    PRO = {"silla": lambda: silla_pro(o, ex, ey, z0, z1), "mesa": lambda: mesa_pro(o, ex, ey, z0, z1), "mesita": lambda: mesa_pro(o, ex, ey, z0, z1),
+           "sofa": lambda: sofa_pro(o, ex, ey, z0, z1), "sillon": lambda: sofa_pro(o, ex, ey, z0, z1),
+           "escalera": lambda: escalera_pro(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_pro(o, ex, ey, z0, z1),
+           "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, H), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
+           "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H)}
+    if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35:   # balda colgada: tabla fina, no un bloque
+        PRO["estanteria"] = lambda: estante_pro(o, ex, ey, z0, z1)
+    if tipo in PRO:
+        piezas = PRO[tipo]()
+        girar(piezas, b)
+        return piezas
     if tipo in ("mueble_bajo", "armario", "electrodomestico", "otro", "estanteria"):
         piezas = mueble_caja(o, b, ex, ey)
     elif tipo == "tele":
@@ -397,6 +498,25 @@ sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = E["render"]
 for lk in ("AgX - Medium High Contrast", "Medium High Contrast"):
     try: sc.view_settings.look = lk; break
     except Exception: pass
+if MODO == "fichas":   # cada mueble visto desde la misma cámara que su mejor foto, para compararlos uno a uno
+    cams_ = {c["nombre"]: c for c in json.load(open(os.path.join(T, "camaras.json"), encoding="utf8"))}
+    os.makedirs(os.path.join(T, "fichas"), exist_ok=True)
+    sc.cycles.samples = 24
+    for o in E["objetos"]:
+        vis = [v for v in o.get("vistas", []) if v in cams_]
+        if not vis: continue
+        c = cams_[vis[0]]
+        R_ = Matrix([list(r) for r in c["R"]]); Cw = Vector(c["C"])
+        Mcw = R_.transposed() @ Matrix(((1, 0, 0), (0, -1, 0), (0, 0, -1)))
+        cd = bpy.data.cameras.new(f"ficha{o['id']}"); cd.sensor_fit = "HORIZONTAL"; cd.sensor_width = 36
+        cd.lens = c["fx"] * 36 / c["w"]
+        cd.shift_x = -(c["cx"] - c["w"] / 2) / c["w"]; cd.shift_y = (c["cy"] - c["h"] / 2) / c["w"]
+        cam = link(bpy.data.objects.new(f"ficha{o['id']}", cd)); cam.matrix_world = Matrix.Translation(Cw) @ Mcw.to_4x4()
+        sc.render.image_settings.file_format = "JPEG"; sc.camera = cam; sc.render.resolution_x = 640; sc.render.resolution_y = int(640 * c["h"] / c["w"])
+        sc.render.filepath = os.path.join(T, "fichas", f"obj{o['id']:02d}.jpg"); bpy.ops.render.render(write_still=True)
+        o["_ficha_cam"] = vis[0]
+    json.dump({str(o["id"]): o.get("_ficha_cam") for o in E["objetos"]}, open(os.path.join(T, "fichas", "camaras.json"), "w"))
+    sys.exit(0)
 if MODO == "previa":   # vista rápida para revisar (2048 px, pocas muestras)
     E["render"]["ancho"] = 2048; sc.cycles.samples = 24
 W = E["render"]["ancho"]; sc.render.resolution_x = W; sc.render.resolution_y = W // 2

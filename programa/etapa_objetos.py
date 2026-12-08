@@ -358,6 +358,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         o["nombre"] = NOMBRE_ES[o["tipo"]]
         o["color"] = [int(v) for v in np.median(C[np.array(o["idx"])], 0)]
         if "color_fijo" in o: o["color"] = o.pop("color_fijo")
+        colores_detalle(o, X, C)
         o["puntos"] = len(o["idx"])
     objetos = [o for o in objetos if o["tipo"] != "descartar"]
     for k, o in enumerate(objetos): o["id"] = k
@@ -407,6 +408,39 @@ def forma_sofa(P, b):
         principal = [xb if izq else -ex, ex if izq else xa, -ey, borde + fondo_c]
         chaise = [xa, xb, -ey, min(ey, borde + fondo_l)]
     return [[float(v) for v in principal], [float(v) for v in chaise]], lado
+
+
+def colores_detalle(o, X, C):
+    """colores reales por partes: tela y cojines del sofá, tablero y patas de la mesa, huella de la escalera…"""
+    idx = np.array(o["idx"]); P = X[idx]; Cc = C[idx].astype(np.float32); b = o["caja"]
+    rng = np.random.default_rng(0)
+    if o["tipo"] in ("sofa", "sillon"):
+        from scipy.cluster.vq import kmeans2
+        sel = rng.choice(len(Cc), min(len(Cc), 8000), replace=False)
+        cen, lab = kmeans2(Cc[sel], 5, seed=1, minit="++")
+        cuenta = np.bincount(lab, minlength=5); orden = np.argsort(-cuenta)
+        tela = cen[orden[0]]; cols = [tela]
+        sat = lambda c: float(c.max() - c.min())
+        orden = [orden[0]] + sorted(orden[1:], key=lambda k: -sat(cen[k]))   # cojines: primero los colores con más color (terracota, gris…)
+        for k in orden[1:]:   # cojines: colores distintos de la tela y con algo de presencia
+            if cuenta[k] > 0.04 * len(sel) and np.linalg.norm(cen[k] - tela) > 35 and all(np.linalg.norm(cen[k] - c) > 30 for c in cols) \
+                    and cen[k].mean() > 0.55 * tela.mean():   # las sombras no son cojines
+                cols.append(cen[k])
+        o["colores"] = [[int(v) for v in c] for c in cols]
+    if o["tipo"] in ("mesa", "mesita"):
+        arriba = P[:, 2] > b["z1"] - 0.05
+        if arriba.sum() > 50: o["color_tablero"] = [int(v) for v in np.median(Cc[arriba], 0)]
+        c_, s_ = np.cos(b["yaw"]), np.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]
+        lx = np.abs(d[:, 0] * c_ + d[:, 1] * s_); ly = np.abs(-d[:, 0] * s_ + d[:, 1] * c_)
+        patas = (P[:, 2] < b["z1"] - 0.15) & (P[:, 2] > 0.1) & (lx > b["sx"] / 2 - 0.15) & (ly > b["sy"] / 2 - 0.15)
+        if patas.sum() > 50: o["color_patas"] = [int(v) for v in np.median(Cc[patas], 0)]
+    if o["tipo"] == "silla":
+        bajo = (P[:, 2] < 0.35) & (P[:, 2] > 0.05)
+        if bajo.sum() > 30:   # lo más claro de abajo: la madera de las patas (lo oscuro es sombra o suelo)
+            lum = Cc[bajo].mean(1); o["color_patas"] = [int(v) for v in np.median(Cc[bajo][lum >= np.percentile(lum, 75)], 0)]
+    if o["tipo"] == "escalera":
+        # huellas: los puntos con la normal hacia arriba no están, así que se usan los más bajos de cada franja (lo pisable)
+        o["color_huella"] = [int(v) for v in np.median(Cc[P[:, 2] < np.percentile(P[:, 2], 30)], 0)]
 
 
 def nombres_unicos(objetos):

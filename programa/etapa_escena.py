@@ -64,6 +64,7 @@ def ejecutar(t):
         a3 = np.array([a[0], a[1], 0.0]); b3 = np.array([b[0], b[1], 0.0]); L = np.linalg.norm(b3 - a3); eu = (b3 - a3) / L
         normal = np.cross(up, eu)   # (hacia fuera; textura_plano usa el valor absoluto)
         img, cob = g.textura_plano(cams, a3, eu, up, L, H, px_m=220, normal=normal)
+        img = limpiar_detras(img, tapado_en_pared(objs, a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
         paredes.append(dict(nombre=n, a=list(a), b=list(b), textura=guardar(t, n + ".jpg", img), cobertura=cob))
         t.mensaje(f"Textura {n}: {cob * 100:.0f} % vista")
     img, cob = g.textura_plano(cams, np.array([X0, Y0, 0.0]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=220, normal=up, solo_frontal=0.15)
@@ -98,6 +99,13 @@ def ejecutar(t):
         uy = np.array([-math.sin(yaw), math.cos(yaw)])
         if uy @ v > 0: yaw += math.pi
         b["yaw"] = yaw; b["sx"] = b["sy"] = float(np.clip(max(b["sx"], b["sy"]), 0.42, 0.5))   # asiento cuadrado de silla
+    # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
+    for o in objs:
+        b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])
+        def dpared(q): return min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1])
+        o["detras"] = 1 if dpared(p + uy * (b["sy"] / 2 + 0.05)) < dpared(p - uy * (b["sy"] / 2 + 0.05)) else -1
+        ux = np.array([c, s_]); corto, med_ = (uy, b["sy"]) if b["sx"] >= b["sy"] else (ux, b["sx"])
+        o["detras_corto"] = 1 if dpared(p + corto * (med_ / 2 + 0.05)) < dpared(p - corto * (med_ / 2 + 0.05)) else -1
     # escalera: la barandilla va en el lado que no toca pared
     for o in objs:
         if o["tipo"] != "escalera": continue
@@ -133,6 +141,17 @@ def ejecutar(t):
             tx["tela"] = f"obj{o['id']}_tela.jpg"
             a_ = np.asarray(Image.open(t.ruta("texturas", tx["tela"])).convert("RGB")).astype(np.float32)
             o["tela_uniforme"] = bool(a_.std(axis=(0, 1)).mean() < 14)   # si salen cojines o mantas, mejor color liso
+        if o["tipo"] in CAJA and "arriba" in tx:
+            # la tapa vista desde arriba suele tener cosas encima (o el reflejo de la tele): color liso del borde delantero
+            # el canto de la tapa se ve en lo alto de la cara delantera (franja de 2-3 cm)
+            frente = "y0" if o.get("detras", 1) > 0 else "y1"
+            if frente in tx:
+                a_ = np.asarray(Image.open(t.ruta("texturas", tx[frente])).convert("RGB")).astype(np.float32)
+                fr = a_[1:max(3, int(a_.shape[0] * 0.06))]
+            else:
+                a_ = np.asarray(Image.open(t.ruta("texturas", tx["arriba"])).convert("RGB")).astype(np.float32); fr = a_
+            o["color_tapa"] = [int(v) for v in np.median(fr.reshape(-1, 3), 0)]
+            del tx["arriba"]
         o["texturas"] = tx
         if o["tipo"] in ("sofa", "sillon") and "respaldo" not in o:
             c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
@@ -144,8 +163,11 @@ def ejecutar(t):
                 return best
             o["respaldo"] = 1 if dist_pared(uy) < dist_pared(-uy) else -1
     puntos = puntos_de_grabacion(t, cams, med)
-    esc = dict(medidas=med, paredes=paredes, suelo=suelo, techo=techo, objetos=objs, puntos=puntos,
-               render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-1.3))
+    import biblioteca
+    try: biblioteca.preparar()
+    except Exception as e_: t.log(f"biblioteca: {e_}")
+    esc = dict(biblioteca=os.path.join(biblioteca.CARPETA, "indice.json"), medidas=med, paredes=paredes, suelo=suelo, techo=techo, objetos=objs, puntos=puntos,
+               render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-1.0))
     t.escribir("escena.json", esc); t.escribir("objetos.json", objs)
     t.mensaje(f"Escena lista: {len(objs)} muebles, {len(puntos)} puntos de vista 360")
     return esc
@@ -245,3 +267,32 @@ def ampliar_cortina(t, o, paredes, H, px_m=220):
     b["cx"], b["cy"] = float(cen[0]), float(cen[1]); b["yaw"] = math.atan2(eu[1], eu[0])
     b["sx"], b["sy"] = float(u1 - u0 + 0.1), 0.06; b["z0"], b["z1"] = 0.01, float(H - 0.06)
     t.mensaje(f"Cortina ampliada a {u1 - u0:.2f} m de ancho")
+
+
+
+def tapado_en_pared(objs, a, b, L):
+    """tramos (u0, u1, z_arriba) de la pared tapados por muebles pegados a ella"""
+    a = np.array(a, float); eu = (np.array(b, float) - a) / L; nor = np.array([eu[1], -eu[0]]); out = []
+    for o in objs:
+        if o["tipo"] in ("lampara_techo", "cortina", "escalera", "tele", "cuadro", "estanteria"): continue
+        bx = o["caja"]; c, s_ = math.cos(bx["yaw"]), math.sin(bx["yaw"])
+        P = [np.array([bx["cx"], bx["cy"]]) + sx * bx["sx"] / 2 * np.array([c, s_]) + sy * bx["sy"] / 2 * np.array([-s_, c]) for sx in (-1, 1) for sy in (-1, 1)]
+        ds = [float((p - a) @ nor) for p in P]; us = [float((p - a) @ eu) for p in P]
+        if min(ds) < 0.6 and max(us) > 0 and min(us) < L:
+            out.append((max(0.0, min(us)), min(L, max(us)), bx["z1"]))
+    return out
+
+
+def limpiar_detras(img, tapado, H, px_m):
+    """detrás de cada mueble, la foto de la pared trae trozos del propio mueble: se rellena con el color de la pared justo encima"""
+    from scipy import ndimage
+    out = img.astype(np.float32).copy(); h = img.shape[0]
+    for u0, u1, zt in tapado:
+        c0, c1 = int(u0 * px_m), int(u1 * px_m) + 1
+        r_top = int(np.clip((H - zt - 0.03) * px_m, 0, h - 1))
+        r_a, r_b = int(np.clip((H - zt - 0.35) * px_m, 0, h)), int(np.clip((H - zt - 0.06) * px_m, 0, h))
+        if r_b - r_a < 5 or c1 - c0 < 5: continue
+        ref = np.median(out[r_a:r_b, c0:c1], axis=0)                      # color de la pared por columna, encima del mueble
+        ref = ndimage.uniform_filter1d(ref, 15, axis=0)
+        out[r_top:, c0:c1] = ref[None]
+    return np.clip(out, 0, 255).astype(np.uint8)
