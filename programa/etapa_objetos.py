@@ -42,7 +42,12 @@ def obb_xy(P):
 PROMPT = {"sofa": "sofa", "sillon": "armchair", "silla": "chair", "mesa": "table", "tele": "television",
           "mueble_bajo": "cabinet", "armario": "tall cabinet", "estanteria": "shelf", "cama": "bed", "lampara_pie": "floor lamp",
           "lampara_techo": "ceiling lamp", "planta": "potted plant", "radiador": "radiator", "cortina": "curtain",
-          "escalera": "staircase", "alfombra": "rug", "electrodomestico": "refrigerator"}
+          "escalera": "staircase", "alfombra": "rug", "electrodomestico": "refrigerator",
+          # cosas que NO son muebles: se buscan para quitarlas (sus puntos no cuentan para ningún mueble)
+          "estorbo_gato": "cat", "estorbo_perro": "dog", "estorbo_rascador": "cat tree", "estorbo_cama": "pet bed",
+          "estorbo_juguete": "toy", "estorbo_peluche": "stuffed animal", "estorbo_caja": "cardboard box", "estorbo_bolsa": "bag",
+          "estorbo_ropa": "clothes", "estorbo_persona": "person", "estorbo_cesto": "laundry basket"}
+ESTORBO = lambda t: t.startswith("estorbo")
 
 
 def detectar(fotos, umbral=0.32):
@@ -97,9 +102,12 @@ def ejecutar(t):
     elegidas = cams[::step]
     import pickle
     cache = t.ruta("detecciones.pkl")
+    firma = "|".join(f"{k}={v}" for k, v in PROMPT.items())
+    grupos = None
     if os.path.exists(cache):
-        grupos = pickle.load(open(cache, "rb"))
-    else:
+        d_ = pickle.load(open(cache, "rb"))
+        if isinstance(d_, dict) and d_.get("firma") == firma: grupos = d_["grupos"]
+    if grupos is None:
         t.mensaje(f"Buscando muebles en {len(elegidas)} fotos (GroundingDINO + SAM)…")
         dets = detectar([os.path.join(c.dir_fotos, c.nombre) for c in elegidas])
         porfoto = {}
@@ -120,14 +128,15 @@ def ejecutar(t):
                 idx = idx[zz < lim]
                 if len(idx) >= 150: grupos.append(dict(tipo=tipo, idx=set(idx.tolist()), nota=sc_))
             c.libre()
-        pickle.dump(grupos, open(cache, "wb"))
+        pickle.dump(dict(firma=firma, grupos=grupos), open(cache, "wb"))
     t.log(f"detecciones con puntos: {len(grupos)}")
     # unir detecciones del mismo mueble vistas desde fotos distintas
     inst = []
     for gr in sorted(grupos, key=lambda x: -len(x["idx"])):
         mejor, solape = None, 0
         for ins in inst:
-            if ins["tipo"] != gr["tipo"] and not ({ins["tipo"], gr["tipo"]} <= {"mueble_bajo", "armario", "estanteria"}): continue
+            if ins["tipo"] != gr["tipo"] and not ({ins["tipo"], gr["tipo"]} <= {"mueble_bajo", "armario", "estanteria"}) \
+                    and not (ESTORBO(ins["tipo"]) and ESTORBO(gr["tipo"])): continue
             inter = len(gr["idx"] & ins["union"])
             s_ = inter / min(len(gr["idx"]), len(ins["union"]))
             if s_ > solape: mejor, solape = ins, s_
@@ -138,7 +147,20 @@ def ejecutar(t):
             inst.append(dict(tipo=gr["tipo"], union=set(gr["idx"]), votos={i: 1 for i in gr["idx"]}, n=1, tipos={gr["tipo"]: gr["nota"]}))
     objetos = []
     usados = np.zeros(len(P), bool)
+    # primero los estorbos (gato, cosas de mascota, trastos…): sus puntos quedan fuera de todo
+    quitados = 0; basura = []
+    # (si la "cosa" está encima de un mueble —el gato o una manta en el sofá— no se quita: el mueble manda)
+    de_mueble = set()
+    for ins in inst:
+        if not ESTORBO(ins["tipo"]) and ins["n"] >= 3: de_mueble |= ins["union"]
+    for ins in inst:
+        if not ESTORBO(ins["tipo"]) or ins["n"] < 2: continue
+        idx = np.array([i for i, v in ins["votos"].items() if v >= max(1, int(round(ins["n"] * 0.3))) and i not in de_mueble], int)
+        if len(idx) < 100: continue
+        usados[idx] = True; quitados += 1; basura.append(sub[idx])
+    if quitados: t.log(f"cosas que no son muebles quitadas: {quitados}")
     for ins in sorted(inst, key=lambda x: -x["n"]):
+        if ESTORBO(ins["tipo"]): continue
         if ins["n"] < 2: continue
         minv = max(1, int(round(ins["n"] * 0.3)))
         idx = np.array([i for i, v in ins["votos"].items() if v >= minv], int)
@@ -158,7 +180,7 @@ def ejecutar(t):
         objetos.append(dict(id=len(objetos), tipo=tipo, nombre=NOMBRE_ES[tipo], confianza=round(ins["tipos"][tipo] / ins["n"], 2), detecciones=ins["n"],
                             puntos=int(len(idx)), caja=b, color=[int(v) for v in np.median(C[sub[idx]], 0)], idx=sub[idx].tolist()))
     # completar cada mueble: crecer por los vóxeles ocupados vecinos (sin invadir otros muebles)
-    objetos = crecer_y_unir(objetos, X, C, cand, sub, med)
+    objetos = crecer_y_unir(objetos, X, C, cand, sub, med, np.concatenate(basura) if basura else None)
     t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
     nombres_unicos(objetos)
     vistas_y_recortes(t, objetos, X)
@@ -175,11 +197,15 @@ def mismo_grupo(a, b):
     return any(a in g_ and b in g_ for g_ in GRUPOS)
 
 
-def crecer_y_unir(objetos, X, C, cand, sub, med):
+def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
     if not objetos: return objetos
     Q = X[cand]; lo = Q.min(0); vs = 0.03
     ij = np.floor((Q - lo) / vs).astype(int); dims = ij.max(0) + 1
     occ = np.zeros(dims, np.int32); np.add.at(occ, tuple(ij.T), 1); occ = occ >= 2
+    if basura is not None and len(basura):   # los muebles no crecen hacia el gato, la cama del gato, los trastos…
+        bij = np.clip(np.floor((X[basura] - lo) / vs).astype(int), 0, dims - 1)
+        prohib = np.zeros(dims, bool); prohib[tuple(bij.T)] = True
+        occ &= ~ndimage.binary_dilation(prohib, iterations=1)
     lab = np.zeros(dims, np.int32)
     pos = {int(s_): k for k, s_ in enumerate(cand)}
     for o in objetos:
@@ -278,6 +304,14 @@ def crecer_y_unir(objetos, X, C, cand, sub, med):
                     grande["idx"] = grande["idx"] + chico["idx"]; chico["idx"] = []; grande["caja"] = caja_de(grande)
                     cambio = True; break
             if cambio: break
+    # dos "sillas" casi en el mismo sitio son la misma silla vista a trozos
+    objetos.sort(key=lambda o: -len(o["idx"]))
+    for i, a in enumerate(objetos):
+        if a["tipo"] != "silla" or not a["idx"]: continue
+        for b_ in objetos[i + 1:]:
+            if b_["tipo"] != "silla" or not b_["idx"]: continue
+            if np.hypot(a["caja"]["cx"] - b_["caja"]["cx"], a["caja"]["cy"] - b_["caja"]["cy"]) < 0.3:
+                a["idx"] = a["idx"] + b_["idx"]; b_["idx"] = []; a["caja"] = caja_de(a)
     # basura: trocitos casi planos pegados al suelo
     objetos = [o for o in objetos if len(o["idx"]) > 300 and (o["tipo"] == "alfombra" or zr(o)[1] - zr(o)[0] > 0.15)]
     # reglas de sentido común con las medidas
@@ -290,6 +324,19 @@ def crecer_y_unir(objetos, X, C, cand, sub, med):
         if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared
+        if o["tipo"] == "radiador":   # radiador: fino (≈10 cm) y pegado a la pared; empieza a unos 15 cm del suelo
+            c_, s_ = np.cos(b["yaw"]), np.sin(b["yaw"])
+            corto = np.array([-s_, c_]) if b["sx"] >= b["sy"] else np.array([c_, s_])
+            p_ = np.array([b["cx"], b["cy"]]); prof = min(b["sx"], b["sy"])
+            dist = lambda q: min(q[0] - B["x0"], B["x1"] - q[0], q[1] - B["y0"], B["y1"] - q[1])
+            sg = 1 if dist(p_ + corto * prof / 2) < dist(p_ - corto * prof / 2) else -1
+            nuevo = min(prof, 0.11); p_ = p_ + corto * sg * (prof - nuevo) / 2
+            b["cx"], b["cy"] = float(p_[0]), float(p_[1])
+            if b["sx"] >= b["sy"]: b["sy"] = nuevo
+            else: b["sx"] = nuevo
+            if b["z0"] > 0.2: b["z0"] = 0.15
+        if o["tipo"] in ("armario", "mueble_bajo") and 0.05 < b["z0"] < 0.9:   # los muebles apoyan en el suelo (la parte de abajo suele quedar tapada por la mesa o las sillas)
+            b["z0"] = 0.0
         if o["tipo"] in ("sofa", "sillon") and larg > 1.2:
             r_ = forma_sofa(X[np.array(o["idx"])], b)
             if isinstance(r_, tuple): o["partes"], o["respaldo"] = r_

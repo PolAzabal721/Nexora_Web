@@ -110,6 +110,30 @@ def blando(n, x0, x1, y0, y1, z0, z1, m, r=0.05, hinchado=0.12):
     return o
 
 
+def concha(n, s, hs, z1, m):
+    """carcasa de silla moldeada (tipo DSW): asiento cóncavo que sube curvándose hasta el respaldo, de una pieza"""
+    perfil = []   # (y, z) desde el borde delantero hasta lo alto del respaldo
+    for k in range(7): perfil.append((-s + 2 * s * 0.8 * k / 6, hs - 0.01 * math.sin(math.pi * k / 6)))
+    yb, zb = perfil[-1]; r = 0.09
+    for k in range(1, 6):
+        a = math.pi / 2 * k / 5; perfil.append((yb + r * math.sin(a) * 0.8, zb + r * (1 - math.cos(a))))
+    yt, zt = perfil[-1]
+    for k in range(1, 6):
+        t_ = k / 5; perfil.append((yt + (z1 - zt) * 0.18 * t_, zt + (z1 - zt) * t_))
+    nu = 9; vs = []; fs = []
+    for (y, z) in perfil:
+        for i in range(nu):
+            u = -1 + 2 * i / (nu - 1); ancho = s * (1.0 if z < hs + 0.15 else 1.08)
+            vs.append((u * ancho, y + 0.03 * u * u * (1 if z > hs + 0.1 else 0), z + 0.025 * u * u))   # bordes levantados: cóncava
+    for j in range(len(perfil) - 1):
+        for i in range(nu - 1):
+            a = j * nu + i; fs.append((a, a + 1, a + nu + 1, a + nu))
+    o = malla(n, vs, fs, [m], suave=True)
+    so = o.modifiers.new("g", "SOLIDIFY"); so.thickness = 0.012; so.offset = 0
+    sb = o.modifiers.new("s", "SUBSURF"); sb.levels = sb.render_levels = 2
+    return o
+
+
 # ------------------------------------------------------------------ habitación
 med = E["medidas"]; B = med["caja"]; H = med["alto"]
 X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
@@ -231,8 +255,7 @@ def plantilla(o):
     elif tipo == "silla":
         cm = mat(f"m{o['id']}_silla", col, rough=0.4); pa = mat("patas_silla", (190, 155, 110), rough=0.5)
         hs = z0 + min(0.46, alto * 0.52); s = min(ex, ey)
-        piezas.append(blando(f"obj{o['id']}_asiento", -s, s, -s, s, hs - 0.04, hs, cm, 0.03, 0.05))
-        piezas.append(blando(f"obj{o['id']}_respaldo", -s, s, s - 0.05, s, hs, z1, cm, 0.03, 0.08))
+        piezas.append(concha(f"obj{o['id']}_concha", s, hs, z1, cm))
         for sx in (-1, 1):
             for sy in (-1, 1): piezas.append(cil(f"obj{o['id']}_pata", (sx * s * 0.75, sy * s * 0.75, hs - 0.04), (sx * s * 0.95, sy * s * 0.95, z0), 0.015, pa, r1=0.011))
         # varillas metálicas en X entre las patas (estilo nórdico, como las del vídeo)
