@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Salón real en 3D</title><meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* Visor 360° del salón hecho en Blender, con suelo, paredes, techo y cortinas personalizables */
+:root{color-scheme:dark;--fondo:#0f1012;--tinta:#f3f1ec;--suave:#a9a59c;--acento:#e8b04a;--panel:rgba(20,20,22,.78)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--fondo);color:var(--tinta);font:15px/1.45 Figtree,system-ui,sans-serif;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+canvas#vista{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas#vista:active{cursor:grabbing}
+.vidrio{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12)}
+.titulo{position:fixed;top:max(14px,env(safe-area-inset-top));left:14px;border-radius:14px;padding:10px 14px;z-index:5;max-width:calc(100% - 190px)}
+.titulo b{display:block;font:800 18px Figtree}
+.titulo small{color:var(--suave)}
+#abrir{position:fixed;top:max(14px,env(safe-area-inset-top));right:14px;z-index:6;border-radius:14px;padding:0 16px;min-height:46px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:8px}
+#abrir[aria-expanded=true]{background:var(--tinta);color:#111}
+.barra{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;padding:6px;border-radius:16px;max-width:calc(100% - 24px);overflow-x:auto;z-index:5}
+.barra button{border:0;background:transparent;font-weight:700;font-size:14px;padding:10px 14px;border-radius:11px;cursor:pointer;white-space:nowrap;min-height:44px}
+.barra button[aria-pressed=true]{background:var(--tinta);color:#111}
+.carga{position:fixed;inset:0;display:grid;place-items:center;z-index:4;pointer-events:none;transition:opacity .5s}
+.carga div{border-radius:14px;padding:14px 18px;text-align:center;min-width:220px}
+.carga i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.15);margin-top:10px;overflow:hidden}
+.carga i span{display:block;height:100%;width:0;background:var(--acento);transition:width .2s}
+/* panel de personalizar */
+#panel{position:fixed;top:calc(max(14px,env(safe-area-inset-top)) + 58px);right:14px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 70px);width:320px;border-radius:18px;z-index:6;display:flex;flex-direction:column;overflow:hidden;transform:translateX(calc(100% + 30px));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#panel.abierto{transform:none}
+#panel header{padding:14px 16px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+#panel header b{font:800 16px Figtree}
+#panel header p{color:var(--suave);font-size:13px;margin-top:2px}
+.sup{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 4px}
+.sup button{border:1px solid rgba(255,255,255,.16);background:transparent;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;min-height:36px}
+.sup button[aria-pressed=true]{background:var(--tinta);color:#111;border-color:var(--tinta)}
+.sup button .pt{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acento);margin-left:6px;vertical-align:1px}
+.opciones{overflow-y:auto;padding:6px 16px 16px;flex:1}
+.opciones h3{font:800 12px Figtree;color:var(--suave);margin:14px 0 8px;letter-spacing:.02em}
+.rej{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.op{border:2px solid transparent;border-radius:12px;padding:0;background:#222;cursor:pointer;aspect-ratio:1;position:relative;overflow:hidden}
+.op[aria-pressed=true]{border-color:var(--acento)}
+.op img{width:100%;height:100%;object-fit:cover;display:block}
+.op span{position:absolute;left:0;right:0;bottom:0;font-size:10.5px;font-weight:700;line-height:1.15;padding:14px 4px 4px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;text-align:center}
+.op.orig{background:repeating-linear-gradient(45deg,#2a2a2d 0 6px,#232326 6px 12px)}
+.op.orig span{background:none;top:0;display:grid;place-items:center;padding:4px;font-size:12px}
+#panel footer{padding:10px 16px 14px;border-top:1px solid rgba(255,255,255,.08);display:flex;gap:8px}
+#panel footer button{flex:1;border:1px solid rgba(255,255,255,.16);background:transparent;border-radius:12px;min-height:42px;font-weight:700;cursor:pointer}
+.aviso{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:12px;padding:10px 16px;font-weight:700;z-index:3;pointer-events:none;transition:opacity .6s}
+@media (max-width:640px){
+  #panel{left:10px;right:10px;width:auto;top:auto;height:52vh;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 66px);transform:translateY(calc(100% + 90px))}
+  .rej{grid-template-columns:repeat(5,1fr)}
+  .titulo{max-width:calc(100% - 150px)}
+}
+</style></head><body>
+<canvas id="vista" aria-label="Vista 360 del salón"></canvas>
+<div class="titulo vidrio"><b id="nombre">Cargando…</b><small id="sub">Arrastra para mirar · rueda o pellizca para acercar</small></div>
+<button id="abrir" class="vidrio" aria-expanded="false" aria-controls="panel">Personalizar</button>
+<aside id="panel" class="vidrio" aria-label="Personalizar el salón">
+  <header><b>Personalizar</b><p>Elige qué cambiar o toca directamente el suelo, una pared, el techo o las cortinas.</p></header>
+  <div class="sup" id="sup"></div>
+  <div class="opciones" id="opciones"></div>
+  <footer><button id="reset">Volver al original</button></footer>
+</aside>
+<div class="carga" id="carga"><div class="vidrio"><span id="cargaT">Cargando el salón…</span><i><span id="cargaB"></span></i></div></div>
+<div class="aviso vidrio" id="aviso">Arrastra para mirar</div>
+<nav class="barra vidrio" id="barra" aria-label="Puntos de vista"></nav>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from "three";
+const DATOS = await (await fetch("piso.json")).json(); const PTS = DATOS.puntos;
+// superficies que se pueden cambiar (número = valor en la máscara de Blender) y el plano real donde están (metros, Blender)
+const SUP = DATOS.superficies;
+const TEX_SUELO = [["parquet", "Parquet roble", 4.8, 4.8], ["madera_oscura", "Madera oscura", 4.8, 4.8], ["madera_gris", "Madera gris", 4.8, 4.8], ["baldosa_gris", "Baldosa 60×60", 1.2, 1.2], ["marmol", "Mármol", 2.4, 2.4], ["hormigon", "Microcemento", 2.0, 2.0], ["hidraulica", "Hidráulica", 0.8, 0.8], ["ladrillo", "Ladrillo", 0.96, 0.66], ["granito", "Granito", 0.6, 0.6]];
+const TEX_PARED = [["ladrillo", "Ladrillo visto", 0.96, 0.66], ["panel_madera", "Panel madera", 4.6, 1.95], ["hormigon", "Microcemento", 2.0, 2.0], ["marmol", "Mármol", 2.4, 2.4]];
+const COL_PARED = [["#F1EEE7", "Blanco roto"], ["#D9D7D2", "Gris perla"], ["#E2D5BF", "Arena"], ["#C9C0B3", "Greige"], ["#B5BFA6", "Verde salvia"], ["#AFC0CB", "Azul niebla"], ["#C9876B", "Terracota"], ["#5A5C5E", "Antracita"]];
+const COL_TECHO = [["#F4F3EF", "Blanco"], ["#EFE8D8", "Marfil"], ["#DCDCD8", "Gris claro"], ["#CFDDE6", "Azul cielo"], ["#E8D9C4", "Crema"]];
+const COL_CORT = [["#F4F3EF", "Blanco"], ["#E3D9C6", "Lino"], ["#B9B8B4", "Gris"], ["#D6C2A3", "Arena"], ["#8FA6B8", "Azul"], ["#9AA88C", "Verde"], ["#C08066", "Terracota"], ["#4E5154", "Antracita"]];
+const COL_SUELO = [["#B9B4AC", "Gris piedra"], ["#8E8A84", "Gris medio"], ["#E6E1D8", "Blanco hueso"], ["#6E5A48", "Nogal"]];
+
+const cv = document.getElementById("vista");
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // trabajamos en sRGB «crudo»
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0x0f1012);
+const cam = new THREE.PerspectiveCamera(75, 1, 0.01, 100); cam.rotation.order = "YXZ";
+const carg = new THREE.TextureLoader();
+const cargar = (url, cerca = false) => new Promise((ok, mal) => carg.load(url, t => { t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = !cerca;
+  if (cerca) { t.magFilter = t.minFilter = THREE.NearestFilter; } else { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); } ok(t); }, undefined, mal));
+const vacia = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); vacia.needsUpdate = true;
+
+// estado de cada superficie: {modo:0 original|1 color|2 textura, color:[r,g,b], tex, esc:[ancho,alto]}
+const estado = {}; SUP.forEach(s => estado[s.k] = { modo: 0, color: [1, 1, 1], tex: vacia, esc: [1, 1], id: null });
+const cacheTex = {};
+async function texDe(nombre) { if (!cacheTex[nombre]) { const t = await cargar(`tex/${nombre}.jpg`); t.wrapS = t.wrapT = THREE.RepeatWrapping; cacheTex[nombre] = t; } return cacheTex[nombre]; }
+
+const vert = `varying vec2 vUv; varying vec3 vDir; attribute vec3 dirB;
+void main(){ vUv = uv; vDir = dirB; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
+const frag = `precision highp float; varying vec2 vUv; varying vec3 vDir;
+uniform sampler2D tFoto, tSombra, tCat, tAlfa; uniform vec3 uCam; uniform float uHi, uHiT;
+uniform int uModo[8]; uniform vec3 uCol[8]; uniform vec2 uEsc[8];
+uniform sampler2D t1, t2, t3, t4, t5, t6, t7;
+uniform int uEje[8], uU[8], uV[8]; uniform float uPos[8], uSu[8];
+float comp(vec3 p, int i){ if(i==0) return p.x; if(i==1) return p.y; return p.z; }
+vec2 planoUV(int k, vec3 d){
+  int eje=0, iu=0, iv=1; float pos=0.0, su=1.0;
+  for(int i=1;i<8;i++){ if(i==k){ eje=uEje[i]; iu=uU[i]; iv=uV[i]; pos=uPos[i]; su=uSu[i]; } }
+  if(eje<0) return vec2(0.0);
+  float t=(pos-comp(uCam,eje))/comp(d,eje); vec3 p=uCam+t*d;
+  return vec2(su*comp(p,iu), comp(p,iv));
+}
+vec3 muestra(int k, vec2 uv){
+  if(k==1) return texture2D(t1,uv).rgb; if(k==2) return texture2D(t2,uv).rgb; if(k==3) return texture2D(t3,uv).rgb;
+  if(k==4) return texture2D(t4,uv).rgb; if(k==5) return texture2D(t5,uv).rgb; if(k==6) return texture2D(t6,uv).rgb; return texture2D(t7,uv).rgb;
+}
+void main(){
+  vec3 foto = texture2D(tFoto, vUv).rgb;
+  int k = int(floor(texture2D(tCat, vUv).r*255.0/32.0+0.5));
+  if(k==0 && texture2D(tAlfa, vUv).g>0.02){   // borde: buscar la superficie vecina para no dejar el color viejo
+    vec2 px = vec2(1.0/2048.0);
+    for(int j=0;j<4;j++){
+      vec2 o = j==0?vec2(px.x,0.0):j==1?vec2(-px.x,0.0):j==2?vec2(0.0,px.y):vec2(0.0,-px.y);
+      int kk = int(floor(texture2D(tCat, vUv+o).r*255.0/32.0+0.5));
+      if(k==0 && kk>0) k = kk;
+    }
+  }
+  vec3 c = foto;
+  if(k>=1 && k<=7){
+    int m = 0; vec3 col = vec3(1.0); vec2 esc = vec2(1.0);
+    for(int i=1;i<8;i++){ if(i==k){ m=uModo[i]; col=uCol[i]; esc=uEsc[i]; } }
+    if(m>0){
+      float s = texture2D(tSombra, vUv).r*2.5;
+      vec3 base = col;
+      if(m==2){ vec2 uv = planoUV(k, normalize(vDir))/esc; base = muestra(k, uv); }
+      float a = texture2D(tAlfa, vUv).g;
+      c = mix(foto, clamp(base*s, 0.0, 1.0), a);
+    }
+    if(float(k)==uHi) c = mix(c, vec3(0.91,0.69,0.29), 0.28*uHiT);
+  }
+  gl_FragColor = vec4(c,1.0);
+}`;
+function uniformes() {
+  const u = { tFoto: { value: vacia }, tSombra: { value: vacia }, tCat: { value: vacia }, tAlfa: { value: vacia }, uCam: { value: new THREE.Vector3() }, uHi: { value: -1 }, uHiT: { value: 0 },
+    uModo: { value: new Array(8).fill(0) }, uEje: { value: new Array(8).fill(-1) }, uU: { value: new Array(8).fill(0) }, uV: { value: new Array(8).fill(1) }, uPos: { value: new Array(8).fill(0) }, uSu: { value: new Array(8).fill(1) }, uCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3(1, 1, 1)) }, uEsc: { value: Array.from({ length: 8 }, () => new THREE.Vector2(1, 1)) } };
+  for (let i = 1; i <= 7; i++) u["t" + i] = { value: vacia };
+  return u;
+}
+let mitades = [], catDatos = null;   // catDatos: píxeles de la máscara para saber qué se toca
+function esfera(k, u) {   // media esfera k (0: mitad izquierda de la foto, 1: derecha), con la dirección real de Blender en cada vértice
+  const N = 96, M = 96, P = [], D = [], UV = [], I = [];
+  for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) {
+    const ui = k * 0.5 + i / N * 0.5, lon = (ui - 0.5) * 2 * Math.PI, lat = Math.PI / 2 - j / M * Math.PI;
+    const dx = Math.cos(lat) * Math.sin(lon), dy = Math.cos(lat) * Math.cos(lon), dz = Math.sin(lat);
+    P.push(dx * 20, dz * 20, -dy * 20); D.push(dx, dy, dz); UV.push(i / N, 1 - j / M); }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i; I.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("dirB", new THREE.Float32BufferAttribute(D, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(I);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: vert, fragmentShader: frag, side: THREE.DoubleSide, depthWrite: false })); m.userData.k = k; return m;
+}
+function aplicarEstado() {
+  for (const m of mitades) { const u = m.material.uniforms;
+    for (const s of SUP) { const e = estado[s.k]; u.uModo.value[s.k] = e.modo; u.uEje.value[s.k] = s.eje; u.uU.value[s.k] = s.u; u.uV.value[s.k] = s.v; u.uPos.value[s.k] = s.pos; u.uSu.value[s.k] = s.su; u.uCol.value[s.k].set(...e.color); u.uEsc.value[s.k].set(...e.esc); u["t" + s.k].value = e.tex; } }
+}
+let ip = -1;
+async function abrirPunto(i) {
+  if (i === ip) return; ip = i; const p = PTS[i];
+  document.querySelectorAll("#barra button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
+  document.getElementById("nombre").textContent = p.nombre; const carga = document.getElementById("carga"); carga.style.opacity = 1;
+  let hechas = 0; const total = 8, paso = () => document.getElementById("cargaB").style.width = (++hechas / total * 100) + "%";
+  const [f0, f1, s0, s1, c0, c1, a0, a1] = await Promise.all([cargar(p.pano[0]), cargar(p.pano[1]), cargar(p.sombra[0]), cargar(p.sombra[1]), cargar(p.cat[0], true), cargar(p.cat[1], true), cargar(p.cat[0]), cargar(p.cat[1])].map(pr => pr.then(t => (paso(), t))));
+  if (i !== ip) return;
+  mitades.forEach(m => { escena.remove(m); m.geometry.dispose(); m.material.dispose(); }); mitades = [];
+  [[f0, s0, c0, a0], [f1, s1, c1, a1]].forEach(([f, s, c, al], k) => { const u = uniformes(); u.tFoto.value = f; u.tSombra.value = s; u.tCat.value = c; u.tAlfa.value = al; u.uCam.value.fromArray(p.cam); const m = esfera(k, u); escena.add(m); mitades.push(m); });
+  // máscara en memoria para saber qué superficie hay bajo el dedo
+  catDatos = [c0, c1].map(t => { const cvs = document.createElement("canvas"); cvs.width = t.image.width; cvs.height = t.image.height; const cx = cvs.getContext("2d"); cx.drawImage(t.image, 0, 0); return { w: cvs.width, h: cvs.height, d: cx.getImageData(0, 0, cvs.width, cvs.height).data }; });
+  aplicarEstado(); carga.style.opacity = 0;
+}
+document.getElementById("barra").innerHTML = PTS.map(p => `<button aria-pressed="false">${p.nombre}</button>`).join("");
+document.querySelectorAll("#barra button").forEach((b, i) => b.addEventListener("click", () => abrirPunto(i)));
+
+// ---------- panel ----------
+let sel = 1;
+const panel = document.getElementById("panel"), abrir = document.getElementById("abrir");
+abrir.onclick = () => { const a = !panel.classList.contains("abierto"); panel.classList.toggle("abierto", a); abrir.setAttribute("aria-expanded", a); if (a) resaltar(sel); };
+function pintarSup() {
+  document.getElementById("sup").innerHTML = SUP.map(s => `<button data-k="${s.k}" aria-pressed="${s.k === sel}">${s.n}${estado[s.k].modo ? '<span class="pt" aria-label="cambiada"></span>' : ""}</button>`).join("");
+  document.querySelectorAll("#sup button").forEach(b => b.onclick = () => elegir(+b.dataset.k));
+}
+function pintarOpciones() {
+  const s = SUP.find(x => x.k === sel), e = estado[sel]; let h = "";
+  const btn = (id, cont, cls = "") => `<button class="op ${cls}" data-id="${id}" aria-pressed="${(e.id || "orig") === id}">${cont}</button>`;
+  h += `<div class="rej">${btn("orig", "<span>Original</span>", "orig")}</div>`;
+  if (s.k === 1) { h += `<h3>Suelos</h3><div class="rej">${TEX_SUELO.map(t => btn("t:" + t[0], `<img src="tex/${t[0]}.jpg" alt="" loading="lazy"><span>${t[1]}</span>`)).join("")}</div>`;
+    h += `<h3>Colores lisos</h3><div class="rej">${COL_SUELO.map(c => btn("c:" + c[0], `<span>${c[1]}</span>`).replace('class="op ', `style="background:${c[0]}" class="op `)).join("")}</div>`; }
+  else if (s.tex) { h += `<h3>Colores de pintura</h3><div class="rej">${COL_PARED.map(c => btn("c:" + c[0], `<span>${c[1]}</span>`).replace('class="op ', `style="background:${c[0]}" class="op `)).join("")}</div>`;
+    h += `<h3>Revestimientos</h3><div class="rej">${TEX_PARED.map(t => btn("t:" + t[0], `<img src="tex/${t[0]}.jpg" alt="" loading="lazy"><span>${t[1]}</span>`)).join("")}</div>`; }
+  else { const L = s.k === 2 ? COL_TECHO : COL_CORT; h += `<h3>Colores</h3><div class="rej">${L.map(c => btn("c:" + c[0], `<span>${c[1]}</span>`).replace('class="op ', `style="background:${c[0]}" class="op `)).join("")}</div>`; }
+  const op = document.getElementById("opciones"); op.innerHTML = h;
+  op.querySelectorAll(".op").forEach(b => b.onclick = () => escoger(b.dataset.id));
+}
+function elegir(k) { sel = k; pintarSup(); pintarOpciones(); resaltar(k); }
+async function escoger(id) {
+  const e = estado[sel];
+  if (id === "orig") { e.modo = 0; e.id = null; }
+  else if (id.startsWith("c:")) { const h = id.slice(2); e.modo = 1; e.color = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); e.id = id; }
+  else { const n = id.slice(2), t = (sel === 1 ? TEX_SUELO : TEX_PARED).find(x => x[0] === n); e.tex = await texDe(n); e.esc = [t[2], t[3]]; e.modo = 2; e.id = id; }
+  aplicarEstado(); pintarSup(); pintarOpciones();
+}
+document.getElementById("reset").onclick = () => { SUP.forEach(s => { estado[s.k].modo = 0; estado[s.k].id = null; }); aplicarEstado(); pintarSup(); pintarOpciones(); };
+let hiT = 0, hiK = -1; function resaltar(k) { hiK = k; hiT = 1; }
+pintarSup(); pintarOpciones();
+
+// ---------- mirar alrededor ----------
+let yaw = 0, pitch = 0, fov = 75, arr = null, pin = null, movido = 0; const ptrs = new Map();
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, [e.clientX, e.clientY]); arr = [e.clientX, e.clientY]; movido = 0; document.getElementById("aviso").style.opacity = 0; });
+cv.addEventListener("pointermove", e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pin) fov = Math.max(30, Math.min(95, fov - (d - pin) * .08)); pin = d; movido = 99; return; }
+  const k = .0032 * (fov / 70), dx = e.clientX - arr[0], dy = e.clientY - arr[1]; movido += Math.abs(dx) + Math.abs(dy);
+  yaw += dx * k; pitch = Math.max(-1.45, Math.min(1.45, pitch + dy * k)); arr = [e.clientX, e.clientY]; });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+cv.addEventListener("pointerup", e => { const fueToque = movido < 6 && ptrs.size === 1; ptrs.delete(e.pointerId); if (ptrs.size < 2) pin = null;
+  if (!fueToque || !catDatos) return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, cam);
+  const hit = ray.intersectObjects(mitades)[0]; if (!hit) return; const c = catDatos[hit.object.userData.k];
+  const x = Math.min(c.w - 1, Math.floor(hit.uv.x * c.w)), y = Math.min(c.h - 1, Math.floor((1 - hit.uv.y) * c.h)), v = Math.round(c.d[(y * c.w + x) * 4] / 32);
+  if (v >= 1 && v <= 7) { if (!panel.classList.contains("abierto")) abrir.click(); elegir(v); } });
+cv.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); pin = null; });
+cv.addEventListener("wheel", e => { e.preventDefault(); fov = Math.max(30, Math.min(95, fov + e.deltaY * .03)); }, { passive: false });
+addEventListener("keydown", e => { if (e.target.closest && e.target.closest("button")) return; if (e.key === "ArrowLeft") yaw += .12; if (e.key === "ArrowRight") yaw -= .12; if (e.key === "ArrowUp") pitch = Math.min(1.45, pitch + .1); if (e.key === "ArrowDown") pitch = Math.max(-1.45, pitch - .1); });
+function tam() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); } addEventListener("resize", tam); tam();
+let t0 = performance.now();
+renderer.setAnimationLoop(t => { const dt = (t - t0) / 1000; t0 = t;
+  cam.rotation.set(pitch, yaw, 0); cam.fov += (fov - cam.fov) * .2; cam.updateProjectionMatrix();
+  if (hiT > 0) hiT = Math.max(0, hiT - dt * 1.4);
+  aplicarEstado();   // en cada fotograma: el estado elegido se mantiene al cambiar de punto
+  for (const m of mitades) { m.material.uniforms.uHi.value = hiK; m.material.uniforms.uHiT.value = Math.sin(Math.min(1, hiT) * Math.PI); }
+  renderer.render(escena, cam); });
+await abrirPunto(0);
+</script></body></html>

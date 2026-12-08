@@ -1,0 +1,409 @@
+# Se ejecuta DENTRO de Blender:  blender -b -P constructor_blender.py -- <trabajo> <modo>
+# Construye la habitación desde escena.json (paredes, suelo y techo con fotos reales proyectadas; muebles con plantillas
+# medidas en la nube de puntos y texturas reales), exporta las mallas para la revisión y hace los renders 360.
+import bpy, bmesh, json, math, os, sys, random
+from mathutils import Vector, Matrix
+
+args = sys.argv[sys.argv.index("--") + 1:]
+T = args[0]; MODO = args[1] if len(args) > 1 else "todo"
+E = json.load(open(os.path.join(T, "escena.json"), encoding="utf8"))
+TEX = os.path.join(T, "texturas")
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene
+COL = {}
+
+
+def coleccion(n):
+    if n not in COL:
+        c = bpy.data.collections.new(n); sc.collection.children.link(c); COL[n] = c
+    return COL[n]
+
+
+ACTUAL = [None]
+
+
+def link(o):
+    (ACTUAL[0] or sc.collection).objects.link(o); return o
+
+
+def srgb(c):
+    return tuple(((v / 255 + 0.055) / 1.055) ** 2.4 if v / 255 > 0.04045 else v / 255 / 12.92 for v in c[:3]) + (1,)
+
+
+_M = {}
+
+
+def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile=(1, 1), bump=0.0, sheen=0.0, emit=0.0, alpha=1.0, transm=0.0, coat=0.0):
+    k = (n, img)
+    if k in _M: return _M[k]
+    m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
+    o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0], o.inputs[0])
+    b.inputs["Base Color"].default_value = srgb(color); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
+    if sheen: b.inputs["Sheen Weight"].default_value = sheen
+    if coat: b.inputs["Coat Weight"].default_value = coat
+    if transm: b.inputs["Transmission Weight"].default_value = transm
+    if alpha < 1: b.inputs["Alpha"].default_value = alpha
+    if emit: b.inputs["Emission Color"].default_value = srgb(color); b.inputs["Emission Strength"].default_value = emit
+    if img and os.path.exists(os.path.join(TEX, img)):
+        tc = nt.nodes.new("ShaderNodeTexCoord"); tx = nt.nodes.new("ShaderNodeTexImage")
+        tx.image = bpy.data.images.load(os.path.join(TEX, img), check_existing=True)
+        if uv:
+            L(tc.outputs["UV"], tx.inputs[0]); tx.extension = "EXTEND"
+        else:
+            mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / tile[0], 1 / tile[1], 1 / tile[1])
+            L(tc.outputs["Object"], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0]); tx.projection = "BOX"; tx.projection_blend = 0.2
+        L(tx.outputs[0], b.inputs["Base Color"])
+        if emit: L(tx.outputs[0], b.inputs["Emission Color"])
+        if bump:
+            bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = 0.002
+            L(tx.outputs[0], bp.inputs["Height"]); L(bp.outputs[0], b.inputs["Normal"])
+    elif bump:
+        nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 300; bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump
+        L(nz.outputs[0], bp.inputs["Height"]); L(bp.outputs[0], b.inputs["Normal"])
+    _M[k] = m; return m
+
+
+def malla(n, verts, caras, mats, uvs=None, mat_idx=None, suave=False):
+    me = bpy.data.meshes.new(n); me.from_pydata(verts, [], caras); me.update()
+    for m in mats: me.materials.append(m)
+    if mat_idx:
+        for p, i in zip(me.polygons, mat_idx): p.material_index = i
+    if uvs:
+        uvl = me.uv_layers.new(); k = 0
+        for p in me.polygons:
+            for li in p.loop_indices:
+                uvl.data[li].uv = uvs[k]; k += 1
+    for p in me.polygons: p.use_smooth = suave
+    return link(bpy.data.objects.new(n, me))
+
+
+def caja(n, x0, x1, y0, y1, z0, z1, m, bev=0.0, sub=0):
+    v = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
+    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    o = malla(n, v, f, [m])
+    if bev: b = o.modifiers.new("b", "BEVEL"); b.width = bev; b.segments = 3; b.limit_method = "NONE"
+    if sub: s = o.modifiers.new("s", "SUBSURF"); s.levels = s.render_levels = sub
+    if bev or sub:
+        for p in o.data.polygons: p.use_smooth = True
+    return o
+
+
+def cil(n, p0, p1, r, m, seg=16, r1=None):
+    p0, p1 = Vector(p0), Vector(p1); d = p1 - p0
+    me = bpy.data.meshes.new(n); bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r1 is None else r1, depth=d.length)
+    bm.to_mesh(me); bm.free(); o = link(bpy.data.objects.new(n, me)); me.materials.append(m)
+    o.location = (p0 + p1) / 2; o.rotation_mode = "QUATERNION"; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized())
+    for p in me.polygons: p.use_smooth = True
+    return o
+
+
+def blando(n, x0, x1, y0, y1, z0, z1, m, r=0.05, hinchado=0.12):
+    o = caja(n, x0, x1, y0, y1, z0, z1, m)
+    c = Vector(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
+    for v in o.data.vertices: v.co -= c
+    o.location = c
+    b = o.modifiers.new("b", "BEVEL"); b.width = min(r, (x1 - x0) / 3, (y1 - y0) / 3, (z1 - z0) / 3); b.segments = 4; b.limit_method = "NONE"
+    s = o.modifiers.new("s", "SUBSURF"); s.levels = 2; s.render_levels = 2
+    if hinchado: cs = o.modifiers.new("c", "CAST"); cs.factor = hinchado
+    for p in o.data.polygons: p.use_smooth = True
+    return o
+
+
+# ------------------------------------------------------------------ habitación
+med = E["medidas"]; B = med["caja"]; H = med["alto"]
+X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
+ACTUAL[0] = coleccion("habitacion")
+
+
+def pared_textura(n, a, b, tex, normal_dentro):
+    """plano vertical de a=(x,y) a b=(x,y) con la foto real proyectada (u de a->b, v de suelo a techo)"""
+    m = mat("m_" + n, img=tex, uv=True, rough=0.85)
+    v = [(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], H), (a[0], a[1], H)]
+    o = malla(n, v, [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+    return o
+
+
+for p in E["paredes"]:
+    pared_textura(p["nombre"], p["a"], p["b"], p["textura"], None)
+ms = mat("m_suelo", img=E["suelo"]["textura"], uv=True, rough=0.45, coat=0.1)
+malla("suelo", [(X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0)], [(0, 1, 2, 3)], [ms], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+mt = mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
+malla("techo", [(X0, Y0, H), (X0, Y1, H), (X1, Y1, H), (X1, Y0, H)], [(0, 1, 2, 3)], [mt], uvs=[(0, 0), (0, 1), (1, 1), (1, 0)])
+# luz: área en el techo + mundo suave
+luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (X1 - X0) * 0.6; luz.size_y = (Y1 - Y0) * 0.6
+luz.energy = 60 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.97, 0.92)
+lo = link(bpy.data.objects.new("luz_techo", luz)); lo.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, H - 0.02)
+w = bpy.data.worlds.new("mundo"); sc.world = w; w.use_nodes = True
+w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.85, 0.85, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.6
+
+# ------------------------------------------------------------------ muebles
+ACTUAL[0] = coleccion("muebles")
+
+
+def girar(objs, b):
+    """las piezas se construyen centradas en (0,0) alineadas a ejes; aquí se giran y colocan en su sitio"""
+    bpy.context.view_layer.update()
+    M = Matrix.Translation((b["cx"], b["cy"], 0)) @ Matrix.Rotation(b["yaw"], 4, "Z")
+    for o in objs:
+        o.matrix_world = M @ o.matrix_world
+        o["objeto"] = b["_id"]
+
+
+def mueble_caja(o, b, ex, ey):
+    """armarios, muebles bajos, electrodomésticos: caja con las caras de fotos reales"""
+    tx = o.get("texturas", {})
+    cara = lambda k, col: mat(f"m{o['id']}_{k}", col, img=tx.get(k), uv=bool(tx.get(k)), rough=0.45)
+    col = o["color"]
+    z0, z1 = b["z0"], b["z1"]
+    v = [(x, y, z) for z in (z0, z1) for y in (-ey, ey) for x in (-ex, ex)]
+    caras = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    # orden de materiales: abajo, arriba, -y (frente "y0"), +y, -x, +x
+    nombres = ["abajo", "arriba", "y0", "y1", "x0", "x1"]
+    mats = [cara(k, col) for k in nombres]
+    uvs = [(0, 0), (1, 0), (1, 1), (0, 1),   # abajo
+           (0, 0), (0, 1), (1, 1), (1, 0),   # arriba (u = x, v = y)
+           (0, 0), (0, 1), (1, 1), (1, 0),   # y0 (visto desde -y: u = x)
+           (1, 0), (0, 0), (0, 1), (1, 1),   # y1 (visto desde +y: u = -x)
+           (1, 0), (0, 0), (0, 1), (1, 1),   # x0 (visto desde -x: u = -y)
+           (0, 0), (0, 1), (1, 1), (1, 0)]   # x1 (visto desde +x: u = y)
+    ob = malla(f"obj{o['id']}_{o['tipo']}", v, caras, mats, uvs=uvs, mat_idx=list(range(6)))
+    bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.004; bv.segments = 2; bv.limit_method = "NONE"
+    return [ob]
+
+
+def plantilla(o):
+    b = dict(o["caja"]); b["_id"] = o["id"]; tipo = o["tipo"]; col = o["color"]
+    ex, ey = b["sx"] / 2, b["sy"] / 2; z0, z1 = b["z0"], b["z1"]; alto = z1 - z0
+    p = o.get("ajuste", {})   # correcciones de la revisión
+    ex *= p.get("esx", 1); ey *= p.get("esy", 1); b["cx"] += p.get("dx", 0); b["cy"] += p.get("dy", 0); b["yaw"] += p.get("dyaw", 0)
+    z1 *= p.get("esz", 1)
+    tx = o.get("texturas", {}); piezas = []
+    if o.get("malla"):   # plan B: malla real reconstruida a partir de los puntos
+        bpy.ops.wm.ply_import(filepath=o["malla"])
+        ob = bpy.context.selected_objects[0]
+        for c in ob.users_collection: c.objects.unlink(ob)
+        link(ob); ob.name = f"obj{o['id']}_malla"
+        m = bpy.data.materials.new(f"m{o['id']}_vc"); m.use_nodes = True; nt = m.node_tree
+        a = nt.nodes.new("ShaderNodeVertexColor"); nt.links.new(a.outputs[0], nt.nodes["Principled BSDF"].inputs["Base Color"])
+        nt.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.7; ob.data.materials.append(m)
+        ob["objeto"] = o["id"]; return [ob]
+    if tipo in ("mueble_bajo", "armario", "electrodomestico", "otro", "estanteria"):
+        piezas = mueble_caja(o, b, ex, ey)
+    elif tipo == "tele":
+        ne = mat("negro", (15, 15, 16), rough=0.3); pa = mat("pantalla", (6, 6, 8), rough=0.05, coat=1)
+        d = min(ey, 0.03)
+        piezas = [caja(f"obj{o['id']}_tele", -ex, ex, -d, d, z0, z1, ne, bev=0.004), caja(f"obj{o['id']}_pant", -ex + 0.01, ex - 0.01, -d - 0.002, -d, z0 + 0.01, z1 - 0.01, pa)]
+    elif tipo in ("sofa", "sillon"):
+        te = mat(f"m{o['id']}_tela", col, img=tx.get("tela"), tile=(0.3, 0.3), rough=0.9, sheen=0.6, bump=0.2)
+        # el respaldo va hacia la pared más cercana (lado y+ en coordenadas locales si 'respaldo'=1)
+        sgn = o.get("respaldo", 1); prof = min(0.25, ey * 0.35); asiento = min(0.48, z0 + alto * 0.55)
+        if o.get("partes") and len(o["partes"]) == 2:   # sofá en L: cuerpo principal + chaise longue, respaldo corrido
+            (px0, px1, py0, py1), (cx0, cx1, cy0, cy1) = o["partes"]
+            prof = 0.24; xs = [px0, px1, cx0, cx1]; xa, xb = min(xs), max(xs)
+            yb0, yb1 = (py1 - prof, py1) if sgn > 0 else (py0, py0 + prof)
+            for nm, (a0, a1, b0, b1) in (("p", o["partes"][0]), ("c", o["partes"][1])):
+                piezas.append(blando(f"obj{o['id']}_base{nm}", a0, a1, b0, b1, z0, z0 + 0.22, te, 0.03, 0.02))
+                s0, s1 = (b0 + 0.01, yb0) if sgn > 0 else (yb1, b1 - 0.01)
+                n_ = max(1, round((a1 - a0) / 0.75))
+                for j in range(n_):   # cojines del asiento
+                    u0 = a0 + (a1 - a0) * j / n_ + 0.01; u1 = a0 + (a1 - a0) * (j + 1) / n_ - 0.01
+                    piezas.append(blando(f"obj{o['id']}_asiento{nm}{j}", u0, u1, s0, s1, z0 + 0.22, asiento, te, 0.07, 0.12))
+            n_ = max(1, round((xb - xa) / 0.7))
+            for j in range(n_):   # respaldo en cojines
+                u0 = xa + (xb - xa) * j / n_ + 0.01; u1 = xa + (xb - xa) * (j + 1) / n_ - 0.01
+                piezas.append(blando(f"obj{o['id']}_respaldo{j}", u0, u1, yb0, yb1, z0 + 0.22, z1, te, 0.09, 0.18))
+            # brazo solo en el extremo del cuerpo principal (el chaise queda abierto)
+            fin = px0 if abs(px0 - xa) < 0.05 and not (abs(cx0 - xa) < 0.05) else px1
+            ax0, ax1 = (fin, fin + 0.14) if fin == px0 else (fin - 0.14, fin)
+            piezas.append(blando(f"obj{o['id']}_brazo", ax0, ax1, py0, py1, z0 + 0.22, asiento + 0.16, te, 0.05, 0.05))
+            girar(piezas, b); return piezas
+        piezas.append(blando(f"obj{o['id']}_base", -ex, ex, -ey, ey, z0, z0 + 0.25, te, 0.03, 0.02))
+        piezas.append(blando(f"obj{o['id']}_asiento", -ex + 0.02, ex - 0.02, -ey + 0.01, ey - prof, z0 + 0.25, asiento, te, 0.06, 0.1) if sgn > 0 else
+                      blando(f"obj{o['id']}_asiento", -ex + 0.02, ex - 0.02, -ey + prof, ey - 0.01, z0 + 0.25, asiento, te, 0.06, 0.1))
+        ry0, ry1 = (ey - prof, ey) if sgn > 0 else (-ey, -ey + prof)
+        piezas.append(blando(f"obj{o['id']}_respaldo", -ex, ex, ry0, ry1, z0 + 0.25, z1, te, 0.08, 0.15))
+        if ex > 0.5:
+            for sx in (-1, 1): piezas.append(blando(f"obj{o['id']}_brazo", sx * ex - 0.12 if sx > 0 else -ex, ex if sx > 0 else -ex + 0.12, -ey, ey, z0 + 0.25, min(z1, asiento + 0.18), te, 0.05, 0.05))
+    elif tipo == "silla":
+        cm = mat(f"m{o['id']}_silla", col, rough=0.4); pa = mat("patas_silla", (190, 155, 110), rough=0.5)
+        hs = z0 + min(0.46, alto * 0.52); s = min(ex, ey)
+        piezas.append(blando(f"obj{o['id']}_asiento", -s, s, -s, s, hs - 0.04, hs, cm, 0.03, 0.05))
+        piezas.append(blando(f"obj{o['id']}_respaldo", -s, s, s - 0.05, s, hs, z1, cm, 0.03, 0.08))
+        for sx in (-1, 1):
+            for sy in (-1, 1): piezas.append(cil(f"obj{o['id']}_pata", (sx * s * 0.75, sy * s * 0.75, hs - 0.04), (sx * s * 0.95, sy * s * 0.95, z0), 0.015, pa))
+    elif tipo in ("mesa", "mesita"):
+        tm = mat(f"m{o['id']}_tablero", col, img=tx.get("arriba"), uv=bool(tx.get("arriba")), rough=0.25, coat=0.3)
+        pm = mat(f"m{o['id']}_patas", o.get("color_patas", col), rough=0.5)
+        e = 0.035
+        top = caja(f"obj{o['id']}_tablero", -ex, ex, -ey, ey, z1 - e, z1, tm, bev=0.006)
+        if tx.get("arriba"):
+            uvl = top.data.uv_layers.new()
+            for poly in top.data.polygons:
+                for li in poly.loop_indices:
+                    co = top.data.vertices[top.data.loops[li].vertex_index].co; uvl.data[li].uv = ((co.x + ex) / (2 * ex), (co.y + ey) / (2 * ey))
+        piezas.append(top)
+        for sx in (-1, 1):
+            for sy in (-1, 1): piezas.append(caja(f"obj{o['id']}_pata", sx * (ex - 0.08) - 0.03, sx * (ex - 0.08) + 0.03, sy * (ey - 0.08) - 0.03, sy * (ey - 0.08) + 0.03, z0, z1 - e, pm))
+    elif tipo == "lampara_techo":
+        ni = mat("niquel", (190, 185, 178), metal=1, rough=0.3); led = mat("led", (255, 248, 235), emit=12)
+        piezas += [caja(f"obj{o['id']}_placa", -0.08, 0.08, -0.08, 0.08, H - 0.02, H, ni), caja(f"obj{o['id']}_cuerpo", -ex, ex, -max(ey, 0.04), max(ey, 0.04), z0 + 0.01, z0 + 0.05, ni, bev=0.005),
+                   caja(f"obj{o['id']}_luz", -ex + 0.01, ex - 0.01, -max(ey, 0.04) + 0.01, max(ey, 0.04) - 0.01, z0, z0 + 0.01, led)]
+        for sx in (-1, 1): piezas.append(cil(f"obj{o['id']}_cable{sx}", (sx * ex * 0.8, 0, z0 + 0.05), (sx * ex * 0.8, 0, H), 0.0015, ni, seg=6))
+    elif tipo == "lampara_pie":
+        ac = mat("acero", (200, 198, 195), metal=1, rough=0.3); pt = mat(f"m{o['id']}_pantalla", col, emit=2.5, rough=0.8)
+        r = min(ex, ey)
+        piezas += [cil(f"obj{o['id']}_base", (0, 0, 0), (0, 0, 0.02), r * 0.8, ac), cil(f"obj{o['id']}_palo", (0, 0, 0.02), (0, 0, z1 - 0.3), 0.012, ac),
+                   cil(f"obj{o['id']}_pantalla", (0, 0, z1 - 0.32), (0, 0, z1), r, pt, r1=r * 0.7)]
+    elif tipo == "planta":
+        mc = mat("maceta", (190, 180, 165), rough=0.7); hj = mat("hojas", (45, 80, 45), rough=0.6)
+        r = min(ex, ey); hp = min(0.35, alto * 0.35)
+        piezas.append(cil(f"obj{o['id']}_maceta", (0, 0, z0), (0, 0, z0 + hp), r * 0.6, mc, r1=r * 0.7))
+        rnd = random.Random(o["id"])
+        for j in range(25):
+            a = rnd.uniform(0, 6.28); e = rnd.uniform(0.3, 1.3); L = (z1 - z0 - hp) * rnd.uniform(0.5, 1)
+            q = cil(f"obj{o['id']}_hoja", (0, 0, z0 + hp), (math.cos(a) * L * math.cos(e) * r / max(r, 0.2), math.sin(a) * L * math.cos(e) * r / max(r, 0.2), z0 + hp + L * math.sin(e)), 0.025, hj, seg=6, r1=0.004)
+            q.scale = (1.5, 0.3, 1); piezas.append(q)
+    elif tipo == "radiador":
+        rd = mat("radiador", (236, 230, 212), rough=0.3, coat=0.2); L_ = 2 * max(ex, ey); k = max(3, int(L_ / 0.08)); larg_x = ex >= ey
+        for j in range(k):
+            a = -L_ / 2 + j * L_ / k
+            piezas.append(caja(f"obj{o['id']}_el", a + 0.004, a + L_ / k - 0.004, -min(ex, ey), min(ex, ey), z0, z1, rd, bev=0.01) if larg_x else
+                          caja(f"obj{o['id']}_el", -min(ex, ey), min(ex, ey), a + 0.004, a + L_ / k - 0.004, z0, z1, rd, bev=0.01))
+    elif tipo == "cortina":
+        cm = mat(f"m{o['id']}_cortina", col, rough=0.9, alpha=0.8, transm=0.3, sheen=0.4)
+        larg_x = ex >= ey; Lc = 2 * max(ex, ey); n = int(Lc / 0.01); vs = []; fs = []
+        for kz in range(21):
+            z = z0 + (z1 - z0) * kz / 20
+            for j in range(n + 1):
+                a = -Lc / 2 + Lc * j / n; d = 0.04 * math.sin(2 * math.pi * a / 0.13)
+                vs.append((a, d, z) if larg_x else (d, a, z))
+        for kz in range(20):
+            for j in range(n): i = kz * (n + 1) + j; fs.append((i, i + 1, i + n + 2, i + n + 1))
+        piezas.append(malla(f"obj{o['id']}_cortina", vs, fs, [cm], suave=True))
+    elif tipo == "escalera":
+        gr = mat(f"m{o['id']}_peldano", col, img=tx.get("parche"), tile=(0.4, 0.4), rough=0.35)
+        n = max(2, round(alto / 0.18)); larg_x = ex >= ey; Lp = 2 * max(ex, ey); an = min(ex, ey)
+        sube = o.get("sube", 1)
+        for j in range(n):
+            a0 = -Lp / 2 + Lp * j / n; a1 = Lp / 2
+            zt = z0 + alto * (j + 1) / n
+            if sube < 0: a0, a1 = -Lp / 2, Lp / 2 - Lp * j / n
+            piezas.append(caja(f"obj{o['id']}_p{j}", a0, a1, -an, an, z0 + alto * j / n, zt, gr) if larg_x else caja(f"obj{o['id']}_p{j}", -an, an, a0, a1, z0 + alto * j / n, zt, gr))
+    elif tipo == "cama":
+        tl = mat(f"m{o['id']}_ropa", col, img=tx.get("arriba"), uv=False, tile=(1, 1), rough=0.9, sheen=0.5)
+        piezas += [blando(f"obj{o['id']}_colchon", -ex, ex, -ey, ey, z0, z1 * 0.85, tl, 0.06, 0.05)]
+    elif tipo in ("alfombra", "cuadro", "puerta"):
+        piezas = mueble_caja(o, b, ex, ey)
+    else:
+        piezas = mueble_caja(o, b, ex, ey)
+    girar(piezas, b)
+    return piezas
+
+
+for o in E["objetos"]:
+    try:
+        plantilla(o)
+    except Exception as ex_:
+        print("FALLO plantilla", o["id"], o["tipo"], ex_)
+
+# ------------------------------------------------------------------ exportar mallas para la revisión
+os.makedirs(os.path.join(T, "mallas"), exist_ok=True)
+bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+por = {}
+for ob in COL["muebles"].objects:
+    if ob.type != "MESH" or "objeto" not in ob: continue
+    e = ob.evaluated_get(dg); me = e.to_mesh(); mw = ob.matrix_world
+    me.calc_loop_triangles()
+    vs = [tuple(mw @ v.co) for v in me.vertices]; tr = [tuple(t.vertices) for t in me.loop_triangles]
+    d = por.setdefault(int(ob["objeto"]), {"v": [], "f": []}); base = len(d["v"])
+    d["v"] += vs; d["f"] += [(a + base, b + base, c + base) for a, b, c in tr]
+    e.to_mesh_clear()
+json.dump({str(k): v for k, v in por.items()}, open(os.path.join(T, "mallas", "mallas.json"), "w"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(T, "escena.blend"))
+print("ESCENA OK", len(por))
+if MODO == "solo_escena":
+    sys.exit(0)
+
+# ------------------------------------------------------------------ renders 360 desde los puntos de grabación
+sc.render.engine = "CYCLES"
+try:
+    pr = bpy.context.preferences.addons["cycles"].preferences
+    for tipo_ in ("OPTIX", "CUDA"):
+        try:
+            pr.compute_device_type = tipo_; pr.get_devices()
+            if any(d.type == tipo_ for d in pr.devices): break
+        except Exception: pass
+    for d in pr.devices: d.use = d.type != "CPU"
+    sc.cycles.device = "GPU"
+except Exception as e_:
+    print("sin GPU", e_)
+sc.cycles.samples = E["render"]["muestras"]; sc.cycles.use_denoising = True
+sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = E["render"].get("exposicion", -0.9)
+for lk in ("AgX - Medium High Contrast", "Medium High Contrast"):
+    try: sc.view_settings.look = lk; break
+    except Exception: pass
+if MODO == "previa":   # vista rápida para revisar (2048 px, pocas muestras)
+    E["render"]["ancho"] = 2048; sc.cycles.samples = 24
+W = E["render"]["ancho"]; sc.render.resolution_x = W; sc.render.resolution_y = W // 2
+sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
+os.makedirs(os.path.join(T, "resultado"), exist_ok=True)
+for i, p in enumerate(E["puntos"]):
+    cd = bpy.data.cameras.new(f"pano{i}"); cd.type = "PANO"
+    try: cd.panorama_type = "EQUIRECTANGULAR"
+    except Exception: cd.cycles.panorama_type = "EQUIRECTANGULAR"
+    c = link(bpy.data.objects.new(f"pano{i}", cd)); c.location = p["pos"]; c.rotation_euler = (math.pi / 2, 0, 0)
+    sc.camera = c; sc.render.filepath = os.path.join(T, "resultado", f"p{i}_{W}.jpg"); bpy.ops.render.render(write_still=True)
+    print("RENDER OK", i)
+if MODO == "previa":
+    sys.exit(0)
+
+# ------------------------------------------------------------------ capas para personalizar en el visor
+# 1) "solo luz": suelo, paredes, techo y cortinas en blanco liso  2) máscara de superficies con colores planos
+CATS = {"suelo": (1, 0, 0), "techo": (0, 1, 0), "pared_n": (0, 0, 1), "pared_e": (1, 1, 0), "pared_s": (1, 0, 1), "pared_o": (0, 1, 1), "cortina": (1, 0.5, 0)}
+
+
+def categoria(ob):
+    n = ob.name
+    if n in CATS: return n
+    if n.endswith("_cortina"): return "cortina"
+    return None
+
+
+def plano_mat(n, col, emis=False, rough=0.85, alpha=1.0):
+    m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    o_ = nt.nodes.new("ShaderNodeOutputMaterial")
+    if emis:
+        e = nt.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = col + (1,); nt.links.new(e.outputs[0], o_.inputs[0])
+    else:
+        b = nt.nodes.new("ShaderNodeBsdfPrincipled"); b.inputs["Base Color"].default_value = col + (1,); b.inputs["Roughness"].default_value = rough
+        if alpha < 1: b.inputs["Alpha"].default_value = alpha
+        nt.links.new(b.outputs[0], o_.inputs[0])
+    return m
+
+
+WC = E["render"].get("ancho_capas", 4096)
+sc.render.resolution_x = WC; sc.render.resolution_y = WC // 2; sc.render.image_settings.file_format = "PNG"
+camaras360 = [o for o in sc.objects if o.type == "CAMERA"]
+blanco = {"suelo": plano_mat("luz_suelo", (0.8, 0.8, 0.8), rough=0.5), "cortina": plano_mat("luz_cortina", (0.8, 0.8, 0.8), rough=0.9, alpha=0.8)}
+for ob in list(sc.objects):
+    k = categoria(ob)
+    if k and ob.type == "MESH":
+        ob.data.materials.clear(); ob.data.materials.append(blanco.get(k, blanco.setdefault("pared", plano_mat("luz_pared", (0.8, 0.8, 0.8)))))
+sc.cycles.samples = 40
+for i, c in enumerate(camaras360):
+    sc.camera = c; sc.render.filepath = os.path.join(T, "resultado", f"luz{i}.png"); bpy.ops.render.render(write_still=True)
+# máscara: todo negro salvo las superficies personalizables
+negro = plano_mat("id_resto", (0, 0, 0), emis=True); planos = {k: plano_mat("id_" + k, v, emis=True) for k, v in CATS.items()}
+for ob in list(sc.objects):
+    if ob.type != "MESH": continue
+    k = categoria(ob); ob.data.materials.clear(); ob.data.materials.append(planos[k] if k else negro)
+for ob in sc.objects:
+    if ob.type == "LIGHT": ob.hide_render = True
+sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
+sc.view_settings.view_transform = "Standard"; sc.view_settings.exposure = 0; sc.cycles.use_denoising = False
+sc.cycles.samples = 16; sc.cycles.filter_width = 1.5
+sc.render.resolution_x = WC * 2; sc.render.resolution_y = WC
+for i, c in enumerate(camaras360):
+    sc.camera = c; sc.render.filepath = os.path.join(T, "resultado", f"id{i}.png"); bpy.ops.render.render(write_still=True)
+print("CAPAS OK")

@@ -1,0 +1,459 @@
+# Etapa 4: separar los muebles de la nube (lo que no es pared/suelo/techo), medirlos y saber qué son (CLIP)
+import os, json
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+from comun import CFG
+import geometria as g
+
+ETIQUETAS = {
+    "sofa": "a sofa or couch", "sillon": "an armchair", "silla": "a dining chair", "mesa": "a dining table or desk",
+    "mesita": "a small coffee table or side table", "tele": "a flat screen television", "mueble_bajo": "a low TV cabinet or sideboard",
+    "armario": "a tall cabinet, wardrobe or bookshelf", "estanteria": "an open shelf with objects", "cama": "a bed",
+    "lampara_pie": "a floor lamp", "lampara_techo": "a ceiling pendant lamp", "planta": "a potted plant",
+    "radiador": "a wall radiator", "cortina": "a curtain", "escalera": "a staircase with steps", "puerta": "a door",
+    "cuadro": "a picture frame on a wall", "alfombra": "a rug on the floor", "electrodomestico": "a fridge or washing machine",
+    "otro": "a household object",
+}
+NOMBRE_ES = {"sofa": "sofá", "sillon": "sillón", "silla": "silla", "mesa": "mesa", "mesita": "mesita", "tele": "tele",
+             "mueble_bajo": "mueble bajo", "armario": "mueble alto", "estanteria": "estantería", "cama": "cama",
+             "lampara_pie": "lámpara de pie", "lampara_techo": "lámpara de techo", "planta": "planta", "radiador": "radiador",
+             "cortina": "cortina", "escalera": "escalera", "puerta": "puerta", "cuadro": "cuadro", "alfombra": "alfombra",
+             "electrodomestico": "electrodoméstico", "otro": "objeto"}
+
+
+def obb_xy(P):
+    """caja orientada en planta (PCA) + alturas"""
+    xy = P[:, :2]; m = xy.mean(0); cov = np.cov((xy - m).T)
+    w, V = np.linalg.eigh(cov); eje = V[:, 1]
+    yaw = float(np.arctan2(eje[1], eje[0]))
+    # ajustar a múltiplos de 90° si está casi alineado con las paredes (lo normal en una casa)
+    r = (yaw + np.pi / 4) % (np.pi / 2) - np.pi / 4
+    if abs(r) < np.radians(12):
+        yaw -= r
+    c, s = np.cos(yaw), np.sin(yaw); Rr = np.array([[c, s], [-s, c]])
+    loc = (xy - m) @ Rr.T
+    lo, hi = np.percentile(loc, 1.5, 0), np.percentile(loc, 98.5, 0)
+    cen = m + ((lo + hi) / 2) @ Rr
+    return dict(cx=float(cen[0]), cy=float(cen[1]), sx=float(hi[0] - lo[0]), sy=float(hi[1] - lo[1]), yaw=yaw,
+                z0=float(max(0.0, np.percentile(P[:, 2], 1))), z1=float(np.percentile(P[:, 2], 99.5)))
+
+
+PROMPT = {"sofa": "sofa", "sillon": "armchair", "silla": "chair", "mesa": "table", "tele": "television",
+          "mueble_bajo": "cabinet", "armario": "tall cabinet", "estanteria": "shelf", "cama": "bed", "lampara_pie": "floor lamp",
+          "lampara_techo": "ceiling lamp", "planta": "potted plant", "radiador": "radiator", "cortina": "curtain",
+          "escalera": "staircase", "alfombra": "rug", "electrodomestico": "refrigerator"}
+
+
+def detectar(fotos, umbral=0.32):
+    """GroundingDINO (cajas por nombre) + SAM (máscara exacta) en cada foto elegida -> lista de (foto, tipo, máscara, puntuación)"""
+    import torch
+    from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection, SamModel, SamProcessor
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    gp = AutoProcessor.from_pretrained("IDEA-Research/grounding-dino-base")
+    gm = AutoModelForZeroShotObjectDetection.from_pretrained("IDEA-Research/grounding-dino-base").to(dev).eval()
+    sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()
+    claves = list(PROMPT); texto = ". ".join(PROMPT[k] for k in claves) + "."
+    out = []
+    for ruta in fotos:
+        im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
+        with torch.no_grad():
+            ent = gp(images=im, text=texto, return_tensors="pt").to(dev)
+            res = gm(**ent)
+            r = gp.post_process_grounded_object_detection(res, ent.input_ids, threshold=umbral, text_threshold=0.25, target_sizes=[im.size[::-1]])[0]
+        cajas, tipos, notas = [], [], []
+        etiquetas = r.get("text_labels", r.get("labels"))
+        for bx, lb, sc_ in zip(r["boxes"].tolist(), etiquetas, r["scores"].tolist()):
+            lb = str(lb).strip().lower(); tipo = None
+            for k in claves:   # la etiqueta más larga que coincida ("tall cabinet" antes que "cabinet")
+                if PROMPT[k] in lb and (tipo is None or len(PROMPT[k]) > len(PROMPT[tipo])): tipo = k
+            if tipo is None: continue
+            w_, h_ = bx[2] - bx[0], bx[3] - bx[1]
+            if w_ * h_ > 0.85 * im.size[0] * im.size[1]: continue   # cajas que cogen toda la foto: no sirven
+            cajas.append(bx); tipos.append(tipo); notas.append(sc_)
+        if not cajas: continue
+        with torch.no_grad():
+            si = sp(im, input_boxes=[cajas], return_tensors="pt").to(dev)
+            so = sm(**si, multimask_output=False)
+            ms = sp.image_processor.post_process_masks(so.pred_masks.cpu(), si["original_sizes"].cpu(), si["reshaped_input_sizes"].cpu())[0][:, 0].numpy()
+        for m, tp, sc_ in zip(ms, tipos, notas):
+            out.append((ruta, tp, m, sc_, im.size))
+    return out
+
+
+def ejecutar(t):
+    med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
+    X, C = cj["xyz"].astype(np.float64), cj["rgb"]
+    cj_ = med["caja"]; H = med["alto"]
+    m = ((X[:, 0] > cj_["x0"] + 0.05) & (X[:, 0] < cj_["x1"] - 0.05) & (X[:, 1] > cj_["y0"] + 0.05) & (X[:, 1] < cj_["y1"] - 0.05)
+         & (X[:, 2] > 0.04) & (X[:, 2] < H - 0.04))
+    cand = np.where(m)[0]
+    rng = np.random.default_rng(0)
+    sub = cand[rng.choice(len(cand), min(len(cand), 500000), replace=False)]   # puntos para votar
+    P = X[sub]
+    cams = g.camaras(t)
+    # fotos para detectar: repartidas entre todos los vídeos
+    step = max(1, len(cams) // int(CFG.get("fotos_deteccion", 70)))
+    elegidas = cams[::step]
+    import pickle
+    cache = t.ruta("detecciones.pkl")
+    if os.path.exists(cache):
+        grupos = pickle.load(open(cache, "rb"))
+    else:
+        t.mensaje(f"Buscando muebles en {len(elegidas)} fotos (GroundingDINO + SAM)…")
+        dets = detectar([os.path.join(c.dir_fotos, c.nombre) for c in elegidas])
+        porfoto = {}
+        for d in dets: porfoto.setdefault(d[0], []).append(d)
+        # cada detección -> conjunto de puntos 3D que caen dentro de su máscara y se ven en esa foto
+        grupos = []
+        for c in elegidas:
+            L = porfoto.get(os.path.join(c.dir_fotos, c.nombre))
+            if not L: continue
+            ok, u, v, z = g.visibles(c, P)
+            for ruta, tipo, mask, sc_, (w_, h_) in L:
+                iu = np.clip((u * w_ / c.w).astype(int), 0, w_ - 1); iv = np.clip((v * h_ / c.h).astype(int), 0, h_ - 1)
+                dentro = ok & mask[iv, iu]
+                idx = np.where(dentro)[0]
+                if len(idx) < 150: continue
+                # quedarse con lo más cercano (lo de detrás de la máscara es otra cosa)
+                zz = z[idx]; lim = np.percentile(zz, 15) * 1.35 + 0.15 / c.d.get("escala", 1)
+                idx = idx[zz < lim]
+                if len(idx) >= 150: grupos.append(dict(tipo=tipo, idx=set(idx.tolist()), nota=sc_))
+            c.libre()
+        pickle.dump(grupos, open(cache, "wb"))
+    t.log(f"detecciones con puntos: {len(grupos)}")
+    # unir detecciones del mismo mueble vistas desde fotos distintas
+    inst = []
+    for gr in sorted(grupos, key=lambda x: -len(x["idx"])):
+        mejor, solape = None, 0
+        for ins in inst:
+            if ins["tipo"] != gr["tipo"] and not ({ins["tipo"], gr["tipo"]} <= {"mueble_bajo", "armario", "estanteria"}): continue
+            inter = len(gr["idx"] & ins["union"])
+            s_ = inter / min(len(gr["idx"]), len(ins["union"]))
+            if s_ > solape: mejor, solape = ins, s_
+        if mejor is not None and solape > 0.3:
+            for i in gr["idx"]: mejor["votos"][i] = mejor["votos"].get(i, 0) + 1
+            mejor["union"] |= gr["idx"]; mejor["n"] += 1; mejor["tipos"][gr["tipo"]] = mejor["tipos"].get(gr["tipo"], 0) + gr["nota"]
+        else:
+            inst.append(dict(tipo=gr["tipo"], union=set(gr["idx"]), votos={i: 1 for i in gr["idx"]}, n=1, tipos={gr["tipo"]: gr["nota"]}))
+    objetos = []
+    usados = np.zeros(len(P), bool)
+    for ins in sorted(inst, key=lambda x: -x["n"]):
+        if ins["n"] < 2: continue
+        minv = max(1, int(round(ins["n"] * 0.3)))
+        idx = np.array([i for i, v in ins["votos"].items() if v >= minv], int)
+        idx = idx[~usados[idx]]
+        if len(idx) < 150: continue
+        # quitar trozos sueltos: componente principal en vóxeles de 4 cm
+        Q = P[idx]; ij = np.floor((Q - Q.min(0)) / 0.04).astype(int)
+        occ = np.zeros(ij.max(0) + 1, bool); occ[tuple(ij.T)] = True
+        lab, n = ndimage.label(occ, np.ones((3, 3, 3)))
+        if n > 1:
+            tam = ndimage.sum(occ, lab, range(1, n + 1)); keep = np.argmax(tam) + 1
+            idx = idx[lab[tuple(ij.T)] == keep]; Q = P[idx]
+        usados[idx] = True
+        b = obb_xy(Q)
+        if max(b["sx"], b["sy"]) < 0.1: continue
+        tipo = max(ins["tipos"], key=ins["tipos"].get)
+        objetos.append(dict(id=len(objetos), tipo=tipo, nombre=NOMBRE_ES[tipo], confianza=round(ins["tipos"][tipo] / ins["n"], 2), detecciones=ins["n"],
+                            puntos=int(len(idx)), caja=b, color=[int(v) for v in np.median(C[sub[idx]], 0)], idx=sub[idx].tolist()))
+    # completar cada mueble: crecer por los vóxeles ocupados vecinos (sin invadir otros muebles)
+    objetos = crecer_y_unir(objetos, X, C, cand, sub, med)
+    t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
+    nombres_unicos(objetos)
+    vistas_y_recortes(t, objetos, X)
+    np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
+    t.escribir("objetos.json", objetos)
+    return objetos
+
+
+GRUPOS = [{"sofa", "sillon", "cama"}, {"mueble_bajo", "armario", "estanteria", "mesa", "electrodomestico"}, {"tele"}, {"silla"},
+          {"escalera"}, {"radiador"}, {"cortina"}, {"lampara_techo"}, {"lampara_pie"}, {"planta"}, {"alfombra"}]
+
+
+def mismo_grupo(a, b):
+    return any(a in g_ and b in g_ for g_ in GRUPOS)
+
+
+def crecer_y_unir(objetos, X, C, cand, sub, med):
+    if not objetos: return objetos
+    Q = X[cand]; lo = Q.min(0); vs = 0.03
+    ij = np.floor((Q - lo) / vs).astype(int); dims = ij.max(0) + 1
+    occ = np.zeros(dims, np.int32); np.add.at(occ, tuple(ij.T), 1); occ = occ >= 2
+    lab = np.zeros(dims, np.int32)
+    pos = {int(s_): k for k, s_ in enumerate(cand)}
+    for o in objetos:
+        k = np.array([pos[i] for i in o["idx"] if i in pos], int)
+        if len(k): lab[tuple(ij[k].T)] = o["id"] + 1
+    for _ in range(7):   # hasta ~20 cm
+        dil = ndimage.grey_dilation(lab, size=(3, 3, 3))
+        nuevo = (lab == 0) & occ & (dil > 0)
+        if not nuevo.any(): break
+        lab[nuevo] = dil[nuevo]
+    pl = lab[tuple(ij.T)]
+    for o in objetos:
+        o["idx"] = cand[pl == o["id"] + 1].tolist()
+    # unir trozos del mismo mueble (el sofá visto por partes, la mesa partida…)
+    def caja_de(o): return obb_xy(X[np.array(o["idx"])])
+    def aabb(o):
+        P_ = X[np.array(o["idx"])][:, :2]; lo_, hi_ = np.percentile(P_, 3, 0), np.percentile(P_, 97, 0)
+        return (lo_[0], hi_[0], lo_[1], hi_[1])
+    for o in objetos: o["caja"] = caja_de(o) if len(o["idx"]) > 50 else o["caja"]
+    unido = True
+    while unido:
+        unido = False
+        for a in objetos:
+            for b in objetos:
+                if a is b or not a["idx"] or not b["idx"] or not mismo_grupo(a["tipo"], b["tipo"]): continue
+                A, B = a["caja"], b["caja"]
+                ra, rb = aabb(a), aabb(b)
+                ix = max(0, min(ra[1], rb[1]) - max(ra[0], rb[0]) + 0.04); iy = max(0, min(ra[3], rb[3]) - max(ra[2], rb[2]) + 0.04)
+                pequeño = min((ra[1] - ra[0]) * (ra[3] - ra[2]), (rb[1] - rb[0]) * (rb[3] - rb[2])) + 1e-6
+                iz = max(0, min(A["z1"], B["z1"]) - max(A["z0"], B["z0"]))
+                if ix * iy / pequeño > 0.35 and iz > 0.3 * min(A["z1"] - A["z0"], B["z1"] - B["z0"]):
+                    grande, chico = (a, b) if len(a["idx"]) >= len(b["idx"]) else (b, a)
+                    grande["idx"] = grande["idx"] + chico["idx"]; chico["idx"] = []
+                    grande["detecciones"] = grande.get("detecciones", 1) + chico.get("detecciones", 1)
+                    if chico["tipo"] == "sofa": grande["tipo"] = "sofa"
+                    grande["caja"] = caja_de(grande); unido = True
+    objetos = [o for o in objetos if len(o["idx"]) > 300]
+    # trozos pequeños metidos dentro de un mueble más grande (un trozo de mesa que salió como "silla"): se lo come el grande
+    def zr(o):
+        z = X[np.array(o["idx"])][:, 2]; return np.percentile(z, 2), np.percentile(z, 98)
+    cambio = True
+    while cambio:
+        cambio = False
+        objetos.sort(key=lambda o: -len(o["idx"]))
+        for i, chico in enumerate(objetos):
+            if not chico["idx"]: continue
+            Pc = X[np.array(chico["idx"])]; zc = zr(chico)
+            for grande in objetos[:i]:
+                if not grande["idx"] or len(grande["idx"]) < 2 * len(chico["idx"]): continue
+                ra = aabb(grande); zg = zr(grande)
+                dentro = ((Pc[:, 0] > ra[0] - 0.05) & (Pc[:, 0] < ra[1] + 0.05) & (Pc[:, 1] > ra[2] - 0.05) & (Pc[:, 1] < ra[3] + 0.05)).mean()
+                bajo = zc[0] >= zg[0] - 0.05 and zc[1] <= zg[1] + 0.05
+                fragmento = (zc[1] - zc[0]) < 0.4 or len(chico["idx"]) < 6000
+                if dentro > 0.6 and bajo and (fragmento or mismo_grupo(chico["tipo"], grande["tipo"])):
+                    grande["idx"] = grande["idx"] + chico["idx"]; chico["idx"] = []; grande["caja"] = caja_de(grande); cambio = True
+                    break
+    objetos = [o for o in objetos if len(o["idx"]) > 300]
+    # trozos planos pegados a otro mueble con la tapa a la misma altura (el otro extremo de la mesa, media fila del radiador)
+    # y piezas de un sofá en L (chaise longue, la manta encima): se unen al grande
+    def hueco(ra, rb):
+        return max(ra[0] - rb[1], rb[0] - ra[1], ra[2] - rb[3], rb[2] - ra[3], 0)
+    BLANDO = ("sofa", "sillon", "cama")
+    cambio = True
+    while cambio:
+        cambio = False
+        objetos.sort(key=lambda o: -len(o["idx"]))
+        for i, chico in enumerate(objetos):
+            if not chico["idx"]: continue
+            zc = zr(chico); rc = aabb(chico); alto_c = zc[1] - zc[0]
+            for grande in objetos[:i]:
+                if not grande["idx"]: continue
+                zg = zr(grande); rg = aabb(grande); gap = hueco(rc, rg)
+                sofa = chico["tipo"] in BLANDO and grande["tipo"] in BLANDO and gap < 0.12 and zc[1] < 1.1
+                tapa = gap < 0.06 and abs(zc[1] - zg[1]) < 0.08 and alto_c < 0.4 and grande["tipo"] not in BLANDO
+                if sofa or tapa:
+                    grande["idx"] = grande["idx"] + chico["idx"]; chico["idx"] = []; grande["caja"] = caja_de(grande)
+                    if sofa: grande["tipo"] = "sofa"
+                    cambio = True; break
+    objetos = [o for o in objetos if len(o["idx"]) > 300]
+    # la mesa blanca casi no da puntos en el centro de la tapa: unir trozos de tapa alineados (a la misma altura) aunque haya hueco
+    cambio = True
+    while cambio:
+        cambio = False
+        objetos.sort(key=lambda o: -len(o["idx"]))
+        for grande in objetos:
+            if grande["tipo"] not in ("mesa", "mesita") or not grande["idx"]: continue
+            zg = zr(grande); rg = aabb(grande)
+            for chico in objetos:
+                if chico is grande or not chico["idx"] or chico["tipo"] not in ("mesa", "mesita", "silla", "otro"): continue
+                zc = zr(chico); rc = aabb(chico)
+                if zc[1] - zc[0] > 0.4 or abs(zc[1] - zg[1]) > 0.12: continue
+                solx = min(rc[1], rg[1]) - max(rc[0], rg[0]); soly = min(rc[3], rg[3]) - max(rc[2], rg[2])
+                gx = max(rc[0] - rg[1], rg[0] - rc[1], 0); gy = max(rc[2] - rg[3], rg[2] - rc[3], 0)
+                ok = (solx > 0.5 * (rc[1] - rc[0]) and gy < 0.7) or (soly > 0.5 * (rc[3] - rc[2]) and gx < 0.7)
+                if ok:
+                    grande["idx"] = grande["idx"] + chico["idx"]; chico["idx"] = []; grande["caja"] = caja_de(grande)
+                    cambio = True; break
+            if cambio: break
+    # basura: trocitos casi planos pegados al suelo
+    objetos = [o for o in objetos if len(o["idx"]) > 300 and (o["tipo"] == "alfombra" or zr(o)[1] - zr(o)[0] > 0.15)]
+    # reglas de sentido común con las medidas
+    B = med["caja"]
+    for o in objetos:
+        b = o["caja"]; larg = max(b["sx"], b["sy"]); alto = b["z1"] - b["z0"]
+        d_pared = min(abs(b["cx"] - B["x0"]), abs(B["x1"] - b["cx"]), abs(b["cy"] - B["y0"]), abs(B["y1"] - b["cy"])) - min(b["sx"], b["sy"]) / 2
+        if o["tipo"] == "sillon" and larg < 0.8: o["tipo"] = "silla"
+        if o["tipo"] in ("cama", "sillon") and larg > 1.2 and alto < 1.1: o["tipo"] = "sofa"
+        if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
+        if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
+        if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared
+        if o["tipo"] in ("sofa", "sillon") and larg > 1.2:
+            r_ = forma_sofa(X[np.array(o["idx"])], b)
+            if isinstance(r_, tuple): o["partes"], o["respaldo"] = r_
+        if o["tipo"] == "silla":   # el color de la carcasa (lo más claro), no la media con patas y suelo
+            Cc = C[np.array(o["idx"])].astype(float); lum = Cc.mean(1)
+            o["color_fijo"] = [int(v) for v in np.median(Cc[lum >= np.percentile(lum, 70)], 0)]
+        o["nombre"] = NOMBRE_ES[o["tipo"]]
+        o["color"] = [int(v) for v in np.median(C[np.array(o["idx"])], 0)]
+        if "color_fijo" in o: o["color"] = o.pop("color_fijo")
+        o["puntos"] = len(o["idx"])
+    for k, o in enumerate(objetos): o["id"] = k
+    return objetos
+
+
+def forma_sofa(P, b):
+    """sofá en L: partes rectangulares en coordenadas locales de la caja (x a lo largo, y a lo ancho).
+    Se mira, columna a columna (5 cm), hasta dónde llega el sofá a lo ancho; si hay dos fondos distintos es un chaise longue."""
+    c, s_ = np.cos(b["yaw"]), np.sin(b["yaw"])
+    d = P[:, :2] - [b["cx"], b["cy"]]
+    lx = d[:, 0] * c + d[:, 1] * s_; ly = -d[:, 0] * s_ + d[:, 1] * c
+    m = (P[:, 2] > 0.2) & (P[:, 2] < 0.75)
+    lx, ly = lx[m], ly[m]
+    ex, ey = b["sx"] / 2, b["sy"] / 2
+    paso = 0.05; nb = max(1, int(round(2 * ex / paso)))
+    cols = np.clip(((lx + ex) / paso).astype(int), 0, nb - 1)
+    y0s, y1s = np.full(nb, np.nan), np.full(nb, np.nan)
+    for k in range(nb):
+        q = ly[cols == k]
+        if len(q) > 30: y0s[k], y1s[k] = np.percentile(q, 3), np.percentile(q, 97)
+    ok = ~np.isnan(y0s)
+    if ok.sum() < 6: return [[-ex, ex, -ey, ey]]
+    prof = y1s - y0s
+    # lado común (el del respaldo): el borde que menos varía entre columnas
+    lado = 1 if np.nanstd(y1s) < np.nanstd(y0s) else -1
+    borde = np.nanmedian(y1s if lado > 0 else y0s)
+    pr = np.where(ok, (borde - y0s) if lado > 0 else (y1s - borde), np.nan); corta, larga = np.nanpercentile(pr, 25), np.nanpercentile(pr, 90)
+    if larga - corta < 0.35:   # sofá recto
+        return [[-ex, ex, -ey, ey]]
+    umbral = (corta + larga) / 2
+    larg = np.where(ok, pr > umbral, False)
+    # el chaise está en un extremo: el tramo largo más grande pegado a un extremo
+    idx = np.where(larg)[0]
+    izq = idx.min() < nb * 0.2 if len(idx) else False
+    if izq: k1 = idx.min(); k2 = k1 + 1
+    else: k2 = idx.max() + 1; k1 = k2 - 1
+    while izq and k2 < nb and (larg[k2] or not ok[k2]): k2 += 1
+    while not izq and k1 > 0 and (larg[k1 - 1] or not ok[k1 - 1]): k1 -= 1
+    xa, xb = -ex + k1 * paso, -ex + k2 * paso
+    fondo_c = float(np.nanmedian(pr[~larg & ok])); fondo_l = float(np.nanmedian(pr[larg]))
+    # el respaldo es el extremo de la caja (sus puntos altos no entran en la franja 0,2-0,75 m)
+    if lado > 0:
+        principal = [xb if izq else -ex, ex if izq else xa, borde - fondo_c, ey]
+        chaise = [xa, xb, max(-ey, borde - fondo_l), ey]
+    else:
+        principal = [xb if izq else -ex, ex if izq else xa, -ey, borde + fondo_c]
+        chaise = [xa, xb, -ey, min(ey, borde + fondo_l)]
+    return [[float(v) for v in principal], [float(v) for v in chaise]], lado
+
+
+def nombres_unicos(objetos):
+    cuenta = {}
+    for o in objetos: cuenta[o["nombre"]] = cuenta.get(o["nombre"], 0) + 1
+    vistos = {}
+    for o in objetos:
+        nb = o["nombre"]
+        if cuenta[nb] > 1:
+            vistos[nb] = vistos.get(nb, 0) + 1; o["nombre"] = f"{nb} {vistos[nb]}"
+
+
+def vistas_y_recortes(t, objetos, X):
+    cams = g.camaras(t); os.makedirs(t.ruta("recortes"), exist_ok=True)
+    for o in objetos:
+        P = X[np.array(o["idx"])]
+        vis = vistas_de(cams, P)
+        o["vistas"] = [v[1].nombre for v in vis[:8]]; o["n_vistas"] = len(vis)
+        if vis:
+            _, c, (u0, v0, u1, v1) = vis[0]
+            im = Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB"); pad = 0.12 * max(u1 - u0, v1 - v0)
+            im.crop((max(0, u0 - pad), max(0, v0 - pad), min(c.w, u1 + pad), min(c.h, v1 + pad))).save(t.ruta("recortes", "obj%02d.jpg" % o["id"]), quality=88)
+
+
+def separar_pegados(lab, n):
+    """muebles que se tocan (sillas con la mesa, cojines con el sofá…): erosionar hasta que se separen y repartir
+    los vóxeles al trozo más cercano"""
+    out = np.zeros_like(lab); m = 0
+    for k in range(1, n + 1):
+        reg = lab == k
+        if reg.sum() < 50:
+            continue
+        mejor = None
+        for it in (1, 2, 3):
+            er = ndimage.binary_erosion(reg, np.ones((3, 3, 3)), iterations=it)
+            l2, n2 = ndimage.label(er, np.ones((3, 3, 3)))
+            if n2 > 1:
+                tam = ndimage.sum(er, l2, range(1, n2 + 1))
+                grandes = [i + 1 for i, s_ in enumerate(tam) if s_ > 40]
+                if len(grandes) > 1:
+                    mejor = (l2, grandes); break
+        if mejor is None:
+            m += 1; out[reg] = m; continue
+        l2, grandes = mejor
+        semillas = np.isin(l2, grandes)
+        _, (ia, ib, ic) = ndimage.distance_transform_edt(~semillas, return_indices=True)
+        dueño = l2[ia, ib, ic]
+        for gi in grandes:
+            m += 1; out[reg & (dueño == gi)] = m
+    return out, m
+
+
+def vistas_de(cams, P, n=4):
+    """las n fotos donde el objeto se ve más entero y más grande"""
+    puntos = []
+    sub = P[np.random.default_rng(0).choice(len(P), min(len(P), 1500), replace=False)]
+    for c in cams:
+        ok, u, v, z = g.visibles(c, sub)
+        frac = ok.mean()
+        if frac < 0.5:
+            c.libre(); continue
+        area = (np.ptp(u[ok]) * np.ptp(v[ok])) / (c.w * c.h) if ok.sum() > 10 else 0
+        puntos.append((frac * min(area, 0.5), c, (u[ok].min(), v[ok].min(), u[ok].max(), v[ok].max())))
+        c.libre()
+    puntos.sort(key=lambda x: -x[0])
+    return puntos
+
+
+def clasificar(t, objetos, X):
+    import torch
+    from transformers import CLIPModel, CLIPProcessor
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    mod = CLIPModel.from_pretrained(CFG.get("clip_modelo", "openai/clip-vit-base-patch32")).to(dev).eval()
+    pro = CLIPProcessor.from_pretrained(CFG.get("clip_modelo", "openai/clip-vit-base-patch32"))
+    claves = list(ETIQUETAS); textos = ["a photo of " + ETIQUETAS[k] for k in claves]
+    cams = g.camaras(t)
+    os.makedirs(t.ruta("recortes"), exist_ok=True)
+    for o in objetos:
+        P = X[np.array(o["idx"])]
+        vis = vistas_de(cams, P)
+        o["vistas"] = [v[1].nombre for v in vis[:8]]
+        o["n_vistas"] = len(vis)
+        if not vis:
+            o["tipo"] = "otro"; o["confianza"] = 0; continue
+        crops = []
+        for _, c, (u0, v0, u1, v1) in vis[:3]:
+            im = Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")
+            pad = 0.12 * max(u1 - u0, v1 - v0)
+            crops.append(im.crop((max(0, u0 - pad), max(0, v0 - pad), min(c.w, u1 + pad), min(c.h, v1 + pad))))
+        crops[0].save(t.ruta("recortes", "obj%02d.jpg" % o["id"]), quality=88)
+        with torch.no_grad():
+            ii = pro(text=textos, images=crops, return_tensors="pt", padding=True).to(dev)
+            pr = mod(**ii).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+        # pistas de tamaño/altura para corregir confusiones típicas
+        b = o["caja"]; alto = b["z1"] - b["z0"]; larg = max(b["sx"], b["sy"])
+        if b["z0"] > 1.6: pr[claves.index("lampara_techo")] *= 3
+        if alto < 0.12 and b["z0"] < 0.05: pr[claves.index("alfombra")] *= 3
+        if larg > 1.6 and alto < 1.1 and b["z0"] < 0.15: pr[claves.index("sofa")] *= 1.5
+        k = int(np.argmax(pr)); o["tipo"] = claves[k]; o["confianza"] = float(pr[k])
+        o["nombre"] = NOMBRE_ES[o["tipo"]]
+        t.log(f"objeto {o['id']}: {o['tipo']} ({pr[k]:.2f}) {larg:.2f} m x alto {alto:.2f}")
+    # nombres únicos legibles ("silla 1", "silla 2"…)
+    cuenta = {}
+    for o in objetos:
+        cuenta[o.get("nombre", "objeto")] = cuenta.get(o.get("nombre", "objeto"), 0) + 1
+    vistos = {}
+    for o in objetos:
+        nb = o.get("nombre", "objeto")
+        if cuenta[nb] > 1:
+            vistos[nb] = vistos.get(nb, 0) + 1; o["nombre"] = f"{nb} {vistos[nb]}"

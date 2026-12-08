@@ -1,0 +1,17 @@
+{
+  "pin": "cambia-esto",
+  "puerto": 8765,
+  "blender": "C:\\Users\\Pol\\Videos\\pillao-render\\herramientas\\blender53\\blender.exe",
+  "colmap": "C:\\Users\\Pol\\Videos\\pillao-render\\piso3d\\herramientas\\colmap-x64-windows-cuda\\COLMAP.bat",
+  "python": "C:\\Users\\Pol\\Videos\\pillao-render\\ComfyUI_windows_portable\\python_embeded\\python.exe",
+  "trabajos": "C:\\Users\\Pol\\Videos\\pillao-render\\salon3d_trabajos",
+  "altura_techo_m": 2.5,
+  "fotogramas_por_segundo": 3,
+  "max_fotogramas_por_video": 180,
+  "ancho_render": 8192,
+  "muestras_render": 64,
+  "revision_iou_minimo": 0.72,
+  "revision_intentos": 3,
+  "clip_modelo": "openai/clip-vit-base-patch32",
+  "url_publica": ""
+}

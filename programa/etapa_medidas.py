@@ -1,0 +1,99 @@
+# Etapa 3: poner la habitación en metros: suelo, techo, paredes (sistema Manhattan) y cámaras
+import os, json
+import numpy as np
+from comun import CFG
+import etapa_colmap as ec
+
+
+def picos(valores, paso, minimo_rel=0.12):
+    """picos de un histograma: devuelve lista de (posición, cuenta)"""
+    if len(valores) == 0:
+        return []
+    lo, hi = valores.min(), valores.max()
+    n = max(3, int((hi - lo) / paso) + 1)
+    h, e = np.histogram(valores, bins=n, range=(lo, lo + n * paso))
+    h = np.convolve(h, [1, 2, 1], "same")
+    m = h.max()
+    out = []
+    for i in range(1, len(h) - 1):
+        if h[i] >= h[i - 1] and h[i] >= h[i + 1] and h[i] > minimo_rel * m:
+            out.append(((e[i] + e[i + 1]) / 2, int(h[i])))
+    return out
+
+
+def ejecutar(t):
+    cj = t.leer("colmap.json")
+    P, C, N = ec.leer_ply(cj["fused"])
+    imgs = list(ec.leer_imagenes(cj["txt"]))
+    cams = ec.leer_camaras(cj["txt"])
+    t.mensaje(f"Nube densa: {len(P):,} puntos".replace(",", "."))
+    # vertical: media del "arriba" de todas las fotos (el móvil va derecho)
+    up = -np.mean([im["R"][1] for im in imgs], 0); up /= np.linalg.norm(up)
+    hor = np.abs(N @ up) > 0.85          # superficies horizontales (suelo, techo, mesas)
+    ver = np.abs(N @ up) < 0.2           # superficies verticales (paredes, frentes)
+    h = P @ up
+    pk = picos(h[hor], paso=(np.percentile(h, 99.5) - np.percentile(h, 0.5)) / 200, minimo_rel=0.02)
+    hc = np.median([im["C"] @ up for im in imgs])   # altura de las cámaras (el móvil va a la altura del pecho)
+    abajo = [p for p in pk if p[0] < hc]; arriba = [p for p in pk if p[0] > hc]
+    if not abajo:
+        raise RuntimeError("No encuentro el suelo: graba también apuntando un poco hacia abajo.")
+    piso = max(abajo, key=lambda p: p[1])[0]
+    pet = []
+    if arriba:
+        techo = max(arriba, key=lambda p: p[1])[0]
+    else:
+        techo = hc + (hc - piso) * (2.5 - 1.4) / 1.4
+        pet.append({"tipo": "video", "texto": "No veo bien el techo: en el próximo vídeo apunta también hacia arriba al girar."})
+    # la mayor cuenta abajo puede ser una mesa: el suelo es el pico fuerte más bajo
+    fuertes = [p for p in abajo if p[1] > 0.35 * max(q[1] for q in abajo)]
+    piso = min(fuertes, key=lambda p: p[0])[0]
+    fuertes_t = [p for p in arriba if p[1] > 0.35 * max(q[1] for q in arriba)] if arriba else []
+    if fuertes_t: techo = max(fuertes_t, key=lambda p: p[0])[0]
+    H = float(t.estado().get("altura_techo") or CFG.get("altura_techo_m", 2.5)); s = H / (techo - piso)
+    # orientación de las paredes: ángulo dominante de las normales verticales (módulo 90°)
+    a0 = np.cross(up, [1, 0, 0] if abs(up[0]) < 0.9 else [0, 1, 0]); a0 /= np.linalg.norm(a0); b0 = np.cross(up, a0)
+    nv = N[ver]; ang = np.arctan2(nv @ b0, nv @ a0)
+    hst, e = np.histogram(np.mod(ang, np.pi / 2), bins=180, range=(0, np.pi / 2))
+    hst = np.convolve(np.r_[hst[-3:], hst, hst[:3]], np.ones(5), "same")[3:-3]
+    al = e[np.argmax(hst)] + (e[1] - e[0]) / 2
+    ex = np.cos(al) * a0 + np.sin(al) * b0; ey = np.cross(up, ex)
+    Rw = np.stack([ex, ey, up])
+    c = np.mean([im["C"] for im in imgs], 0)
+    zf = s * (piso - c @ up)
+    Xm = s * (P - c) @ Rw.T; Xm[:, 2] -= zf
+    Nm = N @ Rw.T
+    # paredes: picos extremos de los puntos con normal en x / en y
+    lim = {}
+    for eje, k in (("x", 0), ("y", 1)):
+        m = (np.abs(Nm[:, k]) > 0.8) & (Xm[:, 2] > 0.2) & (Xm[:, 2] < H - 0.2)
+        pp = picos(Xm[m, k], 0.02, 0.08)
+        if not pp:
+            raise RuntimeError("No encuentro paredes")
+        neg = [p for p in pp if p[0] < 0]; pos = [p for p in pp if p[0] > 0]
+        mx = max(p[1] for p in pp)
+        def extremo(lista, signo):
+            fuertes = [p for p in lista if p[1] > 0.15 * mx] or lista
+            return min(fuertes, key=lambda p: signo * -p[0])[0] if fuertes else None
+        lim[eje + "0"] = extremo(neg, -1); lim[eje + "1"] = extremo(pos, 1)
+        for lado in ("0", "1"):
+            if lim[eje + lado] is None:
+                lim[eje + lado] = float(np.percentile(Xm[:, k], 1 if lado == "0" else 99))
+                pet.append({"tipo": "video", "texto": f"No veo bien una de las paredes ({'izquierda' if lado == '0' else 'derecha'} según el primer vídeo): grábala de frente entera."})
+    caja = {k: float(v) for k, v in lim.items()}
+    # cámaras en metros (para proyectar fotos y revisar)
+    camaras = []
+    for im in imgs:
+        Rm = im["R"] @ Rw.T / s
+        tm = im["R"] @ c + im["t"] + Rm @ np.array([0, 0, zf])
+        Cm = s * (Rw @ (im["C"] - c)); Cm[2] -= zf
+        k = cams[im["cam"]]
+        camaras.append(dict(nombre=im["nombre"], R=Rm.tolist(), t=tm.tolist(), C=Cm.tolist(), escala=s, **k))
+    np.savez_compressed(t.ruta("nube.npz"), xyz=Xm.astype(np.float32), rgb=C, n=Nm.astype(np.float32))
+    t.escribir("camaras.json", camaras)
+    med = dict(up=up.tolist(), ex=ex.tolist(), ey=ey.tolist(), c=c.tolist(), escala=s, zf=zf, alto=H, caja=caja,
+               ancho=caja["x1"] - caja["x0"], fondo=caja["y1"] - caja["y0"])
+    t.escribir("medidas.json", med)
+    if pet:
+        t.guardar_estado(peticiones=(t.estado().get("peticiones") or []) + pet)
+    t.mensaje(f"Habitación: {med['ancho']:.2f} × {med['fondo']:.2f} m, techo {H:.2f} m")
+    return med
