@@ -80,8 +80,8 @@ const SUP = [
   { k: 2, n: "Techo", plano: ["z", 2.50], uv: "xy", tex: false },
   { k: 7, n: "Cortinas", plano: null, tex: false },
 ];
-const TEX_SUELO = [["parquet", "Parquet roble", 4.8, 4.8], ["madera_oscura", "Madera oscura", 4.8, 4.8], ["madera_gris", "Madera gris", 4.8, 4.8], ["baldosa_gris", "Baldosa 60×60", 1.2, 1.2], ["marmol", "Mármol", 1.6, 1.6], ["hormigon", "Microcemento", 2.0, 2.0], ["hidraulica", "Hidráulica", 0.8, 0.8], ["ladrillo", "Ladrillo", 0.96, 0.66], ["granito", "Granito", 0.6, 0.6]];
-const TEX_PARED = [["ladrillo", "Ladrillo visto", 0.96, 0.66], ["panel_madera", "Panel madera", 4.6, 1.95], ["hormigon", "Microcemento", 2.0, 2.0], ["marmol", "Mármol", 1.6, 1.6]];
+const TEX_SUELO = [["parquet", "Parquet roble", 4.8, 4.8], ["madera_oscura", "Madera oscura", 4.8, 4.8], ["madera_gris", "Madera gris", 4.8, 4.8], ["baldosa_gris", "Baldosa 60×60", 1.2, 1.2], ["marmol", "Mármol", 2.4, 2.4], ["hormigon", "Microcemento", 2.0, 2.0], ["hidraulica", "Hidráulica", 0.8, 0.8], ["ladrillo", "Ladrillo", 0.96, 0.66], ["granito", "Granito", 0.6, 0.6]];
+const TEX_PARED = [["ladrillo", "Ladrillo visto", 0.96, 0.66], ["panel_madera", "Panel madera", 4.6, 1.95], ["hormigon", "Microcemento", 2.0, 2.0], ["marmol", "Mármol", 2.4, 2.4]];
 const COL_PARED = [["#F1EEE7", "Blanco roto"], ["#D9D7D2", "Gris perla"], ["#E2D5BF", "Arena"], ["#C9C0B3", "Greige"], ["#B5BFA6", "Verde salvia"], ["#AFC0CB", "Azul niebla"], ["#C9876B", "Terracota"], ["#5A5C5E", "Antracita"]];
 const COL_TECHO = [["#F4F3EF", "Blanco"], ["#EFE8D8", "Marfil"], ["#DCDCD8", "Gris claro"], ["#CFDDE6", "Azul cielo"], ["#E8D9C4", "Crema"]];
 const COL_CORT = [["#F4F3EF", "Blanco"], ["#E3D9C6", "Lino"], ["#B9B8B4", "Gris"], ["#D6C2A3", "Arena"], ["#8FA6B8", "Azul"], ["#9AA88C", "Verde"], ["#C08066", "Terracota"], ["#4E5154", "Antracita"]];
@@ -105,7 +105,7 @@ async function texDe(nombre) { if (!cacheTex[nombre]) { const t = await cargar(`
 const vert = `varying vec2 vUv; varying vec3 vDir; attribute vec3 dirB;
 void main(){ vUv = uv; vDir = dirB; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`;
 const frag = `precision highp float; varying vec2 vUv; varying vec3 vDir;
-uniform sampler2D tFoto, tSombra, tCat; uniform vec3 uCam; uniform float uHi, uHiT;
+uniform sampler2D tFoto, tSombra, tCat, tAlfa; uniform vec3 uCam; uniform float uHi, uHiT;
 uniform int uModo[8]; uniform vec3 uCol[8]; uniform vec2 uEsc[8];
 uniform sampler2D t1, t2, t3, t4, t5, t6, t7;
 vec2 planoUV(int k, vec3 d){
@@ -125,6 +125,14 @@ vec3 muestra(int k, vec2 uv){
 void main(){
   vec3 foto = texture2D(tFoto, vUv).rgb;
   int k = int(floor(texture2D(tCat, vUv).r*255.0/32.0+0.5));
+  if(k==0 && texture2D(tAlfa, vUv).g>0.02){   // borde: buscar la superficie vecina para no dejar el color viejo
+    vec2 px = vec2(1.0/2048.0);
+    for(int j=0;j<4;j++){
+      vec2 o = j==0?vec2(px.x,0.0):j==1?vec2(-px.x,0.0):j==2?vec2(0.0,px.y):vec2(0.0,-px.y);
+      int kk = int(floor(texture2D(tCat, vUv+o).r*255.0/32.0+0.5));
+      if(k==0 && kk>0) k = kk;
+    }
+  }
   vec3 c = foto;
   if(k>=1 && k<=7){
     int m = 0; vec3 col = vec3(1.0); vec2 esc = vec2(1.0);
@@ -133,14 +141,15 @@ void main(){
       float s = texture2D(tSombra, vUv).r*2.5;
       vec3 base = col;
       if(m==2){ vec2 uv = planoUV(k, normalize(vDir))/esc; base = muestra(k, uv); }
-      c = clamp(base*s, 0.0, 1.0);
+      float a = texture2D(tAlfa, vUv).g;
+      c = mix(foto, clamp(base*s, 0.0, 1.0), a);
     }
     if(float(k)==uHi) c = mix(c, vec3(0.91,0.69,0.29), 0.28*uHiT);
   }
   gl_FragColor = vec4(c,1.0);
 }`;
 function uniformes() {
-  const u = { tFoto: { value: vacia }, tSombra: { value: vacia }, tCat: { value: vacia }, uCam: { value: new THREE.Vector3() }, uHi: { value: -1 }, uHiT: { value: 0 },
+  const u = { tFoto: { value: vacia }, tSombra: { value: vacia }, tCat: { value: vacia }, tAlfa: { value: vacia }, uCam: { value: new THREE.Vector3() }, uHi: { value: -1 }, uHiT: { value: 0 },
     uModo: { value: new Array(8).fill(0) }, uCol: { value: Array.from({ length: 8 }, () => new THREE.Vector3(1, 1, 1)) }, uEsc: { value: Array.from({ length: 8 }, () => new THREE.Vector2(1, 1)) } };
   for (let i = 1; i <= 7; i++) u["t" + i] = { value: vacia };
   return u;
@@ -166,11 +175,11 @@ async function abrirPunto(i) {
   if (i === ip) return; ip = i; const p = PTS[i];
   document.querySelectorAll("#barra button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
   document.getElementById("nombre").textContent = p.nombre; const carga = document.getElementById("carga"); carga.style.opacity = 1;
-  let hechas = 0; const total = 6, paso = () => document.getElementById("cargaB").style.width = (++hechas / total * 100) + "%";
-  const [f0, f1, s0, s1, c0, c1] = await Promise.all([cargar(p.pano[0]), cargar(p.pano[1]), cargar(p.sombra[0]), cargar(p.sombra[1]), cargar(p.cat[0], true), cargar(p.cat[1], true)].map(pr => pr.then(t => (paso(), t))));
+  let hechas = 0; const total = 8, paso = () => document.getElementById("cargaB").style.width = (++hechas / total * 100) + "%";
+  const [f0, f1, s0, s1, c0, c1, a0, a1] = await Promise.all([cargar(p.pano[0]), cargar(p.pano[1]), cargar(p.sombra[0]), cargar(p.sombra[1]), cargar(p.cat[0], true), cargar(p.cat[1], true), cargar(p.cat[0]), cargar(p.cat[1])].map(pr => pr.then(t => (paso(), t))));
   if (i !== ip) return;
   mitades.forEach(m => { escena.remove(m); m.geometry.dispose(); m.material.dispose(); }); mitades = [];
-  [[f0, s0, c0], [f1, s1, c1]].forEach(([f, s, c], k) => { const u = uniformes(); u.tFoto.value = f; u.tSombra.value = s; u.tCat.value = c; u.uCam.value.fromArray(p.cam); const m = esfera(k, u); escena.add(m); mitades.push(m); });
+  [[f0, s0, c0, a0], [f1, s1, c1, a1]].forEach(([f, s, c, al], k) => { const u = uniformes(); u.tFoto.value = f; u.tSombra.value = s; u.tCat.value = c; u.tAlfa.value = al; u.uCam.value.fromArray(p.cam); const m = esfera(k, u); escena.add(m); mitades.push(m); });
   // máscara en memoria para saber qué superficie hay bajo el dedo
   catDatos = [c0, c1].map(t => { const cvs = document.createElement("canvas"); cvs.width = t.image.width; cvs.height = t.image.height; const cx = cvs.getContext("2d"); cx.drawImage(t.image, 0, 0); return { w: cvs.width, h: cvs.height, d: cx.getImageData(0, 0, cvs.width, cvs.height).data }; });
   aplicarEstado(); carga.style.opacity = 0;
