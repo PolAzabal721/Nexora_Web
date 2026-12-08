@@ -304,7 +304,11 @@ def tele_pro(o, ex, ey, z0, z1):
 # ------------------------------------------------------------------ cortina de visillo con pliegues, dobladillo y riel
 def cortina_pro(o, ex, ey, z0, z1, H):
     nm = f"obj{o['id']}"; col = o.get("color", (236, 235, 232))
-    CORT = mat(f"{nm}_visillo", col, rough=0.9, transm=0.5, alpha=0.55, sheen=0.4, pbr="lino", pbr_tile=0.15, pbr_normal=0.5)
+    foto = o.get("texturas", {}).get("tela")
+    if foto:   # la cortina real (foto) puesta sobre los pliegues
+        CORT = mat(f"{nm}_visillo", col, img=foto, uv=True, rough=0.9, transm=0.3, alpha=0.9, sheen=0.3, emit=0.25)
+    else:
+        CORT = mat(f"{nm}_visillo", col, rough=0.9, transm=0.5, alpha=0.55, sheen=0.4, pbr="lino", pbr_tile=0.15, pbr_normal=0.5)
     L = 2 * max(ex, ey); larg_x = ex >= ey
     me = bpy.data.meshes.new(nm); bm = bmesh.new(); nx = max(4, int(L / 0.01)); nz = 40; vs = []
     for k in range(nz + 1):
@@ -314,8 +318,12 @@ def cortina_pro(o, ex, ey, z0, z1, H):
             dd = amp * math.sin(2 * math.pi * a / 0.17 + 1.2 * math.sin(a * 1.9) + 0.6 * math.sin(a * 5.1)) * (0.8 + 0.2 * z / H)
             fila.append(bm.verts.new((a, dd, z) if larg_x else (dd, a, z)))
         vs.append(fila)
+    uvl = bm.loops.layers.uv.new(); inv = o.get("tela_invertida", False)
     for k in range(nz):
-        for j in range(nx): bm.faces.new((vs[k][j], vs[k][j + 1], vs[k + 1][j + 1], vs[k + 1][j]))
+        for j in range(nx):
+            f_ = bm.faces.new((vs[k][j], vs[k][j + 1], vs[k + 1][j + 1], vs[k + 1][j]))
+            for lo_, (jj, kk) in zip(f_.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))):
+                u_ = jj / nx; lo_[uvl].uv = (1 - u_ if inv else u_, kk / nz)
     bm.to_mesh(me); bm.free(); ob = link(bpy.data.objects.new(nm + "_cortina", me)); me.materials.append(CORT)
     for p in me.polygons: p.use_smooth = True
     DOB = mat("dobladillo", (150, 150, 150), rough=0.7); RI = mat("riel", (200, 200, 200), metal=0.6, rough=0.3)
@@ -334,3 +342,28 @@ def estante_pro(o, ex, ey, z0, z1):
     d = o.get("detras", 1)
     y0, y1 = (ey - prof, ey) if d > 0 else (-ey, -ey + prof)
     return [caja(nm + "_tabla", -ex, ex, y0, y1, z0, z0 + 0.035, EST, bev=0.004)]
+
+
+# ------------------------------------------------------------------ lámpara de pie
+def lampara_pie_pro(o, ex, ey, z0, z1):
+    """Columna fina (como la del salón de Pol: dos tubos de acero con cubos de cristal esmerilado que dan luz)
+    o, si es más ancha arriba, lámpara de pantalla."""
+    nm = f"obj{o['id']}"; alto = z1
+    AC = mat("acero_lp", (200, 198, 195), metal=1.0, rough=0.3)
+    if max(ex, ey) < 0.17 or o.get("estilo") == "columna":
+        CU = mat(f"{nm}_cubo", (250, 248, 242), emit=3.0, rough=0.6)
+        w = max(0.055, min(ex, ey, 0.08)); d = w * 0.82
+        P = [caja(nm + "_base", -0.10, 0.10, -0.06, 0.06, 0, 0.015, AC, bev=0.004)]
+        for dx in (-w - 0.01, w + 0.01):
+            P.append(caja(nm + "_tubo", dx - 0.012, dx + 0.012, -0.012, 0.012, 0.015, alto, AC, bev=0.003))
+        for f in (0.55, 0.73, 0.91):   # tres cubos repartidos en la parte alta
+            z = alto * f - 0.065
+            P += [caja(nm + "_cubo", -w, w, -d, d, z, z + 0.13, CU, bev=0.006),
+                  caja(nm + "_marco", -w - 0.005, w + 0.005, -d - 0.005, d + 0.005, z - 0.005, z + 0.003, AC),
+                  caja(nm + "_marco", -w - 0.005, w + 0.005, -d - 0.005, d + 0.005, z + 0.127, z + 0.135, AC)]
+        return P
+    PT = mat(f"{nm}_pantalla", o.get("color", (240, 235, 225)), emit=2.5, rough=0.8)
+    r = min(ex, ey)
+    return [torno(nm + "_base", [(0, 0), (r * 0.8, 0), (r * 0.8, 0.02), (0.015, 0.03)], AC),
+            caja(nm + "_palo", -0.012, 0.012, -0.012, 0.012, 0.02, alto - 0.3, AC),
+            torno(nm + "_pantalla", [(r * 0.7, alto - 0.32), (r, alto - 0.32), (r * 0.7, alto), (r * 0.69, alto)], PT)]

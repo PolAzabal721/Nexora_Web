@@ -40,8 +40,12 @@ def ejecutar(t):
         if len(elegidas) > mx:
             idx = np.linspace(0, len(elegidas) - 1, mx).round().astype(int)
             elegidas = [elegidas[j] for j in idx]
+        tiempos = {}
         for j, f in enumerate(elegidas):
-            shutil.copy(f, os.path.join(dest, "v%02d_%04d.jpg" % (i, j)))
+            nombre = "v%02d_%04d.jpg" % (i, j); shutil.copy(f, os.path.join(dest, nombre))
+            tiempos[f"v{i:02d}/{nombre}"] = (int(os.path.basename(f)[1:6]) - 1) / fps   # segundo del vídeo (para el banco de pruebas)
+        import json
+        json.dump(tiempos, open(t.ruta(f"tiempos_v{i:02d}.json"), "w"))
         shutil.rmtree(tmp, ignore_errors=True)
         total += len(elegidas)
         t.mensaje(f"Vídeo {i + 1}: {len(elegidas)} fotogramas nítidos")

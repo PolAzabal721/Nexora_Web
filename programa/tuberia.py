@@ -3,7 +3,7 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # el Python portátil no añade la carpeta del script
 import os, sys, traceback, time
 from comun import CFG, Trabajo, AQUI
-import etapa_fotos, etapa_colmap, etapa_medidas, etapa_objetos, etapa_escena, etapa_revision, etapa_visor
+import etapa_fotos, etapa_colmap, etapa_medidas, etapa_objetos, etapa_escena, etapa_revision, etapa_visor, etapa_fichas
 
 
 def ruta_blender():
@@ -56,6 +56,15 @@ def procesar(tid):
             cambios = etapa_revision.ejecutar(t, r)
             if cambios == 0:
                 break
+        # fichas foto-vs-modelo mueble a mueble: corrige luz y color de cada mueble y mira si llega al listón del salón hecho a mano
+        for r in range(int(CFG.get("rondas_fichas", 3))):
+            t.guardar_estado(fase=f"comparando cada mueble con su foto ({r + 1})", progreso=80 + r)
+            blender(t, "fichas"); etapa_fichas.ejecutar(t)
+            cal = t.estado().get("calidad") or {}
+            if cal.get("aprobado"): break
+        cal = t.estado().get("calidad") or {}
+        if cal and not cal.get("aprobado"):
+            t.mensaje("Aún no llegan al listón: " + ", ".join(cal.get("faltan", [])))
         t.guardar_estado(fase="render 360 final", progreso=85)
         blender(t, "todo")
         t.guardar_estado(fase="preparando el visor", progreso=95)

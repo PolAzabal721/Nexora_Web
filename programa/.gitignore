@@ -1,2 +1,6 @@
 __pycache__/
 config.json
+libs/
+cloudflared.exe
+*.log
+*.antes

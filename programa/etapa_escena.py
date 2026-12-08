@@ -266,6 +266,12 @@ def ampliar_cortina(t, o, paredes, H, px_m=220):
     cen = a + eu * (u0 + u1) / 2 + np.array([eu[1], -eu[0]]) * max(d, 0.08)
     b["cx"], b["cy"] = float(cen[0]), float(cen[1]); b["yaw"] = math.atan2(eu[1], eu[0])
     b["sx"], b["sy"] = float(u1 - u0 + 0.1), 0.06; b["z0"], b["z1"] = 0.01, float(H - 0.06)
+    # la tela real (con su caída y lo que transparenta) sacada de la foto de la pared, para vestir los pliegues
+    col_img = Image.open(t.ruta("texturas", w["textura"])).convert("RGB")
+    rec = col_img.crop((max(0, int((u0 - 0.05) * px_m)), int(0.06 * px_m), min(col_img.width, int((u1 + 0.05) * px_m)), int((H - 0.01) * px_m)))
+    nombre = f"obj{o['id']}_tela_cortina.jpg"; rec.save(t.ruta("texturas", nombre), quality=90)
+    o.setdefault("texturas", {})["tela"] = nombre
+    o["tela_invertida"] = bool(eu @ np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]) < 0)
     t.mensaje(f"Cortina ampliada a {u1 - u0:.2f} m de ancho")
 
 

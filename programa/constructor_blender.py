@@ -208,7 +208,7 @@ ACTUAL[0] = coleccion("habitacion")
 
 def pared_textura(n, a, b, tex, normal_dentro):
     """plano vertical de a=(x,y) a b=(x,y) con la foto real proyectada (u de a->b, v de suelo a techo)"""
-    m = mat("m_" + n, img=tex, uv=True, rough=0.85, emit=0.35, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
+    m = mat("m_" + n, img=tex, uv=True, rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
     v = [(a[0], a[1], 0), (b[0], b[1], 0), (b[0], b[1], H), (a[0], a[1], H)]
     o = malla(n, v, [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
     return o
@@ -239,7 +239,7 @@ for o_ in E["objetos"]:
     # el área mira hacia -z local: girarla para que alumbre hacia dentro de la habitación
     ov.rotation_euler = dentro.to_track_quat("-Z", "Y").to_euler()
 w = bpy.data.worlds.new("mundo"); sc.world = w; w.use_nodes = True
-w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.88, 0.92, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.15
+w.node_tree.nodes["Background"].inputs[0].default_value = (0.85, 0.88, 0.92, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.1
 try:   # cielo real (HDRI) para lo que se ve por las ventanas
     cielo_ = json.load(open(E.get("biblioteca", ""), encoding="utf8")).get("cielo")
     if cielo_ and os.path.exists(cielo_):
@@ -289,6 +289,29 @@ def mueble_caja(o, b, ex, ey):
     return [ob]
 
 
+def modelo_biblioteca(clave, ex, ey, z0, z1, piezas):
+    """mete un modelo real de la biblioteca (Poly Haven) escalado a la caja medida; True si lo consigue"""
+    try:
+        ruta = json.load(open(E.get("biblioteca", ""), encoding="utf8"))["modelos"][clave]
+        with bpy.data.libraries.load(ruta, link=False) as (src, dst):
+            dst.objects = [n for n in src.objects]
+        obs = [ob for ob in dst.objects if ob is not None and ob.type == "MESH"]
+        if not obs: return False
+        for ob in obs: link(ob); ob.parent = None
+        bpy.context.view_layer.update()
+        pts = [ob.matrix_world @ Vector(v) for ob in obs for v in ob.bound_box]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        s = (z1 - z0) / max(1e-3, hi.z - lo.z)
+        cen = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
+        M = Matrix.Translation((0, 0, z0)) @ Matrix.Scale(s, 4) @ Matrix.Translation(-cen)
+        for ob in obs:
+            ob.matrix_world = M @ ob.matrix_world; piezas.append(ob)
+        return True
+    except Exception as e_:
+        print("sin modelo", clave, e_); return False
+
+
 def plantilla(o):
     b = dict(o["caja"]); b["_id"] = o["id"]; tipo = o["tipo"]; col = o["color"]
     ex, ey = b["sx"] / 2, b["sy"] / 2; z0, z1 = b["z0"], b["z1"]; alto = z1 - z0
@@ -309,7 +332,7 @@ def plantilla(o):
            "sofa": lambda: sofa_pro(o, ex, ey, z0, z1), "sillon": lambda: sofa_pro(o, ex, ey, z0, z1),
            "escalera": lambda: escalera_pro(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_pro(o, ex, ey, z0, z1),
            "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, H), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
-           "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H)}
+           "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
     if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35:   # balda colgada: tabla fina, no un bloque
         PRO["estanteria"] = lambda: estante_pro(o, ex, ey, z0, z1)
     if tipo in PRO:
@@ -389,6 +412,8 @@ def plantilla(o):
         r = min(ex, ey)
         piezas += [cil(f"obj{o['id']}_base", (0, 0, 0), (0, 0, 0.02), r * 0.8, ac), cil(f"obj{o['id']}_palo", (0, 0, 0.02), (0, 0, z1 - 0.3), 0.012, ac),
                    cil(f"obj{o['id']}_pantalla", (0, 0, z1 - 0.32), (0, 0, z1), r, pt, r1=r * 0.7)]
+    elif tipo == "planta" and modelo_biblioteca("planta" if alto > 0.45 else "planta_pequena", ex, ey, z0, z1, piezas):
+        pass
     elif tipo == "planta":
         mc = mat("maceta", (190, 180, 165), rough=0.7); hj = mat("hojas", (45, 80, 45), rough=0.6)
         r = min(ex, ey); hp = min(0.35, alto * 0.35)
@@ -462,6 +487,33 @@ for o in E["objetos"]:
     except Exception as ex_:
         print("FALLO plantilla", o["id"], o["tipo"], ex_)
 
+# ------------------------------------------------------------------ corrección de color mueble a mueble (la calculan las fichas comparando con la foto)
+def corregir_color(ob, corr):
+    lin = [max(0.05, c) ** 2.2 for c in corr]
+    for slot in ob.material_slots:
+        m = slot.material
+        if not m or not m.node_tree: continue
+        clave = f"{m.name}__c{ob['objeto']}"
+        m2 = bpy.data.materials.get(clave)
+        if m2 is None:
+            m2 = m.copy(); m2.name = clave; nt = m2.node_tree
+            for b_ in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
+                ent = b_.inputs["Base Color"]
+                if ent.is_linked:
+                    src = ent.links[0].from_socket
+                    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1.0
+                    nt.links.new(src, mx.inputs[6]); mx.inputs[7].default_value = (lin[0], lin[1], lin[2], 1); nt.links.new(mx.outputs[2], ent)
+                else:
+                    v = ent.default_value; ent.default_value = (min(1, v[0] * lin[0]), min(1, v[1] * lin[1]), min(1, v[2] * lin[2]), v[3])
+        slot.material = m2
+
+
+_corr = {o["id"]: o["corr_color"] for o in E["objetos"] if o.get("corr_color")}
+if _corr:
+    for ob in list(COL["muebles"].objects):
+        if ob.type == "MESH" and "objeto" in ob and int(ob["objeto"]) in _corr:
+            corregir_color(ob, _corr[int(ob["objeto"])])
+
 # ------------------------------------------------------------------ exportar mallas para la revisión
 os.makedirs(os.path.join(T, "mallas"), exist_ok=True)
 bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
@@ -498,6 +550,47 @@ sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = E["render"]
 for lk in ("AgX - Medium High Contrast", "Medium High Contrast"):
     try: sc.view_settings.look = lk; break
     except Exception: pass
+def elegir_vista_ficha(o, nombres, cams_):
+    """De las fotos donde sale el mueble, la que lo enseña más entero (sin otro mueble delante en el modelo),
+    centrado y grande. Antes se cogía la primera y a veces la mesa tapaba el mueble entero."""
+    import random
+    pref = f"obj{o['id']}_"
+    tris = []   # puntos repartidos por la SUPERFICIE (un armario es una caja de 8 vértices: con vértices no basta)
+    for ob in sc.objects:
+        if ob.type == "MESH" and ob.name.startswith(pref) and not ob.hide_render:
+            me = ob.data; me.calc_loop_triangles(); mw = ob.matrix_world
+            for lt in me.loop_triangles:
+                a, b_, c_ = (mw @ me.vertices[i].co for i in lt.vertices)
+                ar = (b_ - a).cross(c_ - a).length / 2
+                if ar > 1e-6: tris.append((ar, a, b_, c_))
+    if not tris: return nombres[0] if nombres else None
+    rr = random.Random(o["id"]); pesos = [t_[0] for t_ in tris]; pts = []
+    for t_ in rr.choices(tris, weights=pesos, k=300):
+        u1, u2 = rr.random(), rr.random()
+        if u1 + u2 > 1: u1, u2 = 1 - u1, 1 - u2
+        pts.append(t_[1] + (t_[2] - t_[1]) * u1 + (t_[3] - t_[1]) * u2)
+    dg = bpy.context.evaluated_depsgraph_get(); mejor = (-1, None)
+    for n in nombres:
+        c = cams_[n]; R_ = Matrix([list(r) for r in c["R"]]); C_ = Vector(c["C"])
+        vistos = 0; dentro = 0; us = []; vs_ = []
+        for P in pts:
+            pc = R_ @ (P - C_)
+            if pc.z <= 0.05: continue
+            u = c["fx"] * pc.x / pc.z + c["cx"]; v = c["fy"] * pc.y / pc.z + c["cy"] if "fy" in c else c["fx"] * pc.y / pc.z + c["cy"]
+            if not (0 <= u < c["w"] and 0 <= v < c["h"]): continue
+            dentro += 1; d = P - C_; dist = d.length
+            ok, loc, nor, idx, hit, _ = sc.ray_cast(dg, C_, d.normalized(), distance=dist + 0.02)
+            if ok and hit is not None and (hit.name.startswith(pref) or (loc - P).length < 0.04):
+                vistos += 1; us.append(u); vs_.append(v)
+        if vistos < 8: continue
+        frac = vistos / len(pts); area = (max(us) - min(us)) * (max(vs_) - min(vs_)) / (c["w"] * c["h"])
+        cu = abs((sum(us) / len(us)) / c["w"] - 0.5) + abs((sum(vs_) / len(vs_)) / c["h"] - 0.5)
+        nota = frac * frac * min(area, 0.45) * (1.2 - cu)
+        if nota > mejor[0]: mejor = (nota, n)
+    print("FICHA vista", o["id"], mejor)
+    return mejor[1] or (nombres[0] if nombres else None)
+
+
 if MODO == "fichas":   # cada mueble visto desde la misma cámara que su mejor foto, para compararlos uno a uno
     cams_ = {c["nombre"]: c for c in json.load(open(os.path.join(T, "camaras.json"), encoding="utf8"))}
     os.makedirs(os.path.join(T, "fichas"), exist_ok=True)
@@ -505,7 +598,9 @@ if MODO == "fichas":   # cada mueble visto desde la misma cámara que su mejor f
     for o in E["objetos"]:
         vis = [v for v in o.get("vistas", []) if v in cams_]
         if not vis: continue
-        c = cams_[vis[0]]
+        nombre_ = elegir_vista_ficha(o, vis[:40], cams_)
+        if not nombre_: continue
+        c = cams_[nombre_]
         R_ = Matrix([list(r) for r in c["R"]]); Cw = Vector(c["C"])
         Mcw = R_.transposed() @ Matrix(((1, 0, 0), (0, -1, 0), (0, 0, -1)))
         cd = bpy.data.cameras.new(f"ficha{o['id']}"); cd.sensor_fit = "HORIZONTAL"; cd.sensor_width = 36
@@ -514,7 +609,7 @@ if MODO == "fichas":   # cada mueble visto desde la misma cámara que su mejor f
         cam = link(bpy.data.objects.new(f"ficha{o['id']}", cd)); cam.matrix_world = Matrix.Translation(Cw) @ Mcw.to_4x4()
         sc.render.image_settings.file_format = "JPEG"; sc.camera = cam; sc.render.resolution_x = 640; sc.render.resolution_y = int(640 * c["h"] / c["w"])
         sc.render.filepath = os.path.join(T, "fichas", f"obj{o['id']:02d}.jpg"); bpy.ops.render.render(write_still=True)
-        o["_ficha_cam"] = vis[0]
+        o["_ficha_cam"] = nombre_
     json.dump({str(o["id"]): o.get("_ficha_cam") for o in E["objetos"]}, open(os.path.join(T, "fichas", "camaras.json"), "w"))
     sys.exit(0)
 if MODO == "previa":   # vista rápida para revisar (2048 px, pocas muestras)

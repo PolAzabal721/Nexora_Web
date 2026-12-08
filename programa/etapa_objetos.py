@@ -22,6 +22,21 @@ NOMBRE_ES = {"sofa": "sofá", "sillon": "sillón", "silla": "silla", "mesa": "me
              "electrodomestico": "electrodoméstico", "otro": "objeto"}
 
 
+def tapa_real(P, b, desde=0.3, minimo=0.55):
+    """Altura de la tapa de verdad de una mesa o un mueble: la superficie horizontal más alta que cubre buena parte
+    de la planta. Lo que hay encima (jarrones, figuras, la bandeja, lámparas) ocupa poco y no cuenta."""
+    c, s = np.cos(b["yaw"]), np.sin(b["yaw"])
+    d = P[:, :2] - [b["cx"], b["cy"]]; lx = d[:, 0] * c + d[:, 1] * s; ly = -d[:, 0] * s + d[:, 1] * c
+    ix = np.clip(((lx / max(b["sx"], 1e-3) + 0.5) * 12).astype(int), 0, 11); iy = np.clip(((ly / max(b["sy"], 1e-3) + 0.5) * 12).astype(int), 0, 11)
+    zs = np.arange(b["z1"], b["z0"] + desde, -0.01)
+    for z in zs:
+        m = np.abs(P[:, 2] - z) < 0.015
+        if m.sum() < 40: continue
+        cubre = len(set(zip(ix[m].tolist(), iy[m].tolist()))) / 144.0
+        if cubre > minimo: return float(z + 0.01), m
+    return None, None
+
+
 def obb_xy(P):
     """caja orientada en planta (PCA) + alturas"""
     xy = P[:, :2]; m = xy.mean(0); cov = np.cov((xy - m).T)
@@ -314,6 +329,25 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
                 a["idx"] = a["idx"] + b_["idx"]; b_["idx"] = []; a["caja"] = caja_de(a)
     # basura: trocitos casi planos pegados al suelo
     objetos = [o for o in objetos if len(o["idx"]) > 300 and (o["tipo"] == "alfombra" or zr(o)[1] - zr(o)[0] > 0.15)]
+    # lámpara de pie pegada a otra cosa (una balda de la pared, una planta): separar la columna que baja hasta el suelo
+    for o in list(objetos):
+        b = o["caja"]
+        if o["tipo"] not in ("estanteria", "armario", "otro", "planta") or b["z1"] < 1.4: continue
+        I = np.array(o["idx"]); P_ = X[I]; celda = np.floor(P_[:, :2] / 0.05).astype(int)
+        claves, inv = np.unique(celda, axis=0, return_inverse=True); inv = inv.ravel()
+        zmin = np.full(len(claves), 9.0); zmax = np.full(len(claves), -9.0)
+        np.minimum.at(zmin, inv, P_[:, 2]); np.maximum.at(zmax, inv, P_[:, 2])
+        col = ((zmax - zmin) > max(0.9, 0.6 * (b["z1"] - b["z0"]))) & (zmin < 1.0)   # columna de verdad: alta y que baja hacia el suelo
+        if not col.any(): continue
+        cc = claves[col]; ancho = (cc.max(0) - cc.min(0) + 1) * 0.05
+        if ancho.max() > 0.35: continue
+        cerca = np.zeros(len(claves), bool)
+        for k in np.where(col)[0]: cerca |= np.abs(claves - claves[k]).max(1) <= 1
+        en_col = cerca[inv]
+        if en_col.sum() < 150 or (~en_col).sum() < 150: continue
+        lamp = dict(o); lamp["idx"] = I[en_col].tolist(); lamp["tipo"] = "lampara_pie"; lamp["caja"] = caja_de(lamp); lamp["caja"]["z0"] = 0.0
+        o["idx"] = I[~en_col].tolist(); o["caja"] = caja_de(o)
+        objetos.append(lamp)
     # reglas de sentido común con las medidas
     B = med["caja"]
     for o in objetos:
@@ -335,6 +369,11 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             if b["sx"] >= b["sy"]: b["sy"] = nuevo
             else: b["sx"] = nuevo
             if b["z0"] > 0.2: b["z0"] = 0.15
+            # el borde de arriba: donde la cantidad de puntos cae de golpe (lo de encima es pared o ruido)
+            zz = X[np.array(o["idx"]), 2]; h_, e_ = np.histogram(zz, bins=np.arange(0, b["z1"] + 0.04, 0.02))
+            if h_.max() > 0:
+                vivos = np.where(h_ >= 0.25 * h_.max())[0]
+                if len(vivos): b["z1"] = float(min(b["z1"], e_[vivos.max() + 1]))
         if o["tipo"] in ("armario", "mueble_bajo") and 0.05 < b["z0"] < 0.9:   # los muebles apoyan en el suelo (la parte de abajo suele quedar tapada por la mesa o las sillas)
             b["z0"] = 0.0
         if o["tipo"] in ("sofa", "sillon") and larg > 1.2:
@@ -347,6 +386,20 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             q = np.digitize(lx_, np.linspace(lx_.min(), lx_.max(), 9))
             zs = [np.percentile(P_[q == k, 2], 95) for k in range(1, 10) if (q == k).sum() > 50]
             if len(zs) > 3: o["sube"] = 1 if np.polyfit(np.arange(len(zs)), zs, 1)[0] > 0 else -1
+        if o["tipo"] in ("estanteria", "armario", "otro") and b["z1"] > 1.4 and max(b["sx"], b["sy"]) < 0.75 and min(b["sx"], b["sy"]) < 0.35 and b["z0"] < 1.0:
+            # alto y estrecho pero SIN baldas (ninguna superficie horizontal que cubra su planta): es una lámpara de pie, no una estantería.
+            # (la de Pol, junto al sofá, salía como «estantería» porque el sofá le tapa la parte de abajo)
+            zt_, _ = tapa_real(X[np.array(o["idx"])], b, desde=0.0, minimo=0.55)
+            if zt_ is None:
+                o["tipo"] = "lampara_pie"; b["z0"] = 0.0
+        if o["tipo"] in ("mesa", "mesita", "armario", "mueble_bajo"):   # altura y planta por la tapa, no por lo que hay encima
+            P_ = X[np.array(o["idx"])]; zt, m_ = tapa_real(P_, b, minimo=0.35 if o["tipo"] in ("mesa", "mesita") else 0.55)   # el tablero blanco brillante da pocos puntos
+            if zt is not None and zt < b["z1"] - 0.04:
+                o["altura_antes"] = round(b["z1"], 2); b["z1"] = zt
+            if o["tipo"] in ("mesa", "mesita") and m_ is not None and m_.sum() > 200:   # la planta de la mesa es la de su tablero (sin sillas pegadas)
+                bt = obb_xy(P_[m_])
+                if bt["sx"] * bt["sy"] < b["sx"] * b["sy"] * 0.95:
+                    for k_ in ("cx", "cy", "sx", "sy", "yaw"): b[k_] = bt[k_]
         if o["tipo"] == "mesa" and b["z0"] > 0.3:   # "mesa" que no toca el suelo (rascador, cosas encima de otro mueble)
             o["tipo"] = "descartar"
         if o["tipo"] == "mesa" and larg < 0.75 and b["z1"] < 0.8:   # cosas pequeñas a ras de suelo (camas de mascota…): fuera
@@ -426,7 +479,9 @@ def colores_detalle(o, X, C):
             if cuenta[k] > 0.04 * len(sel) and np.linalg.norm(cen[k] - tela) > 35 and all(np.linalg.norm(cen[k] - c) > 30 for c in cols) \
                     and cen[k].mean() > 0.55 * tela.mean():   # las sombras no son cojines
                 cols.append(cen[k])
-        o["colores"] = [[int(v) for v in c] for c in cols]
+        def avivar(c, f=1.35):   # la luz de la casa apaga los colores: devolverles algo de saturación
+            m_ = c.mean(); return np.clip(m_ + (c - m_) * f, 0, 255)
+        o["colores"] = [[int(v) for v in c] for c in [cols[0]] + [avivar(c) for c in cols[1:]]]
     if o["tipo"] in ("mesa", "mesita"):
         arriba = P[:, 2] > b["z1"] - 0.05
         if arriba.sum() > 50: o["color_tablero"] = [int(v) for v in np.median(Cc[arriba], 0)]
