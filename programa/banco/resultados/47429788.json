@@ -1,0 +1,127 @@
+{
+ "video": "47429788",
+ "alineado_cm": 0.8,
+ "desfase_s": 0.0,
+ "escala_real": 1.134,
+ "muebles_apple": 22,
+ "encontrados": 9,
+ "tipo_correcto": 5,
+ "sobran": [
+  "alfombra"
+ ],
+ "faltan": [
+  "cabinet",
+  "cabinet",
+  "oven",
+  "cabinet",
+  "cabinet",
+  "cabinet",
+  "cabinet",
+  "shelf",
+  "cabinet",
+  "chair",
+  "chair",
+  "cabinet",
+  "cabinet"
+ ],
+ "error_mediano_cm": {
+  "largo": 15.0,
+  "fondo": 10.0,
+  "alto": 12.0,
+  "sitio": 20.0
+ },
+ "nota": 21.6,
+ "muebles": [
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.67,
+   "err_largo_cm": -5,
+   "err_fondo_cm": -2,
+   "err_alto_cm": 11,
+   "err_sitio_cm": 10
+  },
+  {
+   "apple": "stove",
+   "programa": "estanteria",
+   "tipo_bien": false,
+   "iou": 0.65,
+   "err_largo_cm": 20,
+   "err_fondo_cm": -9,
+   "err_alto_cm": 30,
+   "err_sitio_cm": 4
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.57,
+   "err_largo_cm": 6,
+   "err_fondo_cm": -3,
+   "err_alto_cm": 12,
+   "err_sitio_cm": 20
+  },
+  {
+   "apple": "chair",
+   "programa": "sofa",
+   "tipo_bien": false,
+   "iou": 0.44,
+   "err_largo_cm": 62,
+   "err_fondo_cm": 10,
+   "err_alto_cm": -8,
+   "err_sitio_cm": 24
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.38,
+   "err_largo_cm": 15,
+   "err_fondo_cm": -9,
+   "err_alto_cm": 130,
+   "err_sitio_cm": 18
+  },
+  {
+   "apple": "table",
+   "programa": "silla",
+   "tipo_bien": false,
+   "iou": 0.38,
+   "err_largo_cm": -14,
+   "err_fondo_cm": 22,
+   "err_alto_cm": 6,
+   "err_sitio_cm": 39
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.24,
+   "err_largo_cm": 119,
+   "err_fondo_cm": -27,
+   "err_alto_cm": 150,
+   "err_sitio_cm": 14
+  },
+  {
+   "apple": "chair",
+   "programa": "silla",
+   "tipo_bien": true,
+   "iou": 0.23,
+   "err_largo_cm": -10,
+   "err_fondo_cm": -13,
+   "err_alto_cm": -18,
+   "err_sitio_cm": 35
+  },
+  {
+   "apple": "chair",
+   "programa": "sofa",
+   "tipo_bien": false,
+   "iou": 0.19,
+   "err_largo_cm": 118,
+   "err_fondo_cm": 22,
+   "err_alto_cm": 9,
+   "err_sitio_cm": 38
+  }
+ ],
+ "minutos": 27.0
+}

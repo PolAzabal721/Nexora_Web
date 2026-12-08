@@ -1,0 +1,56 @@
+{
+ "video": "42898752",
+ "alineado_cm": 0.7,
+ "desfase_s": 0.0,
+ "escala_real": 1.099,
+ "muebles_apple": 4,
+ "encontrados": 3,
+ "tipo_correcto": 1,
+ "sobran": [
+  "alfombra",
+  "alfombra"
+ ],
+ "faltan": [
+  "cabinet"
+ ],
+ "error_mediano_cm": {
+  "largo": 38.0,
+  "fondo": 12.0,
+  "alto": 32.0,
+  "sitio": 21.0
+ },
+ "nota": 19.4,
+ "muebles": [
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.5,
+   "err_largo_cm": 38,
+   "err_fondo_cm": 12,
+   "err_alto_cm": 29,
+   "err_sitio_cm": 6
+  },
+  {
+   "apple": "stool",
+   "programa": "sillon",
+   "tipo_bien": false,
+   "iou": 0.22,
+   "err_largo_cm": 44,
+   "err_fondo_cm": 42,
+   "err_alto_cm": 32,
+   "err_sitio_cm": 21
+  },
+  {
+   "apple": "chair",
+   "programa": "armario",
+   "tipo_bien": false,
+   "iou": 0.14,
+   "err_largo_cm": -14,
+   "err_fondo_cm": 6,
+   "err_alto_cm": 61,
+   "err_sitio_cm": 43
+  }
+ ],
+ "minutos": 22.4
+}

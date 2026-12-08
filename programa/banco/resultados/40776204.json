@@ -1,0 +1,118 @@
+{
+ "video": "40776204",
+ "alineado_cm": 0.7,
+ "desfase_s": 0.0,
+ "escala_real": 2.06,
+ "muebles_apple": 12,
+ "encontrados": 9,
+ "tipo_correcto": 1,
+ "sobran": [
+  "lampara_techo",
+  "silla"
+ ],
+ "faltan": [
+  "shelf",
+  "chair",
+  "table"
+ ],
+ "error_mediano_cm": {
+  "largo": 31.0,
+  "fondo": 5.0,
+  "alto": 29.0,
+  "sitio": 22.0
+ },
+ "nota": 7.5,
+ "muebles": [
+  {
+   "apple": "tv_monitor",
+   "programa": "silla",
+   "tipo_bien": false,
+   "iou": 0.42,
+   "err_largo_cm": 10,
+   "err_fondo_cm": 3,
+   "err_alto_cm": 23,
+   "err_sitio_cm": 11
+  },
+  {
+   "apple": "washer",
+   "programa": "cortina",
+   "tipo_bien": false,
+   "iou": 0.39,
+   "err_largo_cm": 38,
+   "err_fondo_cm": 27,
+   "err_alto_cm": 29,
+   "err_sitio_cm": 12
+  },
+  {
+   "apple": "washer",
+   "programa": "cama",
+   "tipo_bien": false,
+   "iou": 0.33,
+   "err_largo_cm": 44,
+   "err_fondo_cm": 36,
+   "err_alto_cm": 46,
+   "err_sitio_cm": 24
+  },
+  {
+   "apple": "chair",
+   "programa": "alfombra",
+   "tipo_bien": false,
+   "iou": 0.27,
+   "err_largo_cm": -29,
+   "err_fondo_cm": -13,
+   "err_alto_cm": -26,
+   "err_sitio_cm": 10
+  },
+  {
+   "apple": "chair",
+   "programa": "armario",
+   "tipo_bien": false,
+   "iou": 0.27,
+   "err_largo_cm": 31,
+   "err_fondo_cm": 3,
+   "err_alto_cm": 64,
+   "err_sitio_cm": 18
+  },
+  {
+   "apple": "table",
+   "programa": "cama",
+   "tipo_bien": false,
+   "iou": 0.28,
+   "err_largo_cm": 43,
+   "err_fondo_cm": 0,
+   "err_alto_cm": 10,
+   "err_sitio_cm": 34
+  },
+  {
+   "apple": "shelf",
+   "programa": "alfombra",
+   "tipo_bien": false,
+   "iou": 0.22,
+   "err_largo_cm": -13,
+   "err_fondo_cm": -2,
+   "err_alto_cm": 17,
+   "err_sitio_cm": 22
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.09,
+   "err_largo_cm": 47,
+   "err_fondo_cm": 17,
+   "err_alto_cm": 61,
+   "err_sitio_cm": 26
+  },
+  {
+   "apple": "table",
+   "programa": "armario",
+   "tipo_bien": false,
+   "iou": 0.11,
+   "err_largo_cm": -4,
+   "err_fondo_cm": -5,
+   "err_alto_cm": 49,
+   "err_sitio_cm": 44
+  }
+ ],
+ "minutos": 23.2
+}

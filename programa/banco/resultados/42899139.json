@@ -1,0 +1,62 @@
+{
+ "video": "42899139",
+ "alineado_cm": 1.5,
+ "desfase_s": 0.0,
+ "escala_real": 2.422,
+ "muebles_apple": 13,
+ "encontrados": 3,
+ "tipo_correcto": 0,
+ "sobran": [],
+ "faltan": [
+  "cabinet",
+  "cabinet",
+  "cabinet",
+  "cabinet",
+  "tv_monitor",
+  "chair",
+  "table",
+  "cabinet",
+  "cabinet",
+  "chair"
+ ],
+ "error_mediano_cm": {
+  "largo": 12.0,
+  "fondo": 6.0,
+  "alto": 79.0,
+  "sitio": 7.0
+ },
+ "nota": 0.0,
+ "muebles": [
+  {
+   "apple": "chair",
+   "programa": "lampara_pie",
+   "tipo_bien": false,
+   "iou": 0.6,
+   "err_largo_cm": 12,
+   "err_fondo_cm": -6,
+   "err_alto_cm": 106,
+   "err_sitio_cm": 6
+  },
+  {
+   "apple": "table",
+   "programa": "cama",
+   "tipo_bien": false,
+   "iou": 0.57,
+   "err_largo_cm": 7,
+   "err_fondo_cm": -4,
+   "err_alto_cm": -14,
+   "err_sitio_cm": 7
+  },
+  {
+   "apple": "bed",
+   "programa": "sofa",
+   "tipo_bien": false,
+   "iou": 0.42,
+   "err_largo_cm": -46,
+   "err_fondo_cm": 21,
+   "err_alto_cm": 79,
+   "err_sitio_cm": 12
+  }
+ ],
+ "minutos": 24.8
+}

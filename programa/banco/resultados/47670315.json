@@ -1,0 +1,76 @@
+{
+ "video": "47670315",
+ "alineado_cm": 0.9,
+ "desfase_s": 0.0,
+ "escala_real": 0.976,
+ "muebles_apple": 9,
+ "encontrados": 4,
+ "tipo_correcto": 3,
+ "sobran": [
+  "sofa",
+  "lampara_techo",
+  "radiador",
+  "cortina",
+  "lampara_techo",
+  "cortina",
+  "radiador",
+  "sofa"
+ ],
+ "faltan": [
+  "cabinet",
+  "stool",
+  "tv_monitor",
+  "sofa",
+  "table"
+ ],
+ "error_mediano_cm": {
+  "largo": 27.0,
+  "fondo": 12.0,
+  "alto": 12.0,
+  "sitio": 7.5
+ },
+ "nota": 19.2,
+ "muebles": [
+  {
+   "apple": "sofa",
+   "programa": "sofa",
+   "tipo_bien": true,
+   "iou": 0.78,
+   "err_largo_cm": 38,
+   "err_fondo_cm": 1,
+   "err_alto_cm": 1,
+   "err_sitio_cm": 7
+  },
+  {
+   "apple": "table",
+   "programa": "estanteria",
+   "tipo_bien": false,
+   "iou": 0.69,
+   "err_largo_cm": 6,
+   "err_fondo_cm": -9,
+   "err_alto_cm": 16,
+   "err_sitio_cm": 6
+  },
+  {
+   "apple": "shelf",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.65,
+   "err_largo_cm": 16,
+   "err_fondo_cm": -15,
+   "err_alto_cm": 92,
+   "err_sitio_cm": 8
+  },
+  {
+   "apple": "sofa",
+   "programa": "sofa",
+   "tipo_bien": true,
+   "iou": 0.61,
+   "err_largo_cm": -44,
+   "err_fondo_cm": -18,
+   "err_alto_cm": -8,
+   "err_sitio_cm": 23
+  }
+ ],
+ "minutos": 24.7
+}
