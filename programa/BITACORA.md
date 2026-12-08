@@ -42,3 +42,16 @@ Lanzar el banco: cambiar `programa/banco/lanzar.txt` (p. ej. la fecha) y hacer p
 6. 10:20 — Última ronda de arreglos y vuelta completa de comprobación.
 7. 11:20 — RESUMEN FINAL para Pol en español: nota media al empezar y al acabar, qué se arregló, qué falla todavía y qué hay que probar en su PC (con GPU) cuando él diga.
 Reglas: nunca decir que algo está hecho sin comprobarlo; copia .antes antes de tocar un archivo; anotar aquí cada ronda (hora, cambio, notas).
+
+### Ronda 0 — 9 dic 00:29–01:00 (primera vuelta en GitHub, run 48187134901)
+Nota media **14,5 / 100**. Por casa (nota · escala_real · encontrados/Apple · tipo bien):
+salón 41254555: 4,0 · 4,34 · 11/25 · 1 | dormitorio 41159586: 21,9 · 1,03 · 8/10 · 3 | cocina 42899486: 22,2 · 1,80 · 6/18 · 4 |
+comedor/despacho 40776204: 7,5 · 2,06 · 9/12 · 1 | baño 42898752: 19,4 · 1,10 · 3/4 · 1 | salón 47670315: 19,2 · 0,98 · 4/9 · 3 |
+dormitorio 42899139: 0,0 · 2,42 · 3/13 · 0 | cocina 47429788: 21,6 · 1,13 · 9/22 · 5.
+Fallo nº 1: en 4 de 8 casas la habitación sale entre 2 y 4 veces más pequeña (escala_real 1,8–4,3): la vertical estaba mal.
+Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas, alfombras y lámparas que Apple no etiqueta.
+
+### Ronda 1 — 9 dic 01:00 (arreglo, relanzado)
+- etapa_medidas.py: nueva función `vertical()`: la vertical sale de la normal más perpendicular a hacia dónde mira la cámara,
+  no del «abajo» de las fotos (que falla si el vídeo viene girado). Sirve también para vídeos de clientes.
+- banco/desde_arkit.py: las fotos de Apple que vienen tumbadas se enderezan (y la cámara con ellas), como hace el móvil.

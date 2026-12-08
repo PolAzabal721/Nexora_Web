@@ -52,6 +52,25 @@ def main(H, tid, max_fotos=180):
     profs = sorted(glob.glob(os.path.join(H, "lowres_depth", "*.png")), key=ts_de); TP = np.array([ts_de(p) for p in profs])
     dintr = {os.path.basename(p).rsplit(".", 1)[0]: p for p in glob.glob(os.path.join(H, "lowres_wide_intrinsics", "*.pincam"))}
     vintr = {os.path.basename(p).rsplit(".", 1)[0]: p for p in glob.glob(os.path.join(H, "vga_wide_intrinsics", "*.pincam"))}
+    # Apple guarda las fotos tal como sale el sensor: si el iPad iba en vertical salen tumbadas. Se enderezan (como hace
+    # el móvil de un cliente con los metadatos de giro), girando también la cámara para que todo siga cuadrando.
+    GIROS = {0: np.eye(3), 90: np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]), 180: np.diag([-1, -1, 1.]), 270: np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.]])}
+    votos = {g_: 0 for g_ in GIROS}
+    for f in fotos[::10]:
+        R0 = traj[int(np.argmin(np.abs(TT - ts_de(f))))][1]; uc = R0 @ np.array([0, 1.0, 0])   # «arriba» de ARKit visto desde la cámara
+        votos[min(GIROS, key=lambda g_: (GIROS[g_] @ uc)[1])] += 1
+    giro = max(votos, key=votos.get); M = GIROS[giro]
+    PIL_GIRO = {0: None, 90: Image.ROTATE_90, 180: Image.ROTATE_180, 270: Image.ROTATE_270}[giro]
+    print("giro de las fotos", giro, votos, flush=True)
+
+    def girar_k(w, h, fx, fy, cx, cy):
+        if giro == 0: return w, h, fx, fy, cx, cy
+        if giro == 180: return w, h, fx, fy, w - cx, h - cy
+        if giro == 90: return h, w, fy, fx, cy, w - cx
+        return h, w, fy, fx, h - cy, cx
+
+    def girar_img(im):
+        return im if PIL_GIRO is None else im.transpose(PIL_GIRO)
     dfotos = t.ruta("fotos", "v00"); os.makedirs(dfotos, exist_ok=True)
     txt = t.ruta("colmap", "txt"); dense = t.ruta("colmap", "dense"); os.makedirs(txt, exist_ok=True)
     lin_cam, lin_img, tiempos, P_, C_, N_ = [], [], {}, [], [], []
@@ -59,19 +78,21 @@ def main(H, tid, max_fotos=180):
         ts = ts_de(f); i = int(np.argmin(np.abs(TT - ts))); _, R, tv = traj[i]
         base = os.path.basename(f).rsplit(".", 1)[0]
         if base not in vintr: continue
-        w, h, fx, fy, cx, cy = pincam(vintr[base])
+        w0, h0, fx0, fy0, cx0, cy0 = pincam(vintr[base])
+        w, h, fx, fy, cx, cy = girar_k(w0, h0, fx0, fy0, cx0, cy0)
+        Rg, tg = M @ R, M @ tv   # cámara girada igual que la foto
         nombre = "v%02d_%04d.jpg" % (0, k); rel = f"v00/{nombre}"
-        Image.open(f).convert("RGB").save(os.path.join(dfotos, nombre), quality=92)
+        girar_img(Image.open(f).convert("RGB")).save(os.path.join(dfotos, nombre), quality=92)
         cid = len(lin_cam) + 1; lin_cam.append(f"{cid} PINHOLE {w} {h} {fx} {fy} {cx} {cy}")
-        q = r2q(R); lin_img.append(f"{len(lin_img) // 2 + 1} {q[0]} {q[1]} {q[2]} {q[3]} {tv[0]} {tv[1]} {tv[2]} {cid} {rel}"); lin_img.append("")
+        q = r2q(Rg); lin_img.append(f"{len(lin_img) // 2 + 1} {q[0]} {q[1]} {q[2]} {q[3]} {tg[0]} {tg[1]} {tg[2]} {cid} {rel}"); lin_img.append("")
         tiempos[rel] = ts - TT[0]
         # profundidad de Apple (misma cámara gran angular, otra resolución) -> mapa como los de COLMAP + puntos para la nube
         j = int(np.argmin(np.abs(TP - ts)))
         if abs(TP[j] - ts) > 0.06: continue
         D = np.asarray(Image.open(profs[j])).astype(np.float32) / 1000.0
         db = os.path.basename(profs[j]).rsplit(".", 1)[0]
-        dw, dh, dfx, dfy, dcx, dcy = pincam(dintr[db]) if db in dintr else (D.shape[1], D.shape[0], fx * D.shape[1] / w, fy * D.shape[0] / h, cx * D.shape[1] / w, cy * D.shape[0] / h)
-        escribir_bin(os.path.join(dense, "stereo", "depth_maps", rel + ".geometric.bin"), np.asarray(Image.fromarray(D).resize((w, h), Image.NEAREST)))
+        dw, dh, dfx, dfy, dcx, dcy = pincam(dintr[db]) if db in dintr else (D.shape[1], D.shape[0], fx0 * D.shape[1] / w0, fy0 * D.shape[0] / h0, cx0 * D.shape[1] / w0, cy0 * D.shape[0] / h0)
+        escribir_bin(os.path.join(dense, "stereo", "depth_maps", rel + ".geometric.bin"), np.asarray(girar_img(Image.fromarray(D)).resize((w, h), Image.NEAREST)))
         if k % 3: continue
         vv, uu = np.mgrid[0:D.shape[0]:2, 0:D.shape[1]:2]; z = D[vv, uu]; ok = (z > 0.2) & (z < 8)
         Xc = np.stack([(uu - dcx) / dfx * z, (vv - dcy) / dfy * z, z], -1)

@@ -21,6 +21,29 @@ def picos(valores, paso, minimo_rel=0.12):
     return out
 
 
+def vertical(P, N, imgs):
+    """Dirección «arriba» de la habitación. Antes se sacaba del «abajo» de las fotos, pero si el vídeo viene girado
+    (móvil en horizontal, metadatos de giro) eso apunta a un lado y la habitación sale diminuta o tumbada.
+    Ahora: entre las normales de las superficies, la que es más perpendicular a hacia dónde mira la cámara
+    (al grabar se mira de frente, en horizontal); el sentido: hacia el lado donde quedan las cámaras respecto al suelo."""
+    rng = np.random.default_rng(0)
+    if N is None or len(N) < 100:
+        up = -np.mean([im["R"][1] for im in imgs], 0); return up / np.linalg.norm(up)
+    mira = np.array([im["R"][2] for im in imgs])
+    cand = N[rng.choice(len(N), min(len(N), 3000), replace=False)]
+    cand = cand / (np.linalg.norm(cand, axis=1, keepdims=True) + 1e-9)
+    nota = np.abs(cand @ mira.T).mean(1)                 # pequeño = perpendicular a la mirada
+    a = cand[np.argmin(nota)]
+    for _ in range(3):                                   # afinar con las normales parecidas (suelo, techo, mesas)
+        c = N @ a; m = np.abs(c) > np.cos(np.radians(12))
+        if m.sum() < 50: break
+        a = (N[m] * np.sign(c[m])[:, None]).mean(0); a /= np.linalg.norm(a)
+    # sentido: la mayoría de las superficies horizontales grandes (el suelo) quedan por debajo de las cámaras
+    h = P @ a; hc = np.median([im["C"] @ a for im in imgs]); hor = np.abs(N @ a) > 0.85
+    if (h[hor] > hc).mean() > 0.5: a = -a
+    return a
+
+
 def ejecutar(t):
     cj = t.leer("colmap.json")
     P, C, N = ec.leer_ply(cj["fused"])
@@ -28,7 +51,7 @@ def ejecutar(t):
     cams = ec.leer_camaras(cj["txt"])
     t.mensaje(f"Nube densa: {len(P):,} puntos".replace(",", "."))
     # vertical: media del "arriba" de todas las fotos (el móvil va derecho)
-    up = -np.mean([im["R"][1] for im in imgs], 0); up /= np.linalg.norm(up)
+    up = vertical(P, N, imgs)
     hor = np.abs(N @ up) > 0.85          # superficies horizontales (suelo, techo, mesas)
     ver = np.abs(N @ up) < 0.2           # superficies verticales (paredes, frentes)
     h = P @ up
