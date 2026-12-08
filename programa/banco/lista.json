@@ -1,0 +1,42 @@
+[
+ {
+  "video_id": "41254555",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "41159586",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "42899486",
+  "clase": "cocina",
+  "fold": "Training"
+ },
+ {
+  "video_id": "40776204",
+  "clase": "comedor_despacho",
+  "fold": "Training"
+ },
+ {
+  "video_id": "42898752",
+  "clase": "bano",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47670315",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "42899139",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47429788",
+  "clase": "cocina",
+  "fold": "Training"
+ }
+]

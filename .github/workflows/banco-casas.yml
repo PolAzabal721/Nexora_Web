@@ -1,0 +1,81 @@
+# Banco de casas (ARKitScenes de Apple) del programa «Salón 3D automático», en la nube y SIN GPU.
+# Se lanza al cambiar programa/banco/lanzar.txt en la rama subir-video (workflow_dispatch solo funciona desde main).
+# Prueba las MEDIDAS y el RECONOCIMIENTO de muebles: usa la profundidad de Apple en lugar del COLMAP denso (que necesita GPU).
+# Los vídeos de esas casas solo se usan para probar: nunca se publican (no se guardan en el repo, solo los números).
+name: Banco de casas (salón 3D)
+on:
+  push:
+    branches: [subir-video]
+    paths: [programa/banco/lanzar.txt]
+permissions:
+  contents: write
+concurrency:
+  group: banco-casas
+  cancel-in-progress: true
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs:
+      casas: ${{ steps.l.outputs.casas }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: echo "casas=$(python3 -c 'import json;print(json.dumps(json.load(open("programa/banco/lista.json"))))')" >> "$GITHUB_OUTPUT"
+  casa:
+    needs: lista
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        casa: ${{ fromJSON(needs.lista.outputs.casas) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-gdino-sam-clip-v1
+      - name: Librerías (CPU)
+        run: |
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet "transformers>=4.44" numpy scipy pillow
+      - name: Casa ${{ matrix.casa.video_id }} (${{ matrix.casa.clase }})
+        working-directory: programa
+        run: python -u banco/nube.py ${{ matrix.casa.video_id }} ${{ matrix.casa.fold }} "$RUNNER_TEMP/resultado"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: casa-${{ matrix.casa.video_id }}
+          path: ${{ runner.temp }}/resultado/
+  juntar:
+    needs: casa
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: res
+      - name: Guardar resultados en la rama
+        run: |
+          mkdir -p programa/banco/resultados
+          cp res/*/*.json programa/banco/resultados/ 2>/dev/null || true
+          python3 - <<'PY'
+          import json, glob, os
+          L = json.load(open("programa/banco/lista.json")); filas = []
+          for h in L:
+              f = f"programa/banco/resultados/{h['video_id']}.json"
+              r = json.load(open(f)) if os.path.exists(f) else {"error": "sin resultado"}
+              r.pop("muebles", None); r["clase"] = h["clase"]; filas.append(r)
+          notas = [r["nota"] for r in filas if "nota" in r]
+          res = {"nota_media": round(sum(notas) / max(1, len(notas)), 1), "habitaciones": filas}
+          json.dump(res, open("programa/banco/resultados.json", "w"), ensure_ascii=False, indent=1)
+          print(json.dumps(res, ensure_ascii=False, indent=1))
+          PY
+          git config user.name "banco-casas"; git config user.email "actions@users.noreply.github.com"
+          git add programa/banco/resultados programa/banco/resultados.json
+          git commit -m "Banco de casas: resultados $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
+          git pull --rebase -q origin subir-video && git push -q origin HEAD:subir-video
