@@ -18,7 +18,10 @@ los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 - Medidas: altura por la tapa real (mesa 0,75, mueble alto 1,17, aparador 0,80, mueble TV 0,43); radiador por caída de puntos.
 - Lámpara de pie: se separa de lo que tenga pegado (columna que baja al suelo) y se construye como la de Pol (tubos + 3 cubos de luz).
 - Salón de prueba: 17/17 muebles pasan el listón. A OJO todavía peor que a mano: sofá (muy blanco, cojines pálidos, sin manta), sillas (cojín gris-malva).
-- Banco ARKit: descargador y evaluador hechos (alinean con la trayectoria del móvil). Primera pasada en marcha.
+- Banco ARKit: 8 casas en ..\banco_arkit (banco.json): 2 salones, 2 dormitorios, 2 cocinas, 1 comedor/despacho, 1 baño.
+  `banco\correr.py` lanzado a las 00:17 del 9-dic en el PC (no depende de Blender una vez lanzado). Cada casa = trabajo salon3d_trabajos\arkit-<id>.
+  Se instaló imageio-ffmpeg en programa_salon3d\libs (faltaba). comun.py ya funciona desde Linux (device_bash) para probar sin Blender.
+- Tarea programada: una vez a las 04:20 del 9-dic, solo banco de casas y SIN Blender (Pol lo pidió así).
 
 ## Siguiente
 1. Resultados del banco ARKit: arreglar lo que más falle (tipos, medidas, escala del techo supuesto 2,50 m).

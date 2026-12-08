@@ -12,6 +12,8 @@ def cargar_config():
     with open(ruta, encoding="utf8") as f:
         c = json.load(f)
     c.setdefault("trabajos", os.path.join(AQUI, "trabajos"))
+    if os.name != "nt" and ":\\" in c["trabajos"]:   # leído desde Linux (pruebas sin Blender): la carpeta de trabajos está al lado
+        c["trabajos"] = os.path.join(os.path.dirname(AQUI), os.path.basename(c["trabajos"].replace("\\", "/")))
     os.makedirs(c["trabajos"], exist_ok=True)
     return c
 
