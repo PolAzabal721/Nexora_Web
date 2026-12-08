@@ -29,3 +29,16 @@ los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 3. Opción «rehacer una zona» con un vídeo nuevo solo de esa parte.
 4. Infinigen para muebles sin modelo bueno (camas, escritorios…).
 5. Subir el código a GitHub (Nexora_Web, rama subir-video, nunca main).
+
+## PLAN DE LA NOCHE (9 dic 2026, de 00:40 a 12:00) — lo sigue la tarea programada (02:20, 04:20, 06:20, 08:20, 10:20 y 11:20)
+Todo en GitHub (rama subir-video, flujo «Banco de casas (salón 3D)»). NADA en el PC de Pol. Nada en main.
+Lanzar el banco: cambiar `programa/banco/lanzar.txt` (p. ej. la fecha) y hacer push a subir-video. Resultados: `programa/banco/resultados.json`
+(nota_media y por casa: encontrados, tipo_correcto, sobran, faltan, error_mediano_cm, escala_real) y los artifacts de cada run.
+1. 00:40–02:20 — Primera vuelta de las 8 casas. Si falla por montaje (descargas, formatos, librerías), arreglarlo y relanzar hasta tener notas.
+2. 02:20 — Mirar las notas: ¿la escala (techo supuesto 2,50 m) se equivoca? ¿qué muebles se pierden o se confunden? Arreglar EL fallo más repetido. Relanzar.
+3. 04:20 — Segundo fallo más repetido (medidas de mesas/muebles/camas/sofás, tipos). Relanzar y comparar con la vuelta anterior: no puede bajar ninguna casa.
+4. 06:20 — Si la nota media sube, ampliar el banco a 16 casas (más salones y dormitorios, con banco/descargar.py como guía) para no «aprenderse» solo esas 8.
+5. 08:20 — Seguir arreglando con las 16. Escala: si el techo supuesto falla mucho, medir la escala con cosas de tamaño conocido (puertas ~2,03 m, mesas ~0,75 m).
+6. 10:20 — Última ronda de arreglos y vuelta completa de comprobación.
+7. 11:20 — RESUMEN FINAL para Pol en español: nota media al empezar y al acabar, qué se arregló, qué falla todavía y qué hay que probar en su PC (con GPU) cuando él diga.
+Reglas: nunca decir que algo está hecho sin comprobarlo; copia .antes antes de tocar un archivo; anotar aquí cada ronda (hora, cambio, notas).
