@@ -241,6 +241,7 @@ let t0 = performance.now();
 renderer.setAnimationLoop(t => { const dt = (t - t0) / 1000; t0 = t;
   cam.rotation.set(pitch, yaw, 0); cam.fov += (fov - cam.fov) * .2; cam.updateProjectionMatrix();
   if (hiT > 0) hiT = Math.max(0, hiT - dt * 1.4);
+  aplicarEstado();   // en cada fotograma: el estado elegido se mantiene al cambiar de punto
   for (const m of mitades) { m.material.uniforms.uHi.value = hiK; m.material.uniforms.uHiT.value = Math.sin(Math.min(1, hiT) * Math.PI); }
   renderer.render(escena, cam); });
 await abrirPunto(0);
