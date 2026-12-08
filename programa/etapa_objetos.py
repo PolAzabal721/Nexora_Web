@@ -37,6 +37,22 @@ def tapa_real(P, b, desde=0.3, minimo=0.55):
     return None, None
 
 
+def lado_alto(P, b):
+    """¿En qué borde se concentra la parte alta del mueble? 'largo', 'corto' o None"""
+    if len(P) < 200: return None
+    c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]
+    lx = d[:, 0] * c + d[:, 1] * s; ly = -d[:, 0] * s + d[:, 1] * c
+    if b["sy"] > b["sx"]: lx, ly = ly, lx            # lx a lo largo, ly a lo corto
+    L, A = max(b["sx"], b["sy"]) / 2, min(b["sx"], b["sy"]) / 2
+    zc = np.percentile(P[:, 2], 85); alto = P[:, 2] >= zc
+    if alto.sum() < 30: return None
+    en_largo = (np.abs(ly[alto]) > 0.55 * A).mean()   # pegado a un lado largo
+    en_corto = (np.abs(lx[alto]) > 0.70 * L).mean()   # pegado a un lado corto
+    if en_corto > 0.6 and en_corto > en_largo + 0.15: return "corto"
+    if en_largo > 0.6 and en_largo > en_corto + 0.15: return "largo"
+    return None
+
+
 def obb_xy(P):
     """caja orientada en planta (PCA) + alturas"""
     xy = P[:, :2]; m = xy.mean(0); cov = np.cov((xy - m).T)
@@ -354,7 +370,12 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         b = o["caja"]; larg = max(b["sx"], b["sy"]); alto = b["z1"] - b["z0"]
         d_pared = min(abs(b["cx"] - B["x0"]), abs(B["x1"] - b["cx"]), abs(b["cy"] - B["y0"]), abs(B["y1"] - b["cy"])) - min(b["sx"], b["sy"]) / 2
         if o["tipo"] == "sillon" and larg < 0.8: o["tipo"] = "silla"
-        if o["tipo"] in ("cama", "sillon") and larg > 1.2 and alto < 1.1: o["tipo"] = "sofa"
+        if o["tipo"] in ("cama", "sillon", "sofa") and larg > 1.2 and alto < 1.3:
+            # cama o sofá por DÓNDE está lo alto: el sofá tiene el respaldo en un lado LARGO, la cama el cabecero en uno CORTO
+            # (antes toda «cama» baja pasaba a sofá y en los dormitorios las camas salían como sofás)
+            lado = lado_alto(X[np.array(o["idx"])], b)
+            if lado == "corto" and min(b["sx"], b["sy"]) > 0.8: o["tipo"] = "cama"
+            elif lado == "largo" or o["tipo"] == "sillon": o["tipo"] = "sofa"
         if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared
