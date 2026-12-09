@@ -226,3 +226,9 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   ninguna baja); en las 10 casas ya hechas de la ronda PC 1, ninguna cambia.
 - Siguiente: comprobar los dos cambios en la ronda PC 2; mirar el baño 42898752 (en el PC la banqueta sale «mesa» y el mueble alto
   «lámpara de pie») y las sillas/armarios que sobran (26 y 26 en la ronda 11).
+- Ronda PC 1 terminada (12:41): **nota media 36,6** (16 casas). Ronda PC 2 (12:50, ya con los dos cambios): **40,4**, pero con un fallo:
+  dormitorio 42898714 **0→33,3** (cama dentro de la habitación) | salón 47670291 42,9→45,3 | dormitorio 42899139 **sin nota**:
+  «index out of bounds» → la caché de detecciones (detecciones.pkl) guarda índices de los puntos candidatos y su firma no incluía
+  las paredes: al cambiar la pared, los índices ya no valían. ARREGLADO: la firma incluye la caja de la habitación y el nº de puntos
+  candidatos (en las casas donde cambien las paredes se vuelve a detectar). El 33,3 de 42898714 salió con la caché vieja: hay que
+  confirmarlo en la ronda PC 4 (la 3 ya había empezado con el código anterior). Las otras 13 casas, iguales que en la ronda 1.

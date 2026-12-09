@@ -148,6 +148,8 @@ def ejecutar(t):
     import pickle
     cache = t.ruta("detecciones.pkl")
     firma = "|".join(f"{k}={v}" for k, v in PROMPT.items()) + f"|margen={M_}|pasadas={PASADAS}"   # los índices dependen de los puntos candidatos
+    # (ronda PC 2) y de la habitación: si cambian las paredes cambian los puntos candidatos (dormitorio 42899139: «index out of bounds»)
+    firma += "|caja=" + ",".join(f"{cj_[k]:.3f}" for k in ("x0", "x1", "y0", "y1")) + f"|n={len(cand)}"
     grupos = None
     if os.path.exists(cache):
         d_ = pickle.load(open(cache, "rb"))
