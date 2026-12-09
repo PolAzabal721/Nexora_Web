@@ -43,6 +43,17 @@ def vertical(P, N, imgs):
     # sentido: la mayoría de las superficies horizontales grandes (el suelo) quedan por debajo de las cámaras
     h = P @ a; hc = np.median([im["C"] @ a for im in imgs]); hor = np.abs(N @ a) > 0.85
     if (h[hor] > hc).mean() > 0.5: a = -a
+    # (banco de casas, ronda PC 28) en una habitación de techo muy alto se ve más techo que suelo y la regla de arriba
+    # ponía la casa del revés (comedor 44358368: mesa y sillas pegadas al «techo»). Si las fotos van derechas (su «arriba»
+    # coincide claramente con la vertical, |media| > 0,5), manda el «arriba» de las fotos; con el móvil tumbado
+    # (media cerca de 0) se queda la regla de antes. Solo cuando la regla de antes iba justa (≥ 40 % de lo horizontal
+    # por encima de las cámaras; en las casas normales del banco: 15–37 %), por si un vídeo viniera girado 180°.
+    # Config "vertical_por_fotos": false lo apaga.
+    if CFG.get("vertical_por_fotos", True) and (P @ a > np.median([im["C"] @ a for im in imgs]))[hor].mean() >= 0.4:
+        arriba_fotos = float(np.mean([-im["R"][1] @ a for im in imgs]))
+        if arriba_fotos < -0.5:
+            print(f"vertical: las fotos dicen que está del revés ({arriba_fotos:.2f}) -> se da la vuelta", flush=True)
+            a = -a
     return a
 
 

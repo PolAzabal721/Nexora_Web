@@ -351,3 +351,22 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   en caché, 16 casas en paralelo, ~40 s por combinación). Entreno = 16 primeras casas; prueba = las 24 nuevas.
 - lista.json: 40 casas (24 nuevas). La media de las rondas ya no es comparable con las de antes: mirar entreno (16) y prueba (24) por separado.
 - banco/owl_precalcular.py: caché de OWLv2 (detecciones_owl.pkl). CFG «detector»: gdino | owlv2 | ambos.
+
+### Tarea programada — 9 dic 21:20 (hora del PC) — ronda PC 28 (40 casas, a medias) → casa del revés
+- Bucle vivo (sin PARAR; se paró 19:58–20:12 con PARAR y volvió solo). Ronda 27 (16 casas) = **51,1**. Ronda 28 (40 casas) en marcha:
+  27 casas hechas a las 21:18; las 16 de siempre salen IGUALES que en la 27. Nuevas peores: 43649614 **0** (solo 1 mesa de Apple, baja,
+  0,70 × 0,30), 47204820 **8,9** (sofás y mesa FUERA de la habitación medida), 47334489 28,0, 44358368 26,4, 41069080 20,4.
+- Lo que más falta en la ronda 28 (27 casas): cabinets 33 (12 casas), sillas 19 (12), mesas 16 (12), sofás 9 (8). De todo lo que falta,
+  ~33 muebles están FUERA de la habitación medida (sigue siendo el fallo gordo de paredes) y el resto «tapados» por otro mueble del programa.
+- Comedor 44358368: **la habitación salía del revés** (mesa y 6 sillas de Apple a 2,0–2,5 m de alto en el programa; up = (0,0,−1) cuando
+  el «arriba» de Apple es +z). Techo de ~4,6 m (doble altura): se ve más techo que suelo y la regla «lo horizontal queda por debajo de
+  las cámaras» acertaba solo al 46 %.
+- etapa_medidas.vertical() (config "vertical_por_fotos"): si la regla de antes iba justa (≥ 40 % de lo horizontal por encima de las cámaras)
+  y el «arriba» de las fotos dice claramente lo contrario (media < −0,5), se da la vuelta. COMPROBADO con las nubes guardadas de las 28 casas
+  (banco_pc\trabajos): SOLO cambia 44358368 (fotos −0,95 → +0,95; up pasa a +z, como Apple); en las otras 27 la vertical sale idéntica
+  (en ellas lo horizontal por encima de las cámaras es 15–37 %). La caché de detecciones de esa casa se rehará sola (cambia la caja).
+  La nota de 44358368 solo se puede ver en la ronda 29.
+- Sigue mal la ESCALA de esa casa (techo supuesto 2,50 m; real ~4,6 m → escala_real 1,85) y la de 43828250 (1,40) y 42899139 (1,22).
+  Probado en papel con las 27 casas: escala = media geométrica entre «techo 2,50 m» y «cámara a 1,35–1,40 m del suelo» bajaría el error
+  medio de escala del 9,9 % al 7,3 % (el máximo, del 61 % al 36 %). NO se ha subido: cambia la caja de TODAS las casas (se rehacen todas las
+  detecciones, ronda de ~3 h) y no se puede comprobar sin la gráfica. Candidato para cuando el detector propio de la otra sesión esté listo.
