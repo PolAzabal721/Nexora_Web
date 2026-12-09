@@ -399,3 +399,6 @@ El PARAR lo ha puesto a propósito la sesión principal: la gráfica (10 GB) la 
 detector propio esta noche (noche_entreno.py lo lanza solo cuando acaben las descargas, ~01:00; durará hasta ~09:00).
 Con el bucle a la vez la gráfica se llena y todo va 10 veces más lento. La sesión principal relanzará el bucle cuando acabe.
 Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas) 37,1 → la nota de verdad es la de prueba.
+- 22:55 COMPROBACIÓN en las 24 casas de prueba (sin ver): base 37,6 · afinado 37,9 · afinado+OWLv2 por tipos 37,9 · solo OWLv2 por tipos 36,7.
+  → lo del afinador aguanta poquito (+0,3) y OWLv2 NO generaliza (era «de memoria»). Se dejan por defecto min_puntos 400,
+  ruido_detecciones 3, sillas_fuertes 4; OWLv2 queda apagado (detector «gdino»). La apuesta es el detector propio.

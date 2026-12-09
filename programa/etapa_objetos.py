@@ -286,7 +286,7 @@ def ejecutar(t):
     if CFG.get("solo_detectar"): return grupos   # (afinador) solo llenar la caché de detecciones, sin tocar objetos.json
     # (9 dic, afinador) umbrales que el afinador automático (banco/afinar.py) puede mover; por defecto, los de siempre
     U_SOL, N_MIN = float(CFG.get("union_solape", 0.3)), int(CFG.get("min_detecciones", 2))
-    F_VOTO, P_MIN = float(CFG.get("voto_frac", 0.3)), int(CFG.get("min_puntos", 150))
+    F_VOTO, P_MIN = float(CFG.get("voto_frac", 0.3)), int(CFG.get("min_puntos", 400))   # afinador 9 dic: 150 → 400 (también sube en las 24 casas de prueba)
     NOTA_MIN = float(CFG.get("nota_min_grupo", 0.0))
     grupos = [g_ for g_ in grupos if g_["nota"] >= NOTA_MIN]
     # unir detecciones del mismo mueble vistas desde fotos distintas
@@ -376,7 +376,7 @@ def quitar_ruido(t, objetos):
     """Muebles que son ruido del detector (banco de casas, ronda 9):
     - vistos en muy pocas fotos (≤ 4 detecciones) y con poca confianza (< 0,35): casi siempre inventados;
     - dos muebles del MISMO tipo que se pisan en planta (IoU > 0,3): es el mismo mueble partido → se queda el grande."""
-    dmax, cmin = CFG.get("ruido_detecciones", 4), CFG.get("ruido_confianza", 0.35)
+    dmax, cmin = CFG.get("ruido_detecciones", 3), CFG.get("ruido_confianza", 0.35)
     fuera = set()
     for k, o in enumerate(objetos):
         # (9 dic 16:30) un mueble de cocina o armario LARGO (≥ 1,2 m) no es ruido aunque se vea poco (cocina 47429788: una fila
@@ -455,7 +455,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
     # (9 dic 17:30) una silla que el detector ha visto MUCHAS veces (≥ 6 fotos; con 5 bajaba la cocina 47429788) es una silla de verdad, aunque esté metida bajo la
     # mesa: no se la come la mesa ni otro mueble que no sea silla/sofá (salón 45663218: 3 sillas del comedor dentro de la «mesa»;
     # 47670291, 47429799: 2 cada una). Del sofá SÍ se deja comer (salón 47670315: un cojín visto como «silla» salía de más).
-    N_SF = int(CFG.get("sillas_fuertes", 6))
+    N_SF = int(CFG.get("sillas_fuertes", 4))   # afinador 9 dic (con min_puntos 400 y ruido 3: entreno 51,1→51,8, prueba 37,6→37,9)
     def fuerte(o): return N_SF > 0 and o["tipo"] in ("silla", "sillon") and o.get("detecciones", 0) >= N_SF
     cambio = True
     while cambio:
