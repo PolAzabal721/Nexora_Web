@@ -510,6 +510,10 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             if h_.max() > 0:
                 vivos = np.where(h_ >= 0.25 * h_.max())[0]
                 if len(vivos): b["z1"] = float(min(b["z1"], e_[vivos.max() + 1]))
+        if o["tipo"] in ("silla", "sillon", "sofa", "cama", "electrodomestico") and 0.05 < b["z0"] < 0.6:
+            # (9 dic 18:35) también apoyan en el suelo: las patas casi nunca se ven (las tapa la mesa) y las sillas salían
+            # 32 cm más bajas de lo que son (mediana del banco de casas, 34 sillas)
+            b["z0"] = 0.0
         if o["tipo"] in ("armario", "mueble_bajo") and 0.05 < b["z0"] < 0.9:   # los muebles apoyan en el suelo (la parte de abajo suele quedar tapada por la mesa o las sillas)
             b["z0"] = 0.0
         if o["tipo"] in ("sofa", "sillon") and larg > 1.2:
