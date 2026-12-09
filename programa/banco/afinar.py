@@ -40,9 +40,13 @@ def log(*a):
     open(os.path.join(RAIZ, "afinar.log"), "a", encoding="utf8").write(l + "\n")
 
 
+_BASE = {}
+
+
 def _ini(copia):
     from comun import CFG
     CFG["trabajos"] = copia; CFG["recortes"] = False; CFG["sin_detectar"] = True   # el afinador nunca mira fotos
+    _BASE.update(CFG)
 
 
 def _una(args):
@@ -50,7 +54,7 @@ def _una(args):
     vid, cfg = args
     from comun import CFG, Trabajo
     import etapa_objetos, evaluar
-    CFG.update(cfg); tid = f"arkit-{vid}"
+    CFG.clear(); CFG.update(_BASE); CFG.update(cfg); tid = f"arkit-{vid}"   # cada prueba parte de la config de siempre
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             etapa_objetos.ejecutar(Trabajo(tid))
