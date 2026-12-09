@@ -434,3 +434,16 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   ~20 min por época (3.293 pasos), 6 épocas ≈ 2 h → acabaría hacia las 02:20 (antes de lo previsto, 09:00).
 - Sin cambios en el código esta vez (sin ronda nueva no hay con qué comparar, y la CPU/gráfica están con el entrenamiento).
   Lo de las paredes (23:40) se verá en la ronda 30, cuando la sesión principal relance el bucle.
+
+## 10 dic 00:30 — estado de la noche
+- Fotos de entreno: 20.795 de 1.134 casas (E:\nexora_entreno\parte0-3). Ampliando a 2.700 casas (mismas carpetas, sigue por hecho.txt).
+- Entrenamiento (noche_entreno.py → entrenar.py, 6 épocas, ~20 min/época) desde las 00:19; error 3,6 → 0,60 en la época 0.
+- codigo_eval\noche_eval.py: al acabar, precalcula el detector propio en las 40 casas (umbral 0,3) y compara 7 combinaciones
+  → banco_pc\comparar_propio.out / .json.
+
+## Plan «PC apagado» (cuando Pol diga que apaga)
+1. Antes de apagar: dejar escrito en la bitácora dónde se quedó cada cosa (épocas, casas bajadas); el entrenamiento
+   guarda modelo.pth por época y preparar.py sigue por hecho.txt → todo se retoma.
+2. Con el PC apagado (GitHub, sin gráfica): reglas y medidas que no necesitan detectar (etapa_medidas, evaluar, afinador
+   con detecciones ya guardadas en el repo si caben), revisión de código, bitácora. NO detección ni entrenamiento.
+3. Al volver el PC: relanzar preparar.py / entrenar.py (siguen solos) y el bucle.
