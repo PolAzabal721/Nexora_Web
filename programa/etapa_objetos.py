@@ -214,6 +214,7 @@ def ejecutar(t):
         if max(b["sx"], b["sy"]) < 0.1: continue
         tipo = max(ins["tipos"], key=ins["tipos"].get)
         objetos.append(dict(id=len(objetos), tipo=tipo, nombre=NOMBRE_ES[tipo], confianza=round(ins["tipos"][tipo] / ins["n"], 2), detecciones=ins["n"],
+                            votos_tipo={k_: round(v_, 2) for k_, v_ in ins["tipos"].items()},
                             puntos=int(len(idx)), caja=b, color=[int(v) for v in np.median(C[sub[idx]], 0)], idx=sub[idx].tolist()))
     # completar cada mueble: crecer por los vóxeles ocupados vecinos (sin invadir otros muebles)
     objetos = crecer_y_unir(objetos, X, C, cand, sub, med, np.concatenate(basura) if basura else None)
@@ -378,9 +379,12 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         if o["tipo"] in ("cama", "sillon", "sofa") and larg > 1.2 and alto < 1.3:
             # cama o sofá por DÓNDE está lo alto: el sofá tiene el respaldo en un lado LARGO, la cama el cabecero en uno CORTO
             # (antes toda «cama» baja pasaba a sofá y en los dormitorios las camas salían como sofás)
-            lado = lado_alto(X[np.array(o["idx"])], b)
+            lado = lado_alto(X[np.array(o["idx"])], b); v_ = o.get("votos_tipo", {})
             if lado == "corto" and min(b["sx"], b["sy"]) > 0.8: o["tipo"] = "cama"
-            elif lado == "largo" or o["tipo"] == "sillon": o["tipo"] = "sofa"
+            elif lado == "largo": o["tipo"] = "sofa"
+            elif larg >= 1.7 and min(b["sx"], b["sy"]) >= 0.85 and v_.get("cama", 0) >= v_.get("sofa", 0):
+                o["tipo"] = "cama"   # del tamaño de una cama y el detector la vio más como cama que como sofá
+            elif o["tipo"] == "sillon": o["tipo"] = "sofa"
         # tamaños imposibles para su tipo (banco de casas: «sofás» de 0,7 m que eran sillas, «camas» de 1,1 m…)
         corto_ = min(b["sx"], b["sy"])
         if o["tipo"] == "cama" and (larg < 1.6 or corto_ < 0.75):
