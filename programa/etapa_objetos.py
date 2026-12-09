@@ -231,7 +231,8 @@ def ejecutar(t):
     if det_ in ("gdino", "ambos"): grupos += _grupos(t, cache, firma, elegidas, P, detectar)
     if det_ in ("owlv2", "ambos"):
         u_ = float(CFG.get("umbral_owl_nota", 0.0))   # OWLv2 ve mucho más (y más basura): se le puede exigir más nota
-        grupos += [g_ for g_ in _grupos(t, t.ruta("detecciones_owl.pkl"), firma + "|owl", elegidas, P, detectar_owl) if g_["nota"] >= u_]
+        grupos += [g_ for g_ in _grupos(t, t.ruta("detecciones_owl.pkl"), firma + "|owl", elegidas, P, detectar_owl) if g_["nota"] >= u_
+                   and (not CFG.get("owl_tipos") or g_["tipo"] in CFG["owl_tipos"])]   # OWLv2 solo para los tipos en que ayuda
     t.log(f"detecciones con puntos: {len(grupos)}")
     if CFG.get("solo_detectar"): return grupos   # (afinador) solo llenar la caché de detecciones, sin tocar objetos.json
     # (9 dic, afinador) umbrales que el afinador automático (banco/afinar.py) puede mover; por defecto, los de siempre
