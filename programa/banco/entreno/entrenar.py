@@ -44,7 +44,7 @@ def main(datos, epocas=10):
             try: filas.append((d_, json.loads(l)))
             except Exception: pass
     videos = sorted({a["video"] for _, a in filas}); random.Random(3).shuffle(videos)
-    aparte = set(videos[:max(5, len(videos) // 20)])
+    aparte = set(videos[:min(len(videos) - 1, max(5, len(videos) // 20))])
     tr = [x for x in filas if x[1]["video"] not in aparte]; va = [x for x in filas if x[1]["video"] in aparte]
     print(f"{len(tr)} fotos de entreno ({len(videos) - len(aparte)} casas), {len(va)} de comprobación", flush=True)
     col = lambda b: tuple(zip(*b))
