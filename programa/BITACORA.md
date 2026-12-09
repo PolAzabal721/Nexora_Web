@@ -425,3 +425,12 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   (0,3–2 m de alto), la pared no es de verdad y se lleva hasta donde acaban. PRUEBA (23 casas) 40,6 → 44,1; entreno 53,0 → 53,1.
   Encendida por defecto (paredes_suelo_fuera 0,05, paredes_fuera_tipo «cosas»). Grandes subidas: 45261323 21,8→54,4;
   43649681 43,3→67,1; 48018243 20,2→30,3. Baja la cocina 47429788 75,2→70,8.
+
+### Tarea programada — 10 dic 00:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso de las 22:40: la gráfica es para el entrenamiento) → NO se relanza. Última ronda: la 29 (23 de 40 casas), ya anotada.
+- Carpeta banco_pc SIN conectar a esta sesión: leído desde el Blender de Pol.
+- Descargas del detector propio terminadas (00:09–00:17): 4 partes, 5.274 + 5.083 + 5.196 + 5.242 fotos.
+- entrenar.py arrancó a las 00:19: 19.757 fotos de entreno (1.134 casas), 1.038 de comprobación; ~200 pasos cada 72 s →
+  ~20 min por época (3.293 pasos), 6 épocas ≈ 2 h → acabaría hacia las 02:20 (antes de lo previsto, 09:00).
+- Sin cambios en el código esta vez (sin ronda nueva no hay con qué comparar, y la CPU/gráfica están con el entrenamiento).
+  Lo de las paredes (23:40) se verá en la ronda 30, cuando la sesión principal relance el bucle.
