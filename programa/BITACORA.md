@@ -73,3 +73,11 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
   del programa de tipo compatible (Apple etiqueta cada módulo; el programa ve la fila entera); (b) cortinas, alfombras,
   lámparas, radiadores, plantas… no cuentan como «sobran»: son reales, Apple simplemente no los etiqueta.
 - Siguiente candidato: la escala aún falla hasta un 22 % (techo supuesto 2,50 m): medirla con cosas de tamaño conocido.
+- Resultado ronda 3 (run 48201506706): **nota media 31,0** (con la regla nueva de puntuar).
+  salón 41254555: 32,2 | dormitorio 41159586: 21,2 | cocina 42899486: 37,1 | comedor 40776204: 42,8 | baño 42898752: 20,4 |
+  salón 47670315: 36,3 | dormitorio 42899139: 30,8 | cocina 47429788: 27,3.
+- Escala por mesas (etapa_escala.py) PROBADA sin lanzarla, con los muebles de la ronda 3: factor de las mesas vs escala real
+  0,84 vs 0,95 · 0,82 vs 0,97 · 0,96 vs 0,97 · 1,52 vs 0,92 → empeoraría 3 de 4 casas (las «mesas» a veces son mesitas
+  o están mal medidas). Queda APAGADA (config "escala_por_mesas": false). No reactivar sin arreglar antes las mesas.
+- Fallos que más se repiten ahora: sillas sin encontrar o con tipo equivocado; «armario», «cama», «mesa» que sobran en
+  dormitorios y comedores; en el dormitorio 41159586 la cama aún no se reconoce bien.

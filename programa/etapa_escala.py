@@ -21,6 +21,9 @@ def factor(objetos):
 
 def ejecutar(t, objetos):
     """Si hace falta, corrige la altura del techo supuesta y devuelve True para volver a medir."""
+    from comun import CFG
+    if not CFG.get("escala_por_mesas", False):   # APAGADO: probado en el banco (ronda 3) y empeoraba 3 de 4 casas (ver bitácora)
+        return False
     e = t.estado()
     if e.get("altura_techo_usuario"):   # la puso el cliente: manda
         return False
