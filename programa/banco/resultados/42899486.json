@@ -352,17 +352,6 @@
    "z1": 1.97
   },
   {
-   "tipo": "electrodomestico",
-   "emparejado": false,
-   "cx": 1.37,
-   "cy": 0.71,
-   "sx": 0.85,
-   "sy": 0.38,
-   "yaw": 1.57,
-   "z0": 1.06,
-   "z1": 2.3
-  },
-  {
    "tipo": "armario",
    "emparejado": true,
    "cx": -0.25,
@@ -372,6 +361,17 @@
    "yaw": 1.57,
    "z0": 0.0,
    "z1": 0.94
+  },
+  {
+   "tipo": "electrodomestico",
+   "emparejado": false,
+   "cx": 1.37,
+   "cy": 0.59,
+   "sx": 0.7,
+   "sy": 0.42,
+   "yaw": 2.1,
+   "z0": 1.14,
+   "z1": 2.31
   },
   {
    "tipo": "estanteria",
@@ -451,5 +451,5 @@
    "z1": 2.35
   }
  ],
- "minutos": 25.5
+ "minutos": 22.6
 }

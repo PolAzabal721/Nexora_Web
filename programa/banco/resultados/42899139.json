@@ -4,7 +4,7 @@
  "desfase_s": 0.0,
  "escala_real": 1.221,
  "muebles_apple": 13,
- "encontrados": 5,
+ "encontrados": 6,
  "tipo_correcto": 4,
  "sobran": [],
  "faltan": [
@@ -14,14 +14,13 @@
   "tv_monitor",
   "table",
   "cabinet",
-  "cabinet",
   "table"
  ],
  "error_mediano_cm": {
-  "largo": 13.0,
-  "fondo": 9.0,
-  "alto": 18.0,
-  "sitio": 10.0
+  "largo": 17.5,
+  "fondo": 12.0,
+  "alto": 20.5,
+  "sitio": 16.0
  },
  "nota": 30.8,
  "muebles": [
@@ -46,16 +45,6 @@
    "err_sitio_cm": 10
   },
   {
-   "apple": "bed",
-   "programa": "sofa",
-   "tipo_bien": false,
-   "iou": 0.46,
-   "err_largo_cm": -3,
-   "err_fondo_cm": -38,
-   "err_alto_cm": 32,
-   "err_sitio_cm": 38
-  },
-  {
    "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
@@ -66,6 +55,16 @@
    "err_sitio_cm": 27
   },
   {
+   "apple": "bed",
+   "programa": "sofa",
+   "tipo_bien": false,
+   "iou": 0.42,
+   "err_largo_cm": -18,
+   "err_fondo_cm": -33,
+   "err_alto_cm": 32,
+   "err_sitio_cm": 52
+  },
+  {
    "apple": "chair",
    "programa": "silla",
    "tipo_bien": true,
@@ -74,6 +73,16 @@
    "err_fondo_cm": 9,
    "err_alto_cm": 18,
    "err_sitio_cm": 10
+  },
+  {
+   "apple": "cabinet",
+   "programa": "mesa",
+   "tipo_bien": false,
+   "iou": 0.29,
+   "err_largo_cm": 33,
+   "err_fondo_cm": 15,
+   "err_alto_cm": 31,
+   "err_sitio_cm": 22
   }
  ],
  "cajas_apple": [
@@ -167,7 +176,7 @@
   },
   {
    "tipo": "cabinet",
-   "encontrado": false,
+   "encontrado": true,
    "cx": 2.01,
    "cy": -1.67,
    "sx": 0.37,
@@ -225,12 +234,12 @@
   {
    "tipo": "sofa",
    "emparejado": true,
-   "cx": 1.22,
-   "cy": -1.35,
-   "sx": 1.74,
-   "sy": 0.94,
-   "yaw": -3.14,
-   "z0": 0.25,
+   "cx": 1.13,
+   "cy": -1.48,
+   "sx": 1.59,
+   "sy": 1.0,
+   "yaw": -2.9,
+   "z0": 0.26,
    "z1": 1.06
   },
   {
@@ -267,6 +276,17 @@
    "z1": 0.93
   },
   {
+   "tipo": "mesa",
+   "emparejado": true,
+   "cx": 2.06,
+   "cy": -1.47,
+   "sx": 0.7,
+   "sy": 0.45,
+   "yaw": 1.57,
+   "z0": 0.08,
+   "z1": 0.87
+  },
+  {
    "tipo": "cortina",
    "emparejado": false,
    "cx": 2.24,
@@ -289,5 +309,5 @@
    "z1": 0.99
   }
  ],
- "minutos": 21.0
+ "minutos": 15.5
 }
