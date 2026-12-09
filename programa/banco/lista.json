@@ -78,5 +78,125 @@
   "video_id": "47429799",
   "clase": "salon",
   "fold": "Training"
+ },
+ {
+  "video_id": "43649614",
+  "clase": "comedor_despacho",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47430251",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "41069080",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47334489",
+  "clase": "comedor_despacho",
+  "fold": "Training"
+ },
+ {
+  "video_id": "43828250",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "43649681",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "44358368",
+  "clase": "comedor_despacho",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47331423",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47669925",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "43896354",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47204820",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47204757",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "41159850",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "42898728",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "42897939",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47332397",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "45261323",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "41069162",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "48018243",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "48018010",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47333241",
+  "clase": "dormitorio",
+  "fold": "Training"
+ },
+ {
+  "video_id": "42445935",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47330995",
+  "clase": "salon",
+  "fold": "Training"
+ },
+ {
+  "video_id": "47332624",
+  "clase": "dormitorio",
+  "fold": "Training"
  }
 ]
