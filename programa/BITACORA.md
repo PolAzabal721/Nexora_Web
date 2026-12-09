@@ -370,3 +370,11 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   Probado en papel con las 27 casas: escala = media geométrica entre «techo 2,50 m» y «cámara a 1,35–1,40 m del suelo» bajaría el error
   medio de escala del 9,9 % al 7,3 % (el máximo, del 61 % al 36 %). NO se ha subido: cambia la caja de TODAS las casas (se rehacen todas las
   detecciones, ronda de ~3 h) y no se puede comprobar sin la gráfica. Candidato para cuando el detector propio de la otra sesión esté listo.
+- 20:59 afinador terminado (entreno 16 casas): 51,13 → 51,8 con min_puntos 400, ruido_detecciones 3, sillas_fuertes 4.
+- OWLv2: solo 35,7; los dos juntos 41,4; juntos con umbral alto 51,4. Por tipo ayuda en sofá/sillón/tele/planta/alfombra/
+  electrodoméstico/estorbos; afinado + OWLv2 en esos tipos = 53,6 (entreno). Falta comprobar en las 24 casas nuevas.
+- Detector PROPIO: banco/entreno/preparar.py (cajas 3D de Apple proyectadas en las fotos, con la profundidad para ver qué
+  se ve; lectura parcial de los zip con HTTP Range) → E:\nexora_entreno\parte0..3 (1.200 casas, ~25.000 fotos, ~01:45).
+  banco_pc\noche_entreno.py lanza entrenar.py (Faster R-CNN torchvision, 6 épocas) cuando acaban las 4 partes.
+  etapa_objetos.detectar_propio + CFG detector «gdino+propio», modelo_propio, umbral_propio. Probado con un modelo de ensayo: funciona.
+- Medidas: regla «suelo detrás de la pared» (paredes_suelo_fuera, APAGADA): en las 16 casas solo mete 1 mueble más de 218 → no compensa por ahora.
