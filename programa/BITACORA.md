@@ -378,3 +378,18 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   banco_pc\noche_entreno.py lanza entrenar.py (Faster R-CNN torchvision, 6 épocas) cuando acaban las 4 partes.
   etapa_objetos.detectar_propio + CFG detector «gdino+propio», modelo_propio, umbral_propio. Probado con un modelo de ensayo: funciona.
 - Medidas: regla «suelo detrás de la pared» (paredes_suelo_fuera, APAGADA): en las 16 casas solo mete 1 mueble más de 218 → no compensa por ahora.
+
+### Tarea programada — 9 dic 22:20 (hora del PC) — ronda PC 28 (39 de 40 casas) → «armario» fino y alto = puerta
+- Bucle vivo (sin PARAR), ronda 28 casi terminada (falta la casa 40). Carpeta banco_pc SIN conectar: todo leído y simulado desde el Blender de Pol.
+- Ronda 28: las 16 de siempre = **51,1** (iguales que en la 27); las 23 nuevas hechas = **38,2** (39,9 sin 42898728, que con el
+  comprobador nuevo ya no puntúa: Apple no tiene ningún mueble visible).
+- Lo que más se repite (39 casas): SOBRA «armario» en **29 casas** (43); faltan cabinets en 19 casas (62), sillas en 18, mesas en 14.
+  De los 43 armarios que sobran, 36 no tocan ningún mueble de Apple. 7 son puertas que se le escapaban a la regla de la puerta (mira la
+  caja antes de bajarla al suelo y de llevarla a la pared): llegan al suelo, 0,65–1,4 m de ancho, 1,55–2,3 m de alto y ≤ 30 cm de fondo.
+- etapa_objetos (config "armario_fino_puerta"): esa caja final → puerta. Ningún mueble de Apple emparejado cumple eso (el más parecido, la
+  despensa de 47332397, mide 2,44 m y no entra). El salón de Pol no tiene ninguno (su armario mide 1,17 m de alto).
+  SIMULADO con el comprobador (depurar\sim2.py) sobre los objetos guardados de la ronda 28: media 43,46 → 44,30, ninguna baja:
+  42898714 35,4→50,0 | 41069162 23,6→33,3 | 41159586 64,2→66,8 | 43828250 32,5→34,7 | 43896354 53,3→55,0 | 47204820 8,9→9,6 | 47429799 51,6→52,9.
+  La regla solo cambia el tipo al final, así que la simulación es exacta; se verá de verdad en la ronda 29.
+- Siguiente: cabinets de cocina que faltan (19 casas) y los otros ~30 «armarios» que sobran sin nada de Apple debajo (colgados a 1–2,4 m:
+  ¿ventanas, cuadros, campanas?) — mirar sus fotos antes de tocar nada.

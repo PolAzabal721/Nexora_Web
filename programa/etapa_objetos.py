@@ -728,6 +728,14 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             # una mesa auxiliar o un banco bajo de la tele (Apple los llama «table»; table → armario era el error de tipo más
             # repetido en la ronda PC 25: 6 casas). Solo «armario»: los mueble_bajo de verdad (mueble de la tele de Pol) no se tocan.
             o["tipo"] = "mesita"
+        if o["tipo"] == "armario" and CFG.get("armario_fino_puerta", True) and b["z0"] < 0.1 and 1.55 <= b["z1"] <= 2.3 \
+                and 0.65 <= max(b["sx"], b["sy"]) <= 1.4 and min(b["sx"], b["sy"]) <= 0.30:
+            # (tarea programada 9 dic 22:30) la regla de la puerta de arriba mira la caja ANTES de bajarla al suelo y de llevarla a la
+            # pared, y se le escapaban puertas: «armario» que sobraba en 29 de 39 casas de la ronda PC 28; 7 de ellos son esto, un
+            # «armario» que llega al suelo, de 0,65–1,4 m de ancho, 1,55–2,3 m de alto y que con todo sigue sin pasar de 30 cm de
+            # fondo (no es un armario de verdad: esos los alarga hasta_pared). Ningún mueble de Apple cae ahí. Simulado sobre la
+            # ronda 28: sube 7 casas (42898714 35,4→50,0; 41069162 23,6→33,3), no baja ninguna. El salón de Pol no tiene ninguno.
+            o["tipo"] = "puerta"
         if o["tipo"] == "descartar": continue
         if o["tipo"] == "silla":   # el color de la carcasa (lo más claro), no la media con patas y suelo
             Cc = C[np.array(o["idx"])].astype(float); lum = Cc.mean(1)
