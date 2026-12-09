@@ -6,7 +6,7 @@
  "muebles_apple": 8,
  "apple_fuera_hab": [],
  "habitacion": {
-  "x0": -1.67,
+  "x0": -2.83,
   "x1": 1.27,
   "y0": -1.9,
   "y1": 1.76
@@ -16,15 +16,15 @@
  "sobran": [
   "armario",
   "silla",
-  "silla",
-  "armario"
+  "armario",
+  "silla"
  ],
  "faltan": [],
  "error_mediano_cm": {
-  "largo": 10.0,
-  "fondo": 8.0,
-  "alto": 35.5,
-  "sitio": 13.5
+  "largo": 11.0,
+  "fondo": 8.5,
+  "alto": 25.0,
+  "sitio": 12.0
  },
  "nota": 81.6,
  "muebles": [
@@ -32,71 +32,71 @@
    "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
-   "iou": 0.75,
+   "iou": 0.72,
    "err_largo_cm": -4,
    "err_fondo_cm": -12,
-   "err_alto_cm": 69,
+   "err_alto_cm": 70,
    "err_sitio_cm": 6
   },
   {
    "apple": "shelf",
    "programa": "armario",
    "tipo_bien": true,
-   "iou": 0.68,
-   "err_largo_cm": 42,
+   "iou": 0.7,
+   "err_largo_cm": 41,
    "err_fondo_cm": 1,
-   "err_alto_cm": -7,
-   "err_sitio_cm": 6
+   "err_alto_cm": -6,
+   "err_sitio_cm": 5
   },
   {
    "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
    "iou": 0.69,
-   "err_largo_cm": 18,
+   "err_largo_cm": 16,
    "err_fondo_cm": -6,
    "err_alto_cm": 18,
-   "err_sitio_cm": 13
+   "err_sitio_cm": 12
+  },
+  {
+   "apple": "chair",
+   "programa": "silla",
+   "tipo_bien": true,
+   "iou": 0.59,
+   "err_largo_cm": 19,
+   "err_fondo_cm": 4,
+   "err_alto_cm": -11,
+   "err_sitio_cm": 8
   },
   {
    "apple": "table",
    "programa": "mesa",
    "tipo_bien": true,
-   "iou": 0.57,
-   "err_largo_cm": -2,
-   "err_fondo_cm": -22,
-   "err_alto_cm": -3,
-   "err_sitio_cm": 25
-  },
-  {
-   "apple": "chair",
-   "programa": "silla",
-   "tipo_bien": true,
-   "iou": 0.55,
-   "err_largo_cm": 12,
-   "err_fondo_cm": 2,
-   "err_alto_cm": -51,
-   "err_sitio_cm": 14
-  },
-  {
-   "apple": "chair",
-   "programa": "silla",
-   "tipo_bien": true,
    "iou": 0.55,
    "err_largo_cm": 2,
-   "err_fondo_cm": 1,
-   "err_alto_cm": -39,
-   "err_sitio_cm": 14
+   "err_fondo_cm": -19,
+   "err_alto_cm": -2,
+   "err_sitio_cm": 26
   },
   {
    "apple": "chair",
    "programa": "silla",
    "tipo_bien": true,
    "iou": 0.52,
-   "err_largo_cm": -8,
-   "err_fondo_cm": -10,
+   "err_largo_cm": -6,
+   "err_fondo_cm": -11,
    "err_alto_cm": -77,
    "err_sitio_cm": 12
+  },
+  {
+   "apple": "chair",
+   "programa": "silla",
+   "tipo_bien": true,
+   "iou": 0.52,
+   "err_largo_cm": 1,
+   "err_fondo_cm": 1,
+   "err_alto_cm": -41,
+   "err_sitio_cm": 14
   },
   {
    "apple": "chair",
@@ -209,25 +209,25 @@
    "sy": 0.45,
    "yaw": 1.57,
    "z0": 0.0,
-   "z1": 1.9
+   "z1": 1.91
   },
   {
    "tipo": "mesa",
    "emparejado": true,
-   "cx": -0.1,
-   "cy": 0.04,
-   "sx": 1.32,
-   "sy": 0.75,
+   "cx": -0.11,
+   "cy": 0.05,
+   "sx": 1.36,
+   "sy": 0.77,
    "yaw": 1.57,
-   "z0": 0.06,
-   "z1": 0.89
+   "z0": 0.07,
+   "z1": 0.9
   },
   {
    "tipo": "armario",
    "emparejado": true,
-   "cx": -0.03,
+   "cx": -0.04,
    "cy": 1.47,
-   "sx": 1.12,
+   "sx": 1.11,
    "sy": 0.45,
    "yaw": 3.14,
    "z0": 0.0,
@@ -236,35 +236,46 @@
   {
    "tipo": "cortina",
    "emparejado": false,
-   "cx": -0.83,
-   "cy": -1.54,
-   "sx": 0.65,
+   "cx": -0.84,
+   "cy": -1.55,
+   "sx": 0.66,
    "sy": 0.32,
-   "yaw": -2.89,
+   "yaw": -2.87,
    "z0": 0.41,
    "z1": 2.18
   },
   {
    "tipo": "cortina",
    "emparejado": false,
-   "cx": 0.72,
+   "cx": 0.73,
    "cy": -1.62,
    "sx": 0.49,
-   "sy": 0.38,
-   "yaw": 0.84,
-   "z0": 0.21,
+   "sy": 0.4,
+   "yaw": 0.85,
+   "z0": 0.19,
    "z1": 2.44
   },
   {
    "tipo": "silla",
    "emparejado": true,
-   "cx": 0.39,
-   "cy": -0.27,
-   "sx": 0.75,
-   "sy": 0.53,
-   "yaw": 0.89,
-   "z0": 0.07,
-   "z1": 0.72
+   "cx": 0.43,
+   "cy": -0.22,
+   "sx": 0.82,
+   "sy": 0.55,
+   "yaw": -2.44,
+   "z0": 0.08,
+   "z1": 1.13
+  },
+  {
+   "tipo": "armario",
+   "emparejado": false,
+   "cx": -1.23,
+   "cy": 1.36,
+   "sx": 1.0,
+   "sy": 0.13,
+   "yaw": 2.52,
+   "z0": 0.0,
+   "z1": 1.56
   },
   {
    "tipo": "armario",
@@ -272,54 +283,32 @@
    "cx": 0.76,
    "cy": 1.43,
    "sx": 0.88,
-   "sy": 0.42,
-   "yaw": 3.14,
+   "sy": 0.41,
+   "yaw": -3.14,
    "z0": 0.0,
-   "z1": 1.16
-  },
-  {
-   "tipo": "armario",
-   "emparejado": false,
-   "cx": -1.22,
-   "cy": 1.35,
-   "sx": 0.99,
-   "sy": 0.13,
-   "yaw": 2.51,
-   "z0": 0.0,
-   "z1": 1.56
+   "z1": 1.17
   },
   {
    "tipo": "silla",
    "emparejado": true,
    "cx": 0.09,
    "cy": -0.73,
-   "sx": 0.65,
+   "sx": 0.64,
    "sy": 0.51,
    "yaw": -3.14,
    "z0": 0.06,
-   "z1": 0.83
+   "z1": 0.81
   },
   {
    "tipo": "radiador",
    "emparejado": false,
    "cx": 0.1,
-   "cy": -1.66,
-   "sx": 0.81,
+   "cy": -1.65,
+   "sx": 0.8,
    "sy": 0.11,
    "yaw": 3.14,
-   "z0": 0.15,
+   "z0": 0.16,
    "z1": 0.7
-  },
-  {
-   "tipo": "silla",
-   "emparejado": false,
-   "cx": 0.73,
-   "cy": -0.15,
-   "sx": 0.46,
-   "sy": 0.22,
-   "yaw": 1.57,
-   "z0": 0.71,
-   "z1": 1.16
   },
   {
    "tipo": "silla",
@@ -329,27 +318,27 @@
    "sx": 0.4,
    "sy": 0.21,
    "yaw": 3.14,
-   "z0": 0.32,
+   "z0": 0.33,
    "z1": 1.17
   },
   {
    "tipo": "silla",
    "emparejado": true,
-   "cx": -0.49,
-   "cy": -0.21,
-   "sx": 0.53,
-   "sy": 0.41,
-   "yaw": 2.33,
+   "cx": -0.48,
+   "cy": -0.23,
+   "sx": 0.55,
+   "sy": 0.39,
+   "yaw": 2.46,
    "z0": 0.78,
    "z1": 1.14
   },
   {
    "tipo": "silla",
    "emparejado": false,
-   "cx": -0.03,
-   "cy": -1.01,
-   "sx": 0.44,
-   "sy": 0.18,
+   "cx": -0.04,
+   "cy": -1.02,
+   "sx": 0.45,
+   "sy": 0.19,
    "yaw": 3.14,
    "z0": 0.74,
    "z1": 1.15
@@ -359,12 +348,23 @@
    "emparejado": false,
    "cx": 1.03,
    "cy": -1.45,
-   "sx": 0.39,
+   "sx": 0.4,
    "sy": 0.24,
    "yaw": -2.9,
    "z0": 0.0,
-   "z1": 0.77
+   "z1": 0.9
+  },
+  {
+   "tipo": "silla",
+   "emparejado": false,
+   "cx": 0.71,
+   "cy": -0.17,
+   "sx": 0.48,
+   "sy": 0.2,
+   "yaw": 1.84,
+   "z0": 0.61,
+   "z1": 1.17
   }
  ],
- "minutos": 96.5
+ "minutos": 83.6
 }

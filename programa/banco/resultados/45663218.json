@@ -14,7 +14,7 @@
   "y1": 2.11
  },
  "encontrados": 9,
- "tipo_correcto": 4,
+ "tipo_correcto": 5,
  "sobran": [
   "armario",
   "armario",
@@ -45,13 +45,13 @@
   "alto": 16.0,
   "sitio": 27.0
  },
- "nota": 13.4,
+ "nota": 16.7,
  "muebles": [
   {
    "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
-   "iou": 0.56,
+   "iou": 0.57,
    "err_largo_cm": 22,
    "err_fondo_cm": -19,
    "err_alto_cm": 36,
@@ -69,8 +69,8 @@
   },
   {
    "apple": "sofa",
-   "programa": "cama",
-   "tipo_bien": false,
+   "programa": "sofa",
+   "tipo_bien": true,
    "iou": 0.56,
    "err_largo_cm": -36,
    "err_fondo_cm": -4,
@@ -418,7 +418,7 @@
    "z1": 1.22
   },
   {
-   "tipo": "cama",
+   "tipo": "sofa",
    "emparejado": true,
    "cx": -0.93,
    "cy": -1.23,
@@ -572,5 +572,5 @@
    "z1": 1.8
   }
  ],
- "minutos": 93.6
+ "minutos": 74.2
 }
