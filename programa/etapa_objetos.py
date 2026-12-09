@@ -458,11 +458,23 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         # los sofás de verdad del banco miden 0,88–1,1 de fondo) y la mesa con sus sillas alrededor sale como una «silla» enorme
         if o["tipo"] == "sofa" and corto_ < 0.85: o["tipo"] = "silla"
         if o["tipo"] == "silla" and corto_ > 0.9: o["tipo"] = "mesa"   # luego la mesa se recorta a su tablero (tapa_real)
+        # (banco de casas, ronda PC 7) lo que dice el detector cuenta más que la forma cuando lo dice CLARO (> 50 % de los votos):
+        # - «silla/sillón/sofá» de cama (≥ 1,2 × 0,6 m) que el detector ve sobre todo como cama: es la cama vista a medias
+        #   (dormitorio 45261289: la cama salía en dos «sillas» de 1,3 y 1,7 m con todos los votos «cama»; 42899139: «sofá»)
+        # - (más abajo) «silla» que el detector ve sobre todo como sofá: es un trozo de sofá → sillón (salón 47115358)
+        tot_v = sum(v_.values()) or 1.0
+        if o["tipo"] in ("silla", "sillon", "sofa") and v_.get("cama", 0) > 0.5 * tot_v and larg >= 1.2 and corto_ >= 0.6:
+            o["tipo"] = "cama"
         # «sillas» imposibles (banco de casas, tarea de las 08:20: era lo que más SOBRABA, 18 en 9 de 16 casas):
         # más altas de 1,35 m (algo colgado en la pared), de menos de 28 cm de lado (un trozo; con 35 cm caía una silla de verdad medio tapada) o largas y estrechas
         # (> 1,2 m con < 0,5 m de fondo: el borde de otro mueble). Las sillas de verdad del banco: 0,40–0,95 m y hasta 1,17 m de alto.
-        if o["tipo"] == "silla" and (b["z1"] > 1.35 or larg < 0.28 or (larg > 1.2 and corto_ < 0.5)):
+        # (ronda PC 7) y de menos de 24 cm de fondo: un respaldo suelto o el canto de otro mueble (sobraban en 4 casas; la silla de
+        # verdad más fina que se encuentra en el banco mide 27 cm de fondo)
+        if o["tipo"] == "silla" and (b["z1"] > 1.35 or larg < 0.28 or corto_ < 0.24 or (larg > 1.2 and corto_ < 0.5)):
             o["tipo"] = "descartar"
+        # (ronda PC 7) silla que el detector ve sobre todo como sofá → sillón (después de quitar las sillas imposibles: un canto
+        # de sofá de 1,65 × 0,24 se tiene que ir, no pasar a sillón)
+        if o["tipo"] == "silla" and v_.get("sofa", 0) > 0.5 * tot_v: o["tipo"] = "sillon"
         if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared

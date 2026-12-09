@@ -232,3 +232,26 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   las paredes: al cambiar la pared, los índices ya no valían. ARREGLADO: la firma incluye la caja de la habitación y el nº de puntos
   candidatos (en las casas donde cambien las paredes se vuelve a detectar). El 33,3 de 42898714 salió con la caché vieja: hay que
   confirmarlo en la ronda PC 4 (la 3 ya había empezado con el código anterior). Las otras 13 casas, iguales que en la ronda 1.
+
+### Tarea programada — 9 dic 14:20 (hora del PC) — rondas PC 4–9 iguales (37,2) → cambio de tipos por votos del detector
+- El bucle sigue en marcha (ronda PC 11 empezada 14:40). Rondas PC 4 a 9: **37,2** todas (sin cambios de código, salen idénticas).
+  La ronda 10 falló al empezar («WinError 183 … codigo»): un script de depuración mío tenía la carpeta `codigo` abierta como
+  carpeta de trabajo y no se pudo borrar. La 11 arrancó sola 1 min después. Para depurar en el PC: NO hacer chdir a `codigo`
+  (usar `banco_pc\depurar`; ahí quedan sim.py = simulador del comprobador sobre los resultados guardados, y real.py = etapa_objetos
+  de verdad sobre los trabajos guardados sin escribir nada).
+- Dormitorio 42898714 vuelve a **0** con la caché buena (el 33,3 de la ronda PC 2 era de la caché vieja): ahora la cama SÍ queda dentro
+  de la habitación, pero el detector solo pone puntos en los pies de la cama (tira de 1,24 × 0,15 m) → pasa a «silla» → se descarta.
+  Causa: el corte de profundidad de cada detección (percentil 15 × 1,35 + 15 cm) deja solo lo más cercano y la cama se ve a lo
+  largo desde los pies. Ver siguiente.
+- Lo que más se repite en la ronda PC 6: SOBRAN 27 «sillas» en 12 casas. Mirándolas una a una: trozos finos (< 24 cm de fondo),
+  trozos de sofá que el detector llama «sofá» y camas vistas a medias que el detector llama «cama» pero salen «silla/sofá» por la forma.
+- etapa_objetos (tipos por tamaño), cuando el detector lo dice CLARO (> 50 % de los votos):
+  1. «silla/sillón/sofá» de ≥ 1,2 × 0,6 m con mayoría de votos «cama» → cama (45261289: la cama salía en dos «sillas»; 42899139: «sofá»).
+  2. «silla» con mayoría de votos «sofá» → sillón (47115358), pero DESPUÉS de quitar sillas imposibles (si no, un canto de sofá de
+     1,65 × 0,24 pasaba a sillón y bajaban 41254555 y 47429788: visto en la primera prueba real y corregido).
+  3. Sillas imposibles: también las de < 24 cm de fondo (con 28 cm bajaba 44358397: allí hay una silla de verdad de 27 cm).
+- COMPROBADO con el código de verdad (real.py, etapa_objetos sobre los 16 trabajos guardados, nota con el simulador, que reproduce
+  las 16 notas de la ronda PC 6): **media 37,27 → 39,59, ninguna baja.** 45261289 14,1→29,8 | 42899139 23,1→30,8 | 47115358 29,6→38,1 |
+  44358397 81,6→85,3 | 41254555 29,4→30,9. En las rondas PC 1 y 2 (simulador) también sube y ninguna baja (36,6→39,0; 40,4→42,4).
+- Siguiente: prueba aparte (caché detecciones_prueba.pkl, no toca la del bucle) de «cama entera»: para las detecciones «cama», seguir
+  el corte de profundidad mientras no haya un hueco > 25 cm (máx. +2 m). Si sube 42898714 sin bajar otras, entra en la ronda siguiente.
