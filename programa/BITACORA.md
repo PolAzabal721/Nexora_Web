@@ -402,3 +402,22 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - 22:55 COMPROBACIÓN en las 24 casas de prueba (sin ver): base 37,6 · afinado 37,9 · afinado+OWLv2 por tipos 37,9 · solo OWLv2 por tipos 36,7.
   → lo del afinador aguanta poquito (+0,3) y OWLv2 NO generaliza (era «de memoria»). Se dejan por defecto min_puntos 400,
   ruido_detecciones 3, sillas_fuertes 4; OWLv2 queda apagado (detector «gdino»). La apuesta es el detector propio.
+
+### Tarea programada — 9 dic 23:20 (hora del PC) — ronda PC 29 (parada por PARAR) → «poco visto» = invento
+- Bucle PARADO a propósito (existe PARAR: la gráfica es para OWLv2 y el entrenamiento de esta noche) → NO se relanza.
+  La carpeta banco_pc se pudo conectar a la sesión (device_bash); simulación con el Python del equipo, sin tocar la gráfica.
+- Ronda PC 29 (22:23–22:41, 23 de 40 casas; la 44358368 se cortó a medias por el PARAR, «sin resultado», no es un fallo):
+  sube justo lo simulado con «armario fino = puerta»: 42898714 35,4→50,0 | 41159586 64,2→66,8 | 43828250 32,5→34,7 |
+  47429799 51,2→52,5; el resto igual, ninguna baja. 44358368: la vertical «por fotos» SÍ se dio la vuelta («−0,95 → se da la vuelta»).
+- Fallo más repetido: muebles que SOBRAN sin nada de Apple debajo. Mirando votos/detecciones no se separan (bajar por votos ≈ 0).
+  Lo que sí los separa: salen ENTEROS en muchas fotos (n_vistas ≥ 12) pero el detector los ve en muy pocas (≤ 20 % de las
+  fotos, 2–5 detecciones en 15–42 fotos): armarios colgados, sillones/sillas fantasma, una tele, un electrodoméstico.
+- etapa_objetos.poco_visto (config "poco_visto", "poco_visto_n" 12, "poco_visto_frac" 0,4, "poco_visto_silla" 0,3), al final
+  (después de vistas_y_recortes, que calcula n_vistas): detecciones / (n_vistas × fotos_detección/fotos) < 0,4 (sillas < 0,3,
+  porque la mesa las tapa) → fuera. Normalizado por las fotos de detección para que un vídeo largo de cliente no lo dispare todo.
+  No toca SIN_FILTRO (cortinas, cuadros, lámparas…). En el afinador (sin recortes) no hace nada.
+  COMPROBADO con la función de verdad + simulador del comprobador sobre las rondas 28+29 (40 casas): **media 43,2 → 44,6**
+  (entreno 52,2 → 54,0; prueba 37,2 → 38,4), **ninguna baja**: 41159586 66,8→77,2 | 45261289 59,6→67,6 | 43649681 43,3→50,0 |
+  47669925 53,3→59,1 | 47670315 55,0→59,4 | 42897939 39,7→42,1 | 43828250 34,7→37,5 | 41159850 47,8→50,4 | +8 casas algo.
+  (Con sillas al mismo 0,4 bajaba 42897939: sus sillas alrededor de la mesa se ven poco.) Se verá de verdad en la ronda 30.
+- Siguiente: cabinets de cocina que faltan (19 casas) y muebles fuera de la habitación medida (paredes).

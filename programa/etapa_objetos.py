@@ -345,12 +345,32 @@ def ejecutar(t):
     t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
+    objetos = poco_visto(t, objetos, len(elegidas) / max(1, len(cams)))
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     t.escribir("objetos.json", objetos)
     return objetos
 
 
 SIN_FILTRO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+
+
+def poco_visto(t, objetos, frac_det):
+    """(9 dic 23:30, config "poco_visto") mueble que sale ENTERO en muchas fotos (n_vistas ≥ 12) pero que el detector casi
+    nunca ve (detecciones / fotos de detección donde sale < 0,4; sillas < 0,3, que se tapan con la mesa): es un invento
+    (armarios colgados, sillas y sillones fantasma). frac_det = fotos de detección / fotos (en ARKit 90/180 = 0,5), para
+    que no dependa de cuántas fotos tenga el vídeo. Necesita n_vistas (vistas_y_recortes); el afinador no lo usa.
+    SIMULADO con el comprobador sobre las rondas PC 28+29 (40 casas): media 43,2 → 44,6 (entreno 52,2 → 54,0;
+    prueba 37,2 → 38,4), ninguna casa baja."""
+    if not CFG.get("poco_visto", True): return objetos
+    N, r, rs = int(CFG.get("poco_visto_n", 12)), float(CFG.get("poco_visto_frac", 0.4)), float(CFG.get("poco_visto_silla", 0.3))
+    fuera = []
+    for o in objetos:
+        nv = o.get("n_vistas")
+        if o["tipo"] in SIN_FILTRO or nv is None or nv < N: continue
+        if o.get("detecciones", 99) / (nv * frac_det) < (rs if o["tipo"] == "silla" else r): fuera.append(o)
+    if fuera:
+        t.log("poco visto (quitado): " + ", ".join(f'{o["tipo"]} ({o.get("detecciones")} det. / {o["n_vistas"]} fotos)' for o in fuera))
+    return [o for o in objetos if not any(o is f for f in fuera)]
 
 
 def _rect(c):
