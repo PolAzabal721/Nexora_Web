@@ -5,7 +5,7 @@
  "escala_real": 0.967,
  "muebles_apple": 18,
  "encontrados": 10,
- "tipo_correcto": 7,
+ "tipo_correcto": 8,
  "sobran": [
   "electrodomestico"
  ],
@@ -20,31 +20,41 @@
   "chair"
  ],
  "error_mediano_cm": {
-  "largo": 13.5,
-  "fondo": 11.0,
+  "largo": 17.0,
+  "fondo": 12.0,
   "alto": 4.5,
-  "sitio": 18.0
+  "sitio": 15.5
  },
- "nota": 37.1,
+ "nota": 42.4,
  "muebles": [
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.53,
+   "err_largo_cm": 6,
+   "err_fondo_cm": 15,
+   "err_alto_cm": 22,
+   "err_sitio_cm": 10
+  },
   {
    "apple": "refrigerator",
    "programa": "electrodomestico",
    "tipo_bien": true,
-   "iou": 0.53,
-   "err_largo_cm": 12,
+   "iou": 0.5,
+   "err_largo_cm": 20,
    "err_fondo_cm": -9,
-   "err_alto_cm": 11,
-   "err_sitio_cm": 13
+   "err_alto_cm": 10,
+   "err_sitio_cm": 14
   },
   {
    "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
    "iou": 0.45,
-   "err_largo_cm": 6,
-   "err_fondo_cm": 12,
-   "err_alto_cm": 19,
+   "err_largo_cm": 15,
+   "err_fondo_cm": -4,
+   "err_alto_cm": -4,
    "err_sitio_cm": 11
   },
   {
@@ -52,9 +62,19 @@
    "programa": "armario",
    "tipo_bien": true,
    "iou": 0.41,
-   "err_largo_cm": 20,
-   "err_fondo_cm": 2,
-   "err_alto_cm": 16,
+   "err_largo_cm": 14,
+   "err_fondo_cm": -4,
+   "err_alto_cm": 5,
+   "err_sitio_cm": 11
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.4,
+   "err_largo_cm": 23,
+   "err_fondo_cm": 3,
+   "err_alto_cm": 17,
    "err_sitio_cm": 14
   },
   {
@@ -62,56 +82,36 @@
    "programa": "armario",
    "tipo_bien": true,
    "iou": 0.38,
-   "err_largo_cm": 14,
-   "err_fondo_cm": -5,
-   "err_alto_cm": -5,
-   "err_sitio_cm": 13
-  },
-  {
-   "apple": "cabinet",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.38,
-   "err_largo_cm": -4,
+   "err_largo_cm": -3,
    "err_fondo_cm": -36,
    "err_alto_cm": 2,
    "err_sitio_cm": 19
   },
   {
+   "apple": "washer",
+   "programa": "mesa",
+   "tipo_bien": false,
+   "iou": 0.37,
+   "err_largo_cm": 86,
+   "err_fondo_cm": -14,
+   "err_alto_cm": -2,
+   "err_sitio_cm": 37
+  },
+  {
    "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
-   "iou": 0.35,
+   "iou": 0.32,
    "err_largo_cm": -10,
    "err_fondo_cm": -35,
    "err_alto_cm": 2,
    "err_sitio_cm": 20
   },
   {
-   "apple": "washer",
-   "programa": "mesa",
-   "tipo_bien": false,
-   "iou": 0.38,
-   "err_largo_cm": 85,
-   "err_fondo_cm": -13,
-   "err_alto_cm": -2,
-   "err_sitio_cm": 38
-  },
-  {
-   "apple": "cabinet",
-   "programa": "estanteria",
-   "tipo_bien": false,
-   "iou": 0.25,
-   "err_largo_cm": -13,
-   "err_fondo_cm": -10,
-   "err_alto_cm": 3,
-   "err_sitio_cm": 19
-  },
-  {
    "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
-   "iou": 0.23,
+   "iou": 0.24,
    "err_largo_cm": 19,
    "err_fondo_cm": -10,
    "err_alto_cm": 5,
@@ -122,11 +122,11 @@
    "programa": "estanteria",
    "tipo_bien": false,
    "iou": 0.15,
-   "err_largo_cm": -28,
+   "err_largo_cm": -27,
    "err_fondo_cm": -29,
    "err_alto_cm": -4,
    "err_sitio_cm": 17
   }
  ],
- "minutos": 27.6
+ "minutos": 25.6
 }

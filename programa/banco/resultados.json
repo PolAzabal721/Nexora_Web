@@ -1,5 +1,5 @@
 {
- "nota_media": 31.0,
+ "nota_media": 31.5,
  "habitaciones": [
   {
    "video": "41254555",
@@ -8,10 +8,12 @@
    "escala_real": 0.95,
    "muebles_apple": 25,
    "encontrados": 12,
-   "tipo_correcto": 9,
+   "tipo_correcto": 8,
    "sobran": [
     "armario",
+    "silla",
     "armario",
+    "silla",
     "silla"
    ],
    "faltan": [
@@ -30,13 +32,13 @@
     "oven"
    ],
    "error_mediano_cm": {
-    "largo": 27.0,
-    "fondo": 10.0,
-    "alto": 12.0,
-    "sitio": 16.0
+    "largo": 36.0,
+    "fondo": 9.0,
+    "alto": 20.0,
+    "sitio": 17.0
    },
-   "nota": 32.2,
-   "minutos": 28.8,
+   "nota": 26.9,
+   "minutos": 32.1,
    "clase": "salon"
   },
   {
@@ -45,30 +47,29 @@
    "desfase_s": 0.0,
    "escala_real": 0.917,
    "muebles_apple": 10,
-   "encontrados": 5,
-   "tipo_correcto": 3,
+   "encontrados": 7,
+   "tipo_correcto": 4,
    "sobran": [
     "armario",
     "sillon",
     "mesa",
-    "sillon",
-    "silla"
+    "mesa",
+    "mesa",
+    "estanteria"
    ],
    "faltan": [
-    "chair",
-    "table",
     "build_in_cabinet",
     "build_in_cabinet",
     "build_in_cabinet"
    ],
    "error_mediano_cm": {
-    "largo": 18.0,
-    "fondo": 6.0,
-    "alto": 10.0,
-    "sitio": 19.0
+    "largo": 31.0,
+    "fondo": 20.0,
+    "alto": 9.0,
+    "sitio": 23.0
    },
-   "nota": 21.2,
-   "minutos": 19.4,
+   "nota": 29.4,
+   "minutos": 34.3,
    "clase": "dormitorio"
   },
   {
@@ -78,7 +79,7 @@
    "escala_real": 0.967,
    "muebles_apple": 18,
    "encontrados": 10,
-   "tipo_correcto": 7,
+   "tipo_correcto": 8,
    "sobran": [
     "electrodomestico"
    ],
@@ -93,13 +94,13 @@
     "chair"
    ],
    "error_mediano_cm": {
-    "largo": 13.5,
-    "fondo": 11.0,
+    "largo": 17.0,
+    "fondo": 12.0,
     "alto": 4.5,
-    "sitio": 18.0
+    "sitio": 15.5
    },
-   "nota": 37.1,
-   "minutos": 27.6,
+   "nota": 42.4,
+   "minutos": 25.6,
    "clase": "cocina"
   },
   {
@@ -114,7 +115,7 @@
     "sofa",
     "armario",
     "silla",
-    "silla",
+    "sillon",
     "mesa",
     "mesa"
    ],
@@ -126,13 +127,13 @@
     "table"
    ],
    "error_mediano_cm": {
-    "largo": 7.0,
+    "largo": 23.0,
     "fondo": 10.0,
-    "alto": 31.0,
-    "sitio": 15.0
+    "alto": 33.0,
+    "sitio": 16.0
    },
    "nota": 42.8,
-   "minutos": 19.2,
+   "minutos": 29.4,
    "clase": "comedor_despacho"
   },
   {
@@ -144,18 +145,18 @@
    "encontrados": 4,
    "tipo_correcto": 1,
    "sobran": [
-    "mesa",
+    "mueble_bajo",
     "silla"
    ],
    "faltan": [],
    "error_mediano_cm": {
-    "largo": 17.0,
-    "fondo": 5.5,
-    "alto": 24.0,
-    "sitio": 11.5
+    "largo": 31.5,
+    "fondo": 8.5,
+    "alto": 13.0,
+    "sitio": 12.0
    },
    "nota": 20.4,
-   "minutos": 22.9,
+   "minutos": 23.9,
    "clase": "bano"
   },
   {
@@ -177,13 +178,13 @@
     "table"
    ],
    "error_mediano_cm": {
-    "largo": 8.0,
-    "fondo": 15.0,
-    "alto": 25.0,
+    "largo": 12.0,
+    "fondo": 17.0,
+    "alto": 29.0,
     "sitio": 11.0
    },
    "nota": 36.3,
-   "minutos": 37.1,
+   "minutos": 19.0,
    "clase": "salon"
   },
   {
@@ -206,13 +207,13 @@
     "table"
    ],
    "error_mediano_cm": {
-    "largo": 13.0,
-    "fondo": 9.0,
+    "largo": 17.0,
+    "fondo": 10.0,
     "alto": 18.0,
     "sitio": 10.0
    },
    "nota": 30.8,
-   "minutos": 23.3,
+   "minutos": 23.8,
    "clase": "dormitorio"
   },
   {
@@ -222,7 +223,7 @@
    "escala_real": 1.054,
    "muebles_apple": 22,
    "encontrados": 11,
-   "tipo_correcto": 6,
+   "tipo_correcto": 5,
    "sobran": [],
    "faltan": [
     "cabinet",
@@ -233,18 +234,18 @@
     "cabinet",
     "cabinet",
     "cabinet",
-    "chair",
+    "shelf",
     "chair",
     "cabinet"
    ],
    "error_mediano_cm": {
-    "largo": 33.0,
-    "fondo": 12.0,
-    "alto": 4.0,
-    "sitio": 21.0
+    "largo": 14.0,
+    "fondo": 12.5,
+    "alto": 8.0,
+    "sitio": 17.0
    },
-   "nota": 27.3,
-   "minutos": 20.1,
+   "nota": 22.7,
+   "minutos": 16.8,
    "clase": "cocina"
   }
  ]

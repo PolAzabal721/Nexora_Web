@@ -17,9 +17,9 @@
   "table"
  ],
  "error_mediano_cm": {
-  "largo": 8.0,
-  "fondo": 15.0,
-  "alto": 25.0,
+  "largo": 12.0,
+  "fondo": 17.0,
+  "alto": 29.0,
   "sitio": 11.0
  },
  "nota": 36.3,
@@ -30,61 +30,61 @@
    "tipo_bien": true,
    "iou": 0.77,
    "err_largo_cm": -5,
-   "err_fondo_cm": -18,
-   "err_alto_cm": -7,
-   "err_sitio_cm": 13
+   "err_fondo_cm": -17,
+   "err_alto_cm": -6,
+   "err_sitio_cm": 12
   },
   {
    "apple": "sofa",
    "programa": "sofa",
    "tipo_bien": true,
    "iou": 0.74,
-   "err_largo_cm": 19,
+   "err_largo_cm": 18,
    "err_fondo_cm": 2,
    "err_alto_cm": -10,
    "err_sitio_cm": 11
   },
   {
-   "apple": "cabinet",
+   "apple": "shelf",
    "programa": "armario",
    "tipo_bien": true,
-   "iou": 0.68,
-   "err_largo_cm": 7,
-   "err_fondo_cm": -19,
-   "err_alto_cm": 139,
+   "iou": 0.67,
+   "err_largo_cm": 8,
+   "err_fondo_cm": -21,
+   "err_alto_cm": 70,
    "err_sitio_cm": 3
   },
   {
    "apple": "table",
    "programa": "estanteria",
    "tipo_bien": false,
-   "iou": 0.65,
-   "err_largo_cm": 8,
-   "err_fondo_cm": -3,
+   "iou": 0.57,
+   "err_largo_cm": 12,
+   "err_fondo_cm": 3,
    "err_alto_cm": 29,
-   "err_sitio_cm": 8
+   "err_sitio_cm": 10
   },
   {
    "apple": "stool",
    "programa": "sillon",
    "tipo_bien": false,
-   "iou": 0.41,
-   "err_largo_cm": 36,
-   "err_fondo_cm": 15,
-   "err_alto_cm": 25,
-   "err_sitio_cm": 22
+   "iou": 0.43,
+   "err_largo_cm": 40,
+   "err_fondo_cm": 19,
+   "err_alto_cm": 36,
+   "err_sitio_cm": 21
   },
   {
-   "apple": "shelf",
+   "apple": "cabinet",
    "programa": "armario",
    "tipo_bien": true,
    "iou": null,
    "modulo_de_fila": true,
    "err_largo_cm": 0,
    "err_fondo_cm": 0,
-   "err_alto_cm": 71,
+   "err_alto_cm": 139,
    "err_sitio_cm": 0
   }
  ],
- "minutos": 37.1
+ "minutos": 19.0
 }
