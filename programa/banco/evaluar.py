@@ -148,11 +148,16 @@ def ejecutar(tid, dir_banco):
     SIN_ETIQUETA_APPLE = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
     sobran = [nos[j]["tipo"] for j in range(len(nos)) if j not in usados_n and nos[j]["tipo"] not in SIN_ETIQUETA_APPLE]
     bien = sum(e["tipo_bien"] for e in emparejados)
+    # diagnóstico (no cambia la nota): muebles de Apple cuyo centro queda FUERA de la habitación que ha medido el programa
+    # (paredes puestas demasiado dentro o salón abierto a otra zona): sus puntos se tiran antes de buscar muebles
+    B = (t.leer("medidas.json") or {}).get("caja") or {}
+    fuera_hab = [g["tipo"] for g in gt if B and (g["caja"]["cx"] < B["x0"] - 0.1 or g["caja"]["cx"] > B["x1"] + 0.1
+                                                  or g["caja"]["cy"] < B["y0"] - 0.1 or g["caja"]["cy"] > B["y1"] + 0.1)]
     propios = [e for e in emparejados if not e.get("modulo_de_fila")]
     med = lambda k: round(float(np.median([abs(e[k]) for e in propios])), 1) if propios else None
     informe = dict(video=vid, alineado_cm=round(100 * res, 1), desfase_s=round(off, 2),
                    escala_real=round(float(s), 3),   # 1.0 = el programa acertó el tamaño de la habitación (supone techo de 2,50 m)
-                   muebles_apple=len(gt), encontrados=len(emparejados), tipo_correcto=bien, sobran=sobran, faltan=faltan,
+                   muebles_apple=len(gt), apple_fuera_hab=fuera_hab, habitacion={k: round(float(v), 2) for k, v in B.items()}, encontrados=len(emparejados), tipo_correcto=bien, sobran=sobran, faltan=faltan,
                    error_mediano_cm=dict(largo=med("err_largo_cm"), fondo=med("err_fondo_cm"), alto=med("err_alto_cm"), sitio=med("err_sitio_cm")),
                    nota=round(100 * bien / max(1, len(gt)) * (len(emparejados) / max(1, len(emparejados) + len(sobran))) ** 0.5, 1),
                    muebles=emparejados,

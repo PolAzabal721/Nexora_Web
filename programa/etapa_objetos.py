@@ -432,14 +432,21 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             # cama o sofá por DÓNDE está lo alto: el sofá tiene el respaldo en un lado LARGO, la cama el cabecero en uno CORTO
             # (antes toda «cama» baja pasaba a sofá y en los dormitorios las camas salían como sofás)
             lado = lado_alto(X[np.array(o["idx"])], b); v_ = o.get("votos_tipo", {})
-            if lado == "corto" and min(b["sx"], b["sy"]) > 0.8: o["tipo"] = "cama"
+            # (banco de casas, tarea de las 08:20) nunca «cama» si el detector no la vio NI UNA vez como cama: en el salón
+            # 41254555 el sofá de 3 plazas y la mesa del comedor con sus sillas salían «cama» solo por la forma
+            if lado == "corto" and min(b["sx"], b["sy"]) > 0.8 and v_.get("cama", 0) > 0: o["tipo"] = "cama"
             elif lado == "largo": o["tipo"] = "sofa"
-            elif larg >= 1.7 and min(b["sx"], b["sy"]) >= 0.85 and v_.get("cama", 0) >= v_.get("sofa", 0):
+            elif larg >= 1.7 and min(b["sx"], b["sy"]) >= 0.85 and v_.get("cama", 0) > 0 and v_.get("cama", 0) >= v_.get("sofa", 0):
                 o["tipo"] = "cama"   # del tamaño de una cama y el detector la vio más como cama que como sofá
             elif o["tipo"] == "sillon": o["tipo"] = "sofa"
         # tamaños imposibles para su tipo (banco de casas: «sofás» de 0,7 m que eran sillas, «camas» de 1,1 m…)
         corto_ = min(b["sx"], b["sy"])
-        if o["tipo"] == "cama" and (larg < 1.6 or corto_ < 0.75):
+        v_ = o.get("votos_tipo", {}); cama_ = v_.get("cama", 0) / max(1e-9, sum(v_.values()))
+        # cama vista solo en parte (la colcha tapa un trozo, o queda al borde del vídeo): si el detector la ve casi siempre como
+        # cama, ancha y baja, se queda cama aunque mida menos de 1,6 m (dormitorio 41159586: dos camas de 2,15 m vistas de 1,4 m)
+        cama_parcial = cama_ >= 0.7 and corto_ >= 0.8 and b["z1"] < 0.9 and larg >= 1.2
+        if cama_parcial and o["tipo"] in ("sofa", "sillon", "silla"): o["tipo"] = "cama"   # p. ej. el «respaldo» era la almohada
+        if o["tipo"] == "cama" and (larg < 1.6 or corto_ < 0.75) and not cama_parcial:
             o["tipo"] = "silla" if larg < 0.85 else ("sofa" if larg >= 1.2 else "sillon")
         if o["tipo"] == "sofa" and larg < 1.0:
             o["tipo"] = "silla" if larg < 0.75 else "sillon"
@@ -447,6 +454,11 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         # los sofás de verdad del banco miden 0,88–1,1 de fondo) y la mesa con sus sillas alrededor sale como una «silla» enorme
         if o["tipo"] == "sofa" and corto_ < 0.85: o["tipo"] = "silla"
         if o["tipo"] == "silla" and corto_ > 0.9: o["tipo"] = "mesa"   # luego la mesa se recorta a su tablero (tapa_real)
+        # «sillas» imposibles (banco de casas, tarea de las 08:20: era lo que más SOBRABA, 18 en 9 de 16 casas):
+        # más altas de 1,35 m (algo colgado en la pared), de menos de 28 cm de lado (un trozo; con 35 cm caía una silla de verdad medio tapada) o largas y estrechas
+        # (> 1,2 m con < 0,5 m de fondo: el borde de otro mueble). Las sillas de verdad del banco: 0,40–0,95 m y hasta 1,17 m de alto.
+        if o["tipo"] == "silla" and (b["z1"] > 1.35 or larg < 0.28 or (larg > 1.2 and corto_ < 0.5)):
+            o["tipo"] = "descartar"
         if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared

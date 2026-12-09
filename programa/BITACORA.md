@@ -161,3 +161,28 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 - (Sesión principal, 07:15) Ronda 8 final: **36,0** (baño 56,7). La sesión principal había preparado «mínimo 3 detecciones por
   mueble», pero la tarea de las 06:20 ya ha metido un filtro de ruido más completo (quitar_ruido) en la ronda 9: se descarta lo
   mío para no duplicar. La sesión principal solo vigila la ronda 9.
+- Resultado ronda 9 (run 48240858586): **nota media 34,0 con 16 casas**; **las 8 de siempre: 37,2** (ronda 8: 36,0; ninguna baja,
+  coincide con lo simulado). Casas nuevas: salón 45663218: 16,7 | salón 47670291: 41,0 | salón 47429799: 52,9 | salón 47115358: 29,6 |
+  dormitorio 45261289: 0,0 | dormitorio 48018508: 25,0 | dormitorio 42898714: 0,0 | comedor/despacho 44358397: 81,6.
+
+### Tarea programada 08:20 — 9 dic 08:50 (paso 5: seguir con las 16) — ronda 10
+- Lo que más se repite en las 16 casas: SOBRAN «sillas» (18, en 9 casas) y «armarios» (21, en 9 casas); FALTAN cabinets de cocina (26),
+  sillas (10) y mesas (7); camas que salen «sofá» y sofás/mesas que salen «cama».
+- etapa_objetos (tipos por tamaño):
+  1. Nunca «cama» si el detector no la vio NI UNA vez como cama (salón 41254555: el sofá de 3 plazas y la mesa del comedor con sus
+     6 sillas salían «cama» solo por la forma).
+  2. Cama vista en parte: si ≥ 70 % de los votos del detector son «cama», mide ≥ 0,8 de ancho, ≥ 1,2 de largo y < 0,9 de alto, es
+     cama aunque mida menos de 1,6 m (dormitorio 41159586: las dos camas de 2,15 m se veían de 1,4 m y salían «sofá»).
+  3. Fuera «sillas» imposibles: más altas de 1,35 m, de < 28 cm de lado, o > 1,2 m de largo con < 0,5 de fondo.
+     (Con < 35 cm caía una silla de verdad medio tapada en el salón 47429799: se dejó en 28 cm.)
+- COMPROBADO SIN LANZAR con el simulador del comprobador sobre las cajas de la ronda 9 (reproduce las 16 notas; las reglas de camas
+  solo se pueden simular en las 8 de siempre, que tienen los votos guardados): media 16 casas 34,1 → 35,9; ninguna baja.
+  dormitorio 41159586 31,9→50,2 | salón 41254555 29,7→35,5 | baño 42898752 61,2→67,1.
+- evaluar.py (solo diagnóstico, no cambia la nota): guarda la habitación medida y `apple_fuera_hab` (muebles de Apple con el centro
+  fuera de esa habitación). En la ronda 9, en 6 de 16 casas hay muebles de Apple FUERA de la habitación medida (17 en total: sofás,
+  mesas, sillas, la cama del dormitorio 48018508…): las paredes se ponen demasiado dentro o el salón está abierto a otra zona, y
+  esos puntos se tiran antes de buscar muebles. Es el siguiente candidato gordo (etapa_medidas, elegir la pared), pero no se puede
+  simular sin las nubes: se deja para probar con el diagnóstico de esta ronda.
+- Descartado: «armario» alto (> 1,95 m), de 0,6–1 m y < 0,4 de fondo → puerta. Sube poco (+0,1) y se comería una estantería tipo
+  Billy (0,80 × 0,28 × 2,02) en casa de un cliente.
+  OJO en el PC de Pol: comprobar que su sofá en L no sale «cama» ni pierde ninguna silla del comedor.
