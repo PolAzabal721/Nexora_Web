@@ -523,6 +523,18 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         # de 4–25 cm de fondo); se queda armario y luego llega hasta la pared (hasta_pared)
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4 and b["z1"] - b["z0"] < 0.5: o["tipo"] = "estanteria"
         if o["tipo"] == "estanteria" and b["z0"] > 1.0 and b["z1"] - b["z0"] >= 0.5: o["tipo"] = "armario"; o["colgado"] = True
+        if o["tipo"] == "tele" and min(b["sx"], b["sy"]) > 0.15 and CFG.get("tele_fina", True):
+            # (9 dic 19:30) la tele es fina (≈ 8 cm) y suele estar contra la pared: la caja salía de 60–70 cm de fondo (lo que hay
+            # delante o el mueble de debajo) y no cuadraba con la tele de verdad (faltaban teles en 3 casas y «sobraban» otras)
+            c_, s_ = np.cos(b["yaw"]), np.sin(b["yaw"])
+            corto = np.array([-s_, c_]) if b["sx"] >= b["sy"] else np.array([c_, s_])
+            p_ = np.array([b["cx"], b["cy"]]); prof = min(b["sx"], b["sy"])
+            dist = lambda q: min(q[0] - B["x0"], B["x1"] - q[0], q[1] - B["y0"], B["y1"] - q[1])
+            sg = 1 if dist(p_ + corto * prof / 2) < dist(p_ - corto * prof / 2) else -1
+            p_ = p_ + corto * sg * (prof - 0.08) / 2
+            b["cx"], b["cy"] = float(p_[0]), float(p_[1])
+            if b["sx"] >= b["sy"]: b["sy"] = 0.08
+            else: b["sx"] = 0.08
         if o["tipo"] == "radiador":   # radiador: fino (≈10 cm) y pegado a la pared; empieza a unos 15 cm del suelo
             c_, s_ = np.cos(b["yaw"]), np.sin(b["yaw"])
             corto = np.array([-s_, c_]) if b["sx"] >= b["sy"] else np.array([c_, s_])
