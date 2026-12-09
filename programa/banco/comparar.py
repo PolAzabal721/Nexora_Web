@@ -17,6 +17,7 @@ if __name__ == "__main__":
     res = []
     for c in cfgs:
         notas = pool.map(_una, [(v, c) for v in casas])
-        res.append(dict(cfg=c, media=round(sum(notas) / len(notas), 2), casas=dict(zip(casas, notas))))
+        val = [x for x in notas if x is not None]
+        res.append(dict(cfg=c, media=round(sum(val) / max(1, len(val)), 2), casas=dict(zip(casas, notas))))
         print(time.strftime("%H:%M:%S"), json.dumps(c), "media", res[-1]["media"], flush=True)
     json.dump(res, open(os.path.join(RAIZ, "comparar.json"), "w"), indent=1)

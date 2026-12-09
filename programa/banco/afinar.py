@@ -72,7 +72,7 @@ def _una(args):
     try:
         with contextlib.redirect_stdout(io.StringIO()):
             etapa_objetos.ejecutar(Trabajo(tid))
-            return evaluar.ejecutar(tid, os.path.join(RAIZ, "arkit", vid)).get("nota", 0)
+            return evaluar.ejecutar(tid, os.path.join(RAIZ, "arkit", vid)).get("nota")   # None: la casa no puntúa
     except Exception as e:
         return 0
 
@@ -97,6 +97,7 @@ def main(pasadas=2):
         falta = [h["video_id"] for h in grupo if (h["video_id"], tuple(sorted(cfg.items()))) not in cache]
         for vid, n_ in zip(falta, pool.map(_una, [(v, cfg) for v in falta])): cache[(vid, tuple(sorted(cfg.items())))] = n_
         tot = [cache[(h["video_id"], tuple(sorted(cfg.items())))] for h in grupo]
+        tot = [x for x in tot if x is not None]
         return round(sum(tot) / max(1, len(tot)), 2)
 
     t0 = time.time()
