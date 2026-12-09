@@ -116,7 +116,7 @@
   },
   {
    "apple": "table",
-   "programa": "cama",
+   "programa": "sofa",
    "tipo_bien": false,
    "iou": 0.33,
    "err_largo_cm": -88,
@@ -156,5 +156,5 @@
    "err_sitio_cm": 0
   }
  ],
- "minutos": 28.4
+ "minutos": 28.8
 }

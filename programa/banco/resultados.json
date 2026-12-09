@@ -36,7 +36,7 @@
     "sitio": 16.0
    },
    "nota": 32.2,
-   "minutos": 28.4,
+   "minutos": 28.8,
    "clase": "salon"
   },
   {
@@ -49,9 +49,9 @@
    "tipo_correcto": 3,
    "sobran": [
     "armario",
-    "cama",
+    "sillon",
     "mesa",
-    "cama",
+    "sillon",
     "silla"
    ],
    "faltan": [
@@ -68,7 +68,7 @@
     "sitio": 19.0
    },
    "nota": 21.2,
-   "minutos": 29.7,
+   "minutos": 19.4,
    "clase": "dormitorio"
   },
   {
@@ -99,7 +99,7 @@
     "sitio": 18.0
    },
    "nota": 37.1,
-   "minutos": 24.8,
+   "minutos": 27.6,
    "clase": "cocina"
   },
   {
@@ -132,7 +132,7 @@
     "sitio": 15.0
    },
    "nota": 42.8,
-   "minutos": 29.6,
+   "minutos": 19.2,
    "clase": "comedor_despacho"
   },
   {
@@ -155,7 +155,7 @@
     "sitio": 11.5
    },
    "nota": 20.4,
-   "minutos": 27.0,
+   "minutos": 22.9,
    "clase": "bano"
   },
   {
@@ -183,7 +183,7 @@
     "sitio": 11.0
    },
    "nota": 36.3,
-   "minutos": 28.5,
+   "minutos": 37.1,
    "clase": "salon"
   },
   {
@@ -212,7 +212,7 @@
     "sitio": 10.0
    },
    "nota": 30.8,
-   "minutos": 26.6,
+   "minutos": 23.3,
    "clase": "dormitorio"
   },
   {
@@ -244,7 +244,7 @@
     "sitio": 21.0
    },
    "nota": 27.3,
-   "minutos": 35.2,
+   "minutos": 20.1,
    "clase": "cocina"
   }
  ]

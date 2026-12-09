@@ -8,9 +8,9 @@
  "tipo_correcto": 3,
  "sobran": [
   "armario",
-  "cama",
+  "sillon",
   "mesa",
-  "cama",
+  "sillon",
   "silla"
  ],
  "faltan": [
@@ -30,8 +30,8 @@
  "muebles": [
   {
    "apple": "chair",
-   "programa": "sofa",
-   "tipo_bien": false,
+   "programa": "silla",
+   "tipo_bien": true,
    "iou": 0.61,
    "err_largo_cm": 12,
    "err_fondo_cm": 1,
@@ -50,8 +50,8 @@
   },
   {
    "apple": "bed",
-   "programa": "cama",
-   "tipo_bien": true,
+   "programa": "sofa",
+   "tipo_bien": false,
    "iou": 0.43,
    "err_largo_cm": -70,
    "err_fondo_cm": -22,
@@ -79,5 +79,5 @@
    "err_sitio_cm": 69
   }
  ],
- "minutos": 29.7
+ "minutos": 19.4
 }
