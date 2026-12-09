@@ -186,3 +186,6 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 - Descartado: «armario» alto (> 1,95 m), de 0,6–1 m y < 0,4 de fondo → puerta. Sube poco (+0,1) y se comería una estantería tipo
   Billy (0,80 × 0,28 × 2,02) en casa de un cliente.
   OJO en el PC de Pol: comprobar que su sofá en L no sale «cama» ni pierde ninguna silla del comedor.
+
+## CAMBIO DE PLAN (9 dic 10:20, lo pide Pol): NO se para a las 12:00. Sigue cada 2 h hasta que Pol diga basta.
+Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banco con casas nuevas y seguir.
