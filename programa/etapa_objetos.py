@@ -267,7 +267,10 @@ def quitar_ruido(t, objetos):
     dmax, cmin = CFG.get("ruido_detecciones", 4), CFG.get("ruido_confianza", 0.35)
     fuera = set()
     for k, o in enumerate(objetos):
-        if o["tipo"] not in SIN_FILTRO and o.get("detecciones", 99) <= dmax and o.get("confianza", 1) < cmin: fuera.add(k)
+        # (9 dic 16:30) un mueble de cocina o armario LARGO (≥ 1,2 m) no es ruido aunque se vea poco (cocina 47429788: una fila
+        # de muebles de 1,76 m vista en 2 fotos se quitaba)
+        grande = o["tipo"] in ("armario", "mueble_bajo") and max(o["caja"]["sx"], o["caja"]["sy"]) >= 1.2 and CFG.get("ruido_respeta_grandes", True)
+        if o["tipo"] not in SIN_FILTRO and o.get("detecciones", 99) <= dmax and o.get("confianza", 1) < cmin and not grande: fuera.add(k)
     for i, a in enumerate(objetos):
         for j, b in enumerate(objetos):
             if i >= j or i in fuera or j in fuera or a["tipo"] != b["tipo"]: continue
@@ -530,6 +533,12 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
                     ex_.append(b["cx"] + a_ * b["sx"] / 2 * c_ - d_ * b["sy"] / 2 * s_); ey_.append(b["cy"] + a_ * b["sx"] / 2 * s_ + d_ * b["sy"] / 2 * c_)
             if min(min(ex_) - B["x0"], B["x1"] - max(ex_), min(ey_) - B["y0"], B["y1"] - max(ey_)) <= 0.25:
                 o["tipo"] = "mueble_bajo" if b["z1"] <= 1.0 else "armario"
+        if o["tipo"] in ("armario", "mueble_bajo") and CFG.get("muebles_hasta_pared", True): hasta_pared(b, B)
+        if o["tipo"] == "mesa" and b["z0"] > 0.3 and CFG.get("mesa_sin_patas", True) and 0.6 <= b["z1"] <= 0.85 \
+                and larg >= 0.9 and min(b["sx"], b["sy"]) >= 0.5:
+            # (9 dic 16:30) tablero de comedor a su altura pero sin patas a la vista (las tapan las sillas): es una mesa que llega
+            # al suelo, no algo encima de otro mueble (salón 45663218: la mesa de 1,8 m y sus sillas desaparecían enteras)
+            b["z0"] = 0.0
         if o["tipo"] == "mesa" and b["z0"] > 0.3:   # "mesa" que no toca el suelo (rascador, cosas encima de otro mueble)
             o["tipo"] = "descartar"
         if o["tipo"] == "mesa" and larg < 0.75 and b["z1"] < 0.8:   # cosas pequeñas a ras de suelo (camas de mascota…): fuera
@@ -546,6 +555,29 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
     objetos = [o for o in objetos if o["tipo"] != "descartar"]
     for k, o in enumerate(objetos): o["id"] = k
     return objetos
+
+
+def hasta_pared(b, B, fondo_max=0.35, hueco_max=0.5):
+    """(banco de casas, 9 dic 16:30) De un armario o un mueble de cocina contra la pared la cámara solo ve el FRENTE: la caja
+    salía de 15–20 cm de fondo y separada de la pared (cocina 47429788: armarios de 0,55 m medidos de 0,18 m). Si el mueble es
+    fino (≤ 35 cm) y la pared de detrás está a ≤ 50 cm, se alarga hacia atrás hasta la pared (máx. 62 cm de fondo; 40 si cuelga)."""
+    c, s = np.cos(b["yaw"]), np.sin(b["yaw"])
+    if b["sx"] >= b["sy"]: n, f, k = (-s, c), b["sy"], "sy"
+    else: n, f, k = (c, s), b["sx"], "sx"
+    if f > fondo_max: return
+    if abs(n[0]) > 0.95: ax = 0
+    elif abs(n[1]) > 0.95: ax = 1
+    else: return   # en diagonal: no se toca
+    cc = b["cx"] if ax == 0 else b["cy"]; lo, hi = (B["x0"], B["x1"]) if ax == 0 else (B["y0"], B["y1"])
+    g_lo, g_hi = (cc - f / 2) - lo, hi - (cc + f / 2)
+    if min(g_lo, g_hi) > hueco_max or min(g_lo, g_hi) < 0: return
+    tope = 0.62 if b["z0"] < 0.4 else 0.40
+    if g_lo < g_hi: nuevo = min(f + g_lo, tope); c2 = (cc + f / 2) - nuevo / 2   # el frente se queda donde está
+    else: nuevo = min(f + g_hi, tope); c2 = (cc - f / 2) + nuevo / 2
+    if nuevo <= f: return
+    b[k] = float(nuevo)
+    if ax == 0: b["cx"] = float(c2)
+    else: b["cy"] = float(c2)
 
 
 def forma_sofa(P, b):

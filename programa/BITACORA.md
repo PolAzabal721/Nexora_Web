@@ -264,3 +264,24 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   lo que hay entre la cámara y la cama. Queda pendiente (quizá usar la profundidad de ARKit para rellenar la superficie de la cama).
 - Siguiente: lo que más se repite ahora es FALTAN cabinets de cocina (34, en 8 casas) y sillas (19, en 9 casas): mirar si están
   dentro de la habitación y sin detección, o detectados y unidos a otro mueble.
+
+### Tarea programada — 9 dic 16:20 (hora del PC) — rondas PC 13–18 iguales (39,6) → muebles hasta la pared, filas largas y mesas sin patas
+- El bucle sigue vivo (pc.py bucle, PID 25988) pero desde el último cambio no repite rondas (código igual = misma nota): última, ronda PC 18 (15:49) = **39,6**.
+  La carpeta banco_pc NO está conectada a esta sesión: todo se lee y se lanza desde el Blender de Pol.
+- Lo que más falta en la ronda 18: cabinets 34, sillas 19, hornos 8, mesas 7. Traza nueva `banco_pc\depurar\traza.py <casas>` (copia del código en
+  `depurar\cod3`, sin chdir a `codigo`): para cada mueble de Apple que falta dice qué detecciones lo tocan y en qué paso se pierde.
+  Visto: (1) armarios y muebles de cocina contra la pared salen solo con el FRENTE (0,15–0,20 m de fondo, a 0,3–0,45 m de la pared) y no
+  cubren los módulos de Apple; (2) una fila de cocina de 1,76 m vista en 2 fotos con confianza 0,35 la quitaba quitar_ruido; (3) mesas de
+  comedor con el tablero a 0,63–0,78 m y las patas tapadas por las sillas: z0 > 0,3 → «descartar», y con ellas las sillas que se habían
+  unido a la mesa (salón 45663218: la mesa de 1,8 m y 3 sillas desaparecían).
+- etapa_objetos (3 cambios, cada uno con su interruptor en config):
+  1. `hasta_pared()` ("muebles_hasta_pared"): armario/mueble_bajo de ≤ 35 cm de fondo con la pared detrás a ≤ 50 cm → se alarga hacia
+     atrás hasta la pared (el frente no se mueve; máx. 62 cm, o 40 cm si cuelga a > 0,4 m del suelo). Solo cajas alineadas con las paredes.
+  2. quitar_ruido ("ruido_respeta_grandes"): armario/mueble_bajo de ≥ 1,2 m de largo no se quita aunque tenga ≤ 4 detecciones y poca confianza.
+  3. ("mesa_sin_patas") «mesa» con z0 > 0,3 pero tablero a 0,60–0,85 m, ≥ 0,9 m de largo y ≥ 0,5 de fondo → llega al suelo (z0 = 0), no se descarta.
+- COMPROBADO con el código de verdad (depurar\real18.py: etapa_objetos sobre los 16 trabajos guardados con su caché, nota con el simulador;
+  el código actual reproduce las 16 notas de la ronda 18): **media 39,59 → 42,34, ninguna baja.**
+  47429788 43,5→70,7 | 47429799 39,4→47,6 | 41254555 30,9→35,5 | 45663218 22,6→26,6. Por separado: solo 1 → 41,29; solo 2 → 39,87; 1+2 → 41,58.
+- OJO en el PC de Pol (vídeo de cliente): comprobar que el mueble de la tele o un aparador separado de la pared por un radiador no se alarga raro.
+- Siguiente: sillas alrededor de la mesa que se come la mesa («trozo pequeño dentro de un mueble grande»: 47429799, 45663218, 47670291),
+  la península de la cocina 47429788 (una sola detección «mesa» → n < 2) y el dormitorio 42898714 (sigue en 0).
