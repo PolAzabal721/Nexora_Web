@@ -77,14 +77,28 @@ def ronda(n):
     return res
 
 
+def huella_codigo():
+    import hashlib
+    h = hashlib.sha1()
+    for raiz, _, fs in sorted(os.walk(CODIGO)):
+        if "libs" in raiz or "__pycache__" in raiz: continue
+        for f in sorted(fs):
+            if f.endswith((".py", ".json")) and f != "config.json": h.update(open(os.path.join(raiz, f), "rb").read())
+    return h.hexdigest()
+
+
 def bucle():
     n = len([d for d in os.listdir(RES) if d.startswith("ronda_pc_")]) + 1 if os.path.isdir(RES) else 1
+    ultima = None
     while not os.path.exists(os.path.join(RAIZ, "PARAR")):
         try:
+            codigo_al_dia(); h = huella_codigo()
+            if h == ultima:   # el código no ha cambiado: repetir la ronda daría lo mismo (las detecciones están en caché)
+                time.sleep(600); continue
             if ronda(n) is None: break
+            ultima = h; n += 1
         except Exception as e:
             log("fallo en la ronda", n, e); time.sleep(60)
-        n += 1
     log("PARADO (existe el archivo PARAR)")
 
 
