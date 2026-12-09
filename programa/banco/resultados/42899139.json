@@ -4,7 +4,7 @@
  "desfase_s": 0.0,
  "escala_real": 1.221,
  "muebles_apple": 13,
- "encontrados": 7,
+ "encontrados": 5,
  "tipo_correcto": 3,
  "sobran": [],
  "faltan": [
@@ -13,12 +13,14 @@
   "cabinet",
   "cabinet",
   "tv_monitor",
-  "cabinet"
+  "table",
+  "cabinet",
+  "table"
  ],
  "error_mediano_cm": {
-  "largo": 25.0,
-  "fondo": 6.0,
-  "alto": 18.0,
+  "largo": 33.0,
+  "fondo": 9.0,
+  "alto": 19.0,
   "sitio": 15.0
  },
  "nota": 23.1,
@@ -32,16 +34,6 @@
    "err_fondo_cm": -6,
    "err_alto_cm": -19,
    "err_sitio_cm": 2
-  },
-  {
-   "apple": "table",
-   "programa": "armario",
-   "tipo_bien": false,
-   "iou": 0.69,
-   "err_largo_cm": -25,
-   "err_fondo_cm": -4,
-   "err_alto_cm": 10,
-   "err_sitio_cm": 12
   },
   {
    "apple": "chair",
@@ -82,16 +74,6 @@
    "err_fondo_cm": 15,
    "err_alto_cm": 31,
    "err_sitio_cm": 22
-  },
-  {
-   "apple": "table",
-   "programa": "silla",
-   "tipo_bien": false,
-   "iou": 0.14,
-   "err_largo_cm": 8,
-   "err_fondo_cm": 2,
-   "err_alto_cm": 12,
-   "err_sitio_cm": 36
   }
  ],
  "cajas_apple": [
@@ -174,7 +156,7 @@
   },
   {
    "tipo": "table",
-   "encontrado": true,
+   "encontrado": false,
    "cx": 1.26,
    "cy": 1.14,
    "sx": 0.46,
@@ -218,7 +200,7 @@
   },
   {
    "tipo": "table",
-   "encontrado": true,
+   "encontrado": false,
    "cx": -0.32,
    "cy": -1.64,
    "sx": 0.96,
@@ -274,17 +256,6 @@
    "z1": 0.87
   },
   {
-   "tipo": "armario",
-   "emparejado": true,
-   "cx": -0.44,
-   "cy": -1.63,
-   "sx": 0.71,
-   "sy": 0.36,
-   "yaw": -3.14,
-   "z0": 0.0,
-   "z1": 0.71
-  },
-  {
    "tipo": "cortina",
    "emparejado": false,
    "cx": 2.24,
@@ -316,18 +287,7 @@
    "yaw": 1.57,
    "z0": 0.51,
    "z1": 0.94
-  },
-  {
-   "tipo": "silla",
-   "emparejado": true,
-   "cx": 1.62,
-   "cy": 1.09,
-   "sx": 0.53,
-   "sy": 0.47,
-   "yaw": 3.14,
-   "z0": 0.26,
-   "z1": 0.92
   }
  ],
- "minutos": 68.5
+ "minutos": 66.3
 }

@@ -90,7 +90,7 @@
    "apple": "washer",
    "programa": "mesa",
    "tipo_bien": false,
-   "iou": 0.34,
+   "iou": 0.35,
    "err_largo_cm": 81,
    "err_fondo_cm": -18,
    "err_alto_cm": 0,
@@ -493,5 +493,5 @@
    "z1": 1.12
   }
  ],
- "minutos": 66.4
+ "minutos": 89.8
 }

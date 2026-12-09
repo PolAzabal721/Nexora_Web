@@ -12,11 +12,9 @@
   "armario",
   "silla",
   "armario",
-  "armario",
   "mueble_bajo",
   "mesa",
   "silla",
-  "tele",
   "silla"
  ],
  "faltan": [
@@ -29,7 +27,7 @@
   "alto": 8.0,
   "sitio": 7.5
  },
- "nota": 34.6,
+ "nota": 36.7,
  "muebles": [
   {
    "apple": "sofa",
@@ -340,17 +338,6 @@
   {
    "tipo": "armario",
    "emparejado": false,
-   "cx": 0.33,
-   "cy": 2.09,
-   "sx": 1.23,
-   "sy": 0.39,
-   "yaw": -3.14,
-   "z0": 0.0,
-   "z1": 0.97
-  },
-  {
-   "tipo": "armario",
-   "emparejado": false,
    "cx": 3.98,
    "cy": -0.68,
    "sx": 0.87,
@@ -459,17 +446,6 @@
    "z1": 0.46
   },
   {
-   "tipo": "tele",
-   "emparejado": false,
-   "cx": -0.2,
-   "cy": 1.89,
-   "sx": 0.3,
-   "sy": 0.24,
-   "yaw": 2.63,
-   "z0": 0.2,
-   "z1": 0.71
-  },
-  {
    "tipo": "silla",
    "emparejado": false,
    "cx": -2.34,
@@ -481,5 +457,5 @@
    "z1": 0.65
   }
  ],
- "minutos": 92.6
+ "minutos": 91.5
 }

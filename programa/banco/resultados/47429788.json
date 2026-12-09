@@ -4,10 +4,9 @@
  "desfase_s": 0.0,
  "escala_real": 1.054,
  "muebles_apple": 22,
- "encontrados": 13,
+ "encontrados": 12,
  "tipo_correcto": 10,
  "sobran": [
-  "armario",
   "silla"
  ],
  "faltan": [
@@ -19,15 +18,16 @@
   "cabinet",
   "cabinet",
   "chair",
+  "cabinet",
   "cabinet"
  ],
  "error_mediano_cm": {
-  "largo": 15.0,
-  "fondo": 6.0,
-  "alto": 10.0,
-  "sitio": 16.0
+  "largo": 14.0,
+  "fondo": 5.0,
+  "alto": 11.5,
+  "sitio": 13.5
  },
- "nota": 42.3,
+ "nota": 43.7,
  "muebles": [
   {
    "apple": "chair",
@@ -98,16 +98,6 @@
    "err_fondo_cm": 0,
    "err_alto_cm": -10,
    "err_sitio_cm": 19
-  },
-  {
-   "apple": "cabinet",
-   "programa": "estanteria",
-   "tipo_bien": false,
-   "iou": 0.44,
-   "err_largo_cm": -64,
-   "err_fondo_cm": 6,
-   "err_alto_cm": 9,
-   "err_sitio_cm": 18
   },
   {
    "apple": "cabinet",
@@ -385,7 +375,7 @@
   },
   {
    "tipo": "cabinet",
-   "encontrado": true,
+   "encontrado": false,
    "cx": 1.64,
    "cy": 0.78,
    "sx": 1.71,
@@ -474,17 +464,6 @@
    "z1": 1.56
   },
   {
-   "tipo": "estanteria",
-   "emparejado": true,
-   "cx": 1.52,
-   "cy": 0.91,
-   "sx": 1.07,
-   "sy": 0.66,
-   "yaw": 2.72,
-   "z0": 1.39,
-   "z1": 2.34
-  },
-  {
    "tipo": "silla",
    "emparejado": true,
    "cx": -1.72,
@@ -505,17 +484,6 @@
    "yaw": -3.14,
    "z0": 0.05,
    "z1": 0.86
-  },
-  {
-   "tipo": "armario",
-   "emparejado": false,
-   "cx": 3.65,
-   "cy": 0.35,
-   "sx": 0.46,
-   "sy": 0.23,
-   "yaw": 1.85,
-   "z0": 0.0,
-   "z1": 0.84
   },
   {
    "tipo": "silla",
@@ -562,5 +530,5 @@
    "z1": 2.43
   }
  ],
- "minutos": 68.7
+ "minutos": 82.0
 }
