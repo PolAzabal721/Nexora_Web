@@ -518,7 +518,11 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         if o["tipo"] == "silla" and v_.get("sofa", 0) > 0.5 * tot_v: o["tipo"] = "sillon"
         if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
-        if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared
+        # balda colgada en la pared: fina de fondo Y de poca altura. (9 dic 19:15) Si mide más de 50 cm de alto y está colgada
+        # por encima de 1 m es un ARMARIO colgado del que solo se ve el frente (cocina 42899486: los 5 altos salían «estantería»
+        # de 4–25 cm de fondo); se queda armario y luego llega hasta la pared (hasta_pared)
+        if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4 and b["z1"] - b["z0"] < 0.5: o["tipo"] = "estanteria"
+        if o["tipo"] == "estanteria" and b["z0"] > 1.0 and b["z1"] - b["z0"] >= 0.5: o["tipo"] = "armario"; o["colgado"] = True
         if o["tipo"] == "radiador":   # radiador: fino (≈10 cm) y pegado a la pared; empieza a unos 15 cm del suelo
             c_, s_ = np.cos(b["yaw"]), np.sin(b["yaw"])
             corto = np.array([-s_, c_]) if b["sx"] >= b["sy"] else np.array([c_, s_])
