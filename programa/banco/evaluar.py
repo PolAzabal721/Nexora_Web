@@ -155,7 +155,10 @@ def ejecutar(tid, dir_banco):
                    muebles_apple=len(gt), encontrados=len(emparejados), tipo_correcto=bien, sobran=sobran, faltan=faltan,
                    error_mediano_cm=dict(largo=med("err_largo_cm"), fondo=med("err_fondo_cm"), alto=med("err_alto_cm"), sitio=med("err_sitio_cm")),
                    nota=round(100 * bien / max(1, len(gt)) * (len(emparejados) / max(1, len(emparejados) + len(sobran))) ** 0.5, 1),
-                   muebles=emparejados)
+                   muebles=emparejados,
+                   # para depurar: las cajas de Apple y las del programa en el mismo sistema (metros, z arriba)
+                   cajas_apple=[dict(tipo=g["tipo"], encontrado=i in usados_g, **{k: round(float(v), 2) for k, v in g["caja"].items()}) for i, g in enumerate(gt)],
+                   cajas_programa=[dict(tipo=o["tipo"], emparejado=j in usados_n, **{k: round(float(v), 2) for k, v in o["caja"].items()}) for j, o in enumerate(nos)])
     t.escribir("banco_informe.json", informe)
     return informe
 
