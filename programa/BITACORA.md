@@ -207,3 +207,22 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   Apple sin las nubes: se comprueba en la ronda 11.
 - etapa_objetos: la regla «cama vista en parte» solo si mide < 1,6 m (las camas de 41159586 miden 1,36 y 1,43: siguen saliendo cama).
   Con eso el salón 45663218 vuelve a tener el sofá de la ronda 9 (16,7).
+
+## AHORA LAS RONDAS CORREN EN EL PC DE POL (banco_pc\pc.py bucle, ~3,5 min por casa, ~1 h por ronda). No lanzar el flujo de GitHub.
+
+### Tarea programada — 9 dic 12:20 (ronda PC 1 a medias: 10 de 16 casas)
+- El bucle está en marcha (ronda_pc_001, empezó 11:48). Blender responde: se usa para leer banco_pc (la carpeta no está conectada a la sesión).
+- Ronda PC 1 vs ronda 11 de GitHub (mismo código; cambia la máquina): dormitorio 41159586 56,1→64,1 | cocina 42899486 40,9→47,9 |
+  salón 47670315 36,7→47,1 | **baño 42898752 67,1→40,8** | dormitorio 42899139 23,1→15,4 | salón 41254555 34,9→29,4 | el resto ±2.
+  → Con la gráfica del PC salen nubes algo distintas: las notas de GitHub y del PC no se comparan casa a casa; se compara PC con PC.
+- Cambio 1 (etapa_medidas, paredes): un pico de pared cuyos puntos se quedan por debajo de 1 m (percentil 90 de su altura < 1,0) es el
+  frente de un mueble, no una pared; se quita de los candidatos (si no queda ninguno, se usan todos como antes). Config
+  "paredes_altura_min" (0 lo apaga). Dormitorio 42898714 (nota 0): los pies de la cama (0,45–0,70 m de alto) hacían de pared a 1,59 m y
+  la cama entera quedaba fuera. COMPROBADO con las nubes guardadas de las 10 casas en banco_pc\trabajos: 42898714 y1 1,59→3,81 (la cama
+  queda dentro; muebles de Apple fuera 2→1); 42899139 x0 −3,51→−3,24 (sigue sin muebles de Apple fuera); las otras 8, paredes iguales.
+- Cambio 2 (etapa_objetos): «mesa» con tablero ≥ 0,88 m, fondo ≤ 0,75 y pegada a la pared (≤ 25 cm, por las esquinas de su caja)
+  → mueble_bajo (≤ 1,0 m) o armario. Era el error de tipo más repetido en la ronda 11 (cabinet→mesa: 6).
+  COMPROBADO con el simulador del comprobador: ronda 11 de GitHub 37,7→38,2 (cocina 47429788 43,7→48,0; salón 47670291 41,0→45,8;
+  ninguna baja); en las 10 casas ya hechas de la ronda PC 1, ninguna cambia.
+- Siguiente: comprobar los dos cambios en la ronda PC 2; mirar el baño 42898752 (en el PC la banqueta sale «mesa» y el mueble alto
+  «lámpara de pie») y las sillas/armarios que sobran (26 y 26 en la ronda 11).

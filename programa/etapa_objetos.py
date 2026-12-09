@@ -506,6 +506,16 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
                 bt = obb_xy(P_[m_])
                 if bt["sx"] * bt["sy"] < b["sx"] * b["sy"] * 0.95:
                     for k_ in ("cx", "cy", "sx", "sy", "yaw"): b[k_] = bt[k_]
+        if o["tipo"] == "mesa" and b["z1"] >= 0.88 and min(b["sx"], b["sy"]) <= 0.75:
+            # (banco de casas, ronda PC 1) «mesa» alta (tablero ≥ 0,88 m), de fondo de encimera y PEGADA a la pared (≤ 25 cm):
+            # es la encimera de la cocina o un mueble bajo, no una mesa (cabinet → mesa era el error de tipo más repetido: 6).
+            # Las mesas de verdad del banco que miden ≥ 0,88 están en medio de la habitación (≥ 1 m de la pared).
+            c_, s_ = np.cos(b["yaw"]), np.sin(b["yaw"]); ex_, ey_ = [], []
+            for a_ in (-1, 1):
+                for d_ in (-1, 1):
+                    ex_.append(b["cx"] + a_ * b["sx"] / 2 * c_ - d_ * b["sy"] / 2 * s_); ey_.append(b["cy"] + a_ * b["sx"] / 2 * s_ + d_ * b["sy"] / 2 * c_)
+            if min(min(ex_) - B["x0"], B["x1"] - max(ex_), min(ey_) - B["y0"], B["y1"] - max(ey_)) <= 0.25:
+                o["tipo"] = "mueble_bajo" if b["z1"] <= 1.0 else "armario"
         if o["tipo"] == "mesa" and b["z0"] > 0.3:   # "mesa" que no toca el suelo (rascador, cosas encima de otro mueble)
             o["tipo"] = "descartar"
         if o["tipo"] == "mesa" and larg < 0.75 and b["z1"] < 0.8:   # cosas pequeñas a ras de suelo (camas de mascota…): fuera

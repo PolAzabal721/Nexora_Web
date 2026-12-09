@@ -96,6 +96,16 @@ def ejecutar(t):
     for eje, k in (("x", 0), ("y", 1)):
         m = (np.abs(Nm[:, k]) > 0.8) & (Xm[:, 2] > 0.2) & (Xm[:, 2] < H - 0.2)
         pp = picos(Xm[m, k], 0.02, 0.03)   # 0,03: también paredes débiles (solo se usan si las fuertes dejan cámaras fuera)
+        # (banco de casas, ronda PC 1) una pared sube hasta arriba: un pico cuyos puntos se quedan TODOS por debajo de 1 m
+        # (el 90 % más bajo que eso) es el frente de un mueble (los pies de la cama en el dormitorio 42898714 hacían de pared
+        # a 1,59 m y la cama entera quedaba fuera de la habitación). Si no queda ningún pico así, se usan todos como antes.
+        z_min_pared = CFG.get("paredes_altura_min", 1.0)
+        if z_min_pared:
+            Zm_, Vm_ = Xm[m, 2], Xm[m, k]; altos_ = []
+            for p_ in pp:
+                sel_ = np.abs(Vm_ - p_[0]) < 0.04
+                if sel_.sum() and np.percentile(Zm_[sel_], 90) >= z_min_pared: altos_.append(p_)
+            pp = altos_ or pp
         if not pp:
             raise RuntimeError("No encuentro paredes")
         neg = [p for p in pp if p[0] < 0]; pos = [p for p in pp if p[0] > 0]
