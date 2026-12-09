@@ -86,3 +86,13 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 - etapa_objetos: tamaños imposibles para su tipo → se corrige el tipo: «cama» de menos de 1,6 m o de menos de 0,75 m
   de ancho pasa a silla/sillón/sofá según el tamaño; «sofá» de menos de 1 m pasa a silla o sillón.
   (Visto en la ronda 3: sofás de 0,7 m y camas de 1,1 m que eran sillas.)
+
+### Tarea programada 02:20 — 9 dic 02:50 (sin cambios de código, para no pisar a la sesión principal)
+- La ronda 3 ya la evaluó la sesión principal (nota media 31,0) y la ronda 4 (run 48207012185) está en marcha: no se lanza otra.
+- Lo que más falta en la ronda 3 (casas donde falta · total): mesa 6 · 7 | silla 5 · 8 | cabinet 4 · 20 | **tele 4 · 4** | sofá 2 · 2.
+- Candidatos para la ronda de las 04:20:
+  1. **Teles: el programa no ha encontrado NINGUNA tele en las 8 casas** (Apple tiene 4). Mirar en etapa_objetos: el recorte
+     de 5 cm junto a las paredes (`cand`, quita las teles colgadas), el «trozo pequeño dentro de un mueble grande» que se come
+     la tele si está en un mueble alto, y si GroundingDINO devuelve la etiqueta «television» (aviso de transformers sobre `labels`).
+  2. Mesas: en 6 casas falta la mesa de Apple y a la vez «sobra» una mesa del programa (p. ej. comedor 40776204): la mesa se
+     ve pero sale descolocada o de otro tamaño (¿se traga las sillas?). Revisar con los *_objetos.json de resultados/.
