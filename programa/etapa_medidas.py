@@ -123,6 +123,8 @@ def ejecutar(t):
         mx = max(p[1] for p in pp)
         cmin, cmax = np.percentile(Cxy[:, k], 2) - 0.15, np.percentile(Cxy[:, k], 98) + 0.15
         suelo_k = Xm[(np.abs(Nm[:, 2]) > 0.85) & (np.abs(Xm[:, 2]) < 0.08), k]   # puntos del suelo (para ver si la habitación sigue)
+        if CFG.get("paredes_fuera_tipo", "suelo") == "cosas":   # o puntos de muebles (entre 0,3 y 2 m de alto)
+            suelo_k = Xm[(Xm[:, 2] > 0.3) & (Xm[:, 2] < min(2.0, H - 0.3)), k]
         def extremo(lista, signo):
             fuertes = [p for p in lista if p[1] > 0.15 * mx] or [p for p in lista if p[1] > 0.08 * mx]   # como antes
             w = min(fuertes, key=lambda p: signo * -p[0])[0] if fuertes else None
