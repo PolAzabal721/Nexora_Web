@@ -43,6 +43,20 @@ def log(*a):
 _BASE = {}
 
 
+def copiar(lista, orig, copia):
+    """copia de los trabajos para afinar sin pisar el bucle (sin fotos); trae también las cachés nuevas de los detectores"""
+    casas = []
+    for h in lista:
+        tid = f"arkit-{h['video_id']}"; src = os.path.join(orig, tid)
+        if not os.path.exists(os.path.join(src, "detecciones.pkl")): continue   # casa aún sin pasar por una ronda
+        dst = os.path.join(copia, tid)
+        if not os.path.isdir(dst): shutil.copytree(src, dst, ignore=shutil.ignore_patterns("recortes", "*.jpg", "*.png"))
+        for f in os.listdir(src):
+            if f.startswith("detecciones") and f.endswith(".pkl") and not os.path.exists(os.path.join(dst, f)): shutil.copy(os.path.join(src, f), dst)
+        casas.append(h)
+    return casas
+
+
 def _ini(copia):
     from comun import CFG
     CFG["trabajos"] = copia; CFG["recortes"] = False; CFG["sin_detectar"] = True   # el afinador nunca mira fotos
@@ -68,13 +82,7 @@ def main(pasadas=2):
     from multiprocessing import Pool
     lista = json.load(open(os.path.join(AQUI, "lista.json")))
     orig, copia = CFG["trabajos"], os.path.join(RAIZ, "trabajos_afinar")
-    casas = []
-    for h in lista:
-        tid = f"arkit-{h['video_id']}"; src = os.path.join(orig, tid)
-        if not os.path.exists(os.path.join(src, "detecciones.pkl")): continue   # casa aún sin pasar por una ronda
-        dst = os.path.join(copia, tid)
-        if not os.path.isdir(dst): shutil.copytree(src, dst, ignore=shutil.ignore_patterns("recortes", "*.jpg", "*.png"))
-        casas.append(h)
+    casas = copiar(lista, orig, copia)
     entreno = [h for h in casas if h in lista[:N_ENTRENO]]; prueba = [h for h in casas if h not in lista[:N_ENTRENO]]
     log(f"afinador: {len(entreno)} casas de entreno, {len(prueba)} de prueba, {len(ESPACIO)} perillas")
     # el segundo detector (OWLv2) entra como perilla si todas las casas tienen ya su caché (banco/owl_precalcular.py)

@@ -204,6 +204,49 @@ def detectar_owl(fotos, umbral=None):
     return out
 
 
+DE_APPLE = {"cabinet": "mueble_bajo", "refrigerator": "electrodomestico", "shelf": "estanteria", "stove": "electrodomestico",
+            "bed": "cama", "washer": "electrodomestico", "oven": "electrodomestico", "dishwasher": "electrodomestico",
+            "stool": "silla", "chair": "silla", "table": "mesa", "tv_monitor": "tele", "sofa": "sofa"}   # «cabinet» alto → armario (reglas de altura)
+CLASES_APPLE = ["cabinet", "refrigerator", "shelf", "stove", "bed", "sink", "washer", "toilet", "bathtub", "oven",
+                "dishwasher", "fireplace", "stool", "chair", "table", "tv_monitor", "sofa"]   # mismo orden que banco/entreno/preparar.py
+
+
+def detectar_propio(fotos, umbral=None):
+    """detector PROPIO (Faster R-CNN entrenado con casas de Apple, banco/entreno/entrenar.py) + SAM"""
+    import torch
+    from transformers import SamModel, SamProcessor
+    from torchvision.models.detection import fasterrcnn_resnet50_fpn_v2
+    from torchvision.models.detection.faster_rcnn import FastRCNNPredictor
+    import torchvision.transforms.functional as TF
+    u = float(umbral if umbral is not None else CFG.get("umbral_propio", 0.4))
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    if "propio" not in _MODELOS:
+        m = fasterrcnn_resnet50_fpn_v2(weights=None, weights_backbone=None, min_size=480, max_size=640)
+        m.roi_heads.box_predictor = FastRCNNPredictor(m.roi_heads.box_predictor.cls_score.in_features, len(CLASES_APPLE) + 1)
+        m.load_state_dict(torch.load(CFG["modelo_propio"], map_location="cpu")); m.to(dev).eval()
+        _MODELOS["propio"] = (m, SamProcessor.from_pretrained("facebook/sam-vit-base"), SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
+    m, sp, sm = _MODELOS["propio"]
+    out = []
+    for ruta in fotos:
+        im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
+        with torch.no_grad(): r = m([TF.to_tensor(im).to(dev)])[0]
+        cajas, tipos, notas = [], [], []
+        for bx, lb, sc_ in zip(r["boxes"].tolist(), r["labels"].tolist(), r["scores"].tolist()):
+            if sc_ < u: continue
+            tipo = DE_APPLE.get(CLASES_APPLE[int(lb) - 1])
+            if tipo is None: continue
+            ETIQ_CRUDAS["propio:" + tipo] = ETIQ_CRUDAS.get("propio:" + tipo, 0) + 1
+            cajas.append(bx); tipos.append(tipo); notas.append(min(0.95, 0.32 + (sc_ - u) * 0.8))
+        if not cajas: continue
+        with torch.no_grad():
+            si = sp(im, input_boxes=[cajas], return_tensors="pt").to(dev)
+            so = sm(**si, multimask_output=False)
+            ms = sp.image_processor.post_process_masks(so.pred_masks.cpu(), si["original_sizes"].cpu(), si["reshaped_input_sizes"].cpu())[0][:, 0].numpy()
+        for mk, tp, sc_ in zip(ms, tipos, notas):
+            out.append((ruta, tp, mk, sc_, im.size))
+    return out
+
+
 def ejecutar(t):
     med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
     X, C = cj["xyz"].astype(np.float64), cj["rgb"]
@@ -228,8 +271,14 @@ def ejecutar(t):
     # (9 dic) detector: «gdino» (GroundingDINO, el de siempre), «owlv2» (OWLv2 de Google, Apache 2.0) o «ambos» (se suman
     # las detecciones de los dos; un mueble que ven los dos sale con más votos). Cada uno guarda su caché aparte.
     det_ = CFG.get("detector", "gdino"); grupos = []
-    if det_ in ("gdino", "ambos"): grupos += _grupos(t, cache, firma, elegidas, P, detectar)
-    if det_ in ("owlv2", "ambos"):
+    det_ = {"ambos": "gdino+owlv2"}.get(det_, det_); usar = set(det_.split("+"))   # p. ej. «gdino+propio»
+    if "gdino" in usar:
+        grupos += [g_ for g_ in _grupos(t, cache, firma, elegidas, P, detectar)
+                   if not CFG.get("gdino_tipos") or g_["tipo"] in CFG["gdino_tipos"]]
+    if "propio" in usar:   # detector entrenado con miles de casas de Apple (banco/entreno); solo los tipos que conoce
+        grupos += [g_ for g_ in _grupos(t, t.ruta("detecciones_propio.pkl"), firma + "|propio|" + str(CFG.get("modelo_propio", "")), elegidas, P, detectar_propio)
+                   if g_["nota"] >= float(CFG.get("umbral_propio_nota", 0.0))]
+    if "owlv2" in usar:
         u_ = float(CFG.get("umbral_owl_nota", 0.0))   # OWLv2 ve mucho más (y más basura): se le puede exigir más nota
         grupos += [g_ for g_ in _grupos(t, t.ruta("detecciones_owl.pkl"), firma + "|owl", elegidas, P, detectar_owl) if g_["nota"] >= u_
                    and (not CFG.get("owl_tipos") or g_["tipo"] in CFG["owl_tipos"])]   # OWLv2 solo para los tipos en que ayuda

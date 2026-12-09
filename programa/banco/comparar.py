@@ -1,15 +1,18 @@
 # Compara varias combinaciones de perillas casa por casa (usa la copia y las cachés del afinador; no mira fotos).
+#   python banco/comparar.py [entreno|prueba] -> ver abajo
 #   python banco/comparar.py '[{"detector": "gdino"}, {"detector": "ambos", "umbral_owl_nota": 0.42}]'
 # Deja banco_pc/comparar.json con la nota de cada casa para cada combinación.
 import sys, os, json, time
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(AQUI)); sys.path.insert(0, AQUI)
-from afinar import _ini, _una, RAIZ, N_ENTRENO
+from afinar import _ini, _una, RAIZ, N_ENTRENO, copiar
 
 if __name__ == "__main__":
     from multiprocessing import Pool
     cfgs = json.loads(sys.argv[1]); copia = os.path.join(RAIZ, "trabajos_afinar")
     lista = json.load(open(os.path.join(AQUI, "lista.json")))
-    casas = [h["video_id"] for h in lista if os.path.exists(os.path.join(copia, f"arkit-{h['video_id']}", "detecciones.pkl"))]
+    from comun import CFG
+    casas = [h["video_id"] for h in copiar(lista, CFG["trabajos"], copia)]
+    if len(sys.argv) > 2: casas = [v for v in casas if (sys.argv[2] == "entreno") == (v in [h["video_id"] for h in lista[:N_ENTRENO]])]
     pool = Pool(max(1, min(16, (os.cpu_count() or 4) - 4)), initializer=_ini, initargs=(copia,))
     res = []
     for c in cfgs:
