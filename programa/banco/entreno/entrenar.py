@@ -30,6 +30,10 @@ class Datos(torch.utils.data.Dataset):
         return im, dict(boxes=b, labels=l)
 
 
+def juntar(b):
+    return tuple(zip(*b))
+
+
 def modelo(n_clases=len(CLASES) + 1):
     m = fasterrcnn_resnet50_fpn_v2(weights="DEFAULT", min_size=480, max_size=640)
     m.roi_heads.box_predictor = FastRCNNPredictor(m.roi_heads.box_predictor.cls_score.in_features, n_clases)
@@ -47,9 +51,8 @@ def main(datos, epocas=10):
     aparte = set(videos[:min(len(videos) - 1, max(5, len(videos) // 20))])
     tr = [x for x in filas if x[1]["video"] not in aparte]; va = [x for x in filas if x[1]["video"] in aparte]
     print(f"{len(tr)} fotos de entreno ({len(videos) - len(aparte)} casas), {len(va)} de comprobación", flush=True)
-    col = lambda b: tuple(zip(*b))
-    dl = torch.utils.data.DataLoader(Datos(tr, True), batch_size=6, shuffle=True, num_workers=4, collate_fn=col, persistent_workers=True)
-    dv = torch.utils.data.DataLoader(Datos(va, False), batch_size=6, shuffle=False, num_workers=2, collate_fn=col)
+    dl = torch.utils.data.DataLoader(Datos(tr, True), batch_size=6, shuffle=True, num_workers=4, collate_fn=juntar, persistent_workers=True)
+    dv = torch.utils.data.DataLoader(Datos(va, False), batch_size=6, shuffle=False, num_workers=2, collate_fn=juntar)
     dev = "cuda"
     m = modelo().to(dev)
     opt = torch.optim.SGD([p for p in m.parameters() if p.requires_grad], lr=0.02, momentum=0.9, weight_decay=1e-4)
