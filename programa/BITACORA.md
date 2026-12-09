@@ -328,3 +328,19 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
 - Siguiente candidato (visto, sin tocar): sofás partidos en trozos «silla» (salón 47115358: el sofá de 1,69 m sale en 3 trozos —silla,
   silla fuerte y sillón— y sobran 5 sillas). No se unen porque «silla» no está en el grupo blando y los votos del detector (votos_tipo)
   no se suman al unir trozos; además «sofá con fondo < 0,85 → silla» lo volvería a convertir. Hay que probarlo con el código de verdad.
+
+### Tarea programada — 9 dic 19:20 (hora del PC) — rondas PC 24–27 → «armario» bajo = mesita
+- Bucle vivo (sin PARAR). La carpeta banco_pc NO estaba conectada a esta sesión: se leyó y se probó desde el Blender de Pol.
+- Ronda PC 24 = **47,6**; ronda 25 = **48,2** (comprobador nuevo «también coinciden en altura» + colgado = armario, de la otra sesión):
+  41159586 68,6→55,0 NO es un fallo del programa (sus muebles salen idénticos): el «build_in_cabinet» de Apple está a 2,04–2,51 m (encima del
+  armario) y antes se emparejaba con el armario del suelo; ahora cuenta como que falta, que es lo justo. 45261289 29,8→44,7. Ronda 26 (tele fina) = 48,2.
+- Error de tipo más repetido en la ronda 25: Apple «table» ↔ programa «armario» en 6 casas (mesillas de noche, mesas auxiliares, banco bajo de
+  la tele de 1,2 m): «armarios» de 0,44–0,71 m de alto.
+- etapa_objetos (config "armario_bajo_mesita"): «armario» con z1 ≤ 0,78, z0 < 0,2, largo ≤ 1,3 y fondo ≤ 0,65 → mesita. Solo «armario»
+  (los mueble_bajo de verdad, como el mueble de la tele de Pol, no se tocan; incluirlos no sumaba nada).
+  COMPROBADO antes con el simulador del comprobador (depurar\sim2.py = sim.py + la regla de altura) sobre la ronda 25: media 48,64 → 51,58, ninguna baja.
+- **Resultado ronda PC 27 (19:31–19:40, con el cambio): nota media 51,1** (ronda 26: 48,2). Ninguna casa baja; sube justo lo simulado:
+  41159586 55,0→64,2 | 47670315 47,1→55,0 | 42899139 30,8→38,5 | 45261289 44,7→59,6 | 47115358 37,0→44,4.
+- La ronda 28 ya va con 40 casas (la otra sesión amplió el banco y hizo un afinador automático): a partir de ahí comparar las 16 de siempre aparte.
+- Siguiente (visto, sin tocar): trozos «sillón» con votos «cama» pegados a la cama (41159586, 2 sobran), sofás partidos en sillas (47115358) y
+  la mesa del comedor con sus sillas que sale «sofá» (41254555, votos solo «sillón»).
