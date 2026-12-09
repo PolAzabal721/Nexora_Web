@@ -421,6 +421,31 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
     # basura: trocitos casi planos pegados AL SUELO. (9 dic 18:10) Si lo plano está en alto no es basura: de una cama a menudo solo
     # se ve el colchón (todo a ~0,55 m) y se tiraba entera (dormitorio 42898714: cama vista 18 veces y nota 0).
     objetos = [o for o in objetos if len(o["idx"]) > 300 and (o["tipo"] == "alfombra" or zr(o)[1] - zr(o)[0] > 0.15 or zr(o)[0] > 0.3)]
+    # (9 dic 19:00) muebles de cocina de abajo + armarios colgados de arriba salían como UN armario del suelo al techo (en 4 casas
+    # del banco faltaban los altos). Si entre 0,7 y 1,8 m hay una franja de ≥ 20 cm casi sin puntos (la pared de la encimera),
+    # se parte en dos: el de abajo y el colgado.
+    for o in list(objetos):
+        if o["tipo"] not in ("armario", "mueble_bajo", "electrodomestico") or not CFG.get("partir_altos", True): continue
+        I = np.array(o["idx"]); z = X[I, 2]
+        if np.percentile(z, 98) - np.percentile(z, 2) < 1.6: continue
+        h_, e_ = np.histogram(z, bins=np.arange(0, 2.8, 0.05))
+        vacio = h_ <= 0.03 * h_.max()
+        mejor = None; k = 0
+        while k < len(h_):
+            if vacio[k] and 0.7 <= e_[k] <= 1.8:
+                j = k
+                while j + 1 < len(h_) and vacio[j + 1]: j += 1
+                if (j - k + 1) * 0.05 >= 0.2 and (mejor is None or j - k > mejor[1] - mejor[0]): mejor = (k, j)
+                k = j + 1
+            else: k += 1
+        if not mejor: continue
+        z_a, z_b = e_[mejor[0]], e_[mejor[1] + 1]
+        abajo, arriba = I[z < z_a], I[z > z_b]
+        if len(abajo) < 300 or len(arriba) < 300: continue
+        alto_ = dict(o); alto_["idx"] = arriba.tolist(); alto_["tipo"] = "armario"; alto_["colgado"] = True; alto_["caja"] = caja_de(alto_)
+        o["idx"] = abajo.tolist(); o["caja"] = caja_de(o)
+        if o["tipo"] == "armario" and o["caja"]["z1"] < 1.1: o["tipo"] = "mueble_bajo"
+        objetos.append(alto_)
     # lámpara de pie pegada a otra cosa (una balda de la pared, una planta): separar la columna que baja hasta el suelo
     for o in list(objetos):
         b = o["caja"]
