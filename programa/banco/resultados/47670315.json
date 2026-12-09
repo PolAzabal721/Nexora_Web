@@ -2,75 +2,89 @@
  "video": "47670315",
  "alineado_cm": 0.9,
  "desfase_s": 0.0,
- "escala_real": 0.976,
+ "escala_real": 0.915,
  "muebles_apple": 9,
- "encontrados": 4,
- "tipo_correcto": 3,
+ "encontrados": 6,
+ "tipo_correcto": 4,
  "sobran": [
-  "sofa",
-  "lampara_techo",
-  "radiador",
-  "cortina",
-  "lampara_techo",
-  "cortina",
-  "radiador",
-  "sofa"
+  "cama",
+  "mueble_bajo",
+  "mesa"
  ],
  "faltan": [
-  "cabinet",
-  "stool",
   "tv_monitor",
   "sofa",
   "table"
  ],
  "error_mediano_cm": {
-  "largo": 27.0,
-  "fondo": 12.0,
-  "alto": 12.0,
-  "sitio": 7.5
+  "largo": 8.0,
+  "fondo": 15.0,
+  "alto": 25.0,
+  "sitio": 11.0
  },
- "nota": 19.2,
+ "nota": 36.3,
  "muebles": [
   {
    "apple": "sofa",
    "programa": "sofa",
    "tipo_bien": true,
-   "iou": 0.78,
-   "err_largo_cm": 38,
-   "err_fondo_cm": 1,
-   "err_alto_cm": 1,
-   "err_sitio_cm": 7
-  },
-  {
-   "apple": "table",
-   "programa": "estanteria",
-   "tipo_bien": false,
-   "iou": 0.69,
-   "err_largo_cm": 6,
-   "err_fondo_cm": -9,
-   "err_alto_cm": 16,
-   "err_sitio_cm": 6
-  },
-  {
-   "apple": "shelf",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.65,
-   "err_largo_cm": 16,
-   "err_fondo_cm": -15,
-   "err_alto_cm": 92,
-   "err_sitio_cm": 8
+   "iou": 0.77,
+   "err_largo_cm": -5,
+   "err_fondo_cm": -18,
+   "err_alto_cm": -7,
+   "err_sitio_cm": 13
   },
   {
    "apple": "sofa",
    "programa": "sofa",
    "tipo_bien": true,
-   "iou": 0.61,
-   "err_largo_cm": -44,
-   "err_fondo_cm": -18,
-   "err_alto_cm": -8,
-   "err_sitio_cm": 23
+   "iou": 0.74,
+   "err_largo_cm": 19,
+   "err_fondo_cm": 2,
+   "err_alto_cm": -10,
+   "err_sitio_cm": 11
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.68,
+   "err_largo_cm": 7,
+   "err_fondo_cm": -19,
+   "err_alto_cm": 139,
+   "err_sitio_cm": 3
+  },
+  {
+   "apple": "table",
+   "programa": "estanteria",
+   "tipo_bien": false,
+   "iou": 0.65,
+   "err_largo_cm": 8,
+   "err_fondo_cm": -3,
+   "err_alto_cm": 29,
+   "err_sitio_cm": 8
+  },
+  {
+   "apple": "stool",
+   "programa": "sillon",
+   "tipo_bien": false,
+   "iou": 0.41,
+   "err_largo_cm": 36,
+   "err_fondo_cm": 15,
+   "err_alto_cm": 25,
+   "err_sitio_cm": 22
+  },
+  {
+   "apple": "shelf",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": null,
+   "modulo_de_fila": true,
+   "err_largo_cm": 0,
+   "err_fondo_cm": 0,
+   "err_alto_cm": 71,
+   "err_sitio_cm": 0
   }
  ],
- "minutos": 24.7
+ "minutos": 28.5
 }

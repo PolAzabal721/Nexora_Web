@@ -2,135 +2,144 @@
  "video": "47429788",
  "alineado_cm": 0.8,
  "desfase_s": 0.0,
- "escala_real": 1.055,
+ "escala_real": 1.054,
  "muebles_apple": 22,
- "encontrados": 10,
- "tipo_correcto": 7,
- "sobran": [
-  "cortina"
- ],
+ "encontrados": 11,
+ "tipo_correcto": 6,
+ "sobran": [],
  "faltan": [
   "cabinet",
   "cabinet",
+  "stove",
   "cabinet",
   "cabinet",
   "cabinet",
   "cabinet",
   "cabinet",
-  "cabinet",
-  "table",
   "chair",
-  "cabinet",
+  "chair",
   "cabinet"
  ],
  "error_mediano_cm": {
-  "largo": 16.0,
-  "fondo": 21.0,
-  "alto": 28.5,
-  "sitio": 19.0
+  "largo": 33.0,
+  "fondo": 12.0,
+  "alto": 4.0,
+  "sitio": 21.0
  },
- "nota": 30.3,
+ "nota": 27.3,
  "muebles": [
   {
-   "apple": "chair",
-   "programa": "silla",
+   "apple": "cabinet",
+   "programa": "armario",
    "tipo_bien": true,
-   "iou": 0.66,
-   "err_largo_cm": 10,
-   "err_fondo_cm": 2,
-   "err_alto_cm": -25,
+   "iou": 0.74,
+   "err_largo_cm": -12,
+   "err_fondo_cm": -9,
+   "err_alto_cm": 3,
    "err_sitio_cm": 7
   },
   {
-   "apple": "chair",
-   "programa": "silla",
+   "apple": "cabinet",
+   "programa": "armario",
    "tipo_bien": true,
    "iou": 0.58,
-   "err_largo_cm": 1,
-   "err_fondo_cm": -19,
-   "err_alto_cm": -32,
-   "err_sitio_cm": 10
-  },
-  {
-   "apple": "cabinet",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.49,
-   "err_largo_cm": 5,
-   "err_fondo_cm": -2,
+   "err_largo_cm": 9,
+   "err_fondo_cm": -5,
    "err_alto_cm": 2,
-   "err_sitio_cm": 19
+   "err_sitio_cm": 21
   },
   {
-   "apple": "cabinet",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.39,
-   "err_largo_cm": 17,
-   "err_fondo_cm": -26,
-   "err_alto_cm": 1,
-   "err_sitio_cm": 20
-  },
-  {
-   "apple": "cabinet",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.39,
-   "err_largo_cm": -15,
-   "err_fondo_cm": 32,
-   "err_alto_cm": 104,
-   "err_sitio_cm": 27
-  },
-  {
-   "apple": "shelf",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.36,
-   "err_largo_cm": 15,
-   "err_fondo_cm": 0,
-   "err_alto_cm": 100,
-   "err_sitio_cm": 19
-  },
-  {
-   "apple": "stove",
-   "programa": "armario",
+   "apple": "table",
+   "programa": "silla",
    "tipo_bien": false,
-   "iou": 0.37,
-   "err_largo_cm": 21,
-   "err_fondo_cm": -1,
-   "err_alto_cm": 54,
-   "err_sitio_cm": 29
+   "iou": 0.5,
+   "err_largo_cm": -33,
+   "err_fondo_cm": 36,
+   "err_alto_cm": -3,
+   "err_sitio_cm": 32
+  },
+  {
+   "apple": "cabinet",
+   "programa": "estanteria",
+   "tipo_bien": false,
+   "iou": 0.44,
+   "err_largo_cm": -64,
+   "err_fondo_cm": 11,
+   "err_alto_cm": -29,
+   "err_sitio_cm": 16
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.43,
+   "err_largo_cm": 12,
+   "err_fondo_cm": -12,
+   "err_alto_cm": 114,
+   "err_sitio_cm": 16
   },
   {
    "apple": "chair",
    "programa": "sofa",
    "tipo_bien": false,
-   "iou": 0.34,
-   "err_largo_cm": 78,
-   "err_fondo_cm": 23,
-   "err_alto_cm": 13,
-   "err_sitio_cm": 32
+   "iou": 0.41,
+   "err_largo_cm": 69,
+   "err_fondo_cm": 13,
+   "err_alto_cm": -4,
+   "err_sitio_cm": 28
   },
   {
    "apple": "chair",
-   "programa": "sillon",
+   "programa": "silla",
    "tipo_bien": true,
-   "iou": 0.31,
-   "err_largo_cm": 47,
-   "err_fondo_cm": 31,
-   "err_alto_cm": -2,
-   "err_sitio_cm": 18
+   "iou": 0.25,
+   "err_largo_cm": 1,
+   "err_fondo_cm": -12,
+   "err_alto_cm": -12,
+   "err_sitio_cm": 38
   },
   {
    "apple": "oven",
    "programa": "armario",
    "tipo_bien": false,
-   "iou": 0.24,
-   "err_largo_cm": 110,
-   "err_fondo_cm": -29,
+   "iou": 0.2,
+   "err_largo_cm": 126,
+   "err_fondo_cm": -26,
    "err_alto_cm": 135,
-   "err_sitio_cm": 19
+   "err_sitio_cm": 17
+  },
+  {
+   "apple": "chair",
+   "programa": "sofa",
+   "tipo_bien": false,
+   "iou": 0.2,
+   "err_largo_cm": 92,
+   "err_fondo_cm": 30,
+   "err_alto_cm": -2,
+   "err_sitio_cm": 23
+  },
+  {
+   "apple": "shelf",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": null,
+   "modulo_de_fila": true,
+   "err_largo_cm": 0,
+   "err_fondo_cm": 0,
+   "err_alto_cm": 101,
+   "err_sitio_cm": 0
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": null,
+   "modulo_de_fila": true,
+   "err_largo_cm": 0,
+   "err_fondo_cm": 0,
+   "err_alto_cm": -14,
+   "err_sitio_cm": 0
   }
  ],
- "minutos": 23.0
+ "minutos": 35.2
 }
