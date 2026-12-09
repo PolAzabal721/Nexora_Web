@@ -1,5 +1,5 @@
 {
- "nota_media": 14.5,
+ "nota_media": 15.1,
  "habitaciones": [
   {
    "video": "41254555",
@@ -71,15 +71,18 @@
    "video": "42899486",
    "alineado_cm": 0.6,
    "desfase_s": 0.0,
-   "escala_real": 1.8,
+   "escala_real": 1.72,
    "muebles_apple": 18,
-   "encontrados": 6,
-   "tipo_correcto": 4,
+   "encontrados": 3,
+   "tipo_correcto": 2,
    "sobran": [],
    "faltan": [
+    "cabinet",
     "washer",
+    "dishwasher",
     "cabinet",
     "oven",
+    "cabinet",
     "stove",
     "cabinet",
     "cabinet",
@@ -91,13 +94,13 @@
     "chair"
    ],
    "error_mediano_cm": {
-    "largo": 15.0,
-    "fondo": 5.0,
-    "alto": 25.0,
-    "sitio": 17.0
+    "largo": 4.0,
+    "fondo": 13.0,
+    "alto": 73.0,
+    "sitio": 11.0
    },
-   "nota": 22.2,
-   "minutos": 21.8,
+   "nota": 11.1,
+   "minutos": 19.5,
    "clase": "cocina"
   },
   {
@@ -191,10 +194,10 @@
    "video": "42899139",
    "alineado_cm": 1.5,
    "desfase_s": 0.0,
-   "escala_real": 2.422,
+   "escala_real": 2.368,
    "muebles_apple": 13,
    "encontrados": 3,
-   "tipo_correcto": 0,
+   "tipo_correcto": 1,
    "sobran": [],
    "faltan": [
     "cabinet",
@@ -206,52 +209,51 @@
     "table",
     "cabinet",
     "cabinet",
-    "chair"
+    "table"
    ],
    "error_mediano_cm": {
-    "largo": 12.0,
-    "fondo": 6.0,
-    "alto": 79.0,
-    "sitio": 7.0
+    "largo": 13.0,
+    "fondo": 8.0,
+    "alto": 21.0,
+    "sitio": 10.0
    },
-   "nota": 0.0,
-   "minutos": 24.8,
+   "nota": 7.7,
+   "minutos": 21.4,
    "clase": "dormitorio"
   },
   {
    "video": "47429788",
    "alineado_cm": 0.8,
    "desfase_s": 0.0,
-   "escala_real": 1.134,
+   "escala_real": 1.055,
    "muebles_apple": 22,
-   "encontrados": 9,
-   "tipo_correcto": 5,
+   "encontrados": 10,
+   "tipo_correcto": 7,
    "sobran": [
-    "alfombra"
+    "cortina"
    ],
    "faltan": [
     "cabinet",
     "cabinet",
-    "oven",
     "cabinet",
     "cabinet",
     "cabinet",
     "cabinet",
-    "shelf",
     "cabinet",
-    "chair",
+    "cabinet",
+    "table",
     "chair",
     "cabinet",
     "cabinet"
    ],
    "error_mediano_cm": {
-    "largo": 15.0,
-    "fondo": 10.0,
-    "alto": 12.0,
-    "sitio": 20.0
+    "largo": 16.0,
+    "fondo": 21.0,
+    "alto": 28.5,
+    "sitio": 19.0
    },
-   "nota": 21.6,
-   "minutos": 27.0,
+   "nota": 30.3,
+   "minutos": 23.0,
    "clase": "cocina"
   }
  ]

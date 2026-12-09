@@ -2,15 +2,18 @@
  "video": "42899486",
  "alineado_cm": 0.6,
  "desfase_s": 0.0,
- "escala_real": 1.8,
+ "escala_real": 1.72,
  "muebles_apple": 18,
- "encontrados": 6,
- "tipo_correcto": 4,
+ "encontrados": 3,
+ "tipo_correcto": 2,
  "sobran": [],
  "faltan": [
+  "cabinet",
   "washer",
+  "dishwasher",
   "cabinet",
   "oven",
+  "cabinet",
   "stove",
   "cabinet",
   "cabinet",
@@ -22,73 +25,43 @@
   "chair"
  ],
  "error_mediano_cm": {
-  "largo": 15.0,
-  "fondo": 5.0,
-  "alto": 25.0,
-  "sitio": 17.0
+  "largo": 4.0,
+  "fondo": 13.0,
+  "alto": 73.0,
+  "sitio": 11.0
  },
- "nota": 22.2,
+ "nota": 11.1,
  "muebles": [
   {
    "apple": "refrigerator",
    "programa": "electrodomestico",
    "tipo_bien": true,
-   "iou": 0.72,
-   "err_largo_cm": 14,
-   "err_fondo_cm": 3,
-   "err_alto_cm": 29,
-   "err_sitio_cm": 8
-  },
-  {
-   "apple": "dishwasher",
-   "programa": "armario",
-   "tipo_bien": false,
-   "iou": 0.41,
-   "err_largo_cm": 22,
-   "err_fondo_cm": -14,
-   "err_alto_cm": 21,
-   "err_sitio_cm": 13
-  },
-  {
-   "apple": "cabinet",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.4,
-   "err_largo_cm": -9,
-   "err_fondo_cm": 6,
-   "err_alto_cm": 21,
-   "err_sitio_cm": 15
-  },
-  {
-   "apple": "cabinet",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.37,
-   "err_largo_cm": 16,
-   "err_fondo_cm": -1,
-   "err_alto_cm": 65,
-   "err_sitio_cm": 19
-  },
-  {
-   "apple": "cabinet",
-   "programa": "armario",
-   "tipo_bien": true,
-   "iou": 0.34,
-   "err_largo_cm": -4,
-   "err_fondo_cm": -11,
-   "err_alto_cm": 31,
-   "err_sitio_cm": 24
+   "iou": 0.65,
+   "err_largo_cm": 4,
+   "err_fondo_cm": -9,
+   "err_alto_cm": 73,
+   "err_sitio_cm": 11
   },
   {
    "apple": "washer",
    "programa": "armario",
    "tipo_bien": false,
-   "iou": 0.31,
-   "err_largo_cm": 31,
-   "err_fondo_cm": -4,
-   "err_alto_cm": -11,
-   "err_sitio_cm": 38
+   "iou": 0.49,
+   "err_largo_cm": 0,
+   "err_fondo_cm": -13,
+   "err_alto_cm": 39,
+   "err_sitio_cm": 11
+  },
+  {
+   "apple": "cabinet",
+   "programa": "armario",
+   "tipo_bien": true,
+   "iou": 0.12,
+   "err_largo_cm": 65,
+   "err_fondo_cm": 87,
+   "err_alto_cm": 91,
+   "err_sitio_cm": 46
   }
  ],
- "minutos": 21.8
+ "minutos": 19.5
 }
