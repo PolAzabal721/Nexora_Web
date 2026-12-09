@@ -177,6 +177,11 @@ def ejecutar(t):
             c.libre()
         pickle.dump(dict(firma=firma, grupos=grupos), open(cache, "wb"))
     t.log(f"detecciones con puntos: {len(grupos)}")
+    # (9 dic, afinador) umbrales que el afinador automático (banco/afinar.py) puede mover; por defecto, los de siempre
+    U_SOL, N_MIN = float(CFG.get("union_solape", 0.3)), int(CFG.get("min_detecciones", 2))
+    F_VOTO, P_MIN = float(CFG.get("voto_frac", 0.3)), int(CFG.get("min_puntos", 150))
+    NOTA_MIN = float(CFG.get("nota_min_grupo", 0.0))
+    grupos = [g_ for g_ in grupos if g_["nota"] >= NOTA_MIN]
     # unir detecciones del mismo mueble vistas desde fotos distintas
     inst = []
     for gr in sorted(grupos, key=lambda x: -len(x["idx"])):
@@ -187,7 +192,7 @@ def ejecutar(t):
             inter = len(gr["idx"] & ins["union"])
             s_ = inter / min(len(gr["idx"]), len(ins["union"]))
             if s_ > solape: mejor, solape = ins, s_
-        if mejor is not None and solape > 0.3:
+        if mejor is not None and solape > U_SOL:
             for i in gr["idx"]: mejor["votos"][i] = mejor["votos"].get(i, 0) + 1
             mejor["union"] |= gr["idx"]; mejor["n"] += 1; mejor["tipos"][gr["tipo"]] = mejor["tipos"].get(gr["tipo"], 0) + gr["nota"]
         else:
@@ -208,11 +213,11 @@ def ejecutar(t):
     if quitados: t.log(f"cosas que no son muebles quitadas: {quitados}")
     for ins in sorted(inst, key=lambda x: -x["n"]):
         if ESTORBO(ins["tipo"]): continue
-        if ins["n"] < 2: continue
-        minv = max(1, int(round(ins["n"] * 0.3)))
+        if ins["n"] < N_MIN: continue
+        minv = max(1, int(round(ins["n"] * F_VOTO)))
         idx = np.array([i for i, v in ins["votos"].items() if v >= minv], int)
         idx = idx[~usados[idx]]
-        if len(idx) < 150: continue
+        if len(idx) < P_MIN: continue
         # quitar trozos sueltos: componente principal en vóxeles de 4 cm
         Q = P[idx]; ij = np.floor((Q - Q.min(0)) / 0.04).astype(int)
         occ = np.zeros(ij.max(0) + 1, bool); occ[tuple(ij.T)] = True
@@ -232,7 +237,7 @@ def ejecutar(t):
     objetos = quitar_ruido(t, objetos)
     t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
     nombres_unicos(objetos)
-    vistas_y_recortes(t, objetos, X)
+    if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     t.escribir("objetos.json", objetos)
     return objetos
