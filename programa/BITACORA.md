@@ -421,3 +421,7 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   47669925 53,3→59,1 | 47670315 55,0→59,4 | 42897939 39,7→42,1 | 43828250 34,7→37,5 | 41159850 47,8→50,4 | +8 casas algo.
   (Con sillas al mismo 0,4 bajaba 42897939: sus sillas alrededor de la mesa se ven poco.) Se verá de verdad en la ronda 30.
 - Siguiente: cabinets de cocina que faltan (19 casas) y muebles fuera de la habitación medida (paredes).
+- 23:40 REGLA DE PAREDES (prueba completa, volviendo a detectar): si detrás de una pared hay >5 % de los puntos de muebles
+  (0,3–2 m de alto), la pared no es de verdad y se lleva hasta donde acaban. PRUEBA (23 casas) 40,6 → 44,1; entreno 53,0 → 53,1.
+  Encendida por defecto (paredes_suelo_fuera 0,05, paredes_fuera_tipo «cosas»). Grandes subidas: 45261323 21,8→54,4;
+  43649681 43,3→67,1; 48018243 20,2→30,3. Baja la cocina 47429788 75,2→70,8.

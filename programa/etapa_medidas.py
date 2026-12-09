@@ -123,7 +123,7 @@ def ejecutar(t):
         mx = max(p[1] for p in pp)
         cmin, cmax = np.percentile(Cxy[:, k], 2) - 0.15, np.percentile(Cxy[:, k], 98) + 0.15
         suelo_k = Xm[(np.abs(Nm[:, 2]) > 0.85) & (np.abs(Xm[:, 2]) < 0.08), k]   # puntos del suelo (para ver si la habitación sigue)
-        if CFG.get("paredes_fuera_tipo", "suelo") == "cosas":   # o puntos de muebles (entre 0,3 y 2 m de alto)
+        if CFG.get("paredes_fuera_tipo", "cosas") == "cosas":   # o puntos de muebles (entre 0,3 y 2 m de alto)
             suelo_k = Xm[(Xm[:, 2] > 0.3) & (Xm[:, 2] < min(2.0, H - 0.3)), k]
         def extremo(lista, signo):
             fuertes = [p for p in lista if p[1] > 0.15 * mx] or [p for p in lista if p[1] > 0.08 * mx]   # como antes
@@ -138,7 +138,7 @@ def ejecutar(t):
             # con el sofá y la cocina abierta a 2–3 m de la «pared») — si más allá de la pared sigue habiendo MUCHO suelo, no es
             # una pared de verdad sino un mueble alto, una columna o el canto de un tabique: la habitación sigue (salón-cocina
             # abiertos). Se lleva la pared hasta donde acaba el suelo (o el pico de pared que haya justo ahí).
-            fr = CFG.get("paredes_suelo_fuera", 0)   # (apagado hasta comprobarlo en el banco)
+            fr = CFG.get("paredes_suelo_fuera", 0.05)   # 9 dic, probado entero en las 40 casas: prueba 40,6 → 44,1; entreno 53,0 → 53,1
             if w is not None and fr and len(suelo_k):
                 mas = suelo_k > w + 0.15 if signo > 0 else suelo_k < w - 0.15
                 if mas.sum() > fr * len(suelo_k):
