@@ -40,10 +40,28 @@ def log(*a):
     open(os.path.join(RAIZ, "afinar.log"), "a", encoding="utf8").write(l + "\n")
 
 
+def _ini(copia):
+    from comun import CFG
+    CFG["trabajos"] = copia; CFG["recortes"] = False
+
+
+def _una(args):
+    """una casa con una combinación de perillas -> nota (en un proceso aparte: las 16 casas van a la vez)"""
+    vid, cfg = args
+    from comun import CFG, Trabajo
+    import etapa_objetos, evaluar
+    CFG.update(cfg); tid = f"arkit-{vid}"
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            etapa_objetos.ejecutar(Trabajo(tid))
+            return evaluar.ejecutar(tid, os.path.join(RAIZ, "arkit", vid)).get("nota", 0)
+    except Exception as e:
+        return 0
+
+
 def main(pasadas=2):
     from comun import CFG
-    import etapa_objetos, evaluar
-    from comun import Trabajo
+    from multiprocessing import Pool
     lista = json.load(open(os.path.join(AQUI, "lista.json")))
     orig, copia = CFG["trabajos"], os.path.join(RAIZ, "trabajos_afinar")
     casas = []
@@ -53,25 +71,16 @@ def main(pasadas=2):
         dst = os.path.join(copia, tid)
         if not os.path.isdir(dst): shutil.copytree(src, dst, ignore=shutil.ignore_patterns("recortes", "*.jpg", "*.png"))
         casas.append(h)
-    CFG["trabajos"] = copia; CFG["recortes"] = False
     entreno = [h for h in casas if h in lista[:N_ENTRENO]]; prueba = [h for h in casas if h not in lista[:N_ENTRENO]]
     log(f"afinador: {len(entreno)} casas de entreno, {len(prueba)} de prueba, {len(ESPACIO)} perillas")
     base = {k: CFG.get(k, v[0]) for k, v in ESPACIO.items()}
     cache = {}
+    pool = Pool(max(1, min(16, (os.cpu_count() or 4) - 4)), initializer=_ini, initargs=(copia,))
 
     def nota(cfg, grupo):
-        tot = []
-        for h in grupo:
-            clave = (h["video_id"], tuple(sorted(cfg.items())))
-            if clave not in cache:
-                CFG.update(cfg); tid = f"arkit-{h['video_id']}"
-                try:
-                    with contextlib.redirect_stdout(io.StringIO()):
-                        etapa_objetos.ejecutar(Trabajo(tid))
-                        cache[clave] = evaluar.ejecutar(tid, os.path.join(RAIZ, "arkit", h["video_id"])).get("nota", 0)
-                except Exception as e:
-                    log("fallo", h["video_id"], e); cache[clave] = 0
-            tot.append(cache[clave])
+        falta = [h["video_id"] for h in grupo if (h["video_id"], tuple(sorted(cfg.items()))) not in cache]
+        for vid, n_ in zip(falta, pool.map(_una, [(v, cfg) for v in falta])): cache[(vid, tuple(sorted(cfg.items())))] = n_
+        tot = [cache[(h["video_id"], tuple(sorted(cfg.items())))] for h in grupo]
         return round(sum(tot) / max(1, len(tot)), 2)
 
     t0 = time.time()
