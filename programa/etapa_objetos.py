@@ -610,6 +610,12 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             o["tipo"] = "descartar"
         if o["tipo"] == "mesa" and larg < 0.75 and b["z1"] < 0.8:   # cosas pequeñas a ras de suelo (camas de mascota…): fuera
             o["tipo"] = "descartar"
+        if o["tipo"] == "armario" and CFG.get("armario_bajo_mesita", True) and b["z1"] <= 0.78 and b["z0"] < 0.2 \
+                and max(b["sx"], b["sy"]) <= 1.3 and min(b["sx"], b["sy"]) <= 0.65:
+            # (tarea programada 9 dic 19:40) un «armario» que no pasa de 0,78 m de alto no es un armario: es una mesilla de noche,
+            # una mesa auxiliar o un banco bajo de la tele (Apple los llama «table»; table → armario era el error de tipo más
+            # repetido en la ronda PC 25: 6 casas). Solo «armario»: los mueble_bajo de verdad (mueble de la tele de Pol) no se tocan.
+            o["tipo"] = "mesita"
         if o["tipo"] == "descartar": continue
         if o["tipo"] == "silla":   # el color de la carcasa (lo más claro), no la media con patas y suelo
             Cc = C[np.array(o["idx"])].astype(float); lum = Cc.mean(1)
