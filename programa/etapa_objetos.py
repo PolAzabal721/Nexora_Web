@@ -376,6 +376,12 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             lado = lado_alto(X[np.array(o["idx"])], b)
             if lado == "corto" and min(b["sx"], b["sy"]) > 0.8: o["tipo"] = "cama"
             elif lado == "largo" or o["tipo"] == "sillon": o["tipo"] = "sofa"
+        # tamaños imposibles para su tipo (banco de casas: «sofás» de 0,7 m que eran sillas, «camas» de 1,1 m…)
+        corto_ = min(b["sx"], b["sy"])
+        if o["tipo"] == "cama" and (larg < 1.6 or corto_ < 0.75):
+            o["tipo"] = "silla" if larg < 0.85 else ("sofa" if larg >= 1.2 else "sillon")
+        if o["tipo"] == "sofa" and larg < 1.0:
+            o["tipo"] = "silla" if larg < 0.75 else "sillon"
         if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared

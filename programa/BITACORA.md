@@ -81,3 +81,8 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
   o están mal medidas). Queda APAGADA (config "escala_por_mesas": false). No reactivar sin arreglar antes las mesas.
 - Fallos que más se repiten ahora: sillas sin encontrar o con tipo equivocado; «armario», «cama», «mesa» que sobran en
   dormitorios y comedores; en el dormitorio 41159586 la cama aún no se reconoce bien.
+
+### Ronda 4 — 9 dic 02:45 (relanzado desde la sesión principal, que sigue activa)
+- etapa_objetos: tamaños imposibles para su tipo → se corrige el tipo: «cama» de menos de 1,6 m o de menos de 0,75 m
+  de ancho pasa a silla/sillón/sofá según el tamaño; «sofá» de menos de 1 m pasa a silla o sillón.
+  (Visto en la ronda 3: sofás de 0,7 m y camas de 1,1 m que eran sillas.)
