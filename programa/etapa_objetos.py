@@ -129,6 +129,74 @@ def detectar(fotos, umbral=0.32):
     return out
 
 
+def _grupos(t, cache, firma, elegidas, P, fn):
+    """detecciones de un detector -> grupos de puntos 3D (con caché en disco: ver las fotos es lo caro)"""
+    import pickle
+    if os.path.exists(cache):
+        d_ = pickle.load(open(cache, "rb"))
+        if isinstance(d_, dict) and d_.get("firma") == firma: return d_["grupos"]
+    if CFG.get("sin_detectar"): raise RuntimeError("sin caché de detecciones " + os.path.basename(cache))
+    t.mensaje(f"Buscando muebles en {len(elegidas)} fotos…")
+    dets = fn([os.path.join(c.dir_fotos, c.nombre) for c in elegidas])
+    porfoto = {}
+    for d in dets: porfoto.setdefault(d[0], []).append(d)
+    # cada detección -> conjunto de puntos 3D que caen dentro de su máscara y se ven en esa foto
+    grupos = []
+    for c in elegidas:
+        L = porfoto.get(os.path.join(c.dir_fotos, c.nombre))
+        if not L: continue
+        ok, u, v, z = g.visibles(c, P)
+        for ruta, tipo, mask, sc_, (w_, h_) in L:
+            iu = np.clip((u * w_ / c.w).astype(int), 0, w_ - 1); iv = np.clip((v * h_ / c.h).astype(int), 0, h_ - 1)
+            dentro = ok & mask[iv, iu]
+            idx = np.where(dentro)[0]
+            if len(idx) < 150: continue
+            # quedarse con lo más cercano (lo de detrás de la máscara es otra cosa)
+            zz = z[idx]; lim = np.percentile(zz, 15) * 1.35 + 0.15 / c.d.get("escala", 1)
+            idx = idx[zz < lim]
+            if len(idx) >= 150: grupos.append(dict(tipo=tipo, idx=set(idx.tolist()), nota=sc_))
+        c.libre()
+    pickle.dump(dict(firma=firma, grupos=grupos), open(cache, "wb"))
+    return grupos
+
+
+def detectar_owl(fotos, umbral=None):
+    """OWLv2 (Google, licencia Apache 2.0) + SAM: igual que detectar() pero con otro detector. Todas las preguntas en una
+    sola pasada (OWLv2 puntúa cada texto por separado, no se lía como GroundingDINO). Sus puntuaciones son más bajas:
+    se pasan a la escala de GroundingDINO (umbral → 0,32) para que el resto de reglas sirvan igual."""
+    import torch
+    from transformers import Owlv2Processor, Owlv2ForObjectDetection, SamModel, SamProcessor
+    u = float(umbral if umbral is not None else CFG.get("umbral_owl", 0.2))
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    op = Owlv2Processor.from_pretrained("google/owlv2-base-patch16-ensemble")
+    om = Owlv2ForObjectDetection.from_pretrained("google/owlv2-base-patch16-ensemble").to(dev).eval()
+    sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()
+    claves = list(PROMPT); textos = [["a photo of a " + PROMPT[k] for k in claves]]
+    out = []
+    for ruta in fotos:
+        im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
+        with torch.no_grad():
+            ent = op(text=textos, images=im, return_tensors="pt").to(dev)
+            res = om(**ent)
+            lado = max(im.size)   # OWLv2 rellena la foto hasta un cuadrado: las cajas van en ese cuadrado
+            r = op.post_process_object_detection(res, threshold=u, target_sizes=torch.tensor([[lado, lado]]))[0]
+        cajas, tipos, notas = [], [], []
+        for bx, lb, sc_ in zip(r["boxes"].tolist(), r["labels"].tolist(), r["scores"].tolist()):
+            tipo = claves[int(lb)]; ETIQ_CRUDAS["owl:" + PROMPT[tipo]] = ETIQ_CRUDAS.get("owl:" + PROMPT[tipo], 0) + 1
+            bx = [max(0, bx[0]), max(0, bx[1]), min(im.size[0], bx[2]), min(im.size[1], bx[3])]
+            if bx[2] - bx[0] < 4 or bx[3] - bx[1] < 4: continue
+            if (bx[2] - bx[0]) * (bx[3] - bx[1]) > 0.85 * im.size[0] * im.size[1]: continue
+            cajas.append(bx); tipos.append(tipo); notas.append(min(0.95, 0.32 + (sc_ - u) * 1.2))
+        if not cajas: continue
+        with torch.no_grad():
+            si = sp(im, input_boxes=[cajas], return_tensors="pt").to(dev)
+            so = sm(**si, multimask_output=False)
+            ms = sp.image_processor.post_process_masks(so.pred_masks.cpu(), si["original_sizes"].cpu(), si["reshaped_input_sizes"].cpu())[0][:, 0].numpy()
+        for m, tp, sc_ in zip(ms, tipos, notas):
+            out.append((ruta, tp, m, sc_, im.size))
+    return out
+
+
 def ejecutar(t):
     med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
     X, C = cj["xyz"].astype(np.float64), cj["rgb"]
@@ -150,33 +218,13 @@ def ejecutar(t):
     firma = "|".join(f"{k}={v}" for k, v in PROMPT.items()) + f"|margen={M_}|pasadas={PASADAS}"   # los índices dependen de los puntos candidatos
     # (ronda PC 2) y de la habitación: si cambian las paredes cambian los puntos candidatos (dormitorio 42899139: «index out of bounds»)
     firma += "|caja=" + ",".join(f"{cj_[k]:.3f}" for k in ("x0", "x1", "y0", "y1")) + f"|n={len(cand)}"
-    grupos = None
-    if os.path.exists(cache):
-        d_ = pickle.load(open(cache, "rb"))
-        if isinstance(d_, dict) and d_.get("firma") == firma: grupos = d_["grupos"]
-    if grupos is None:
-        t.mensaje(f"Buscando muebles en {len(elegidas)} fotos (GroundingDINO + SAM)…")
-        dets = detectar([os.path.join(c.dir_fotos, c.nombre) for c in elegidas])
-        porfoto = {}
-        for d in dets: porfoto.setdefault(d[0], []).append(d)
-        # cada detección -> conjunto de puntos 3D que caen dentro de su máscara y se ven en esa foto
-        grupos = []
-        for c in elegidas:
-            L = porfoto.get(os.path.join(c.dir_fotos, c.nombre))
-            if not L: continue
-            ok, u, v, z = g.visibles(c, P)
-            for ruta, tipo, mask, sc_, (w_, h_) in L:
-                iu = np.clip((u * w_ / c.w).astype(int), 0, w_ - 1); iv = np.clip((v * h_ / c.h).astype(int), 0, h_ - 1)
-                dentro = ok & mask[iv, iu]
-                idx = np.where(dentro)[0]
-                if len(idx) < 150: continue
-                # quedarse con lo más cercano (lo de detrás de la máscara es otra cosa)
-                zz = z[idx]; lim = np.percentile(zz, 15) * 1.35 + 0.15 / c.d.get("escala", 1)
-                idx = idx[zz < lim]
-                if len(idx) >= 150: grupos.append(dict(tipo=tipo, idx=set(idx.tolist()), nota=sc_))
-            c.libre()
-        pickle.dump(dict(firma=firma, grupos=grupos), open(cache, "wb"))
+    # (9 dic) detector: «gdino» (GroundingDINO, el de siempre), «owlv2» (OWLv2 de Google, Apache 2.0) o «ambos» (se suman
+    # las detecciones de los dos; un mueble que ven los dos sale con más votos). Cada uno guarda su caché aparte.
+    det_ = CFG.get("detector", "gdino"); grupos = []
+    if det_ in ("gdino", "ambos"): grupos += _grupos(t, cache, firma, elegidas, P, detectar)
+    if det_ in ("owlv2", "ambos"): grupos += _grupos(t, t.ruta("detecciones_owl.pkl"), firma + "|owl", elegidas, P, detectar_owl)
     t.log(f"detecciones con puntos: {len(grupos)}")
+    if CFG.get("solo_detectar"): return grupos   # (afinador) solo llenar la caché de detecciones, sin tocar objetos.json
     # (9 dic, afinador) umbrales que el afinador automático (banco/afinar.py) puede mover; por defecto, los de siempre
     U_SOL, N_MIN = float(CFG.get("union_solape", 0.3)), int(CFG.get("min_detecciones", 2))
     F_VOTO, P_MIN = float(CFG.get("voto_frac", 0.3)), int(CFG.get("min_puntos", 150))
