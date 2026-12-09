@@ -96,3 +96,10 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
      la tele si está en un mueble alto, y si GroundingDINO devuelve la etiqueta «television» (aviso de transformers sobre `labels`).
   2. Mesas: en 6 casas falta la mesa de Apple y a la vez «sobra» una mesa del programa (p. ej. comedor 40776204): la mesa se
      ve pero sale descolocada o de otro tamaño (¿se traga las sillas?). Revisar con los *_objetos.json de resultados/.
+- Resultado ronda 4 (run 48207012185): **31,0, igual que la ronda 3**. La regla sí actuó (p. ej. «cama» de 1,26 m → sofá en
+  el salón 41254555) pero ninguna casa cambió de nota: esos muebles no coincidían con nada de Apple. Se deja (no estropea nada).
+
+### Ronda 5 — 9 dic 03:30 (sesión principal) — las teles (la tarea de las 02:20 vio que no salía NINGUNA en las 8 casas)
+- etapa_objetos: margen con las paredes de 5 cm → 2,5 cm (config "margen_pared"): las teles colgadas están a 3–5 cm de la pared
+  y se quedaban fuera. La firma de la caché de detecciones incluye el margen (si no, en el PC se mezclarían índices).
+- etapa_objetos: una tele nunca se une a otro mueble más grande (se la comía el mueble de la tele o el armario).

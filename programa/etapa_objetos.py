@@ -121,7 +121,9 @@ def ejecutar(t):
     med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
     X, C = cj["xyz"].astype(np.float64), cj["rgb"]
     cj_ = med["caja"]; H = med["alto"]
-    m = ((X[:, 0] > cj_["x0"] + 0.05) & (X[:, 0] < cj_["x1"] - 0.05) & (X[:, 1] > cj_["y0"] + 0.05) & (X[:, 1] < cj_["y1"] - 0.05)
+    # margen con las paredes: 2,5 cm (con 5 cm se perdían las teles colgadas, que están a 3–5 cm de la pared: banco de casas)
+    M_ = float(CFG.get("margen_pared", 0.025))
+    m = ((X[:, 0] > cj_["x0"] + M_) & (X[:, 0] < cj_["x1"] - M_) & (X[:, 1] > cj_["y0"] + M_) & (X[:, 1] < cj_["y1"] - M_)
          & (X[:, 2] > 0.04) & (X[:, 2] < H - 0.04))
     cand = np.where(m)[0]
     rng = np.random.default_rng(0)
@@ -133,7 +135,7 @@ def ejecutar(t):
     elegidas = cams[::step]
     import pickle
     cache = t.ruta("detecciones.pkl")
-    firma = "|".join(f"{k}={v}" for k, v in PROMPT.items())
+    firma = "|".join(f"{k}={v}" for k, v in PROMPT.items()) + f"|margen={M_}"   # los índices dependen de los puntos candidatos
     grupos = None
     if os.path.exists(cache):
         d_ = pickle.load(open(cache, "rb"))
@@ -282,7 +284,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         cambio = False
         objetos.sort(key=lambda o: -len(o["idx"]))
         for i, chico in enumerate(objetos):
-            if not chico["idx"]: continue
+            if not chico["idx"] or chico["tipo"] == "tele": continue   # la tele nunca se la come otro mueble
             Pc = X[np.array(chico["idx"])]; zc = zr(chico)
             for grande in objetos[:i]:
                 if not grande["idx"] or len(grande["idx"]) < 2 * len(chico["idx"]): continue
