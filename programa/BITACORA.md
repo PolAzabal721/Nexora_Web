@@ -287,3 +287,24 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   la península de la cocina 47429788 (una sola detección «mesa» → n < 2) y el dormitorio 42898714 (sigue en 0).
 - **Resultado ronda PC 19 (16:40–16:49, ya con los 3 cambios): nota media 42,3** (ronda 18: 39,6). Ninguna casa baja; sube justo lo comprobado:
   47429788 43,5→70,7 | 47429799 39,0→47,2 | 41254555 30,9→35,5 | 45663218 22,6→26,6.
+
+### Tarea programada — 9 dic 17:20 (hora del PC) — ronda PC 19 = 42,3 → sillas que se comía la mesa y mesas en trozos
+- El bucle sigue vivo (pc.py bucle, PID 25988), esperando código nuevo (ronda PC 19 terminó 16:49). La carpeta banco_pc sigue SIN
+  conectar a la sesión: todo se lee y se prueba desde el Blender de Pol (scripts en `banco_pc\depurar`: traza19.py, real19.py,
+  real19w.py <carpeta> <sillas_fuertes> <0> <hueco>, dif7v.py = qué muebles cambian y cómo los empareja el comprobador; copia del código
+  actual en `depurar\cod4`).
+- Ronda 19, lo que más falta: cabinets 27, sillas 18, hornos 8, mesas 6. SOBRAN sillas 19 y armarios 16.
+  Traza de las sillas que faltan: en 45663218 (3), 47670291 (2), 47429799 (2), 42899139 (1) la silla SÍ se detecta (5–15 fotos) pero
+  en crecer_y_unir se la come la mesa («trozo pequeño dentro de un mueble grande», «tapa a la misma altura» o «trozos de tablero»).
+- etapa_objetos.crecer_y_unir (2 cambios, cada uno con su interruptor):
+  1. ("sillas_fuertes", 6) silla/sillón visto en ≥ 6 fotos no se lo come la mesa ni otro mueble (sí otra silla, el sofá o la cama).
+     Con 5 sube también 42899139 (30,8→38,5) pero baja la cocina 47429788 (70,7→68,8): se deja en 6. Protegerla también del sofá
+     metía un cojín de más en 47670315 (47,1→45,5): no se protege del sofá.
+  2. ("mesa_trozos_altos", "mesa_trozos_hueco" 0,05) dos trozos «mesa» que se tocan o pisan en planta, con lo alto a ± 15 cm y juntos
+     ≤ 2,5 m, se unen aunque cada uno sea alto (lleve patas y respaldos). Sin esto, el comedor 44358397 bajaba 85,3→74,6 con el cambio 1
+     (antes la mesa salía entera solo porque se había comido las sillas; ahora salía en 3 trozos).
+- COMPROBADO con el código de verdad (real19w.py: etapa_objetos sobre los 16 trabajos guardados con su caché, nota con el simulador, que
+  reproduce las notas de la ronda 19): **media 42,34 → 44,50, ninguna baja.** 44358397 85,3→94,3 | 45663218 26,6→37,3 |
+  47670291 45,3→52,0 | 47429799 47,6→51,9 | 41254555 35,5→39,4 | el resto igual.
+- Siguiente: cabinets de cocina que faltan (27: módulos altos y hornos dentro de un «armario» de 1,8 m que cubre varios módulos de Apple),
+  el dormitorio 42898714 (0) y 48018508 (cama fuera de la habitación).

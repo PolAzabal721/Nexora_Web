@@ -340,6 +340,11 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
     # trozos pequeños metidos dentro de un mueble más grande (un trozo de mesa que salió como "silla"): se lo come el grande
     def zr(o):
         z = X[np.array(o["idx"])][:, 2]; return np.percentile(z, 2), np.percentile(z, 98)
+    # (9 dic 17:30) una silla que el detector ha visto MUCHAS veces (≥ 6 fotos; con 5 bajaba la cocina 47429788) es una silla de verdad, aunque esté metida bajo la
+    # mesa: no se la come la mesa ni otro mueble que no sea silla/sofá (salón 45663218: 3 sillas del comedor dentro de la «mesa»;
+    # 47670291, 47429799: 2 cada una). Del sofá SÍ se deja comer (salón 47670315: un cojín visto como «silla» salía de más).
+    N_SF = int(CFG.get("sillas_fuertes", 6))
+    def fuerte(o): return N_SF > 0 and o["tipo"] in ("silla", "sillon") and o.get("detecciones", 0) >= N_SF
     cambio = True
     while cambio:
         cambio = False
@@ -349,6 +354,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             Pc = X[np.array(chico["idx"])]; zc = zr(chico)
             for grande in objetos[:i]:
                 if not grande["idx"] or len(grande["idx"]) < 2 * len(chico["idx"]): continue
+                if fuerte(chico) and grande["tipo"] not in ("silla", "sillon", "sofa", "cama"): continue
                 ra = aabb(grande); zg = zr(grande)
                 dentro = ((Pc[:, 0] > ra[0] - 0.05) & (Pc[:, 0] < ra[1] + 0.05) & (Pc[:, 1] > ra[2] - 0.05) & (Pc[:, 1] < ra[3] + 0.05)).mean()
                 bajo = zc[0] >= zg[0] - 0.05 and zc[1] <= zg[1] + 0.05
@@ -373,7 +379,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
                 if not grande["idx"]: continue
                 zg = zr(grande); rg = aabb(grande); gap = hueco(rc, rg)
                 sofa = chico["tipo"] in BLANDO and grande["tipo"] in BLANDO and gap < 0.12 and zc[1] < 1.1
-                tapa = gap < 0.06 and abs(zc[1] - zg[1]) < 0.08 and alto_c < 0.4 and grande["tipo"] not in BLANDO
+                tapa = gap < 0.06 and abs(zc[1] - zg[1]) < 0.08 and alto_c < 0.4 and grande["tipo"] not in BLANDO and not fuerte(chico)
                 if sofa or tapa:
                     grande["idx"] = grande["idx"] + chico["idx"]; chico["idx"] = []; grande["caja"] = caja_de(grande)
                     if sofa: grande["tipo"] = "sofa"
@@ -388,12 +394,18 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             if grande["tipo"] not in ("mesa", "mesita") or not grande["idx"]: continue
             zg = zr(grande); rg = aabb(grande)
             for chico in objetos:
-                if chico is grande or not chico["idx"] or chico["tipo"] not in ("mesa", "mesita", "silla", "otro"): continue
+                if chico is grande or not chico["idx"] or chico["tipo"] not in ("mesa", "mesita", "silla", "otro") or fuerte(chico): continue
                 zc = zr(chico); rc = aabb(chico)
-                if zc[1] - zc[0] > 0.4 or abs(zc[1] - zg[1]) > 0.12: continue
+                # (9 dic 17:30) dos trozos de «mesa» que se tocan o se pisan en planta (hueco < 5 cm), con lo alto a una altura
+                # parecida (± 15 cm: los respaldos de las sillas pegadas suben el 98 %) y que juntos no pasan de 2,5 m, son la misma
+                # mesa aunque cada trozo lleve sus patas (comedor 44358397: la mesa salía en 3 trozos al no comerse ya las sillas)
+                alta_ok = (chico["tipo"] in ("mesa", "mesita") and CFG.get("mesa_trozos_altos", True)
+                           and hueco(rc, rg) < CFG.get("mesa_trozos_hueco", 0.05) and abs(zc[1] - zg[1]) <= 0.15
+                           and max(max(rc[1], rg[1]) - min(rc[0], rg[0]), max(rc[3], rg[3]) - min(rc[2], rg[2])) <= 2.5)
+                if not alta_ok and (zc[1] - zc[0] > 0.4 or abs(zc[1] - zg[1]) > 0.12): continue
                 solx = min(rc[1], rg[1]) - max(rc[0], rg[0]); soly = min(rc[3], rg[3]) - max(rc[2], rg[2])
                 gx = max(rc[0] - rg[1], rg[0] - rc[1], 0); gy = max(rc[2] - rg[3], rg[2] - rc[3], 0)
-                ok = (solx > 0.5 * (rc[1] - rc[0]) and gy < 0.7) or (soly > 0.5 * (rc[3] - rc[2]) and gx < 0.7)
+                ok = alta_ok or (solx > 0.5 * (rc[1] - rc[0]) and gy < 0.7) or (soly > 0.5 * (rc[3] - rc[2]) and gx < 0.7)
                 if ok:
                     grande["idx"] = grande["idx"] + chico["idx"]; chico["idx"] = []; grande["caja"] = caja_de(grande)
                     cambio = True; break
