@@ -418,8 +418,9 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             if b_["tipo"] != "silla" or not b_["idx"]: continue
             if np.hypot(a["caja"]["cx"] - b_["caja"]["cx"], a["caja"]["cy"] - b_["caja"]["cy"]) < 0.3:
                 a["idx"] = a["idx"] + b_["idx"]; b_["idx"] = []; a["caja"] = caja_de(a)
-    # basura: trocitos casi planos pegados al suelo
-    objetos = [o for o in objetos if len(o["idx"]) > 300 and (o["tipo"] == "alfombra" or zr(o)[1] - zr(o)[0] > 0.15)]
+    # basura: trocitos casi planos pegados AL SUELO. (9 dic 18:10) Si lo plano está en alto no es basura: de una cama a menudo solo
+    # se ve el colchón (todo a ~0,55 m) y se tiraba entera (dormitorio 42898714: cama vista 18 veces y nota 0).
+    objetos = [o for o in objetos if len(o["idx"]) > 300 and (o["tipo"] == "alfombra" or zr(o)[1] - zr(o)[0] > 0.15 or zr(o)[0] > 0.3)]
     # lámpara de pie pegada a otra cosa (una balda de la pared, una planta): separar la columna que baja hasta el suelo
     for o in list(objetos):
         b = o["caja"]
