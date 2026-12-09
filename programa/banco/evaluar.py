@@ -131,6 +131,10 @@ def ejecutar(tid, dir_banco):
     pares = []
     for i, g in enumerate(gt):
         for j, o in enumerate(nos):
+            # (9 dic 19:05) también tienen que coincidir en ALTURA: si no, el armario colgado de la cocina se emparejaba con el
+            # mueble de abajo (están uno encima del otro en planta) y los dos salían mal
+            gz, oz = g["caja"], o["caja"]; solape = min(gz["z1"], oz["z1"]) - max(gz["z0"], oz["z0"])
+            if solape < 0.3 * min(gz["z1"] - gz["z0"], oz["z1"] - oz["z0"]): continue
             v = iou_planta(rect(g["caja"]), rect(o["caja"]))
             d = math.hypot(g["caja"]["cx"] - o["caja"]["cx"], g["caja"]["cy"] - o["caja"]["cy"])
             if v > 0.1 or d < 0.35: pares.append((v - 0.2 * d, i, j, v))
