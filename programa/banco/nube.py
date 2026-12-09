@@ -30,6 +30,12 @@ def main(vid, fold, salida):
         if etapa_escala.ejecutar(t, obj):
             print("escala corregida: techo", t.estado().get("altura_techo"), flush=True)
             etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t)
+        try:   # diagnóstico: qué ha detectado GroundingDINO (por tipo) y qué muebles han salido
+            import pickle, collections
+            d_ = pickle.load(open(t.ruta("detecciones.pkl"), "rb"))
+            print("DETECCIONES", dict(collections.Counter(g_["tipo"] for g_ in d_["grupos"])), flush=True)
+            print("MUEBLES", dict(collections.Counter(o_["tipo"] for o_ in t.leer("objetos.json"))), flush=True)
+        except Exception as e_: print("sin diagnóstico", e_)
         r = evaluar.ejecutar(tid, H)
         json.dump(t.leer("objetos.json"), open(os.path.join(salida, f"{vid}_objetos.json"), "w"))
     except Exception as e:

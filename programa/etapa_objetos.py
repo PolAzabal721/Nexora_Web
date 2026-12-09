@@ -121,8 +121,8 @@ def ejecutar(t):
     med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
     X, C = cj["xyz"].astype(np.float64), cj["rgb"]
     cj_ = med["caja"]; H = med["alto"]
-    # margen con las paredes: 2,5 cm (con 5 cm se perdían las teles colgadas, que están a 3–5 cm de la pared: banco de casas)
-    M_ = float(CFG.get("margen_pared", 0.025))
+    # margen con las paredes (lo que está más pegado es pared)
+    M_ = float(CFG.get("margen_pared", 0.05))   # probado 2,5 cm en la ronda 5: no salieron teles y bajaron 2 casas → se vuelve a 5 cm
     m = ((X[:, 0] > cj_["x0"] + M_) & (X[:, 0] < cj_["x1"] - M_) & (X[:, 1] > cj_["y0"] + M_) & (X[:, 1] < cj_["y1"] - M_)
          & (X[:, 2] > 0.04) & (X[:, 2] < H - 0.04))
     cand = np.where(m)[0]

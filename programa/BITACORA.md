@@ -103,3 +103,10 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 - etapa_objetos: margen con las paredes de 5 cm → 2,5 cm (config "margen_pared"): las teles colgadas están a 3–5 cm de la pared
   y se quedaban fuera. La firma de la caché de detecciones incluye el margen (si no, en el PC se mezclarían índices).
 - etapa_objetos: una tele nunca se une a otro mueble más grande (se la comía el mueble de la tele o el armario).
+- Resultado ronda 5 (run 48212891048): **31,5** (31,0 antes). Sube un dormitorio (21,2→29,4) y una cocina (37,1→42,4), pero baja
+  el salón 41254555 (32,2→26,9) y la cocina 47429788 (27,3→22,7), y **siguen sin salir teles**. → El margen de 2,5 cm no era la causa.
+
+### Ronda 6 — 9 dic 04:05 (sesión principal)
+- Margen de pared de vuelta a 5 cm. Se queda «la tele nunca se une a otro mueble».
+- nube.py imprime DETECCIONES (qué ve GroundingDINO por tipo) y MUEBLES (qué sale) para saber dónde se pierde la tele.
+- evaluar.py guarda cajas_apple y cajas_programa en resultados/<id>.json para depurar mesas descolocadas.
