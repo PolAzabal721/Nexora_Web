@@ -391,6 +391,10 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             o["tipo"] = "silla" if larg < 0.85 else ("sofa" if larg >= 1.2 else "sillon")
         if o["tipo"] == "sofa" and larg < 1.0:
             o["tipo"] = "silla" if larg < 0.75 else "sillon"
+        # comedores (banco de casas, tarea de las 04:20): las sillas pegadas salen como un «sofá» estrecho (fondo < 0,85 m;
+        # los sofás de verdad del banco miden 0,88–1,1 de fondo) y la mesa con sus sillas alrededor sale como una «silla» enorme
+        if o["tipo"] == "sofa" and corto_ < 0.85: o["tipo"] = "silla"
+        if o["tipo"] == "silla" and corto_ > 0.9: o["tipo"] = "mesa"   # luego la mesa se recorta a su tablero (tapa_real)
         if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4: o["tipo"] = "estanteria"   # balda colgada en la pared

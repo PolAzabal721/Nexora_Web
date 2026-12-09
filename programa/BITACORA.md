@@ -118,3 +118,19 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 - Texto para teles «television» → «tv» (es como lo conoce mejor el detector, igual que en COCO).
 - nube.py imprime ETIQUETAS: lo que devuelve GroundingDINO tal cual, para ver cómo nombra las cosas.
 - Siguiente: camas tragadas por «estorbo_cama» y el exceso de «armchair».
+
+### Tarea programada 04:20 — 9 dic 04:40 (paso 3: segundo fallo más repetido) — sin lanzar: la ronda 7 de la sesión principal está en marcha
+- Ronda 6 (run 48218011844): se canceló al lanzar la 7, pero 7 de 8 casas llegaron a puntuar (falta el comedor 40776204).
+  **Ninguna tele en DETECCIONES en ninguna casa** (ni siquiera antes de unir muebles): o el detector no dice «television» o la
+  pantalla negra no da ≥150 puntos de profundidad. La ronda 7 (texto «tv» + ETIQUETAS crudas) lo aclarará.
+- Fallo elegido: **comedores**. En la cocina 47429788 las sillas pegadas salen como 2 «sofás» de 0,75–0,79 m de fondo y la
+  mesa con sus sillas como una «silla» de 1,37 × 1,22 m.
+- etapa_objetos (tipos por tamaño): «sofá» con fondo < 0,85 m → silla (los sofás de verdad del banco: 0,88–1,1 m);
+  «silla» con el lado corto > 0,9 m → mesa (después se recorta a su tablero con tapa_real).
+- COMPROBADO SIN LANZAR: simulador que repite exactamente el comprobador (evaluar.py) sobre las cajas de la ronda 6
+  (reproduce las 7 notas al décimo). Con el cambio: cocina 47429788 **27,3 → 40,9**; las otras 6 casas iguales (ninguna baja).
+  Media de esas 7: 29,3 → 31,3. En los *_objetos.json de las 8 casas solo afecta a esa cocina.
+- Descartado: quitar sillas/sofás que «flotan» (z0 > 0,45 m): baja el salón 41254555 (32,2 → 25,8), porque allí las sillas de
+  verdad tienen la parte de abajo tapada por la mesa.
+- Entra en la siguiente vuelta que se lance (no se ha lanzado aparte para no cancelar la ronda 7).
+  OJO en el PC de Pol: comprobar que su sofá (en L) no tiene fondo < 0,85 m medido (si no, saldría «silla»).
