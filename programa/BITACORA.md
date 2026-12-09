@@ -285,3 +285,5 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
 - OJO en el PC de Pol (vídeo de cliente): comprobar que el mueble de la tele o un aparador separado de la pared por un radiador no se alarga raro.
 - Siguiente: sillas alrededor de la mesa que se come la mesa («trozo pequeño dentro de un mueble grande»: 47429799, 45663218, 47670291),
   la península de la cocina 47429788 (una sola detección «mesa» → n < 2) y el dormitorio 42898714 (sigue en 0).
+- **Resultado ronda PC 19 (16:40–16:49, ya con los 3 cambios): nota media 42,3** (ronda 18: 39,6). Ninguna casa baja; sube justo lo comprobado:
+  47429788 43,5→70,7 | 47429799 39,0→47,2 | 41254555 30,9→35,5 | 45663218 22,6→26,6.
