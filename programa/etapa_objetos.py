@@ -550,6 +550,11 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
                     ex_.append(b["cx"] + a_ * b["sx"] / 2 * c_ - d_ * b["sy"] / 2 * s_); ey_.append(b["cy"] + a_ * b["sx"] / 2 * s_ + d_ * b["sy"] / 2 * c_)
             if min(min(ex_) - B["x0"], B["x1"] - max(ex_), min(ey_) - B["y0"], B["y1"] - max(ey_)) <= 0.25:
                 o["tipo"] = "mueble_bajo" if b["z1"] <= 1.0 else "armario"
+        if o["tipo"] == "mesa" and CFG.get("mesa_alta_pequena", True) and max(b["sx"], b["sy"]) < 1.0 and 0.92 <= b["z1"] <= 1.02:
+            # (tarea programada 9 dic 18:30) «mesa» pequeña (< 1 m) con el tablero a 0,92–1,02 m: es una cómoda, una mesilla alta o el
+            # bajo de una columna de cocina, no una mesa (las mesas del banco: 0,44–0,86 m de alto). Dormitorio 42898714: la cómoda
+            # salía «mesa» (nota 0); salón 41254555: el bajo del horno. Una mesa alta de bar suele pasar de 1,02 m y no se toca.
+            o["tipo"] = "mueble_bajo"; b["z0"] = 0.0
         if o["tipo"] in ("armario", "mueble_bajo") and CFG.get("muebles_hasta_pared", True): hasta_pared(b, B)
         if o["tipo"] == "mesa" and b["z0"] > 0.3 and CFG.get("mesa_sin_patas", True) and 0.6 <= b["z1"] <= 0.85 \
                 and larg >= 0.9 and min(b["sx"], b["sy"]) >= 0.5:
