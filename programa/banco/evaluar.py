@@ -125,10 +125,31 @@ def ejecutar(tid, dir_banco):
                                 err_largo_cm=round(100 * (ln[1] - lg[1])), err_fondo_cm=round(100 * (ln[0] - lg[0])),
                                 err_alto_cm=round(100 * ((o["caja"]["z1"] - o["caja"]["z0"]) - (g["caja"]["z1"] - g["caja"]["z0"]))),
                                 err_sitio_cm=round(100 * math.hypot(g["caja"]["cx"] - o["caja"]["cx"], g["caja"]["cy"] - o["caja"]["cy"]))))
+    # Una fila de muebles de cocina o un armario empotrado: Apple etiqueta cada módulo por separado y el programa la ve
+    # como un solo mueble largo. Un módulo de Apple cuenta como encontrado si queda dentro (≥50 %) de un mueble del
+    # programa de tipo compatible.
+    for i, g in enumerate(gt):
+        if i in usados_g or g["tipo"] not in ("cabinet", "build_in_cabinet", "dishwasher", "oven", "stove", "washer", "shelf"): continue
+        pg = rect(g["caja"])
+        for j, o in enumerate(nos):
+            if o["tipo"] not in EQUIV.get(g["tipo"], set()): continue
+            pts = np.vstack([pg]); lo, hi = pts.min(0), pts.max(0)
+            gg = np.stack(np.meshgrid(np.arange(lo[0], hi[0], 0.02), np.arange(lo[1], hi[1], 0.02)), -1).reshape(-1, 2)
+            if not len(gg): continue
+            dg = dentro(gg, pg) | dentro(gg, pg[::-1]); po = rect(o["caja"]); do = dentro(gg, po) | dentro(gg, po[::-1])
+            if dg.sum() and (dg & do).sum() / dg.sum() >= 0.5:
+                usados_g.add(i); usados_n.add(j)
+                emparejados.append(dict(apple=g["tipo"], programa=o["tipo"], tipo_bien=True, iou=None, modulo_de_fila=True,
+                                        err_largo_cm=0, err_fondo_cm=0, err_alto_cm=round(100 * ((o["caja"]["z1"] - o["caja"]["z0"]) - (g["caja"]["z1"] - g["caja"]["z0"]))),
+                                        err_sitio_cm=0))
+                break
     faltan = [gt[i]["tipo"] for i in range(len(gt)) if i not in usados_g]
-    sobran = [nos[j]["tipo"] for j in range(len(nos)) if j not in usados_n]
+    # cosas reales que Apple no etiqueta (cortinas, alfombras, lámparas, radiadores, plantas…): no cuentan como inventadas
+    SIN_ETIQUETA_APPLE = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+    sobran = [nos[j]["tipo"] for j in range(len(nos)) if j not in usados_n and nos[j]["tipo"] not in SIN_ETIQUETA_APPLE]
     bien = sum(e["tipo_bien"] for e in emparejados)
-    med = lambda k: round(float(np.median([abs(e[k]) for e in emparejados])), 1) if emparejados else None
+    propios = [e for e in emparejados if not e.get("modulo_de_fila")]
+    med = lambda k: round(float(np.median([abs(e[k]) for e in propios])), 1) if propios else None
     informe = dict(video=vid, alineado_cm=round(100 * res, 1), desfase_s=round(off, 2),
                    escala_real=round(float(s), 3),   # 1.0 = el programa acertó el tamaño de la habitación (supone techo de 2,50 m)
                    muebles_apple=len(gt), encontrados=len(emparejados), tipo_correcto=bien, sobran=sobran, faltan=faltan,

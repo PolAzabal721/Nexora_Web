@@ -64,3 +64,12 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
   se sujete en vertical u horizontal). Mirar hacia abajo ya no la confunde.
 - etapa_objetos: cama o sofá según dónde está lo alto (cabecero en lado corto = cama; respaldo en lado largo = sofá).
   OJO: comprobar en el salón de Pol (PC con GPU) que su sofá en L sigue saliendo sofá.
+- Resultado ronda 2 (run 48195781172): **nota media 24,0** (antes 14,5). La escala ya está bien en las 8 casas (0,92–1,22).
+  salón 41254555: 21,2 | dormitorio 41159586: 17,9 | cocina 42899486: 37,1 | comedor 40776204: 35,4 | baño 42898752: 15,8 |
+  salón 47670315: 19,2 | dormitorio 42899139: 28,1 | cocina 47429788: 17,2. (El guardado en la rama falló por un choque: arreglado.)
+
+### Ronda 3 — 9 dic 02:05 (relanzado) — OJO: cambia la regla de puntuar, no comparar a pelo con las rondas 0–2
+- Comprobador: (a) un módulo de cocina/armario empotrado de Apple cuenta como encontrado si cae dentro de un mueble largo
+  del programa de tipo compatible (Apple etiqueta cada módulo; el programa ve la fila entera); (b) cortinas, alfombras,
+  lámparas, radiadores, plantas… no cuentan como «sobran»: son reales, Apple simplemente no los etiqueta.
+- Siguiente candidato: la escala aún falla hasta un 22 % (techo supuesto 2,50 m): medirla con cosas de tamaño conocido.
