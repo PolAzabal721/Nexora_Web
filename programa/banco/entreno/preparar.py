@@ -6,7 +6,7 @@
 # - Baja solo las fotos que necesita (lectura parcial de los zip de Apple con peticiones HTTP «Range»), no el vídeo entero.
 # - Endereza las fotos igual que desde_arkit.py (el detector verá las fotos como las ve el programa).
 # - Las fotos son solo para entrenar en el PC de Pol; no se publican ni se suben al repo.
-#   python banco/entreno/preparar.py <carpeta_salida> <n_videos> [fotos_por_video]
+#   python banco/entreno/preparar.py <carpeta_salida> <n_videos> [fotos_por_video] [parte partes]
 # Deja <salida>/imgs/*.jpg y <salida>/anotaciones.jsonl (una línea por foto: archivo, ancho, alto, cajas[[x0,y0,x1,y1,clase]]).
 # Se puede cortar y volver a lanzar: sigue por donde iba (hecho.txt).
 import sys, os, io, json, csv, math, random, zipfile, urllib.request, time
@@ -137,14 +137,14 @@ def un_video(vid, fold, salida, n_fotos):
     return hechas
 
 
-def main(salida, n_videos, n_fotos=30):
+def main(salida, n_videos, n_fotos=30, parte=0, partes=1):
     os.makedirs(os.path.join(salida, "imgs"), exist_ok=True)
     examen = {h["video_id"] for h in json.load(open(os.path.join(BANCO, "lista.json")))}
     filas = [f for f in csv.DictReader(open(os.path.join(BANCO, "raw_train_val_splits.csv"))) if f["fold"] == "Training" and f["video_id"] not in examen]
     random.Random(5).shuffle(filas)
     hecho_f = os.path.join(salida, "hecho.txt"); hecho = set(open(hecho_f).read().split()) if os.path.exists(hecho_f) else set()
     total = 0
-    for f in filas[:n_videos]:
+    for f in filas[:n_videos][parte::partes]:   # varias a la vez: cada una su trozo y su carpeta
         if f["video_id"] in hecho: continue
         t0 = time.time()
         try: n = un_video(f["video_id"], f["fold"], salida, n_fotos)
@@ -155,4 +155,5 @@ def main(salida, n_videos, n_fotos=30):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 30)
+    a = sys.argv
+    main(a[1], int(a[2]), int(a[3]) if len(a) > 3 else 30, int(a[4]) if len(a) > 4 else 0, int(a[5]) if len(a) > 5 else 1)
