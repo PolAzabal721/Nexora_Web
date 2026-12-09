@@ -393,3 +393,9 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   La regla solo cambia el tipo al final, así que la simulación es exacta; se verá de verdad en la ronda 29.
 - Siguiente: cabinets de cocina que faltan (19 casas) y los otros ~30 «armarios» que sobran sin nada de Apple debajo (colgados a 1–2,4 m:
   ¿ventanas, cuadros, campanas?) — mirar sus fotos antes de tocar nada.
+
+## ⚠️ 9 dic 22:40 — AVISO PARA LA TAREA DE CADA HORA: NO relanzar el bucle ni borrar banco_pc\PARAR
+El PARAR lo ha puesto a propósito la sesión principal: la gráfica (10 GB) la necesitan OWLv2 y el ENTRENAMIENTO del
+detector propio esta noche (noche_entreno.py lo lanza solo cuando acaben las descargas, ~01:00; durará hasta ~09:00).
+Con el bucle a la vez la gráfica se llena y todo va 10 veces más lento. La sesión principal relanzará el bucle cuando acabe.
+Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas) 37,1 → la nota de verdad es la de prueba.
