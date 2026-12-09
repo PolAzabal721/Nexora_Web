@@ -255,3 +255,12 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   44358397 81,6→85,3 | 41254555 29,4→30,9. En las rondas PC 1 y 2 (simulador) también sube y ninguna baja (36,6→39,0; 40,4→42,4).
 - Siguiente: prueba aparte (caché detecciones_prueba.pkl, no toca la del bucle) de «cama entera»: para las detecciones «cama», seguir
   el corte de profundidad mientras no haya un hueco > 25 cm (máx. +2 m). Si sube 42898714 sin bajar otras, entra en la ronda siguiente.
+- **Resultado ronda PC 12 (14:49–14:57, ya con el cambio): nota media 39,6** (ronda PC 11: 37,2). Ninguna casa baja; sube justo lo
+  comprobado: 45261289 14,1→29,8 | 47115358 29,6→38,1 | 42899139 23,1→30,8 | 44358397 81,6→85,3 | 41254555 29,4→30,9.
+  Peores ahora: 42898714 (0), 45663218 (22,6), 40776204 (32,4), 48018508 (35,4, la cama de Apple queda a 3 m fuera de la habitación).
+- «Cama entera» (seguir el corte de profundidad en las detecciones «cama») PROBADO con detección de verdad en 5 casas: 41159586
+  64,1→66,6, pero **45261289 29,8→15,8** y 42898714 sigue en 0 → DESCARTADO, no se sube. En 42898714 el problema es otro: la parte
+  lejana de la cama tiene muy pocos puntos (4.200 en 2 m) y casi todos con 1–4 votos de 19; bajar el umbral de votos mete también
+  lo que hay entre la cámara y la cama. Queda pendiente (quizá usar la profundidad de ARKit para rellenar la superficie de la cama).
+- Siguiente: lo que más se repite ahora es FALTAN cabinets de cocina (34, en 8 casas) y sillas (19, en 9 casas): mirar si están
+  dentro de la habitación y sin detección, o detectados y unidos a otro mueble.
