@@ -34,6 +34,7 @@ def main(vid, fold, salida):
             import pickle, collections
             d_ = pickle.load(open(t.ruta("detecciones.pkl"), "rb"))
             print("DETECCIONES", dict(collections.Counter(g_["tipo"] for g_ in d_["grupos"])), flush=True)
+            print("ETIQUETAS", sorted(etapa_objetos.ETIQ_CRUDAS.items(), key=lambda x: -x[1])[:25], flush=True)
             print("MUEBLES", dict(collections.Counter(o_["tipo"] for o_ in t.leer("objetos.json"))), flush=True)
         except Exception as e_: print("sin diagnóstico", e_)
         r = evaluar.ejecutar(tid, H)

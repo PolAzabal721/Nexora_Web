@@ -110,3 +110,11 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 - Margen de pared de vuelta a 5 cm. Se queda «la tele nunca se une a otro mueble».
 - nube.py imprime DETECCIONES (qué ve GroundingDINO por tipo) y MUEBLES (qué sale) para saber dónde se pierde la tele.
 - evaluar.py guarda cajas_apple y cajas_programa en resultados/<id>.json para depurar mesas descolocadas.
+- Diagnóstico ronda 6 (run 48218011844): GroundingDINO NO devuelve ninguna detección «tele» en ninguna casa (con el texto
+  «television»). También: en el dormitorio 41159586 detecta 63 «cama» pero 29 «estorbo_cama» (cama de mascota) y al final no sale
+  cama; «sillon» (armchair) aparece muchísimo (42–58 por casa) y se mezcla con sillas, sofás y camas.
+
+### Ronda 7 — 9 dic 04:40 (sesión principal)
+- Texto para teles «television» → «tv» (es como lo conoce mejor el detector, igual que en COCO).
+- nube.py imprime ETIQUETAS: lo que devuelve GroundingDINO tal cual, para ver cómo nombra las cosas.
+- Siguiente: camas tragadas por «estorbo_cama» y el exceso de «armchair».

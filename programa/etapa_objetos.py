@@ -70,7 +70,7 @@ def obb_xy(P):
                 z0=float(max(0.0, np.percentile(P[:, 2], 1))), z1=float(np.percentile(P[:, 2], 99.5)))
 
 
-PROMPT = {"sofa": "sofa", "sillon": "armchair", "silla": "chair", "mesa": "table", "tele": "television",
+PROMPT = {"sofa": "sofa", "sillon": "armchair", "silla": "chair", "mesa": "table", "tele": "tv",
           "mueble_bajo": "cabinet", "armario": "tall cabinet", "estanteria": "shelf", "cama": "bed", "lampara_pie": "floor lamp",
           "lampara_techo": "ceiling lamp", "planta": "potted plant", "radiador": "radiator", "cortina": "curtain",
           "escalera": "staircase", "alfombra": "rug", "electrodomestico": "refrigerator",
@@ -79,6 +79,9 @@ PROMPT = {"sofa": "sofa", "sillon": "armchair", "silla": "chair", "mesa": "table
           "estorbo_juguete": "toy", "estorbo_peluche": "stuffed animal", "estorbo_caja": "cardboard box", "estorbo_bolsa": "bag",
           "estorbo_ropa": "clothes", "estorbo_persona": "person", "estorbo_cesto": "laundry basket"}
 ESTORBO = lambda t: t.startswith("estorbo")
+
+
+ETIQ_CRUDAS = {}   # lo que devuelve GroundingDINO tal cual (diagnóstico)
 
 
 def detectar(fotos, umbral=0.32):
@@ -100,7 +103,7 @@ def detectar(fotos, umbral=0.32):
         cajas, tipos, notas = [], [], []
         etiquetas = r.get("text_labels", r.get("labels"))
         for bx, lb, sc_ in zip(r["boxes"].tolist(), etiquetas, r["scores"].tolist()):
-            lb = str(lb).strip().lower(); tipo = None
+            lb = str(lb).strip().lower(); tipo = None; ETIQ_CRUDAS[lb] = ETIQ_CRUDAS.get(lb, 0) + 1
             for k in claves:   # la etiqueta más larga que coincida ("tall cabinet" antes que "cabinet")
                 if PROMPT[k] in lb and (tipo is None or len(PROMPT[k]) > len(PROMPT[tipo])): tipo = k
             if tipo is None: continue
