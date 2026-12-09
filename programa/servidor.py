@@ -45,7 +45,7 @@ async def crear(req):
     tid = time.strftime("%Y%m%d-%H%M%S-") + uuid.uuid4().hex[:6]
     t = Trabajo(tid); os.makedirs(t.ruta("videos"), exist_ok=True)
     t.guardar_estado(id=tid, fase="subiendo vídeos", progreso=0, nombre=(datos.get("nombre") or "Habitación")[:60],
-                     altura_techo=datos.get("altura_techo"), mensajes=[], peticiones=[], objetos=[])
+                     altura_techo=datos.get("altura_techo"), altura_techo_usuario=bool(datos.get("altura_techo")), mensajes=[], peticiones=[], objetos=[])
     return j({"id": tid})
 
 

@@ -25,7 +25,11 @@ def main(vid, fold, salida):
         from comun import Trabajo
         tid = f"arkit-{vid}"; desde_arkit.main(H, tid)
         t = Trabajo(tid); etapa_medidas.ejecutar(t); print("medidas", t.leer("medidas.json")["ancho"], t.leer("medidas.json")["fondo"], flush=True)
-        etapa_objetos.ejecutar(t)
+        obj = etapa_objetos.ejecutar(t)
+        import etapa_escala
+        if etapa_escala.ejecutar(t, obj):
+            print("escala corregida: techo", t.estado().get("altura_techo"), flush=True)
+            etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t)
         r = evaluar.ejecutar(tid, H)
         json.dump(t.leer("objetos.json"), open(os.path.join(salida, f"{vid}_objetos.json"), "w"))
     except Exception as e:
