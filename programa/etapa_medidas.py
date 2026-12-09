@@ -122,6 +122,7 @@ def ejecutar(t):
         neg = [p for p in pp if p[0] < 0]; pos = [p for p in pp if p[0] > 0]
         mx = max(p[1] for p in pp)
         cmin, cmax = np.percentile(Cxy[:, k], 2) - 0.15, np.percentile(Cxy[:, k], 98) + 0.15
+        suelo_k = Xm[(np.abs(Nm[:, 2]) > 0.85) & (np.abs(Xm[:, 2]) < 0.08), k]   # puntos del suelo (para ver si la habitación sigue)
         def extremo(lista, signo):
             fuertes = [p for p in lista if p[1] > 0.15 * mx] or [p for p in lista if p[1] > 0.08 * mx]   # como antes
             w = min(fuertes, key=lambda p: signo * -p[0])[0] if fuertes else None
@@ -131,6 +132,19 @@ def ejecutar(t):
                 if mas_alla: w = max(mas_alla, key=lambda p: p[1])[0]   # el más fuerte de los que dejan las cámaras dentro
                 else: w = cmin if signo < 0 else cmax                   # sin pico: al menos hasta donde llegaron las cámaras
                 print(f"pared {eje}{'0' if signo < 0 else '1'}: {w0:.2f} dejaba cámaras fuera -> {w:.2f}", flush=True)
+            # (9 dic, banco de 40 casas: 38 muebles de Apple quedaban fuera de la habitación medida, p. ej. el salón 47204820
+            # con el sofá y la cocina abierta a 2–3 m de la «pared») — si más allá de la pared sigue habiendo MUCHO suelo, no es
+            # una pared de verdad sino un mueble alto, una columna o el canto de un tabique: la habitación sigue (salón-cocina
+            # abiertos). Se lleva la pared hasta donde acaba el suelo (o el pico de pared que haya justo ahí).
+            fr = CFG.get("paredes_suelo_fuera", 0)   # (apagado hasta comprobarlo en el banco)
+            if w is not None and fr and len(suelo_k):
+                mas = suelo_k > w + 0.15 if signo > 0 else suelo_k < w - 0.15
+                if mas.sum() > fr * len(suelo_k):
+                    fin = np.percentile(suelo_k[mas], 99 if signo > 0 else 1)
+                    cerca = [p for p in lista if abs(p[0] - fin) < 0.4 and (p[0] > w if signo > 0 else p[0] < w)]
+                    w1 = max(cerca, key=lambda p: p[1])[0] if cerca else fin + 0.05 * signo
+                    print(f"pared {eje}{'0' if signo < 0 else '1'}: {w:.2f} tenía {mas.mean():.0%} del suelo detrás -> {w1:.2f}", flush=True)
+                    w = w1
             return w
         lim[eje + "0"] = extremo(neg, -1); lim[eje + "1"] = extremo(pos, 1)
         for lado in ("0", "1"):
