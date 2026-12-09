@@ -227,11 +227,54 @@ def ejecutar(t):
                             puntos=int(len(idx)), caja=b, color=[int(v) for v in np.median(C[sub[idx]], 0)], idx=sub[idx].tolist()))
     # completar cada mueble: crecer por los vóxeles ocupados vecinos (sin invadir otros muebles)
     objetos = crecer_y_unir(objetos, X, C, cand, sub, med, np.concatenate(basura) if basura else None)
+    objetos = quitar_ruido(t, objetos)
     t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
     nombres_unicos(objetos)
     vistas_y_recortes(t, objetos, X)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     t.escribir("objetos.json", objetos)
+    return objetos
+
+
+SIN_FILTRO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+
+
+def _rect(c):
+    co, si = np.cos(c["yaw"]), np.sin(c["yaw"])
+    return np.array([(c["cx"] + a * c["sx"] / 2 * co - d * c["sy"] / 2 * si, c["cy"] + a * c["sx"] / 2 * si + d * c["sy"] / 2 * co)
+                     for a, d in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+
+
+def _iou_planta(ca, cb, paso=0.02):
+    pa, pb = _rect(ca), _rect(cb); pts = np.vstack([pa, pb]); lo, hi = pts.min(0), pts.max(0)
+    G = np.stack(np.meshgrid(np.arange(lo[0], hi[0], paso), np.arange(lo[1], hi[1], paso)), -1).reshape(-1, 2)
+    def den(p):
+        ok1 = np.ones(len(G), bool); ok2 = np.ones(len(G), bool)
+        for i in range(4):
+            a, b = p[i], p[(i + 1) % 4]; cr = (b[0] - a[0]) * (G[:, 1] - a[1]) - (b[1] - a[1]) * (G[:, 0] - a[0])
+            ok1 &= cr >= 0; ok2 &= cr <= 0
+        return ok1 | ok2
+    da, db = den(pa), den(pb); u = (da | db).sum()
+    return (da & db).sum() / u if u else 0.0
+
+
+def quitar_ruido(t, objetos):
+    """Muebles que son ruido del detector (banco de casas, ronda 9):
+    - vistos en muy pocas fotos (≤ 4 detecciones) y con poca confianza (< 0,35): casi siempre inventados;
+    - dos muebles del MISMO tipo que se pisan en planta (IoU > 0,3): es el mismo mueble partido → se queda el grande."""
+    dmax, cmin = CFG.get("ruido_detecciones", 4), CFG.get("ruido_confianza", 0.35)
+    fuera = set()
+    for k, o in enumerate(objetos):
+        if o["tipo"] not in SIN_FILTRO and o.get("detecciones", 99) <= dmax and o.get("confianza", 1) < cmin: fuera.add(k)
+    for i, a in enumerate(objetos):
+        for j, b in enumerate(objetos):
+            if i >= j or i in fuera or j in fuera or a["tipo"] != b["tipo"]: continue
+            if _iou_planta(a["caja"], b["caja"]) > 0.3:
+                fuera.add(j if a["caja"]["sx"] * a["caja"]["sy"] >= b["caja"]["sx"] * b["caja"]["sy"] else i)
+    if fuera:
+        t.log("ruido quitado: " + ", ".join(f'{objetos[k]["tipo"]} (conf {objetos[k].get("confianza")}, {objetos[k].get("detecciones")} det.)' for k in sorted(fuera)))
+    objetos = [o for k, o in enumerate(objetos) if k not in fuera]
+    for k, o in enumerate(objetos): o["id"] = k
     return objetos
 
 

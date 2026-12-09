@@ -19,6 +19,12 @@ jobs:
       casas: ${{ steps.l.outputs.casas }}
     steps:
       - uses: actions/checkout@v4
+      - name: Ampliar el banco si hace falta (programa/banco/n_casas.txt)
+        run: python3 programa/banco/elegir.py "$(cat programa/banco/n_casas.txt 2>/dev/null || echo 8)" programa/banco/lista.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lista
+          path: programa/banco/lista.json
       - id: l
         run: echo "casas=$(python3 -c 'import json;print(json.dumps(json.load(open("programa/banco/lista.json"))))')" >> "$GITHUB_OUTPUT"
   casa:
@@ -64,7 +70,8 @@ jobs:
           git config user.name "banco-casas"; git config user.email "actions@users.noreply.github.com"
           git pull -q origin subir-video   # lo último de la rama (otra vuelta pudo guardar antes)
           mkdir -p programa/banco/resultados
-          cp res/*/*.json programa/banco/resultados/ 2>/dev/null || true
+          cp res/casa-*/*.json programa/banco/resultados/ 2>/dev/null || true
+          cp res/lista/lista.json programa/banco/lista.json 2>/dev/null || true   # la lista ampliada se queda fija para las vueltas siguientes
           python3 - <<'PY'
           import json, glob, os
           L = json.load(open("programa/banco/lista.json")); filas = []
@@ -77,6 +84,6 @@ jobs:
           json.dump(res, open("programa/banco/resultados.json", "w"), ensure_ascii=False, indent=1)
           print(json.dumps(res, ensure_ascii=False, indent=1))
           PY
-          git add programa/banco/resultados programa/banco/resultados.json
+          git add programa/banco/resultados programa/banco/resultados.json programa/banco/lista.json
           git commit -m "Banco de casas: resultados $(date -u +%Y-%m-%dT%H:%MZ)" || exit 0
           git pull --rebase -X ours -q origin subir-video || true; git push -q origin HEAD:subir-video

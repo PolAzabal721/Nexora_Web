@@ -143,3 +143,18 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
   lámparas, radiadores, alfombras, plantas / estorbos) en vez de un texto de 30 cosas. La caché incluye las pasadas en su firma.
 - etapa_objetos: cama si tiene tamaño de cama y el detector la vio más como cama que como sofá (los «sillones» ya no la
   convierten en sofá).
+- Resultado ronda 8 (run 48226201533): **nota media 36,0** (ronda 7: 30,8). Tarda mucho más (54–111 min por casa: 4 pasadas).
+  salón 41254555: 29,7 (↑21,5) | dormitorio 41159586: 31,9 (↑23,2) | cocina 42899486: 37,2 (=) | comedor 40776204: 32,7 (↓44,1) |
+  baño 42898752: 56,7 (↑20,4) | salón 47670315: 34,6 (↓46,5) | dormitorio 42899139: 23,1 (↓30,8) | cocina 47429788: 42,3 (↑22,7).
+  Por fin salen teles (en 41254555 y 47670315 la de Apple se encuentra). Las que bajan, por muebles que SOBRAN (11–12 en esas casas).
+
+### Tarea programada 06:20 — 9 dic 07:20 (paso 4: la media subió → banco a 16 casas) — ronda 9
+- banco/elegir.py (nuevo): el job «lista» del flujo amplía lista.json hasta `banco/n_casas.txt` (16) con casas NUEVAS de Apple
+  (sobre todo salones y dormitorios: 4 + 3 + 1 comedor/despacho; comprueba que existan los zips que usa nube.py). Las 8 de
+  siempre no se tocan. El job «juntar» guarda la lista ampliada en la rama: las 16 quedan fijas para las vueltas siguientes.
+- etapa_objetos.quitar_ruido(): fuera los muebles con ≤ 4 detecciones y confianza < 0,35 (no cortinas, lámparas…), y de dos
+  muebles del MISMO tipo que se pisan en planta (IoU > 0,3) se queda el grande. COMPROBADO SIN LANZAR con el simulador del
+  comprobador sobre los muebles de la ronda 8 (reproduce las 8 notas exactas): media 36,0 → 37,2, ninguna baja
+  (comedor 40776204 32,7→34,4, baño 56,7→61,2, salón 47670315 34,6→36,7, cocina 47429788 42,3→43,7).
+  OJO en el PC de Pol: con COLMAP denso hay más detecciones; comprobar que no desaparece ningún mueble pequeño de verdad.
+- Para comparar con rondas anteriores, usar la media de las 8 casas de siempre (la nota_media pasa a ser de 16).
