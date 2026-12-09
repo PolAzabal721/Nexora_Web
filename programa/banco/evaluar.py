@@ -109,6 +109,24 @@ def ejecutar(tid, dir_banco):
         c_, s_ = math.cos(yaw), math.sin(yaw); loc = (xy - m) @ np.array([[c_, -s_], [s_, c_]])
         lo, hi = loc.min(0), loc.max(0); cc = m + np.array([[c_, -s_], [s_, c_]]) @ ((lo + hi) / 2)
         gt.append(dict(tipo=lab, caja=dict(cx=cc[0], cy=cc[1], sx=hi[0] - lo[0], sy=hi[1] - lo[1], yaw=yaw, z0=E[:, 2].min(), z1=E[:, 2].max())))
+    # Muebles de Apple que el vídeo casi no enseña: si en su planta (rejilla de 10 cm) hay puntos de la nube en menos del 25 %
+    # de las casillas, el programa no puede medirlos (dormitorio 42898714: la cama apenas sale en el vídeo, solo el borde de los
+    # pies, y la casa sacaba 0). No cuentan ni a favor ni en contra; se apuntan aparte en «apple_no_visto».
+    no_visto = []
+    try:
+        Xn = np.load(t.ruta("nube.npz"))["xyz"].astype(np.float64)
+        quedan = []
+        for g in gt:
+            c = g["caja"]; pg = rect(c); lo, hi = pg.min(0), pg.max(0)
+            G = np.stack(np.meshgrid(np.arange(lo[0], hi[0], 0.1) + 0.05, np.arange(lo[1], hi[1], 0.1) + 0.05), -1).reshape(-1, 2)
+            G = G[dentro(G, pg) | dentro(G, pg[::-1])]
+            sel = (Xn[:, 2] > c["z0"] - 0.05) & (Xn[:, 2] < c["z1"] + 0.1) & (Xn[:, 0] > lo[0]) & (Xn[:, 0] < hi[0]) & (Xn[:, 1] > lo[1]) & (Xn[:, 1] < hi[1])
+            ocup = set(map(tuple, np.floor(Xn[sel][:, :2] / 0.1).astype(int)))
+            cub = np.mean([tuple(np.floor(q / 0.1).astype(int)) in ocup for q in G]) if len(G) else 1.0
+            (quedan if cub >= 0.25 else no_visto).append(g)
+        if no_visto: gt = quedan
+    except Exception as e_:
+        print("sin comprobar lo visto:", e_)
     nos = [o for o in (t.leer("objetos.json") or []) if o["tipo"] not in ("descartar",)]
     pares = []
     for i, g in enumerate(gt):
@@ -157,7 +175,7 @@ def ejecutar(tid, dir_banco):
     med = lambda k: round(float(np.median([abs(e[k]) for e in propios])), 1) if propios else None
     informe = dict(video=vid, alineado_cm=round(100 * res, 1), desfase_s=round(off, 2),
                    escala_real=round(float(s), 3),   # 1.0 = el programa acertó el tamaño de la habitación (supone techo de 2,50 m)
-                   muebles_apple=len(gt), apple_fuera_hab=fuera_hab, habitacion={k: round(float(v), 2) for k, v in B.items()}, encontrados=len(emparejados), tipo_correcto=bien, sobran=sobran, faltan=faltan,
+                   muebles_apple=len(gt), apple_fuera_hab=fuera_hab, apple_no_visto=[g["tipo"] for g in no_visto], habitacion={k: round(float(v), 2) for k, v in B.items()}, encontrados=len(emparejados), tipo_correcto=bien, sobran=sobran, faltan=faltan,
                    error_mediano_cm=dict(largo=med("err_largo_cm"), fondo=med("err_fondo_cm"), alto=med("err_alto_cm"), sitio=med("err_sitio_cm")),
                    nota=round(100 * bien / max(1, len(gt)) * (len(emparejados) / max(1, len(emparejados) + len(sobran))) ** 0.5, 1),
                    muebles=emparejados,
