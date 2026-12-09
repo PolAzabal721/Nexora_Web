@@ -42,7 +42,7 @@ def log(*a):
 
 def _ini(copia):
     from comun import CFG
-    CFG["trabajos"] = copia; CFG["recortes"] = False
+    CFG["trabajos"] = copia; CFG["recortes"] = False; CFG["sin_detectar"] = True   # el afinador nunca mira fotos
 
 
 def _una(args):
@@ -73,6 +73,10 @@ def main(pasadas=2):
         casas.append(h)
     entreno = [h for h in casas if h in lista[:N_ENTRENO]]; prueba = [h for h in casas if h not in lista[:N_ENTRENO]]
     log(f"afinador: {len(entreno)} casas de entreno, {len(prueba)} de prueba, {len(ESPACIO)} perillas")
+    # el segundo detector (OWLv2) entra como perilla si todas las casas tienen ya su caché (banco/owl_precalcular.py)
+    if all(os.path.exists(os.path.join(copia, f"arkit-{h['video_id']}", "detecciones_owl.pkl")) for h in casas):
+        ESPACIO["detector"] = ["gdino", "ambos", "owlv2"]
+        ESPACIO["umbral_owl_nota"] = [0.0, 0.36, 0.42]
     base = {k: CFG.get(k, v[0]) for k, v in ESPACIO.items()}
     cache = {}
     pool = Pool(max(1, min(16, (os.cpu_count() or 4) - 4)), initializer=_ini, initargs=(copia,))
@@ -86,8 +90,10 @@ def main(pasadas=2):
     t0 = time.time()
     mejor = dict(base); m_nota = nota(mejor, entreno)
     log(f"de partida: entreno {m_nota}  ({round(time.time() - t0)} s por combinación)")
+    orden = sorted(ESPACIO, key=lambda k: k != "detector")   # lo que más cambia, primero
     for p in range(pasadas):
-        for k, vals in ESPACIO.items():
+        for k in orden:
+            vals = ESPACIO[k]
             for v in vals:
                 if v == mejor[k]: continue
                 prueba_cfg = dict(mejor, **{k: v}); n_ = nota(prueba_cfg, entreno)
