@@ -311,3 +311,20 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
 - **Resultado ronda PC 20 (17:49–17:58, ya con los 2 cambios): nota media 44,5** (ronda 19: 42,3). Ninguna casa baja:
   44358397 85,3→94,3 | 45663218 26,6→37,3 | 47670291 45,3→53,0 | 47429799 47,2→51,6 | 41254555 35,5→39,4 | el resto igual.
   Primera casa por encima de 80 de verdad holgada (94,3). Peores: 42898714 (0), 45261289 (29,8), 42899139 (30,8), 40776204 (32,4).
+
+### Tarea programada — 9 dic 18:20 (hora del PC) — rondas PC 21–23 → «mesa» pequeña y alta = mueble bajo
+- El bucle sigue vivo (sin PARAR). Esta vez la carpeta banco_pc SÍ se pudo conectar a la sesión (device_bash). OJO: otra sesión de Claude
+  está trabajando a la vez (comprobador con `apple_no_visto`, sillas/sofás al suelo, armarios → puertas): cambios pequeños y `git pull --rebase`.
+- Ronda PC 21 = **44,6**; ronda PC 22 (comprobador nuevo: los muebles de Apple que el vídeo casi no enseña no cuentan) = **45,0**
+  (41159586 64,1→66,1; 47670291 53,2→57,7; 42898714 sigue en 0: la cama ya no cuenta, pero la cómoda salía «mesa»).
+- Lo que más se repite en la ronda 21: FALTAN cabinets 26, sillas 12, hornos 8, mesas 5; SOBRAN sillas 20, armarios 15, mesas 7.
+  Mesas del programa con tablero ≥ 0,92 m y < 1 m de largo: 3 en el banco, y NINGUNA es una mesa de Apple (cómoda en 42898714, el bajo
+  de la columna del horno en 41254555, nada en 47670291). Las mesas de Apple del banco miden 0,44–0,86 m de alto.
+- etapa_objetos (config "mesa_alta_pequena"): «mesa» de < 1 m de largo con el tablero a 0,92–1,02 m → mueble_bajo (y z0 = 0).
+  COMPROBADO antes con el simulador del comprobador sobre las rondas 21 y 19: 41254555 39,4→42,9 | 42898714 0→23,6 (comprobador viejo) |
+  el resto igual (media r21 44,5→46,2; r19 42,3→44,0); ninguna baja.
+- **Resultado ronda PC 23 (18:26–18:35, con este cambio y el de «sillas al suelo» de la otra sesión): nota media 47,6** (ronda 22: 45,0).
+  Ninguna casa baja: 42898714 **0→35,4** (la cómoda ya es mueble bajo) | 41254555 39,4→44,0 | 41159586 66,1→68,6 | el resto igual.
+- Siguiente candidato (visto, sin tocar): sofás partidos en trozos «silla» (salón 47115358: el sofá de 1,69 m sale en 3 trozos —silla,
+  silla fuerte y sillón— y sobran 5 sillas). No se unen porque «silla» no está en el grupo blando y los votos del detector (votos_tipo)
+  no se suman al unir trozos; además «sofá con fondo < 0,85 → silla» lo volvería a convertir. Hay que probarlo con el código de verdad.
