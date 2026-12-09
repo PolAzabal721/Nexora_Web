@@ -189,3 +189,21 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 
 ## CAMBIO DE PLAN (9 dic 10:20, lo pide Pol): NO se para a las 12:00. Sigue cada 2 h hasta que Pol diga basta.
 Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banco con casas nuevas y seguir.
+
+### Tarea programada 10:20 — 9 dic 10:35 (paso 6: última ronda de arreglos) — ronda 11
+- Resultado ronda 10 (run 48254932043): **nota media 35,7 con 16 casas** (ronda 9: 34,0); **las 8 de siempre: 41,0** (ronda 9: 37,2).
+  Sube: dormitorio 41159586 31,9→50,2 | salón 41254555 29,7→35,5 | baño 42898752 61,2→67,1 (lo simulado). **Baja: salón 45663218
+  16,7→13,4**: un sofá de 2,13 × 0,86 con un solo voto «cama» pasó a cama por la regla «cama vista en parte» (no se podía simular
+  en las casas nuevas, no tenían los votos guardados).
+- Diagnóstico `apple_fuera_hab` de la ronda 10: en 10 de 16 casas hay muebles de Apple con el centro FUERA de la habitación medida
+  (20 en total; camas enteras a 1–3 m en los dormitorios 42898714 y 48018508, que sacan 0 y 25; sofá y mesa a 3 m en el salón 47670315).
+- etapa_medidas (paredes): las cámaras siempre están DENTRO de la habitación. Si la pared elegida (el pico fuerte más lejano) deja
+  cámaras fuera (más de 15 cm pasado el 2 %/98 % de sus posiciones), se coge el pico más fuerte que quede más allá de las cámaras,
+  aunque sea débil (≥ 3 % del máximo; los picos se buscan ahora desde el 3 %, pero las paredes «normales» se eligen igual que antes:
+  > 15 % o, si no hay, > 8 %). Sin pico, la pared se pone donde llegaron las cámaras. El log imprime «pared … dejaba cámaras fuera».
+  Si las cámaras ya estaban dentro, NADA cambia. Config "paredes_fuera_de_camaras": false lo apaga.
+  PROBADO con una habitación sintética (pared lejana con 1.500 puntos y un mueble alto delante): antes la pared salía en la cara del
+  mueble (0,85 m), ahora en la pared real (3,05 m); con la pared normal sale igual que antes. NO se puede simular con las casas de
+  Apple sin las nubes: se comprueba en la ronda 11.
+- etapa_objetos: la regla «cama vista en parte» solo si mide < 1,6 m (las camas de 41159586 miden 1,36 y 1,43: siguen saliendo cama).
+  Con eso el salón 45663218 vuelve a tener el sofá de la ronda 9 (16,7).

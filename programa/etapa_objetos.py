@@ -444,7 +444,9 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         v_ = o.get("votos_tipo", {}); cama_ = v_.get("cama", 0) / max(1e-9, sum(v_.values()))
         # cama vista solo en parte (la colcha tapa un trozo, o queda al borde del vídeo): si el detector la ve casi siempre como
         # cama, ancha y baja, se queda cama aunque mida menos de 1,6 m (dormitorio 41159586: dos camas de 2,15 m vistas de 1,4 m)
-        cama_parcial = cama_ >= 0.7 and corto_ >= 0.8 and b["z1"] < 0.9 and larg >= 1.2
+        # (tarea de las 10:20) solo si mide MENOS de una cama entera (< 1,6 m): en el salón 45663218 un sofá de 2,13 × 0,86 con
+        # un solo voto «cama» pasaba a cama y la casa bajó de 16,7 a 13,4. Con ≥ 1,6 m ya decide la forma (respaldo/cabecero).
+        cama_parcial = cama_ >= 0.7 and corto_ >= 0.8 and b["z1"] < 0.9 and 1.2 <= larg < 1.6
         if cama_parcial and o["tipo"] in ("sofa", "sillon", "silla"): o["tipo"] = "cama"   # p. ej. el «respaldo» era la almohada
         if o["tipo"] == "cama" and (larg < 1.6 or corto_ < 0.75) and not cama_parcial:
             o["tipo"] = "silla" if larg < 0.85 else ("sofa" if larg >= 1.2 else "sillon")

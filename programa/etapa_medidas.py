@@ -88,17 +88,29 @@ def ejecutar(t):
     Xm = s * (P - c) @ Rw.T; Xm[:, 2] -= zf
     Nm = N @ Rw.T
     # paredes: picos extremos de los puntos con normal en x / en y
+    # Las cámaras siempre están DENTRO de la habitación: una pared que deja cámaras fuera está mal elegida (en el banco
+    # de Apple, 10 de 13 casas tenían muebles fuera de la habitación medida: camas enteras a 1–3 m). Entonces se busca
+    # el siguiente pico más allá de las cámaras, aunque sea más débil (pared vista de lado o a trozos).
+    Cxy = (s * (np.array([im["C"] for im in imgs]) - c) @ Rw.T)[:, :2]
     lim = {}
     for eje, k in (("x", 0), ("y", 1)):
         m = (np.abs(Nm[:, k]) > 0.8) & (Xm[:, 2] > 0.2) & (Xm[:, 2] < H - 0.2)
-        pp = picos(Xm[m, k], 0.02, 0.08)
+        pp = picos(Xm[m, k], 0.02, 0.03)   # 0,03: también paredes débiles (solo se usan si las fuertes dejan cámaras fuera)
         if not pp:
             raise RuntimeError("No encuentro paredes")
         neg = [p for p in pp if p[0] < 0]; pos = [p for p in pp if p[0] > 0]
         mx = max(p[1] for p in pp)
+        cmin, cmax = np.percentile(Cxy[:, k], 2) - 0.15, np.percentile(Cxy[:, k], 98) + 0.15
         def extremo(lista, signo):
-            fuertes = [p for p in lista if p[1] > 0.15 * mx] or lista
-            return min(fuertes, key=lambda p: signo * -p[0])[0] if fuertes else None
+            fuertes = [p for p in lista if p[1] > 0.15 * mx] or [p for p in lista if p[1] > 0.08 * mx]   # como antes
+            w = min(fuertes, key=lambda p: signo * -p[0])[0] if fuertes else None
+            if w is not None and CFG.get("paredes_fuera_de_camaras", True) and (w > cmin if signo < 0 else w < cmax):
+                mas_alla = [p for p in lista if (p[0] < cmin if signo < 0 else p[0] > cmax) and p[1] > 0.03 * mx]
+                w0 = w
+                if mas_alla: w = max(mas_alla, key=lambda p: p[1])[0]   # el más fuerte de los que dejan las cámaras dentro
+                else: w = cmin if signo < 0 else cmax                   # sin pico: al menos hasta donde llegaron las cámaras
+                print(f"pared {eje}{'0' if signo < 0 else '1'}: {w0:.2f} dejaba cámaras fuera -> {w:.2f}", flush=True)
+            return w
         lim[eje + "0"] = extremo(neg, -1); lim[eje + "1"] = extremo(pos, 1)
         for lado in ("0", "1"):
             if lim[eje + lado] is None:
