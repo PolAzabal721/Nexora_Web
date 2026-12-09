@@ -134,3 +134,12 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
   verdad tienen la parte de abajo tapada por la mesa.
 - Entra en la siguiente vuelta que se lance (no se ha lanzado aparte para no cancelar la ronda 7).
   OJO en el PC de Pol: comprobar que su sofá (en L) no tiene fondo < 0,85 m medido (si no, saldría «silla»).
+- Resultado ronda 7 (run 48221899707): **30,8**. Con «tv» tampoco devuelve ninguna tele. Las ETIQUETAS crudas lo explican:
+  GroundingDINO con ~30 cosas en un texto nunca devuelve «tv» ni «cabinet» solo, y junta frases («armchair chair» 50+ veces
+  por casa → todo eso salía «sillón»). Salón 47670315 sube a 46,5; salón 41254555 baja a 21,5.
+
+### Ronda 8 — 9 dic 05:15 (sesión principal; incluye también el cambio de sillas/mesas de la tarea de las 04:20)
+- etapa_objetos.detectar: 4 pasadas cortas al detector (muebles principales con «tv» / armarios y «armchair» / cortinas,
+  lámparas, radiadores, alfombras, plantas / estorbos) en vez de un texto de 30 cosas. La caché incluye las pasadas en su firma.
+- etapa_objetos: cama si tiene tamaño de cama y el detector la vio más como cama que como sofá (los «sillones» ya no la
+  convierten en sofá).

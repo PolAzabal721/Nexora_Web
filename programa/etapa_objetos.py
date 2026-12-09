@@ -79,6 +79,12 @@ PROMPT = {"sofa": "sofa", "sillon": "armchair", "silla": "chair", "mesa": "table
           "estorbo_juguete": "toy", "estorbo_peluche": "stuffed animal", "estorbo_caja": "cardboard box", "estorbo_bolsa": "bag",
           "estorbo_ropa": "clothes", "estorbo_persona": "person", "estorbo_cesto": "laundry basket"}
 ESTORBO = lambda t: t.startswith("estorbo")
+# GroundingDINO con ~30 cosas en un solo texto se lía: no devolvía NUNCA «tv» ni «cabinet» y juntaba frases («armchair chair»).
+# Se pregunta en varias pasadas cortas; «armchair» va separada de «chair» para que no se mezclen (banco de casas, ronda 8).
+PASADAS = [["sofa", "silla", "mesa", "cama", "tele"],
+           ["sillon", "mueble_bajo", "armario", "estanteria", "electrodomestico", "escalera"],
+           ["cortina", "lampara_techo", "lampara_pie", "radiador", "alfombra", "planta"],
+           [k for k in PROMPT if ESTORBO(k)]]
 
 
 ETIQ_CRUDAS = {}   # lo que devuelve GroundingDINO tal cual (diagnóstico)
@@ -92,17 +98,20 @@ def detectar(fotos, umbral=0.32):
     gp = AutoProcessor.from_pretrained("IDEA-Research/grounding-dino-base")
     gm = AutoModelForZeroShotObjectDetection.from_pretrained("IDEA-Research/grounding-dino-base").to(dev).eval()
     sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()
-    claves = list(PROMPT); texto = ". ".join(PROMPT[k] for k in claves) + "."
     out = []
     for ruta in fotos:
         im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
-        with torch.no_grad():
-            ent = gp(images=im, text=texto, return_tensors="pt").to(dev)
-            res = gm(**ent)
-            r = gp.post_process_grounded_object_detection(res, ent.input_ids, threshold=umbral, text_threshold=0.25, target_sizes=[im.size[::-1]])[0]
         cajas, tipos, notas = [], [], []
-        etiquetas = r.get("text_labels", r.get("labels"))
-        for bx, lb, sc_ in zip(r["boxes"].tolist(), etiquetas, r["scores"].tolist()):
+        det = []
+        for claves in PASADAS:
+            texto = ". ".join(PROMPT[k] for k in claves) + "."
+            with torch.no_grad():
+                ent = gp(images=im, text=texto, return_tensors="pt").to(dev)
+                res = gm(**ent)
+                r = gp.post_process_grounded_object_detection(res, ent.input_ids, threshold=umbral, text_threshold=0.25, target_sizes=[im.size[::-1]])[0]
+            etiquetas = r.get("text_labels", r.get("labels"))
+            det += [(bx, lb, sc_, claves) for bx, lb, sc_ in zip(r["boxes"].tolist(), etiquetas, r["scores"].tolist())]
+        for bx, lb, sc_, claves in det:
             lb = str(lb).strip().lower(); tipo = None; ETIQ_CRUDAS[lb] = ETIQ_CRUDAS.get(lb, 0) + 1
             for k in claves:   # la etiqueta más larga que coincida ("tall cabinet" antes que "cabinet")
                 if PROMPT[k] in lb and (tipo is None or len(PROMPT[k]) > len(PROMPT[tipo])): tipo = k
@@ -138,7 +147,7 @@ def ejecutar(t):
     elegidas = cams[::step]
     import pickle
     cache = t.ruta("detecciones.pkl")
-    firma = "|".join(f"{k}={v}" for k, v in PROMPT.items()) + f"|margen={M_}"   # los índices dependen de los puntos candidatos
+    firma = "|".join(f"{k}={v}" for k, v in PROMPT.items()) + f"|margen={M_}|pasadas={PASADAS}"   # los índices dependen de los puntos candidatos
     grupos = None
     if os.path.exists(cache):
         d_ = pickle.load(open(cache, "rb"))
