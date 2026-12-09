@@ -4,6 +4,13 @@
  "desfase_s": 0.0,
  "escala_real": 0.973,
  "muebles_apple": 12,
+ "apple_fuera_hab": [],
+ "habitacion": {
+  "x0": -1.68,
+  "x1": 3.1,
+  "y0": -2.92,
+  "y1": 2.72
+ },
  "encontrados": 9,
  "tipo_correcto": 6,
  "sobran": [
@@ -523,5 +530,5 @@
    "z1": 1.8
   }
  ],
- "minutos": 73.1
+ "minutos": 52.5
 }

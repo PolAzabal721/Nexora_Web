@@ -4,11 +4,20 @@
  "desfase_s": 0.0,
  "escala_real": 0.924,
  "muebles_apple": 3,
+ "apple_fuera_hab": [
+  "bed",
+  "cabinet"
+ ],
+ "habitacion": {
+  "x0": -0.84,
+  "x1": 1.76,
+  "y0": -1.77,
+  "y1": 1.59
+ },
  "encontrados": 1,
  "tipo_correcto": 0,
  "sobran": [
   "armario",
-  "silla",
   "sillon"
  ],
  "faltan": [
@@ -82,17 +91,6 @@
    "z1": 2.24
   },
   {
-   "tipo": "silla",
-   "emparejado": false,
-   "cx": 0.21,
-   "cy": 0.04,
-   "sx": 0.26,
-   "sy": 0.17,
-   "yaw": -3.14,
-   "z0": 0.84,
-   "z1": 2.04
-  },
-  {
    "tipo": "mesa",
    "emparejado": true,
    "cx": 0.6,
@@ -126,5 +124,5 @@
    "z1": 0.7
   }
  ],
- "minutos": 98.1
+ "minutos": 87.5
 }

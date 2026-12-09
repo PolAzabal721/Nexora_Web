@@ -4,10 +4,20 @@
  "desfase_s": 0.0,
  "escala_real": 0.915,
  "muebles_apple": 9,
+ "apple_fuera_hab": [
+  "sofa",
+  "table"
+ ],
+ "habitacion": {
+  "x0": -4.05,
+  "x1": 4.49,
+  "y0": -1.85,
+  "y1": 2.37
+ },
  "encontrados": 7,
  "tipo_correcto": 5,
  "sobran": [
-  "sofa",
+  "cama",
   "sofa",
   "armario",
   "silla",
@@ -215,7 +225,7 @@
    "z1": 0.94
   },
   {
-   "tipo": "sofa",
+   "tipo": "cama",
    "emparejado": false,
    "cx": 2.38,
    "cy": -1.0,
@@ -457,5 +467,5 @@
    "z1": 0.65
   }
  ],
- "minutos": 91.5
+ "minutos": 74.5
 }

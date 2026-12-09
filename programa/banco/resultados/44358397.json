@@ -4,6 +4,13 @@
  "desfase_s": 0.0,
  "escala_real": 0.907,
  "muebles_apple": 8,
+ "apple_fuera_hab": [],
+ "habitacion": {
+  "x0": -1.67,
+  "x1": 1.27,
+  "y0": -1.9,
+  "y1": 1.76
+ },
  "encontrados": 8,
  "tipo_correcto": 8,
  "sobran": [
@@ -66,19 +73,19 @@
    "programa": "silla",
    "tipo_bien": true,
    "iou": 0.55,
-   "err_largo_cm": 2,
-   "err_fondo_cm": 1,
-   "err_alto_cm": -39,
+   "err_largo_cm": 12,
+   "err_fondo_cm": 2,
+   "err_alto_cm": -51,
    "err_sitio_cm": 14
   },
   {
    "apple": "chair",
    "programa": "silla",
    "tipo_bien": true,
-   "iou": 0.54,
-   "err_largo_cm": 12,
-   "err_fondo_cm": 2,
-   "err_alto_cm": -54,
+   "iou": 0.55,
+   "err_largo_cm": 2,
+   "err_fondo_cm": 1,
+   "err_alto_cm": -39,
    "err_sitio_cm": 14
   },
   {
@@ -254,10 +261,10 @@
    "cx": 0.39,
    "cy": -0.27,
    "sx": 0.75,
-   "sy": 0.52,
-   "yaw": 0.9,
+   "sy": 0.53,
+   "yaw": 0.89,
    "z0": 0.07,
-   "z1": 0.7
+   "z1": 0.72
   },
   {
    "tipo": "armario",
@@ -306,13 +313,13 @@
   {
    "tipo": "silla",
    "emparejado": false,
-   "cx": 0.72,
-   "cy": -0.13,
-   "sx": 0.42,
-   "sy": 0.24,
+   "cx": 0.73,
+   "cy": -0.15,
+   "sx": 0.46,
+   "sy": 0.22,
    "yaw": 1.57,
    "z0": 0.71,
-   "z1": 1.14
+   "z1": 1.16
   },
   {
    "tipo": "silla",
@@ -359,5 +366,5 @@
    "z1": 0.77
   }
  ],
- "minutos": 73.8
+ "minutos": 96.5
 }

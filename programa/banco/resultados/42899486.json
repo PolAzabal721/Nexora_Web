@@ -4,6 +4,17 @@
  "desfase_s": 0.0,
  "escala_real": 0.967,
  "muebles_apple": 18,
+ "apple_fuera_hab": [
+  "table",
+  "chair",
+  "chair"
+ ],
+ "habitacion": {
+  "x0": -0.78,
+  "x1": 1.7,
+  "y0": -1.84,
+  "y1": 2.6
+ },
  "encontrados": 11,
  "tipo_correcto": 7,
  "sobran": [
@@ -90,7 +101,7 @@
    "apple": "washer",
    "programa": "mesa",
    "tipo_bien": false,
-   "iou": 0.35,
+   "iou": 0.34,
    "err_largo_cm": 81,
    "err_fondo_cm": -18,
    "err_alto_cm": 0,
@@ -493,5 +504,5 @@
    "z1": 1.12
   }
  ],
- "minutos": 89.8
+ "minutos": 70.6
 }

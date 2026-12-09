@@ -4,16 +4,24 @@
  "desfase_s": 0.0,
  "escala_real": 0.95,
  "muebles_apple": 25,
+ "apple_fuera_hab": [
+  "cabinet",
+  "cabinet",
+  "cabinet"
+ ],
+ "habitacion": {
+  "x0": -2.46,
+  "x1": 1.8,
+  "y0": -6.55,
+  "y1": 5.49
+ },
  "encontrados": 15,
- "tipo_correcto": 9,
+ "tipo_correcto": 10,
  "sobran": [
   "armario",
   "armario",
   "silla",
-  "silla",
-  "estanteria",
-  "silla",
-  "silla"
+  "estanteria"
  ],
  "faltan": [
   "sofa",
@@ -33,7 +41,7 @@
   "alto": 15.5,
   "sitio": 25.0
  },
- "nota": 29.7,
+ "nota": 35.5,
  "muebles": [
   {
    "apple": "cabinet",
@@ -67,7 +75,7 @@
   },
   {
    "apple": "table",
-   "programa": "cama",
+   "programa": "sofa",
    "tipo_bien": false,
    "iou": 0.58,
    "err_largo_cm": -34,
@@ -137,8 +145,8 @@
   },
   {
    "apple": "sofa",
-   "programa": "cama",
-   "tipo_bien": false,
+   "programa": "sofa",
+   "tipo_bien": true,
    "iou": 0.27,
    "err_largo_cm": 163,
    "err_fondo_cm": -12,
@@ -479,7 +487,7 @@
    "z1": 0.98
   },
   {
-   "tipo": "cama",
+   "tipo": "sofa",
    "emparejado": true,
    "cx": -0.19,
    "cy": -0.7,
@@ -567,7 +575,7 @@
    "z1": 2.03
   },
   {
-   "tipo": "cama",
+   "tipo": "sofa",
    "emparejado": true,
    "cx": -0.94,
    "cy": -4.78,
@@ -688,17 +696,6 @@
    "z1": 1.02
   },
   {
-   "tipo": "silla",
-   "emparejado": false,
-   "cx": 1.57,
-   "cy": -4.83,
-   "sx": 1.59,
-   "sy": 0.31,
-   "yaw": 1.57,
-   "z0": 0.63,
-   "z1": 1.18
-  },
-  {
    "tipo": "alfombra",
    "emparejado": true,
    "cx": -0.24,
@@ -787,17 +784,6 @@
    "z1": 0.91
   },
   {
-   "tipo": "silla",
-   "emparejado": false,
-   "cx": -1.85,
-   "cy": -1.13,
-   "sx": 0.65,
-   "sy": 0.2,
-   "yaw": 2.63,
-   "z0": 0.93,
-   "z1": 1.49
-  },
-  {
    "tipo": "lampara_techo",
    "emparejado": false,
    "cx": -0.13,
@@ -807,18 +793,7 @@
    "yaw": 0.94,
    "z0": 2.04,
    "z1": 2.45
-  },
-  {
-   "tipo": "silla",
-   "emparejado": false,
-   "cx": 0.92,
-   "cy": -0.46,
-   "sx": 0.24,
-   "sy": 0.1,
-   "yaw": 2.29,
-   "z0": 0.11,
-   "z1": 0.62
   }
  ],
- "minutos": 83.1
+ "minutos": 82.4
 }
