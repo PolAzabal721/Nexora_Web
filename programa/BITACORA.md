@@ -308,3 +308,6 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
   47670291 45,3→52,0 | 47429799 47,6→51,9 | 41254555 35,5→39,4 | el resto igual.
 - Siguiente: cabinets de cocina que faltan (27: módulos altos y hornos dentro de un «armario» de 1,8 m que cubre varios módulos de Apple),
   el dormitorio 42898714 (0) y 48018508 (cama fuera de la habitación).
+- **Resultado ronda PC 20 (17:49–17:58, ya con los 2 cambios): nota media 44,5** (ronda 19: 42,3). Ninguna casa baja:
+  44358397 85,3→94,3 | 45663218 26,6→37,3 | 47670291 45,3→53,0 | 47429799 47,2→51,6 | 41254555 35,5→39,4 | el resto igual.
+  Primera casa por encima de 80 de verdad holgada (94,3). Peores: 42898714 (0), 45261289 (29,8), 42899139 (30,8), 40776204 (32,4).
