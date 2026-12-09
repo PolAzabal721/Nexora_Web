@@ -510,6 +510,10 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             if h_.max() > 0:
                 vivos = np.where(h_ >= 0.25 * h_.max())[0]
                 if len(vivos): b["z1"] = float(min(b["z1"], e_[vivos.max() + 1]))
+        if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.38 and 0.7 <= larg <= 1.1 and b["z1"] - b["z0"] > 1.85 and b["z0"] < 0.1:
+            # (9 dic 18:45) «armario» de 0,7–1,1 m de ancho, menos de 38 cm de fondo y más de 1,85 m de alto que llega al suelo:
+            # es una PUERTA con su marco (sobraba un «armario» así en 7 de 16 casas). Probado sin lanzar: sube 2 casas, no baja ninguna.
+            o["tipo"] = "puerta"
         if o["tipo"] in ("silla", "sillon", "sofa", "cama", "electrodomestico") and 0.05 < b["z0"] < 0.6:
             # (9 dic 18:35) también apoyan en el suelo: las patas casi nunca se ven (las tapa la mesa) y las sillas salían
             # 32 cm más bajas de lo que son (mediana del banco de casas, 34 sillas)
