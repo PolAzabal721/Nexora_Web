@@ -344,3 +344,10 @@ Meta de trabajo: 80 o más en TODAS las casas; cuando se llegue, ampliar el banc
 - La ronda 28 ya va con 40 casas (la otra sesión amplió el banco y hizo un afinador automático): a partir de ahí comparar las 16 de siempre aparte.
 - Siguiente (visto, sin tocar): trozos «sillón» con votos «cama» pegados a la cama (41159586, 2 sobran), sofás partidos en sillas (47115358) y
   la mesa del comedor con sus sillas que sale «sofá» (41254555, votos solo «sillón»).
+
+## 9 dic 19:30 — cambio de método (Pol: «haz las 3 como tú veas»)
+- SpatialLM descartado: los pesos son CC-BY-NC (no comercial). Se usa OWLv2 (Google, Apache 2.0) como segundo detector.
+- banco/afinar.py: afinador automático (descenso por coordenadas sobre ~17 perillas de etapa_objetos con las detecciones
+  en caché, 16 casas en paralelo, ~40 s por combinación). Entreno = 16 primeras casas; prueba = las 24 nuevas.
+- lista.json: 40 casas (24 nuevas). La media de las rondas ya no es comparable con las de antes: mirar entreno (16) y prueba (24) por separado.
+- banco/owl_precalcular.py: caché de OWLv2 (detecciones_owl.pkl). CFG «detector»: gdino | owlv2 | ambos.
