@@ -57,7 +57,7 @@ def main(H, tid, max_fotos=180):
     GIROS = {0: np.eye(3), 90: np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]), 180: np.diag([-1, -1, 1.]), 270: np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.]])}
     votos = {g_: 0 for g_ in GIROS}
     for f in fotos[::10]:
-        R0 = traj[int(np.argmin(np.abs(TT - ts_de(f))))][1]; uc = R0 @ np.array([0, 1.0, 0])   # «arriba» de ARKit visto desde la cámara
+        R0 = traj[int(np.argmin(np.abs(TT - ts_de(f))))][1]; uc = R0 @ np.array([0, 0, 1.0])   # «arriba» del mundo de Apple (z) visto desde la cámara
         votos[min(GIROS, key=lambda g_: (GIROS[g_] @ uc)[1])] += 1
     giro = max(votos, key=votos.get); M = GIROS[giro]
     PIL_GIRO = {0: None, 90: Image.ROTATE_90, 180: Image.ROTATE_180, 270: Image.ROTATE_270}[giro]

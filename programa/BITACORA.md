@@ -55,3 +55,12 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
 - etapa_medidas.py: nueva función `vertical()`: la vertical sale de la normal más perpendicular a hacia dónde mira la cámara,
   no del «abajo» de las fotos (que falla si el vídeo viene girado). Sirve también para vídeos de clientes.
 - banco/desde_arkit.py: las fotos de Apple que vienen tumbadas se enderezan (y la cámara con ellas), como hace el móvil.
+- Resultado parcial de la ronda 1: la rotación usaba mal el eje de Apple (su «arriba» es z, no y): votos repartidos y escala aún mal
+  en 2 casas (1,72 y 2,37). Cocina 47429788 subió a 30,3. Se cancela y se relanza como ronda 2.
+
+### Ronda 2 — 9 dic 01:25 (relanzado)
+- desde_arkit.py: el «arriba» del mundo de Apple es z (lo dice su rectify_im.py / upright_camera_relative_transform).
+- etapa_medidas.vertical(): la vertical es la normal perpendicular al lado HORIZONTAL de cada foto (el móvil va nivelado,
+  se sujete en vertical u horizontal). Mirar hacia abajo ya no la confunde.
+- etapa_objetos: cama o sofá según dónde está lo alto (cabecero en lado corto = cama; respaldo en lado largo = sofá).
+  OJO: comprobar en el salón de Pol (PC con GPU) que su sofá en L sigue saliendo sofá.

@@ -24,15 +24,17 @@ def picos(valores, paso, minimo_rel=0.12):
 def vertical(P, N, imgs):
     """Dirección «arriba» de la habitación. Antes se sacaba del «abajo» de las fotos, pero si el vídeo viene girado
     (móvil en horizontal, metadatos de giro) eso apunta a un lado y la habitación sale diminuta o tumbada.
-    Ahora: entre las normales de las superficies, la que es más perpendicular a hacia dónde mira la cámara
-    (al grabar se mira de frente, en horizontal); el sentido: hacia el lado donde quedan las cámaras respecto al suelo."""
+    Ahora: entre las normales de las superficies, la que queda perpendicular al lado horizontal de cada foto;
+    el sentido: hacia el lado donde quedan las cámaras respecto al suelo."""
     rng = np.random.default_rng(0)
     if N is None or len(N) < 100:
         up = -np.mean([im["R"][1] for im in imgs], 0); return up / np.linalg.norm(up)
-    mira = np.array([im["R"][2] for im in imgs])
+    # Al grabar, el móvil va «nivelado»: uno de los dos lados de la foto (ancho o alto, según cómo se sujete) queda horizontal.
+    # La vertical es la dirección perpendicular a ese lado en todas las fotos (y además es la normal del suelo y del techo).
+    X0 = np.array([im["R"][0] for im in imgs]); Y0 = np.array([im["R"][1] for im in imgs])
     cand = N[rng.choice(len(N), min(len(N), 3000), replace=False)]
     cand = cand / (np.linalg.norm(cand, axis=1, keepdims=True) + 1e-9)
-    nota = np.abs(cand @ mira.T).mean(1)                 # pequeño = perpendicular a la mirada
+    nota = np.minimum(np.abs(cand @ X0.T), np.abs(cand @ Y0.T)).mean(1)   # pequeño = perpendicular al lado horizontal de cada foto
     a = cand[np.argmin(nota)]
     for _ in range(3):                                   # afinar con las normales parecidas (suelo, techo, mesas)
         c = N @ a; m = np.abs(c) > np.cos(np.radians(12))
