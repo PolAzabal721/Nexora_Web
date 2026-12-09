@@ -160,6 +160,9 @@ def _grupos(t, cache, firma, elegidas, P, fn):
     return grupos
 
 
+_MODELOS = {}
+
+
 def detectar_owl(fotos, umbral=None):
     """OWLv2 (Google, licencia Apache 2.0) + SAM: igual que detectar() pero con otro detector. Todas las preguntas en una
     sola pasada (OWLv2 puntúa cada texto por separado, no se lía como GroundingDINO). Sus puntuaciones son más bajas:
@@ -168,9 +171,11 @@ def detectar_owl(fotos, umbral=None):
     from transformers import Owlv2Processor, Owlv2ForObjectDetection, SamModel, SamProcessor
     u = float(umbral if umbral is not None else CFG.get("umbral_owl", 0.2))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    op = Owlv2Processor.from_pretrained("google/owlv2-base-patch16-ensemble")
-    om = Owlv2ForObjectDetection.from_pretrained("google/owlv2-base-patch16-ensemble").to(dev).eval()
-    sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()
+    if "owl" not in _MODELOS:   # cargar una vez por proceso (el banco pasa muchas casas seguidas)
+        _MODELOS["owl"] = (Owlv2Processor.from_pretrained("google/owlv2-base-patch16-ensemble"),
+                           Owlv2ForObjectDetection.from_pretrained("google/owlv2-base-patch16-ensemble").to(dev).eval(),
+                           SamProcessor.from_pretrained("facebook/sam-vit-base"), SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
+    op, om, sp, sm = _MODELOS["owl"]
     claves = list(PROMPT); textos = [["a photo of a " + PROMPT[k] for k in claves]]
     out = []
     for ruta in fotos:
@@ -179,7 +184,9 @@ def detectar_owl(fotos, umbral=None):
             ent = op(text=textos, images=im, return_tensors="pt").to(dev)
             res = om(**ent)
             lado = max(im.size)   # OWLv2 rellena la foto hasta un cuadrado: las cajas van en ese cuadrado
-            r = op.post_process_object_detection(res, threshold=u, target_sizes=torch.tensor([[lado, lado]]))[0]
+            pp = getattr(op, "post_process_object_detection", None) or getattr(op, "post_process_grounded_object_detection", None) \
+                or op.image_processor.post_process_object_detection   # (el nombre cambia según la versión de transformers)
+            r = pp(res, threshold=u, target_sizes=torch.tensor([[lado, lado]]))[0]
         cajas, tipos, notas = [], [], []
         for bx, lb, sc_ in zip(r["boxes"].tolist(), r["labels"].tolist(), r["scores"].tolist()):
             tipo = claves[int(lb)]; ETIQ_CRUDAS["owl:" + PROMPT[tipo]] = ETIQ_CRUDAS.get("owl:" + PROMPT[tipo], 0) + 1
