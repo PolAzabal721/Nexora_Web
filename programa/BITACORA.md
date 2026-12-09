@@ -158,3 +158,6 @@ Fallo nº 2: faltan muchos muebles de cocina (cabinet) y sillas; sobran cortinas
   (comedor 40776204 32,7→34,4, baño 56,7→61,2, salón 47670315 34,6→36,7, cocina 47429788 42,3→43,7).
   OJO en el PC de Pol: con COLMAP denso hay más detecciones; comprobar que no desaparece ningún mueble pequeño de verdad.
 - Para comparar con rondas anteriores, usar la media de las 8 casas de siempre (la nota_media pasa a ser de 16).
+- (Sesión principal, 07:15) Ronda 8 final: **36,0** (baño 56,7). La sesión principal había preparado «mínimo 3 detecciones por
+  mueble», pero la tarea de las 06:20 ya ha metido un filtro de ruido más completo (quitar_ruido) en la ronda 9: se descarta lo
+  mío para no duplicar. La sesión principal solo vigila la ronda 9.
