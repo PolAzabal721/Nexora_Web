@@ -468,3 +468,9 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - Entreno del detector propio: época 4 terminada a las 02:29 (entreno 0,334, comprobación 0,460, la mejor hasta ahora; antes 0,465).
   Época 5 (la última) en marcha → acabaría hacia las 03:05. Descargas siguen (total 3.158 casas; algún 403 suelto).
 - comparar_propio.json aún no existe. Sin cambios en el código: no hay ronda nueva con la que comparar y otra sesión está trabajando a la vez.
+- 02:51 ENTRENAMIENTO TERMINADO: época 4 comprobación 0,460 (la mejor → modelo_mejor.pth); época 5 0,472.
+  El modelo de la época 4 está en la rama «modelos» (modelos/modelo_mejor.pth.part00-01).
+- 02:52 PC apagado a petición de Pol (shutdown). Comparación del detector propio corriendo en GitHub (workflow
+  «Banco de casas — detector propio», resultado en programa/banco/resultados_propio.json). La ronda de GitHub del
+  detector de siempre se canceló (la comparación ya incluye esa combinación).
+- Al encender: python banco_pc\reanudar_pc.py NO hace falta para el entreno (ya está); sí para las descargas extra.
