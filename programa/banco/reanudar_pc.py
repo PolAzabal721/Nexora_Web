@@ -14,10 +14,9 @@ NO_APPLE = ["cortina", "lampara_techo", "lampara_pie", "radiador", "planta", "al
 EST = ["estorbo_gato", "estorbo_perro", "estorbo_rascador", "estorbo_cama", "estorbo_juguete", "estorbo_peluche",
        "estorbo_caja", "estorbo_bolsa", "estorbo_ropa", "estorbo_persona", "estorbo_cesto"]
 SIN_SILLON = ["lampara_pie", "lampara_techo", "planta", "radiador", "cortina", "escalera", "alfombra"] + EST
-# (10 dic, 2.ª comparación) variantes alrededor de la combinación por defecto (gdino para lo que no es de Apple + propio u.56)
-COMBIS = [{}, {"detector": "gdino"}, {"umbral_propio_nota": 0.62}, {"umbral_propio_nota": 0.5},
-          {"gdino_tipos": SIN_SILLON}, {"min_detecciones": 3}, {"ruido_confianza": 0.45},
-          {"detector": "propio", "umbral_propio_nota": 0.62}, {"paredes_suelo_fuera": 0}]
+# (10 dic, 3.ª comparación) por defecto = gdino para lo que no es de Apple + propio u.62; variantes contra armarios y sillas de más
+COMBIS = [{}, {"voto_frac": 0.4}, {"union_solape": 0.4}, {"min_puntos": 600}, {"propio_nms": 0.5},
+          {"sillas_fuertes": 6}, {"umbral_propio_nota": 0.68}, {"min_detecciones": 3, "voto_frac": 0.2}, {"detector": "gdino"}]
 
 
 def log(*a):

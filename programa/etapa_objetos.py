@@ -282,7 +282,7 @@ def ejecutar(t):
     det_ = CFG.get("detector", "gdino+propio" if hay_propio else "gdino"); grupos = []
     if "propio" in det_ and "gdino" in det_ and "gdino_tipos" not in CFG:
         CFG["gdino_tipos"] = [k for k in PROMPT if k not in set(DE_APPLE.values()) | {"armario"}]   # lo que no sale del propio
-    if "propio" in det_: CFG.setdefault("umbral_propio_nota", 0.56)
+    if "propio" in det_: CFG.setdefault("umbral_propio_nota", 0.62)   # 2.ª comparación: 0,56 → 0,62 (prueba 52,4 → 53,1)
     det_ = {"ambos": "gdino+owlv2"}.get(det_, det_); usar = set(det_.split("+"))   # p. ej. «gdino+propio»
     if "gdino" in usar:
         grupos += [g_ for g_ in _grupos(t, cache, firma, elegidas, P, detectar)

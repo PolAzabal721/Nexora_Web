@@ -480,3 +480,7 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   detector gdino+propio, gdino_tipos = lo que el propio no conoce (lámparas, cortinas, plantas, radiador, alfombra,
   escalera, sillón, estorbos), umbral_propio_nota 0,56. pc.py pone modelo_propio = E:\nexora_entreno\modelo_mejor.pth.
   (Las notas de GitHub con gdino no coinciden con las del PC —CPU vs GPU—: comparar siempre dentro del mismo sitio.)
+- 10:35 2.ª comparación GitHub (38 casas) entreno/PRUEBA: defecto(u.56) 51,2/52,4 · u.62 51,3/53,1 · u.50 50,5/52,2 ·
+  sin sillón 46,7/52,9 · min_det 3 50,7/52,3 · ruido .45 50,4/52,8 · solo propio u.62 46,9/53,2 · sin paredes 51,2/52,4 ·
+  gdino 49,1/41,5. → umbral_propio_nota 0,62 por defecto. Fallos más comunes: faltan cabinet y chair; sobran armario, silla.
+  Lanzada la 3.ª comparación (voto, unión, puntos, NMS, sillas, u.68) con cajas guardadas para analizar.
