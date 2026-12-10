@@ -56,7 +56,7 @@ def main(datos, epocas=10, salida=None, desde=None):
     dv = torch.utils.data.DataLoader(Datos(va, False), batch_size=6, shuffle=False, num_workers=2, collate_fn=juntar)
     dev = "cuda"
     m = modelo().to(dev)
-    opt = torch.optim.SGD([p for p in m.parameters() if p.requires_grad], lr=0.02, momentum=0.9, weight_decay=1e-4)
+    opt = torch.optim.SGD([p for p in m.parameters() if p.requires_grad], lr=float(os.environ.get("LR", "0.005" if desde else "0.02")), momentum=0.9, weight_decay=1e-4)
     pasos = epocas * len(dl); sch = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1, s / pasos))))
     ini, mejor = 0, 1e9
     ck = os.path.join(salida, "modelo.pth")
