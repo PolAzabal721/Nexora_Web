@@ -30,6 +30,8 @@ def main(vid, fold, salida, modelo):
                 etapa_objetos.ejecutar(Trabajo(tid)); inf = evaluar.ejecutar(tid, H); notas.append(inf.get("nota"))
             detalle.append(dict(faltan=inf.get("faltan"), sobran=inf.get("sobran"), fuera=inf.get("apple_fuera_hab"),
                                 mal=[[m["apple"], m["programa"]] for m in inf.get("muebles", []) if not m["tipo_bien"]]))
+            if len(detalle) == 1:   # en la primera combinación, también las cajas (para ver por qué sobran armarios y faltan muebles bajos)
+                detalle[0].update(cajas_apple=inf.get("cajas_apple"), cajas_programa=inf.get("cajas_programa"), habitacion=inf.get("habitacion"))
             print(json.dumps(c), "->", notas[-1], round(time.time() - t1), "s", flush=True)
         r["notas"] = notas; r["detalle"] = detalle   # qué falta / sobra / sale con otro tipo en cada combinación
     except Exception as e:
