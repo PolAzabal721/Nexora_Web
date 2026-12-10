@@ -532,3 +532,9 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   → v2 sube el entreno pero NO la prueba (58,3 → 58,2): aún no está claro que mejore; no se cambia el modelo por defecto.
   Siguen fijas: 43649614 = 0 (Apple solo tiene 1 mesa baja de 27 cm a 3,8 m, dentro de lo que alargaron las cámaras) y 47204820 ≈ 9.
 - Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio.
+
+### Tarea programada — 10 dic 18:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- 3.er entrenamiento: FIN época 1 a las 17:57 (entreno 0,349, comprobación 0,397; antes 0,399; 46 min). Época 2 en el paso 3.800/7.390
+  a las 18:20 (error 0,317) → acaba hacia las 18:45.
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit f5a179c).
