@@ -492,3 +492,8 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - 3.ª comparación en GitHub (run 48516008254) en marcha desde las 10:35 (casas aún corriendo, no atascada).
 - Sin cambios en el código: no hay ronda nueva con la que comparar y la sesión principal está trabajando justo en los fallos
   más repetidos (faltan cabinet/silla; sobran armario/silla) con esa comparación: no se pisa.
+
+### Tarea programada — 10 dic 13:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso de las 22:40) → NO se relanza. Última ronda: la 29 (ya anotada).
+- 2.º entrenamiento del detector propio en marcha: época 0, paso 4.600/5.895 a las 13:20 (error 0,376). Descargas preparar0–3 siguen (~1.500–1.600 casas cada una).
+- Sin cambios en el código: sin ronda nueva con la que comparar y la sesión principal sigue trabajando en los mismos fallos (último commit 13:16).
