@@ -447,3 +447,10 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 2. Con el PC apagado (GitHub, sin gráfica): reglas y medidas que no necesitan detectar (etapa_medidas, evaluar, afinador
    con detecciones ya guardadas en el repo si caben), revisión de código, bitácora. NO detección ni entrenamiento.
 3. Al volver el PC: relanzar preparar.py / entrenar.py (siguen solos) y el bucle.
+
+### Tarea programada — 10 dic 01:20 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR («pausa: la gráfica es para OWLv2 y el entrenamiento de esta noche», 22:41) → NO se relanza. Última ronda: la 29.
+- Carpeta conectada a la sesión (device_bash). Entrenamiento del detector propio: época 1 terminada a las 01:16
+  (entreno 0,458, comprobación 0,476; 37 min por época, más lento que en la época 0 por la descarga de casas a la vez).
+  Época 2 en marcha → con 4 épocas más acabaría hacia las 03:45. comparar_propio.out aún no existe.
+- Sin cambios en el código: sin ronda nueva no hay con qué comparar y la gráfica/CPU están con el entrenamiento.
