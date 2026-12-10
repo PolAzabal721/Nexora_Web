@@ -474,3 +474,9 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   «Banco de casas — detector propio», resultado en programa/banco/resultados_propio.json). La ronda de GitHub del
   detector de siempre se canceló (la comparación ya incluye esa combinación).
 - Al encender: python banco_pc\reanudar_pc.py NO hace falta para el entreno (ya está); sí para las descargas extra.
+- 06:40 COMPARACIÓN EN GITHUB (modelo época 4, 37 casas con nota; CPU): combinaciones de reanudar_pc.COMBIS
+  entreno(16) / PRUEBA(21) / todas: gdino 49,1/39,7/43,8 · propio 42,2/45,6/44,2 · propio u.56 46,9/51,6/49,6 ·
+  gdino-no-Apple+propio u.56 51,2/50,8/51,0 ← la mejor en conjunto. → POR DEFECTO (si hay modelo_propio):
+  detector gdino+propio, gdino_tipos = lo que el propio no conoce (lámparas, cortinas, plantas, radiador, alfombra,
+  escalera, sillón, estorbos), umbral_propio_nota 0,56. pc.py pone modelo_propio = E:\nexora_entreno\modelo_mejor.pth.
+  (Las notas de GitHub con gdino no coinciden con las del PC —CPU vs GPU—: comparar siempre dentro del mismo sitio.)

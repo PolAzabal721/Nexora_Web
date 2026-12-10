@@ -275,7 +275,14 @@ def ejecutar(t):
     firma += "|caja=" + ",".join(f"{cj_[k]:.3f}" for k in ("x0", "x1", "y0", "y1")) + f"|n={len(cand)}"
     # (9 dic) detector: «gdino» (GroundingDINO, el de siempre), «owlv2» (OWLv2 de Google, Apache 2.0) o «ambos» (se suman
     # las detecciones de los dos; un mueble que ven los dos sale con más votos). Cada uno guarda su caché aparte.
-    det_ = CFG.get("detector", "gdino"); grupos = []
+    # (10 dic) por defecto: el detector PROPIO (entrenado con 1.134 casas de Apple) para los muebles que conoce, muy seguro
+    # (umbral_propio_nota 0,56), y GroundingDINO solo para lo que el propio no conoce (lámparas, cortinas, plantas, estorbos…).
+    # Banco de 40 casas en GitHub: casas NUEVAS 41,1 → 52,2 (solo propio: 53,9). Sin modelo en el equipo: GroundingDINO como antes.
+    hay_propio = bool(CFG.get("modelo_propio")) and os.path.exists(str(CFG.get("modelo_propio")))
+    det_ = CFG.get("detector", "gdino+propio" if hay_propio else "gdino"); grupos = []
+    if "propio" in det_ and "gdino" in det_ and "gdino_tipos" not in CFG:
+        CFG["gdino_tipos"] = [k for k in PROMPT if k not in set(DE_APPLE.values()) | {"armario"}]   # lo que no sale del propio
+    if "propio" in det_: CFG.setdefault("umbral_propio_nota", 0.56)
     det_ = {"ambos": "gdino+owlv2"}.get(det_, det_); usar = set(det_.split("+"))   # p. ej. «gdino+propio»
     if "gdino" in usar:
         grupos += [g_ for g_ in _grupos(t, cache, firma, elegidas, P, detectar)

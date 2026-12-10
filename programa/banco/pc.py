@@ -27,7 +27,9 @@ def codigo_al_dia():
     shutil.rmtree(CODIGO, ignore_errors=True); shutil.copytree(src, CODIGO)
     if guardar_libs: shutil.move(os.path.join(RAIZ, "_libs"), libs)
     cfg = json.load(open(os.path.join(CODIGO, "config.ejemplo.json"), encoding="utf8"))
-    cfg["trabajos"] = os.path.join(RAIZ, "trabajos"); json.dump(cfg, open(os.path.join(CODIGO, "config.json"), "w"), indent=1)
+    cfg["trabajos"] = os.path.join(RAIZ, "trabajos")
+    if os.path.exists(r"E:\nexora_entreno\modelo_mejor.pth"): cfg["modelo_propio"] = r"E:\nexora_entreno\modelo_mejor.pth"   # detector propio
+    json.dump(cfg, open(os.path.join(CODIGO, "config.json"), "w"), indent=1)
     shutil.rmtree(tmp, ignore_errors=True); os.remove(z)
     return json.load(open(os.path.join(CODIGO, "banco", "lista.json")))
 
