@@ -1,1 +1,1 @@
-Modelos entrenados del detector propio (solo para el banco de GitHub). modelo_mejor = época 4 de la noche del 10 dic (comprobación 0,460).
+Modelos del detector propio (para el banco de GitHub). modelo_mejor = 2.º entrenamiento (1.962 casas), 10 dic tarde.
