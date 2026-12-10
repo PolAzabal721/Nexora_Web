@@ -362,6 +362,7 @@ def ejecutar(t):
     # completar cada mueble: crecer por los vóxeles ocupados vecinos (sin invadir otros muebles)
     objetos = crecer_y_unir(objetos, X, C, cand, sub, med, np.concatenate(basura) if basura else None)
     objetos = quitar_ruido(t, objetos)
+    objetos = visto_y_no_detectado(t, objetos, X, elegidas)
     t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
@@ -372,6 +373,33 @@ def ejecutar(t):
 
 
 SIN_FILTRO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+
+
+def visto_y_no_detectado(t, objetos, X, elegidas):
+    """(10 dic, parte 3D) un mueble de verdad lo detecta el detector en buena parte de las fotos DE DETECCIÓN en que se ve
+    entero y sin tapar. Si se ve en muchas (≥ visto_min) y se detecta en pocas (detecciones / vistas < visto_frac), es un
+    invento: armarios colgados que son sombras o cuadros, sillas fantasma. A diferencia de poco_visto (que usa las vistas
+    de vistas_y_recortes), cuenta sobre las mismas fotos en que se detectó y no necesita los recortes (sirve en el banco)."""
+    fr = float(CFG.get("visto_frac", 0))
+    if not fr or not objetos: return objetos
+    fs, vmin = float(CFG.get("visto_frac_silla", fr * 0.7)), int(CFG.get("visto_min", 6))
+    rng = np.random.default_rng(1); muestras = []
+    for o in objetos:
+        I = np.array(o["idx"]); muestras.append(X[I[rng.choice(len(I), min(len(I), 150), replace=False)]])
+    todos = np.concatenate(muestras); cortes = np.cumsum([0] + [len(m_) for m_ in muestras])
+    vistas = np.zeros(len(objetos), int)
+    for c in elegidas:
+        ok, *_ = g.visibles(c, todos)
+        for k in range(len(objetos)):
+            if ok[cortes[k]:cortes[k + 1]].mean() >= 0.6: vistas[k] += 1
+        c.libre()
+    fuera = []
+    for o, v in zip(objetos, vistas):
+        o["vistas_det"] = int(v)
+        if o["tipo"] in SIN_FILTRO or v < vmin: continue
+        if o.get("detecciones", 99) / v < (fs if o["tipo"] == "silla" else fr): fuera.append(o)
+    if fuera: t.log("visto y no detectado (quitado): " + ", ".join(f'{o["tipo"]} ({o["detecciones"]}/{o["vistas_det"]})' for o in fuera))
+    return [o for o in objetos if not any(o is f for f in fuera)]
 
 
 def poco_visto(t, objetos, frac_det):
