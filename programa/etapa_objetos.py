@@ -571,15 +571,15 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
     for o in list(objetos):
         if o["tipo"] not in ("armario", "mueble_bajo", "electrodomestico") or not CFG.get("partir_altos", True): continue
         I = np.array(o["idx"]); z = X[I, 2]
-        if np.percentile(z, 98) - np.percentile(z, 2) < 1.6: continue
+        if np.percentile(z, 98) - np.percentile(z, 2) < float(CFG.get("partir_rango", 1.6)): continue
         h_, e_ = np.histogram(z, bins=np.arange(0, 2.8, 0.05))
-        vacio = h_ <= 0.03 * h_.max()
+        vacio = h_ <= float(CFG.get("partir_vacio", 0.03)) * h_.max()   # (10 dic) el hueco entre encimera y muebles altos tiene cosas (azulejo, hervidor)
         mejor = None; k = 0
         while k < len(h_):
             if vacio[k] and 0.7 <= e_[k] <= 1.8:
                 j = k
                 while j + 1 < len(h_) and vacio[j + 1]: j += 1
-                if (j - k + 1) * 0.05 >= 0.2 and (mejor is None or j - k > mejor[1] - mejor[0]): mejor = (k, j)
+                if (j - k + 1) * 0.05 >= float(CFG.get("partir_hueco", 0.2)) and (mejor is None or j - k > mejor[1] - mejor[0]): mejor = (k, j)
                 k = j + 1
             else: k += 1
         if not mejor: continue
