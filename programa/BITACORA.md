@@ -576,3 +576,6 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   Siguen fallando: faltan cabinet 39, chair 29, table 24; sobran armario 34, silla 16, sillón 9.
 - 21:27 MODELO GRANDE: RT-DETRv2 (Apache 2.0, banco/entreno/entrenar_rtdetr.py) entrenando en el PC con 61.474 fotos
   (~3.600 casas), 8 épocas, salida E:\nexora_entreno\rtdetr\rtdetr_mejor (se usa poniendo esa carpeta en modelo_propio).
+- 22:10 min_det_tipo (PC 39 casas, entreno/prueba/todas): defecto 59,5/58,4/58,8 · silla 2 60,1/58,2/59,0 · silla+mesa 2
+  60,1/57,8/58,8 · mueble_bajo 2 59,2/56,9/57,8 · unión .2 58,7/55,1/56,6 · armario 4 = defecto → nada se enciende (prueba no sube).
+- 22:15 4.ª comparación en GitHub (modelo v2 de la rama «modelos», CPU) para confirmar por separado lo encendido hoy.
