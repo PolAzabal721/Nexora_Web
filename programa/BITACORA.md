@@ -484,3 +484,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   sin sillón 46,7/52,9 · min_det 3 50,7/52,3 · ruido .45 50,4/52,8 · solo propio u.62 46,9/53,2 · sin paredes 51,2/52,4 ·
   gdino 49,1/41,5. → umbral_propio_nota 0,62 por defecto. Fallos más comunes: faltan cabinet y chair; sobran armario, silla.
   Lanzada la 3.ª comparación (voto, unión, puntos, NMS, sillas, u.68) con cajas guardadas para analizar.
+
+### Tarea programada — 10 dic 12:20 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR («pausa: la gráfica es para OWLv2 y el entrenamiento de esta noche») → NO se relanza. Última ronda: la 29 (ya anotada).
+- Carpeta banco_pc conectada a la sesión (device_bash). La gráfica está ocupada: 2.º entrenamiento del detector propio (entrenar2.out:
+  33.985 fotos de 1.962 casas, parte de modelo_mejor.pth, 5.665 pasos por época, empezó 12:20) y descargas preparar0–3 en marcha.
+- 3.ª comparación en GitHub (run 48516008254) en marcha desde las 10:35 (casas aún corriendo, no atascada).
+- Sin cambios en el código: no hay ronda nueva con la que comparar y la sesión principal está trabajando justo en los fallos
+  más repetidos (faltan cabinet/silla; sobran armario/silla) con esa comparación: no se pisa.
