@@ -497,3 +497,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - Bucle PARADO con PARAR (aviso de las 22:40) → NO se relanza. Última ronda: la 29 (ya anotada).
 - 2.º entrenamiento del detector propio en marcha: época 0, paso 4.600/5.895 a las 13:20 (error 0,376). Descargas preparar0–3 siguen (~1.500–1.600 casas cada una).
 - Sin cambios en el código: sin ronda nueva con la que comparar y la sesión principal sigue trabajando en los mismos fallos (último commit 13:16).
+
+### Tarea programada — 10 dic 14:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- 2.º entrenamiento: FIN época 0 a las 13:37 (entreno 0,376, comprobación 0,375; 65 min; 35.365 fotos de 2.032 casas, 1.747 de
+  comprobación — conjunto de comprobación distinto al del 1.er entreno, el 0,460 de antes no es comparable). Época 1 en el paso 4.000/5.895
+  a las 14:20 (error 0,356) → acabaría hacia las 14:50.
+- Descargas terminadas: preparar0–3 dicen PREPARADO (2.713 / 2.799 / 2.720 / 2.590).
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con la comparación del detector propio.
