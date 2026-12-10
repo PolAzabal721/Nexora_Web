@@ -378,7 +378,8 @@ def ejecutar(t):
     if quitados: t.log(f"cosas que no son muebles quitadas: {quitados}")
     for ins in sorted(inst, key=lambda x: -x["n"]):
         if ESTORBO(ins["tipo"]): continue
-        if ins["n"] < N_MIN: continue
+        # (10 dic) mínimo de fotos por TIPO: las sillas y mesas se tapan unas a otras y salen en menos fotos que un armario
+        if ins["n"] < int((CFG.get("min_det_tipo") or {}).get(ins["tipo"], N_MIN)): continue
         minv = max(1, int(round(ins["n"] * F_VOTO)))
         idx = np.array([i for i, v in ins["votos"].items() if v >= minv], int)
         idx = idx[~usados[idx]]
