@@ -462,3 +462,9 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - Cambios sin PC: detectar_propio quita cajas repetidas ENTRE clases (NMS 0,7, «propio_nms»): una cama no sale además como sofá.
   banco/reanudar_pc.py: al encender, relanza descargas, termina el entreno (sigue de modelo.pth), pasa el detector por las
   40 casas y compara 9 combinaciones → banco_pc\comparar_propio.json.
+
+### Tarea programada — 10 dic 02:32 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- El PC ha vuelto (archivos al día a las 02:31). Bucle PARADO con PARAR («la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Entreno del detector propio: época 4 terminada a las 02:29 (entreno 0,334, comprobación 0,460, la mejor hasta ahora; antes 0,465).
+  Época 5 (la última) en marcha → acabaría hacia las 03:05. Descargas siguen (total 3.158 casas; algún 403 suelto).
+- comparar_propio.json aún no existe. Sin cambios en el código: no hay ronda nueva con la que comparar y otra sesión está trabajando a la vez.
