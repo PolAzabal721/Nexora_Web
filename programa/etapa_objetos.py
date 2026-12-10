@@ -230,6 +230,11 @@ def detectar_propio(fotos, umbral=None):
     for ruta in fotos:
         im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
         with torch.no_grad(): r = m([TF.to_tensor(im).to(dev)])[0]
+        # un mismo mueble sale a veces con dos etiquetas (cama y sofá, mesa y silla): Faster R-CNN solo quita cajas repetidas
+        # de la MISMA clase. Aquí se quita también entre clases: de dos cajas casi iguales se queda la más segura.
+        import torchvision
+        keep = torchvision.ops.nms(r["boxes"], r["scores"], float(CFG.get("propio_nms", 0.7))).tolist()
+        r = {k: v[keep] for k, v in r.items()}
         cajas, tipos, notas = [], [], []
         for bx, lb, sc_ in zip(r["boxes"].tolist(), r["labels"].tolist(), r["scores"].tolist()):
             if sc_ < u: continue

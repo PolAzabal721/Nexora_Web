@@ -454,3 +454,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   (entreno 0,458, comprobación 0,476; 37 min por época, más lento que en la época 0 por la descarga de casas a la vez).
   Época 2 en marcha → con 4 épocas más acabaría hacia las 03:45. comparar_propio.out aún no existe.
 - Sin cambios en el código: sin ronda nueva no hay con qué comparar y la gráfica/CPU están con el entrenamiento.
+- 01:50 primer vistazo con el modelo de la época 0: base (gdino + regla de paredes) 47,8 en 40 casas; solo propio 36,6;
+  gdino para lo que no es de Apple + propio 39,6; los dos en todo 38,4. Muy repartido: 41069080 20→67, 42897939 41→69,
+  pero 44358397 94→46 (inventa armarios/sillas, confunde cama↔sofá, mesa↔silla).
+- Entreno: época 1 comprobación 0,476 · época 2 0,472 · época 3 0,465 (modelo_mejor.pth = época 3).
+- 02:20 se pierde la conexión con el PC (apagado o dormido) en mitad de la época 4.
+- Cambios sin PC: detectar_propio quita cajas repetidas ENTRE clases (NMS 0,7, «propio_nms»): una cama no sale además como sofá.
+  banco/reanudar_pc.py: al encender, relanza descargas, termina el entreno (sigue de modelo.pth), pasa el detector por las
+  40 casas y compara 9 combinaciones → banco_pc\comparar_propio.json.
