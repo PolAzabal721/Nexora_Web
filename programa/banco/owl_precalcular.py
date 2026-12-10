@@ -18,7 +18,7 @@ for h in json.load(open(os.path.join(AQUI, "lista.json"))):
     t0 = time.time()
     try:
         gr = etapa_objetos.ejecutar(Trabajo(tid))
-        if os.path.isdir(os.path.join(AF, tid)): shutil.copy(os.path.join(CFG["trabajos"], tid, f"detecciones_{'owl' if DET == 'owlv2' else DET}.pkl"), os.path.join(AF, tid))
+        if os.path.isdir(os.path.join(AF, tid)): shutil.copy(etapa_objetos.cache_propio(Trabajo(tid)) if DET == 'propio' else os.path.join(CFG["trabajos"], tid, f"detecciones_{'owl' if DET == 'owlv2' else DET}.pkl"), os.path.join(AF, tid))
         import collections
         print(time.strftime("%H:%M:%S"), h["video_id"], len(gr), "grupos", dict(collections.Counter(x["tipo"] for x in gr)), round(time.time() - t0), "s", flush=True)
     except Exception as e:

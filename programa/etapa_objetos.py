@@ -163,6 +163,12 @@ def _grupos(t, cache, firma, elegidas, P, fn):
 _MODELOS = {}
 
 
+def cache_propio(t):
+    """una caché por modelo (así se pueden comparar modelos sin volver a detectar): detecciones_propio_<modelo>.pkl"""
+    nom = os.path.splitext(os.path.basename(str(CFG.get("modelo_propio", ""))))[0]
+    return t.ruta(f"detecciones_propio_{nom}.pkl")
+
+
 def detectar_owl(fotos, umbral=None):
     """OWLv2 (Google, licencia Apache 2.0) + SAM: igual que detectar() pero con otro detector. Todas las preguntas en una
     sola pasada (OWLv2 puntúa cada texto por separado, no se lía como GroundingDINO). Sus puntuaciones son más bajas:
@@ -288,7 +294,7 @@ def ejecutar(t):
         grupos += [g_ for g_ in _grupos(t, cache, firma, elegidas, P, detectar)
                    if not CFG.get("gdino_tipos") or g_["tipo"] in CFG["gdino_tipos"]]
     if "propio" in usar:   # detector entrenado con miles de casas de Apple (banco/entreno); solo los tipos que conoce
-        grupos += [g_ for g_ in _grupos(t, t.ruta("detecciones_propio.pkl"), firma + "|propio|" + str(CFG.get("modelo_propio", "")), elegidas, P, detectar_propio)
+        grupos += [g_ for g_ in _grupos(t, cache_propio(t), firma + "|propio|" + str(CFG.get("modelo_propio", "")), elegidas, P, detectar_propio)
                    if g_["nota"] >= float(CFG.get("umbral_propio_nota", 0.0))]
     if "owlv2" in usar:
         u_ = float(CFG.get("umbral_owl_nota", 0.0))   # OWLv2 ve mucho más (y más basura): se le puede exigir más nota
