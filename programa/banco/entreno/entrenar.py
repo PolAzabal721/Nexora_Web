@@ -40,7 +40,8 @@ def modelo(n_clases=len(CLASES) + 1):
     return m
 
 
-def main(datos, epocas=10):
+def main(datos, epocas=10, salida=None, desde=None):
+    salida = salida or datos; os.makedirs(salida, exist_ok=True)
     filas = []
     for f in sorted(glob.glob(os.path.join(datos, "parte*", "anotaciones.jsonl"))):
         d_ = os.path.dirname(f)
@@ -58,7 +59,9 @@ def main(datos, epocas=10):
     opt = torch.optim.SGD([p for p in m.parameters() if p.requires_grad], lr=0.02, momentum=0.9, weight_decay=1e-4)
     pasos = epocas * len(dl); sch = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: min(1, (s + 1) / 500) * 0.5 * (1 + math.cos(math.pi * min(1, s / pasos))))
     ini, mejor = 0, 1e9
-    ck = os.path.join(datos, "modelo.pth")
+    ck = os.path.join(salida, "modelo.pth")
+    if desde and not os.path.exists(ck):   # 2.º entrenamiento: parte del modelo anterior (ya sabe mucho), con más casas
+        m.load_state_dict(torch.load(desde, map_location=dev)); print("parto de", desde, flush=True)
     if os.path.exists(ck):
         c = torch.load(ck, map_location=dev); m.load_state_dict(c["modelo"]); opt.load_state_dict(c["opt"]); sch.load_state_dict(c["sch"])
         ini, mejor = c["epoca"] + 1, c.get("mejor", 1e9); print("sigo desde la época", ini, flush=True)
@@ -78,10 +81,11 @@ def main(datos, epocas=10):
                 with torch.autocast("cuda", dtype=torch.float16): ev += sum(m(ims, obj).values()).item()
             ev /= max(1, len(dv))
         print(time.strftime("%H:%M:%S"), f"FIN época {ep}: entreno {tot / len(dl):.3f}, comprobación {ev:.3f}, {round((time.time() - t0) / 60)} min", flush=True)
-        if ev < mejor: mejor = ev; torch.save(m.state_dict(), os.path.join(datos, "modelo_mejor.pth"))
+        if ev < mejor: mejor = ev; torch.save(m.state_dict(), os.path.join(salida, "modelo_mejor.pth"))
         torch.save(dict(modelo=m.state_dict(), opt=opt.state_dict(), sch=sch.state_dict(), epoca=ep, mejor=mejor), ck)
     print("ENTRENADO", flush=True)
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 10)
+    a = sys.argv   # entrenar.py <datos> [épocas] [carpeta_salida] [modelo_del_que_partir]
+    main(a[1], int(a[2]) if len(a) > 2 else 10, a[3] if len(a) > 3 else None, a[4] if len(a) > 4 else None)
