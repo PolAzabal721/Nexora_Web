@@ -586,3 +586,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - RT-DETRv2 entrenando: época 0 en el paso 5.200/7.685 a las 22:21 (error 27,4; ~2 min cada 200 pasos → ~77 min por época,
   8 épocas → acabaría hacia las 07:30 del 11 dic). Descargas preparar0–3 siguen (~5.700–6.000 casas en total cada una).
 - Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue trabajando (4.ª comparación en GitHub, último commit 0a5098f).
+
+### Tarea programada — 10 dic 23:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
+- RT-DETRv2: FIN época 0 a las 22:46 (entreno 25,99, comprobación 13,55; 80 min). Época 1 en el paso 3.400/7.685 a las 23:20
+  (error 22,1) → 8 épocas acabarían hacia las 08:00 del 11 dic.
+- Descargas preparar0–3 siguen (~7.200–7.470 casas en total cada una).
+- Sin cambios en el código: sin ronda nueva con la que comparar; último commit de la sesión principal 0203921.
