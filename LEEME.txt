@@ -1,0 +1,1 @@
+Modelos entrenados del detector propio (solo para el banco de GitHub). modelo_mejor = época 3 de la noche del 10 dic.
