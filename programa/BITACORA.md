@@ -564,3 +564,10 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   v2 57,3/58,2/57,8 · v2 u.68 58,7/58,1/58,4 · v3 53,0/58,4/56,2 · v3 u.68 55,6/57,9/57,0. → se queda v2.
   Variantes con v2: u.74 56,4 · min_det 4 55,7 · voto .15 55,7 · unión .4 57,1 · min_puntos 250 57,9 / 600 56,0 ·
   sillas 6 57,2. → umbral_propio_nota 0,68 por defecto. Más casas ya no mejoran el detector: techo ~58 con este modelo.
+
+### Tarea programada — 10 dic 21:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta banco_pc conectada a esta sesión (device_bash), solo lectura.
+- Sin entrenamiento en marcha (el 3.º terminó a las 19:29; se queda v2 u.68 = 58,4 de media en 39 casas). Descargas preparar0–3 siguen
+  (~4.300–4.500 casas en total cada una a las 21:20).
+- Sin cambios en el código: sin ronda nueva con la que comparar; último commit de la sesión principal adb5e98 (umbral 0,68).
