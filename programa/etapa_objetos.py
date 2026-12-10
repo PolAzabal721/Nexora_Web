@@ -289,6 +289,8 @@ def ejecutar(t):
     if "propio" in det_ and "gdino" in det_ and "gdino_tipos" not in CFG:
         CFG["gdino_tipos"] = [k for k in PROMPT if k not in set(DE_APPLE.values()) | {"armario"}]   # lo que no sale del propio
     if "propio" in det_: CFG.setdefault("umbral_propio_nota", 0.62)   # 2.ª comparación: 0,56 → 0,62 (prueba 52,4 → 53,1)
+    if "propio" in det_:   # (10 dic, PC 39 casas) pedir 3 fotos por mueble y voto 0,2: entreno 52,0→54,3 · prueba 51,6→57,2
+        CFG.setdefault("min_detecciones", 3); CFG.setdefault("voto_frac", 0.2)
     det_ = {"ambos": "gdino+owlv2"}.get(det_, det_); usar = set(det_.split("+"))   # p. ej. «gdino+propio»
     if "gdino" in usar:
         grupos += [g_ for g_ in _grupos(t, cache, firma, elegidas, P, detectar)
