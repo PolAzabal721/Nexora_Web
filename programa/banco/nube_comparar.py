@@ -23,13 +23,15 @@ def main(vid, fold, salida, modelo):
         from reanudar_pc import COMBIS
         CFG.update(recortes=False, umbral_propio=0.3, modelo_propio=modelo)
         tid = f"arkit-{vid}"; desde_arkit.main(H, tid); etapa_medidas.ejecutar(Trabajo(tid))
-        base = dict(CFG); notas = []
+        base = dict(CFG); notas = []; detalle = []
         for c in COMBIS:
             CFG.clear(); CFG.update(base); CFG.update(c); t1 = time.time()
             with contextlib.redirect_stdout(io.StringIO()):
-                etapa_objetos.ejecutar(Trabajo(tid)); notas.append(evaluar.ejecutar(tid, H).get("nota"))
+                etapa_objetos.ejecutar(Trabajo(tid)); inf = evaluar.ejecutar(tid, H); notas.append(inf.get("nota"))
+            detalle.append(dict(faltan=inf.get("faltan"), sobran=inf.get("sobran"), fuera=inf.get("apple_fuera_hab"),
+                                mal=[[m["apple"], m["programa"]] for m in inf.get("muebles", []) if not m["tipo_bien"]]))
             print(json.dumps(c), "->", notas[-1], round(time.time() - t1), "s", flush=True)
-        r["notas"] = notas
+        r["notas"] = notas; r["detalle"] = detalle   # qué falta / sobra / sale con otro tipo en cada combinación
     except Exception as e:
         traceback.print_exc(); r["error"] = str(e)
     r["minutos"] = round((time.time() - t0) / 60, 1)
