@@ -542,3 +542,12 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   usada para entrenar el detector) entreno/prueba: ep5 de la noche 55,1/58,3 (media 57,0) · v2 57,3/58,2 (57,8) ·
   v2 u.68 58,7/58,1 (58,4). → pc.py usa v2 (E:\nexora_entreno\v2\modelo_mejor_v2.pth); v2 también en la rama «modelos».
   3.er entrenamiento (2.551 casas, 44.338 fotos) en marcha desde el v2; acaba ~19:30.
+
+### Tarea programada — 10 dic 19:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
+- 3.er entrenamiento: FIN época 2 a las 18:43 (entreno 0,312, comprobación 0,382 — la mejor; antes 0,397). Época 3 en el paso
+  6.200/7.390 a las 19:20 (error 0,279) → acaba hacia las 19:45.
+- comparar_v2b (18:56, ajustes sobre v2): ninguno supera v2 u.68 (58,37); min_puntos 250 57,88 · u.74 56,37 · min_det 4 55,68.
+- Descargas preparar0–3 siguen (~1.420–1.525 casas cada una en esta tanda; algún 403 suelto).
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit 4e78867).
