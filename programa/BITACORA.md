@@ -579,3 +579,10 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - 22:10 min_det_tipo (PC 39 casas, entreno/prueba/todas): defecto 59,5/58,4/58,8 · silla 2 60,1/58,2/59,0 · silla+mesa 2
   60,1/57,8/58,8 · mueble_bajo 2 59,2/56,9/57,8 · unión .2 58,7/55,1/56,6 · armario 4 = defecto → nada se enciende (prueba no sube).
 - 22:15 4.ª comparación en GitHub (modelo v2 de la rama «modelos», CPU) para confirmar por separado lo encendido hoy.
+
+### Tarea programada — 10 dic 22:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta banco_pc conectada a esta sesión (device_bash), solo lectura.
+- RT-DETRv2 entrenando: época 0 en el paso 5.200/7.685 a las 22:21 (error 27,4; ~2 min cada 200 pasos → ~77 min por época,
+  8 épocas → acabaría hacia las 07:30 del 11 dic). Descargas preparar0–3 siguen (~5.700–6.000 casas en total cada una).
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue trabajando (4.ª comparación en GitHub, último commit 0a5098f).
