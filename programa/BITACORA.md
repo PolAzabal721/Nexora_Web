@@ -560,3 +560,7 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   → el modelo del 3.er entreno (v3) BAJA respecto a v2 (−1,6 / −1,4): se queda v2 como está en pc.py.
 - Descargas preparar0–3 siguen (~2.800–3.030 casas en total cada una).
 - Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit 4e78867).
+- 20:50 3.er entrenamiento (2.551 casas desde v2): PEOR en el banco. 39 casas entreno/prueba/todas: ep5 55,1/58,3/57,0 ·
+  v2 57,3/58,2/57,8 · v2 u.68 58,7/58,1/58,4 · v3 53,0/58,4/56,2 · v3 u.68 55,6/57,9/57,0. → se queda v2.
+  Variantes con v2: u.74 56,4 · min_det 4 55,7 · voto .15 55,7 · unión .4 57,1 · min_puntos 250 57,9 / 600 56,0 ·
+  sillas 6 57,2. → umbral_propio_nota 0,68 por defecto. Más casas ya no mejoran el detector: techo ~58 con este modelo.
