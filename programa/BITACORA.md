@@ -538,3 +538,7 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - 3.er entrenamiento: FIN época 1 a las 17:57 (entreno 0,349, comprobación 0,397; antes 0,399; 46 min). Época 2 en el paso 3.800/7.390
   a las 18:20 (error 0,317) → acaba hacia las 18:45.
 - Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit f5a179c).
+- 18:10 2.º entrenamiento (1.962 casas, 4 épocas desde el modelo de la noche, LR 0,005): en el banco (39 casas, ninguna
+  usada para entrenar el detector) entreno/prueba: ep5 de la noche 55,1/58,3 (media 57,0) · v2 57,3/58,2 (57,8) ·
+  v2 u.68 58,7/58,1 (58,4). → pc.py usa v2 (E:\nexora_entreno\v2\modelo_mejor_v2.pth); v2 también en la rama «modelos».
+  3.er entrenamiento (2.551 casas, 44.338 fotos) en marcha desde el v2; acaba ~19:30.
