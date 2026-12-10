@@ -52,7 +52,10 @@ def copiar(lista, orig, copia):
         dst = os.path.join(copia, tid)
         if not os.path.isdir(dst): shutil.copytree(src, dst, ignore=shutil.ignore_patterns("recortes", "*.jpg", "*.png"))
         for f in os.listdir(src):
-            if f.startswith("detecciones") and f.endswith(".pkl") and not os.path.exists(os.path.join(dst, f)): shutil.copy(os.path.join(src, f), dst)
+            if f.startswith("detecciones") and f.endswith(".pkl") and (not os.path.exists(os.path.join(dst, f))
+                    or os.path.getmtime(os.path.join(src, f)) > os.path.getmtime(os.path.join(dst, f))): shutil.copy2(os.path.join(src, f), dst)
+        for f in ("medidas.json", "nube.npz", "camaras.json"):   # medidas al día (la regla de paredes cambia la caja)
+            if os.path.exists(os.path.join(src, f)) and os.path.getmtime(os.path.join(src, f)) > os.path.getmtime(os.path.join(dst, f)): shutil.copy2(os.path.join(src, f), dst)
         casas.append(h)
     return casas
 
