@@ -515,3 +515,10 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - 2.º entrenamiento: FIN época 1 a las 14:43 (entreno 0,354, comprobación 0,372; antes 0,375). Época 2 en el paso 5.400/5.895
   a las 15:20 (error 0,321) → acaba hacia las 15:30.
 - Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit f5a179c).
+
+### Tarea programada — 10 dic 16:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- 2.º entrenamiento TERMINADO a las 16:01: época 3 entreno 0,292, comprobación 0,366 (época 1: 0,372).
+- 3.er entrenamiento en marcha (entrenar3.out): 44.338 fotos de 2.551 casas, parte de v2\modelo_mejor.pth, 7.390 pasos por época;
+  época 0 en el paso 1.600 a las 16:20 (error 0,349). A la vez, v2_precalc pasa el modelo v2 por las casas del banco.
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit f5a179c).
