@@ -217,6 +217,42 @@ CLASES_APPLE = ["cabinet", "refrigerator", "shelf", "stove", "bed", "sink", "was
                 "dishwasher", "fireplace", "stool", "chair", "table", "tv_monitor", "sofa"]   # mismo orden que banco/entreno/preparar.py
 
 
+def detectar_rtdetr(fotos, u):
+    """detector propio GRANDE: RT-DETRv2 (Apache 2.0) entrenado con casas de Apple (banco/entreno/entrenar_rtdetr.py) + SAM"""
+    import torch
+    from transformers import SamModel, SamProcessor, RTDetrImageProcessor, RTDetrV2ForObjectDetection
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    if "rtdetr" not in _MODELOS:
+        ruta = CFG["modelo_propio"]
+        _MODELOS["rtdetr"] = (RTDetrImageProcessor.from_pretrained(ruta), RTDetrV2ForObjectDetection.from_pretrained(ruta).to(dev).eval(),
+                              SamProcessor.from_pretrained("facebook/sam-vit-base"), SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
+    pr, m, sp, sm = _MODELOS["rtdetr"]
+    out = []
+    for ruta in fotos:
+        im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
+        with torch.no_grad():
+            r = pr.post_process_object_detection(m(**pr(images=im, return_tensors="pt").to(dev)), threshold=u,
+                                                 target_sizes=torch.tensor([[im.size[1], im.size[0]]]))[0]
+        import torchvision   # la misma caja con dos etiquetas: se queda la más segura
+        keep = torchvision.ops.nms(r["boxes"].float(), r["scores"].float(), float(CFG.get("propio_nms", 0.7))).tolist()
+        r = {k: v[keep] for k, v in r.items()}
+        cajas, tipos, notas = [], [], []
+        for bx, lb, sc_ in zip(r["boxes"].tolist(), r["labels"].tolist(), r["scores"].tolist()):
+            tipo = DE_APPLE.get(CLASES_APPLE[int(lb)])
+            if tipo is None: continue
+            bx = [max(0, bx[0]), max(0, bx[1]), min(im.size[0], bx[2]), min(im.size[1], bx[3])]
+            if bx[2] - bx[0] < 4 or bx[3] - bx[1] < 4: continue
+            cajas.append(bx); tipos.append(tipo); notas.append(min(0.95, 0.32 + (sc_ - u) * 0.8))
+        if not cajas: continue
+        with torch.no_grad():
+            si = sp(im, input_boxes=[cajas], return_tensors="pt").to(dev)
+            so = sm(**si, multimask_output=False)
+            ms = sp.image_processor.post_process_masks(so.pred_masks.cpu(), si["original_sizes"].cpu(), si["reshaped_input_sizes"].cpu())[0][:, 0].numpy()
+        for mk, tp, sc_ in zip(ms, tipos, notas):
+            out.append((ruta, tp, mk, sc_, im.size))
+    return out
+
+
 def detectar_propio(fotos, umbral=None):
     """detector PROPIO (Faster R-CNN entrenado con casas de Apple, banco/entreno/entrenar.py) + SAM"""
     import torch
@@ -226,6 +262,8 @@ def detectar_propio(fotos, umbral=None):
     import torchvision.transforms.functional as TF
     u = float(umbral if umbral is not None else CFG.get("umbral_propio", 0.4))
     dev = "cuda" if torch.cuda.is_available() else "cpu"
+    if os.path.isdir(str(CFG.get("modelo_propio", ""))):   # carpeta = RT-DETRv2 (entrenar_rtdetr.py), el modelo grande
+        return detectar_rtdetr(fotos, u)
     if "propio" not in _MODELOS:
         m = fasterrcnn_resnet50_fpn_v2(weights=None, weights_backbone=None, min_size=480, max_size=640)
         m.roi_heads.box_predictor = FastRCNNPredictor(m.roi_heads.box_predictor.cls_score.in_features, len(CLASES_APPLE) + 1)
