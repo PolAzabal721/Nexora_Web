@@ -551,3 +551,12 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - comparar_v2b (18:56, ajustes sobre v2): ninguno supera v2 u.68 (58,37); min_puntos 250 57,88 · u.74 56,37 · min_det 4 55,68.
 - Descargas preparar0–3 siguen (~1.420–1.525 casas cada una en esta tanda; algún 403 suelto).
 - Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit 4e78867).
+
+### Tarea programada — 10 dic 20:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta banco_pc conectada a esta sesión (device_bash), solo lectura.
+- 3.er entrenamiento TERMINADO a las 19:29: época 3 entreno 0,279, comprobación 0,385 (la mejor sigue siendo la época 2: 0,382).
+- comparar_v3 (20:00, 39 casas, media): defecto ep5 56,97 · v2 57,83 · v2 u.68 58,37 · v3 56,22 · v3 u.68 56,95.
+  → el modelo del 3.er entreno (v3) BAJA respecto a v2 (−1,6 / −1,4): se queda v2 como está en pc.py.
+- Descargas preparar0–3 siguen (~2.800–3.030 casas en total cada una).
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit 4e78867).
