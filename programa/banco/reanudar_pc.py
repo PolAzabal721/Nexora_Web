@@ -13,10 +13,11 @@ ENV = dict(os.environ, PYTHONIOENCODING="utf8", TRANSFORMERS_VERBOSITY="error")
 NO_APPLE = ["cortina", "lampara_techo", "lampara_pie", "radiador", "planta", "alfombra", "escalera", "sillon"]
 EST = ["estorbo_gato", "estorbo_perro", "estorbo_rascador", "estorbo_cama", "estorbo_juguete", "estorbo_peluche",
        "estorbo_caja", "estorbo_bolsa", "estorbo_ropa", "estorbo_persona", "estorbo_cesto"]
-COMBIS = [{}, {"detector": "propio"}, {"detector": "propio", "umbral_propio_nota": 0.44}, {"detector": "propio", "umbral_propio_nota": 0.56},
-          {"detector": "gdino+propio", "gdino_tipos": NO_APPLE + EST}, {"detector": "gdino+propio", "gdino_tipos": NO_APPLE + EST, "umbral_propio_nota": 0.44},
-          {"detector": "gdino+propio", "gdino_tipos": NO_APPLE + EST, "umbral_propio_nota": 0.56},
-          {"detector": "gdino+propio", "umbral_propio_nota": 0.5}, {"detector": "gdino+propio", "umbral_propio_nota": 0.6}]
+SIN_SILLON = ["lampara_pie", "lampara_techo", "planta", "radiador", "cortina", "escalera", "alfombra"] + EST
+# (10 dic, 2.ª comparación) variantes alrededor de la combinación por defecto (gdino para lo que no es de Apple + propio u.56)
+COMBIS = [{}, {"detector": "gdino"}, {"umbral_propio_nota": 0.62}, {"umbral_propio_nota": 0.5},
+          {"gdino_tipos": SIN_SILLON}, {"min_detecciones": 3}, {"ruido_confianza": 0.45},
+          {"detector": "propio", "umbral_propio_nota": 0.62}, {"paredes_suelo_fuera": 0}]
 
 
 def log(*a):
