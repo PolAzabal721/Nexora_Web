@@ -571,3 +571,8 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - Sin entrenamiento en marcha (el 3.º terminó a las 19:29; se queda v2 u.68 = 58,4 de media en 39 casas). Descargas preparar0–3 siguen
   (~4.300–4.500 casas en total cada una a las 21:20).
 - Sin cambios en el código: sin ronda nueva con la que comparar; último commit de la sesión principal adb5e98 (umbral 0,68).
+- 21:30 PARTE 3D: visto_y_no_detectado (mueble que se ve entero en ≥6 fotos de detección y se detecta en <40 %): 39 casas
+  entreno/prueba/todas 58,7/58,1/58,4 → 59,5/58,4/58,8 (0,2: 58,4 · 0,3: 58,7 · 0,5: 58,8). Encendido a 0,4.
+  Siguen fallando: faltan cabinet 39, chair 29, table 24; sobran armario 34, silla 16, sillón 9.
+- 21:27 MODELO GRANDE: RT-DETRv2 (Apache 2.0, banco/entreno/entrenar_rtdetr.py) entrenando en el PC con 61.474 fotos
+  (~3.600 casas), 8 épocas, salida E:\nexora_entreno\rtdetr\rtdetr_mejor (se usa poniendo esa carpeta en modelo_propio).

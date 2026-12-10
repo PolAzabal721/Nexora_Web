@@ -418,7 +418,7 @@ def visto_y_no_detectado(t, objetos, X, elegidas):
     entero y sin tapar. Si se ve en muchas (≥ visto_min) y se detecta en pocas (detecciones / vistas < visto_frac), es un
     invento: armarios colgados que son sombras o cuadros, sillas fantasma. A diferencia de poco_visto (que usa las vistas
     de vistas_y_recortes), cuenta sobre las mismas fotos en que se detectó y no necesita los recortes (sirve en el banco)."""
-    fr = float(CFG.get("visto_frac", 0))
+    fr = float(CFG.get("visto_frac", 0.4))   # PC 39 casas (modelo v2): 58,4 → 58,8 (entreno 58,7 → 59,5; prueba 58,1 → 58,4)
     if not fr or not objetos: return objetos
     fs, vmin = float(CFG.get("visto_frac_silla", fr * 0.7)), int(CFG.get("visto_min", 6))
     rng = np.random.default_rng(1); muestras = []
