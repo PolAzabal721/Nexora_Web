@@ -509,3 +509,9 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   min_det3+voto.2 54,3/57,2 · u.68 ep5 54,4/53,8 · min_det3+voto.2 ep5 55,1/58,3 ← la mejor · gdino 53,1/44,1.
   (GitHub 3.ª, 30 casas, coincide: min_det3+voto.2 prueba 59,7.) → Por defecto con el propio: min_detecciones 3,
   voto_frac 0,2; en el PC modelo_ep5.pth (época 6 de la 1.ª noche). Partir encimera+muebles altos: no ayuda (entreno baja).
+
+### Tarea programada — 10 dic 15:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- 2.º entrenamiento: FIN época 1 a las 14:43 (entreno 0,354, comprobación 0,372; antes 0,375). Época 2 en el paso 5.400/5.895
+  a las 15:20 (error 0,321) → acaba hacia las 15:30.
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit f5a179c).
