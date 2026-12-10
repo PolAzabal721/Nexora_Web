@@ -522,3 +522,13 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - 3.er entrenamiento en marcha (entrenar3.out): 44.338 fotos de 2.551 casas, parte de v2\modelo_mejor.pth, 7.390 pasos por época;
   época 0 en el paso 1.600 a las 16:20 (error 0,349). A la vez, v2_precalc pasa el modelo v2 por las casas del banco.
 - Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio (último commit f5a179c).
+
+### Tarea programada — 10 dic 17:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- 3.er entrenamiento: FIN época 0 a las 17:11 (entreno 0,367, comprobación 0,399; 68 min). Época 1 en el paso 1.400/7.390 a las 17:19
+  (error 0,351) → cada época ~68 min.
+- comparar_v2 (PC, 16:56, 39 casas) entreno(16)/PRUEBA(23)/todas · casas ≥ 80: defecto (ep5) 55,1/58,3/56,97 · 4 ·
+  modelo v2 57,3/58,2/57,83 · 9 · v2 u.68 58,7/58,1/58,37 · 7 · v2 u.56 56,1/56,2/56,18 · 7.
+  → v2 sube el entreno pero NO la prueba (58,3 → 58,2): aún no está claro que mejore; no se cambia el modelo por defecto.
+  Siguen fijas: 43649614 = 0 (Apple solo tiene 1 mesa baja de 27 cm a 3,8 m, dentro de lo que alargaron las cámaras) y 47204820 ≈ 9.
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el detector propio.
