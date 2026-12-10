@@ -594,3 +594,7 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   (error 22,1) → 8 épocas acabarían hacia las 08:00 del 11 dic.
 - Descargas preparar0–3 siguen (~7.200–7.470 casas en total cada una).
 - Sin cambios en el código: sin ronda nueva con la que comparar; último commit de la sesión principal 0203921.
+- 00:05 (11 dic) PC PARADO a petición de Pol (NO apagado por mí; lo apaga él). RT-DETRv2: épocas 0 y 1 hechas
+  (comprobación 13,55 → 12,88), guardado en E:\nexora_entreno\rtdetr\rtdetr_ultimo.pt (sigue en la época 2) y rtdetr_mejor.
+  Para seguir: entrenar_rtdetr.py E:\nexora_entreno 8 E:\nexora_entreno\rtdetr (en codigo_rtdetr). Descargas TERMINADAS:
+  4.480 casas (1.120 por parte). Procesos parados: entrenamiento, descargas, despierto.py (DORMIR creado).
