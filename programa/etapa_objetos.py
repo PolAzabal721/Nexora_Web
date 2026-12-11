@@ -569,7 +569,7 @@ def lamparas_de_gdino(t, insts, objetos, P, sub, X, f_voto):
             for k in np.where(col)[0]: cerca |= np.abs(claves - claves[k]).max(1) <= 1
             J = I[cerca[inv]]
         # (salón de Pol) baldas colgadas de la pared: lo que queda ARRIBA (sin la columna de la lámpara), fino y pegado a la pared
-        if CFG.get("gdino_estanterias", True):
+        if CFG.get("gdino_estanterias", False):   # banco 39 casas: 59,25 → 58,18 si se activa (inventa baldas)
             R = np.setdiff1d(I, J); R = R[X[R, 2] > 0.9]
             if len(R) >= 250:
                 be = obb_xy(X[R]); be["z0"], be["z1"] = float(np.percentile(X[R, 2], 2)), float(np.percentile(X[R, 2], 98))
