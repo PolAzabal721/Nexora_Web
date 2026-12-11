@@ -69,7 +69,7 @@ def obb_xy(P):
         def area(y_):
             c_, s_ = np.cos(y_), np.sin(y_); L_ = (xy - m) @ np.array([[c_, s_], [-s_, c_]]).T
             d_ = np.percentile(L_, 98.5, 0) - np.percentile(L_, 1.5, 0); return d_[0] * d_[1]
-        if area(yaw - r) <= 1.15 * area(yaw): yaw -= r
+        if w[1] < float(CFG.get("obb_cuadrado", 1.6)) * w[0] and area(yaw - r) <= 1.15 * area(yaw): yaw -= r   # solo si el eje PCA es dudoso (casi cuadrado)
     c, s = np.cos(yaw), np.sin(yaw); Rr = np.array([[c, s], [-s, c]])
     loc = (xy - m) @ Rr.T
     lo, hi = np.percentile(loc, 1.5, 0), np.percentile(loc, 98.5, 0)
