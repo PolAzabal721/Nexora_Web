@@ -512,6 +512,8 @@ def ajustar_radiadores(t, objetos, X, med):
         if eje == 0: b.update(cx=(u0 + u1) / 2, cy=c_perp, sx=u1 - u0, sy=fondo, yaw=0.0)
         else: b.update(cx=c_perp, cy=(u0 + u1) / 2, sx=fondo, sy=u1 - u0, yaw=0.0)
         b["z0"], b["z1"] = max(0.05, z0), min(z1, 1.0)
+        # los radiadores casi siempre empiezan a ~10-20 cm del suelo; la nube suele perder la parte baja (sombra, sofá delante)
+        if b["z0"] > 0.22: b["z0"] = CFG.get("radiador_z0", 0.15)
         t.log(f"radiador pegado a la pared {lado}: {u1 - u0:.2f} m")
         # (salón de Pol) un trozo del radiador salía como «silla» delante de él: silla baja delante del radiador → fuera
         if CFG.get("radiador_quita_sillas", True):
@@ -520,7 +522,7 @@ def ajustar_radiadores(t, objetos, X, med):
                 q = s_["caja"]; uq = q["cx"] if eje == 0 else q["cy"]; pq = q["cy"] if eje == 0 else q["cx"]
                 if u0 - 0.1 < uq < u1 + 0.1 and abs(pq - pared) < 0.55 and q["z1"] < 0.7:
                     fuera.append(s_); t.log("silla delante del radiador quitada (era el radiador)")
-    if fuera: t.log("radiadores quitados (sin pared cerca): " + str(len(fuera)))
+    if fuera: t.log("quitados junto a radiadores: " + str(len(fuera)))
     return [o for o in objetos if not any(o is f for f in fuera)]
 
 
@@ -561,12 +563,21 @@ def lamparas_de_gdino(t, insts, objetos, P, sub, X, f_voto):
         zmin = np.full(len(claves), 9.0); zmax = np.full(len(claves), -9.0)
         np.minimum.at(zmin, inv, P_[:, 2]); np.maximum.at(zmax, inv, P_[:, 2])
         col = ((zmax - zmin) > 0.9) & (zmin < 1.0)
-        if not col.any(): continue
-        cc = claves[col]
-        if ((cc.max(0) - cc.min(0) + 1) * 0.05).max() > 0.35: continue
-        cerca = np.zeros(len(claves), bool)
-        for k in np.where(col)[0]: cerca |= np.abs(claves - claves[k]).max(1) <= 1
-        J = I[cerca[inv]]
+        J = I[:0]
+        if col.any() and ((claves[col].max(0) - claves[col].min(0) + 1) * 0.05).max() <= 0.35:
+            cerca = np.zeros(len(claves), bool)
+            for k in np.where(col)[0]: cerca |= np.abs(claves - claves[k]).max(1) <= 1
+            J = I[cerca[inv]]
+        # (salón de Pol) baldas colgadas de la pared: lo que queda ARRIBA (sin la columna de la lámpara), fino y pegado a la pared
+        if CFG.get("gdino_estanterias", True):
+            R = np.setdiff1d(I, J); R = R[X[R, 2] > 0.9]
+            if len(R) >= 250:
+                be = obb_xy(X[R]); be["z0"], be["z1"] = float(np.percentile(X[R, 2], 2)), float(np.percentile(X[R, 2], 98))
+                if min(be["sx"], be["sy"]) < 0.35 and 0.3 < max(be["sx"], be["sy"]) < 2.2 and be["z0"] > 0.9 and be["z1"] - be["z0"] < 1.1:
+                    nuevas.append(dict(id=0, tipo="estanteria", nombre=NOMBRE_ES["estanteria"], fuentes=["gdino"], confianza=0.45, detecciones=ins["n"],
+                                       votos_tipo={"armario": round(ins["tipos"].get("armario", 0), 2)}, puntos=int(len(R)), caja=be,
+                                       color=[128, 128, 128], idx=R.tolist(), colgado=True))
+                    t.log(f"estantería colgada encontrada (GroundingDINO): {max(be['sx'], be['sy']):.2f} m a {be['z0']:.2f}-{be['z1']:.2f} m")
         if len(J) < 150: continue
         b = obb_xy(X[J]); b["z0"] = 0.0
         nuevas.append(dict(id=0, tipo="lampara_pie", nombre=NOMBRE_ES["lampara_pie"], fuentes=["gdino"], confianza=0.5, detecciones=ins["n"],
