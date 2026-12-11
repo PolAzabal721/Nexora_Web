@@ -723,3 +723,9 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   - solo encima de un mueble pegado a esa pared (sofá, cama, mueble bajo, mesa) o al lado de una balda buena.
   Sin la condición del mueble, el banco bajaba a 58,5–59,1; con ella se queda igual (59,25). En el salón salen 3 baldas
   detrás del sofá, que es donde están según Pol. Las de GroundingDINO (gdino_estanterias) bajaban a 58,18: apagadas.
+
+### Tarea programada — 11 dic 19:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
+- La sesión principal acaba de cerrar la geometría por tipo del salón de Pol (banco 59,15 → 59,25, último commit c974b7c a las 18:57).
+- Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
