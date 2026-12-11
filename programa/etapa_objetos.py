@@ -331,8 +331,10 @@ def ejecutar(t):
         CFG.setdefault("min_detecciones", 3); CFG.setdefault("voto_frac", 0.2)
     det_ = {"ambos": "gdino+owlv2"}.get(det_, det_); usar = set(det_.split("+"))   # p. ej. «gdino+propio»
     if "gdino" in usar:
-        grupos += [g_ for g_ in _grupos(t, cache, firma, elegidas, P, detectar)
-                   if not CFG.get("gdino_tipos") or g_["tipo"] in CFG["gdino_tipos"]]
+        gt_ = list(CFG.get("gdino_tipos") or [])
+        if gt_ and CFG.get("gdino_armario_lampara") and "armario" not in gt_: gt_.append("armario")   # ver más abajo
+        grupos += [dict(g_, fuente="gdino") for g_ in _grupos(t, cache, firma, elegidas, P, detectar)
+                   if not gt_ or g_["tipo"] in gt_]
     if "propio" in usar:   # detector entrenado con miles de casas de Apple (banco/entreno); solo los tipos que conoce
         grupos += [g_ for g_ in _grupos(t, cache_propio(t), firma + "|propio|" + str(CFG.get("modelo_propio", "")), elegidas, P, detectar_propio)
                    if g_["nota"] >= float(CFG.get("umbral_propio_nota", 0.0))]
@@ -359,9 +361,10 @@ def ejecutar(t):
             if s_ > solape: mejor, solape = ins, s_
         if mejor is not None and solape > U_SOL:
             for i in gr["idx"]: mejor["votos"][i] = mejor["votos"].get(i, 0) + 1
-            mejor["union"] |= gr["idx"]; mejor["n"] += 1; mejor["tipos"][gr["tipo"]] = mejor["tipos"].get(gr["tipo"], 0) + gr["nota"]
+            mejor["union"] |= gr["idx"]; mejor["n"] += 1; mejor["fuentes"].add(gr.get("fuente", "propio")); mejor["tipos"][gr["tipo"]] = mejor["tipos"].get(gr["tipo"], 0) + gr["nota"]
         else:
-            inst.append(dict(tipo=gr["tipo"], union=set(gr["idx"]), votos={i: 1 for i in gr["idx"]}, n=1, tipos={gr["tipo"]: gr["nota"]}))
+            inst.append(dict(tipo=gr["tipo"], union=set(gr["idx"]), votos={i: 1 for i in gr["idx"]}, n=1, tipos={gr["tipo"]: gr["nota"]},
+                             fuentes={gr.get("fuente", "propio")}))
     objetos = []
     usados = np.zeros(len(P), bool)
     # primero los estorbos (gato, cosas de mascota, trastos…): sus puntos quedan fuera de todo
@@ -398,7 +401,7 @@ def ejecutar(t):
         b = obb_xy(Q)
         if max(b["sx"], b["sy"]) < 0.1: continue
         tipo = max(ins["tipos"], key=ins["tipos"].get)
-        objetos.append(dict(id=len(objetos), tipo=tipo, nombre=NOMBRE_ES[tipo], confianza=round(ins["tipos"][tipo] / ins["n"], 2), detecciones=ins["n"],
+        objetos.append(dict(id=len(objetos), tipo=tipo, nombre=NOMBRE_ES[tipo], fuentes=sorted(ins["fuentes"]), confianza=round(ins["tipos"][tipo] / ins["n"], 2), detecciones=ins["n"],
                             votos_tipo={k_: round(v_, 2) for k_, v_ in ins["tipos"].items()},
                             puntos=int(len(idx)), caja=b, color=[int(v) for v in np.median(C[sub[idx]], 0)], idx=sub[idx].tolist()))
     # completar cada mueble: crecer por los vóxeles ocupados vecinos (sin invadir otros muebles)
@@ -406,6 +409,12 @@ def ejecutar(t):
     objetos = quitar_ruido(t, objetos)
     objetos = visto_y_no_detectado(t, objetos, X, elegidas)
     t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
+    # (11 dic, salón de Pol) la lámpara de pie solo la encuentra GroundingDINO… llamándola «armario» (luego la regla de la
+    # columna la separa). Con «gdino_armario_lampara» se dejan entrar sus armarios, pero los que solo vio él y no han acabado
+    # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
+    if CFG.get("gdino_armario_lampara"):
+        objetos = [o for o in objetos if not (o["tipo"] in ("armario", "estanteria") and o.get("fuentes") == ["gdino"])]
+        for k, o in enumerate(objetos): o["id"] = k
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
     objetos = poco_visto(t, objetos, len(elegidas) / max(1, len(cams)))
