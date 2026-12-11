@@ -708,3 +708,18 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - La sesión principal está trabajando ahora mismo en etapa_objetos con el salón de Pol (radiador, estanterías colgadas, baldas;
   escena_salon7.out a las 18:21, comparar_forma.json 18:19). Último commit a85189c.
 - Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
+
+### 11 dic 17:50–19:00 — geometría por tipo con el salón de Pol (sesión principal)
+Cada cambio se probó en el salón de Pol (prueba-salon-v2) y en las 39 casas del banco (comparar, RT-DETRv2 por defecto).
+Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
+- Tele: refinar_tele (etapa_escena) busca el rectángulo oscuro de la pantalla en la pared: 0,75 → 1,44 m (la real mide 1,43).
+- Mesa: ajustar_mesas mide el tablero (puntos mirando arriba) y lo deja recto con las paredes: 1,01×0,65 torcida → 0,97×1,17
+  recta (la real, 1,0×1,73). Cerrar y rellenar el tablero bajaba el banco (59,09) y en el salón se comía las sillas: apagado.
+- Radiador: va pegado a la pared (si está a ≤ 0,6 m) y empieza a 15 cm del suelo. La «silla» baja que tenía delante era el
+  propio radiador y se quita (banco 59,21 → 59,25).
+- Estanterías: los detectores solo las ven en 1 de las 70 fotos. Ahora se buscan por la forma (baldas_por_geometria):
+  - superficies horizontales por capas de altura, pegadas a la pared, > 1,05 m, a ≥ 40 cm del techo, de ≥ 40 cm de largo;
+  - pared maciza detrás y sin un frente liso de mueble debajo;
+  - solo encima de un mueble pegado a esa pared (sofá, cama, mueble bajo, mesa) o al lado de una balda buena.
+  Sin la condición del mueble, el banco bajaba a 58,5–59,1; con ella se queda igual (59,25). En el salón salen 3 baldas
+  detrás del sofá, que es donde están según Pol. Las de GroundingDINO (gdino_estanterias) bajaban a 58,18: apagadas.
