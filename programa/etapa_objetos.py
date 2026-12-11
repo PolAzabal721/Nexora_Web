@@ -379,7 +379,8 @@ def ejecutar(t):
         if len(idx) < 100: continue
         usados[idx] = True; quitados += 1; basura.append(sub[idx])
     if quitados: t.log(f"cosas que no son muebles quitadas: {quitados}")
-    for ins in sorted(inst, key=lambda x: -x["n"]):
+    solo_gd = lambda x: CFG.get("gdino_armario_lampara") and x["tipo"] in ("armario", "estanteria") and x.get("fuentes") in ({"gdino"}, ["gdino"])
+    for ins in sorted(inst, key=lambda x: (solo_gd(x), -x["n"])):   # los armarios que solo ve GroundingDINO, los últimos
         if ESTORBO(ins["tipo"]): continue
         # (10 dic) mínimo de fotos por TIPO: las sillas y mesas se tapan unas a otras y salen en menos fotos que un armario
         if ins["n"] < int((CFG.get("min_det_tipo") or {}).get(ins["tipo"], N_MIN)): continue
@@ -556,6 +557,8 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         for a in objetos:
             for b in objetos:
                 if a is b or not a["idx"] or not b["idx"] or not mismo_grupo(a["tipo"], b["tipo"]): continue
+                if CFG.get("gdino_armario_lampara") and (a.get("fuentes") == ["gdino"]) != (b.get("fuentes") == ["gdino"]) \
+                        and "armario" in (a["tipo"], b["tipo"]): continue   # no mezclar sus armarios con los muebles del propio
                 A, B = a["caja"], b["caja"]
                 ra, rb = aabb(a), aabb(b)
                 ix = max(0, min(ra[1], rb[1]) - max(ra[0], rb[0]) + 0.04); iy = max(0, min(ra[3], rb[3]) - max(ra[2], rb[2]) + 0.04)
