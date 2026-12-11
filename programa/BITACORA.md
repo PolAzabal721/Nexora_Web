@@ -598,3 +598,7 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   (comprobación 13,55 → 12,88), guardado en E:\nexora_entreno\rtdetr\rtdetr_ultimo.pt (sigue en la época 2) y rtdetr_mejor.
   Para seguir: entrenar_rtdetr.py E:\nexora_entreno 8 E:\nexora_entreno\rtdetr (en codigo_rtdetr). Descargas TERMINADAS:
   4.480 casas (1.120 por parte). Procesos parados: entrenamiento, descargas, despierto.py (DORMIR creado).
+- 03:00 (11 dic) 4.ª comparación GitHub (38 casas, modelo v2, CPU) entreno/prueba/todas: DEFECTO 58,4/58,1/58,2 · visto 0
+  57,9/57,4/57,6 · visto .5 58,4/57,8 · silla 2 59,1/57,6 · u.62 57,8/58,0 · min_det2+voto.3 58,1/51,5 · unión .4 58,8/57,6 ·
+  min_puntos 250 58,4/57,9 · gdino 50,2/42,6/45,8. → confirma el PC: los defectos de hoy son los mejores. (resultados_propio_4.json)
+  Lanzada la 5.ª (NMS .5, voto .25, visto_min 4, visto silla .2, u.72, min_puntos 300 + voto .25, unión .35, sillas fuertes 3).

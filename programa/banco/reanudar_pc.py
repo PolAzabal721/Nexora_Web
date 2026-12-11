@@ -14,9 +14,9 @@ NO_APPLE = ["cortina", "lampara_techo", "lampara_pie", "radiador", "planta", "al
 EST = ["estorbo_gato", "estorbo_perro", "estorbo_rascador", "estorbo_cama", "estorbo_juguete", "estorbo_peluche",
        "estorbo_caja", "estorbo_bolsa", "estorbo_ropa", "estorbo_persona", "estorbo_cesto"]
 SIN_SILLON = ["lampara_pie", "lampara_techo", "planta", "radiador", "cortina", "escalera", "alfombra"] + EST
-# (10 dic noche, 4.ª comparación) por defecto = propio v2 u.68 + min_det 3 + voto .2 + visto_frac .4; variantes 3D
-COMBIS = [{}, {"visto_frac": 0}, {"visto_frac": 0.5}, {"min_det_tipo": {"silla": 2}}, {"umbral_propio_nota": 0.62},
-          {"min_detecciones": 2, "voto_frac": 0.3}, {"union_solape": 0.4}, {"min_puntos": 250}, {"detector": "gdino"}]
+# (11 dic madrugada, 5.ª comparación) variantes 3D alrededor de los defectos
+COMBIS = [{}, {"propio_nms": 0.5}, {"voto_frac": 0.25}, {"visto_min": 4}, {"visto_frac": 0.45, "visto_frac_silla": 0.2},
+          {"umbral_propio_nota": 0.72}, {"min_puntos": 300, "voto_frac": 0.25}, {"union_solape": 0.35}, {"sillas_fuertes": 3}]
 
 
 def log(*a):
