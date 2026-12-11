@@ -433,7 +433,7 @@ def ejecutar(t):
     # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
     objetos = alinear_cajas(objetos, X)
     if CFG.get("ajustar_mesas", True): ajustar_mesas(t, objetos, X, cj["n"] if "n" in cj.files else None)
-    if CFG.get("ajustar_radiadores", True): objetos = ajustar_radiadores(t, objetos, X, med)
+    if CFG.get("ajustar_radiadores", True): objetos = ajustar_radiadores(t, objetos, X, med, cj["n"] if "n" in cj.files else None)
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
@@ -624,7 +624,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
     return nuevas
 
 
-def ajustar_radiadores(t, objetos, X, med):
+def ajustar_radiadores(t, objetos, X, med, N=None):
     """(11 dic, salón de Pol: el radiador salía 0,7 × 0,6 m, torcido y lejos de la pared) un radiador va pegado a una pared
     y es fino: se pega a la pared más cercana y se mide a lo largo de ella con los puntos pegados a la pared a su altura.
     Si no hay pared cerca, no es un radiador y se quita."""
@@ -646,6 +646,30 @@ def ajustar_radiadores(t, objetos, X, med):
             prof = np.abs(Q[:, 1 - eje] - pared)
             Q = Q[prof > np.percentile(prof, 20)]   # sin la pared misma: lo que sobresale de ella
             if len(Q) > 100: u0, u1 = float(np.percentile(Q[:, eje], 2)), float(np.percentile(Q[:, eje], 98))
+        if N is not None and CFG.get("radiador_frente", True):
+            # (salón de Pol: salía 1,50 m y mide 1,28) el FRENTE del radiador: cara vertical mirando a la habitación, a 4-16 cm de
+            # la pared y a media altura; el tramo seguido (huecos ≤ 8 cm) que contiene el centro detectado es su largo
+            mf = ((np.abs(perp - pared) > 0.04) & (np.abs(perp - pared) < 0.16) & (X[:, 2] > 0.3) & (X[:, 2] < 0.7)
+                  & (np.abs(np.asarray(N)[:, 1 - eje]) > 0.7) & (X[:, eje] > u0 - 0.6) & (X[:, eje] < u1 + 0.6))
+            if mf.sum() > 150:
+                cel = np.floor(X[mf, eje] / 0.04).astype(int); cnt = np.bincount(cel - cel.min())
+                occ_ = cnt >= max(3, np.percentile(cnt[cnt > 0], 30) * 0.5); base = cel.min()
+                c_ = int(np.floor(float(np.median(P_[:, eje])) / 0.04)) - base
+                if 0 <= c_ < len(occ_):
+                    if not occ_[c_]:   # el centro cae en un hueco: el tramo ocupado más cercano
+                        idx_ = np.where(occ_)[0]; c_ = int(idx_[np.argmin(np.abs(idx_ - c_))]) if len(idx_) else c_
+                    def extremo(paso):
+                        k, ult, hue = c_, c_, 0
+                        while 0 <= k + paso < len(occ_):
+                            k += paso
+                            if occ_[k]: ult, hue = k, 0
+                            else:
+                                hue += 1
+                                if hue > 2: break
+                        return ult
+                    i0, i1 = extremo(-1), extremo(1)
+                    a_, b_ = (base + i0) * 0.04, (base + i1 + 1) * 0.04
+                    if b_ - a_ >= 0.3: u0, u1 = a_, b_
         if u1 - u0 < 0.3: continue
         fondo = 0.1; c_perp = pared - sgn * (fondo / 2 + 0.03)
         if eje == 0: b.update(cx=(u0 + u1) / 2, cy=c_perp, sx=u1 - u0, sy=fondo, yaw=0.0)
