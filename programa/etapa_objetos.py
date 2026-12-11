@@ -660,9 +660,10 @@ def aires_por_geometria(t, objetos, X, N, med, C=None):
             J = I[lab[tuple(V.T)] == k]
             if len(J) < 300: continue
             u, z, dd = X[J, eje], X[J, 2], d[J]
-            lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 97) - np.percentile(z, 3); hd = np.percentile(dd, 95)
-            frente = (np.abs(np.asarray(N)[J, perp]) > 0.7).mean()
-            if not (0.6 < lu < 1.3 and 0.15 < hz < 0.45 and 0.12 < hd < 0.42 and frente > 0.4): continue
+            lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 97) - np.percentile(z, 3); hd = np.percentile(dd, 80)
+            frente = (np.abs(np.asarray(N)[J, perp]) > 0.7).mean()   # (el del salón de Pol: 0,38, es blanco y brillante)
+            if not (0.6 < lu < 1.3 and 0.15 < hz < 0.45 and 0.12 < hd < 0.42 and frente > 0.3): continue
+            hd = float(np.clip(hd, 0.18, 0.3))
             ua, ub = np.percentile(u, 3), np.percentile(u, 97); sg = 1 if lado.endswith("0") else -1
             cp = B[lado] + sg * hd / 2
             cx, cy = ((ua + ub) / 2, cp) if eje == 0 else (cp, (ua + ub) / 2)
