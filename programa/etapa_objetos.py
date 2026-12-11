@@ -380,7 +380,9 @@ def ejecutar(t):
         if ESTORBO(ins["tipo"]): continue
         # (10 dic) mínimo de fotos por TIPO: las sillas y mesas se tapan unas a otras y salen en menos fotos que un armario
         if ins["n"] < int((CFG.get("min_det_tipo") or {}).get(ins["tipo"], N_MIN)): continue
-        minv = max(1, int(round(ins["n"] * F_VOTO)))
+        # (11 dic, salón de Pol) voto por TIPO: un sofá en L grande sale a trozos en cada foto, así que cada punto tiene pocos
+        # votos; con el voto general (0,2) se quedaba solo la parte más vista (1,0 × 0,9 m en vez de 2,6 × 1,5)
+        minv = max(1, int(round(ins["n"] * float((CFG.get("voto_tipo") or {}).get(ins["tipo"], F_VOTO)))))
         idx = np.array([i for i, v in ins["votos"].items() if v >= minv], int)
         idx = idx[~usados[idx]]
         if len(idx) < P_MIN: continue
