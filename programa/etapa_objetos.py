@@ -665,7 +665,7 @@ def ajustar_radiadores(t, objetos, X, med, N=None):
                             if occ_[k]: ult, hue = k, 0
                             else:
                                 hue += 1
-                                if hue > 2: break
+                                if hue > int(CFG.get("radiador_hueco", 4)): break   # entre elementos o tapado por una silla
                         return ult
                     i0, i1 = extremo(-1), extremo(1)
                     a_, b_ = (base + i0) * 0.04, (base + i1 + 1) * 0.04
