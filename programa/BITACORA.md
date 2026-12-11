@@ -696,3 +696,8 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   51,02 · umbral 0,56 → 57,78 · umbral 0,62 → 58,19 · umbral 0,74 → 42,69. De momento NO supera al detector actual (−0,55 en el mejor caso).
 - La sesión principal sigue con una 2.ª pasada (rt2_precalc.out: precalculando casas, ~40 s por casa, iba por la 42897939 a las 17:20).
 - Sin cambios en el código: la sesión principal está probando el detector ahora mismo y sin ronda nueva no hay con qué comparar.
+- 17:40 (11 dic) RT-DETRv2 (6 épocas, 4.480 casas, comprobación 11,8). Con detección a 0,3 era peor (58,2 vs 58,7); es más
+  prudente: precalculado a 0,15 (carpeta rtdetr_u15) y umbral_propio_nota 0,48 → 39 casas entreno/prueba/todas
+  60,4/58,3/59,15 frente a Faster R-CNN v2 59,7/58,1/58,74 (+0,4). Salón de Pol: sofá en L completo (antes 2,3 × 1,1),
+  lámpara de pie sí; mesa algo más pequeña y una silla de más. → POR DEFECTO RT-DETRv2 en el PC (pc.py; con carpeta de
+  modelo: umbral_propio 0,15 y nota 0,48 automáticos). Otros umbrales: 0,4 53,9 · 0,56 58,6 · 0,62 58,8 · 0,68 57,8.

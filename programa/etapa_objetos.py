@@ -334,7 +334,9 @@ def ejecutar(t):
     det_ = CFG.get("detector", "gdino+propio" if hay_propio else "gdino"); grupos = []
     if "propio" in det_ and "gdino" in det_ and "gdino_tipos" not in CFG:
         CFG["gdino_tipos"] = [k for k in PROMPT if k not in set(DE_APPLE.values()) | {"armario"}]   # lo que no sale del propio
-    if "propio" in det_: CFG.setdefault("umbral_propio_nota", 0.68)   # 0,56 → 0,62 (GitHub) → 0,68 (PC, modelo v2: 39 casas 57,8 → 58,4)
+    if "propio" in det_ and not os.path.isdir(str(CFG.get("modelo_propio", ""))): CFG.setdefault("umbral_propio_nota", 0.68)   # 0,56 → 0,62 (GitHub) → 0,68 (PC, modelo v2: 39 casas 57,8 → 58,4)
+    if "propio" in det_ and os.path.isdir(str(CFG.get("modelo_propio", ""))):   # RT-DETRv2 (más prudente: umbrales más bajos)
+        CFG.setdefault("umbral_propio", 0.15); CFG["umbral_propio_nota"] = CFG.get("umbral_propio_nota_rt", 0.48)
     if "propio" in det_:   # (10 dic, PC 39 casas) pedir 3 fotos por mueble y voto 0,2: entreno 52,0→54,3 · prueba 51,6→57,2
         CFG.setdefault("min_detecciones", 3); CFG.setdefault("voto_frac", 0.2)
         # (11 dic, salón de Pol) tope de 4 votos por punto (el sofá en L salía de 1,0 × 0,9 m → 2,3 × 1,1) y lámpara de pie desde

@@ -28,7 +28,7 @@ def codigo_al_dia():
     if guardar_libs: shutil.move(os.path.join(RAIZ, "_libs"), libs)
     cfg = json.load(open(os.path.join(CODIGO, "config.ejemplo.json"), encoding="utf8"))
     cfg["trabajos"] = os.path.join(RAIZ, "trabajos")
-    for m_ in (r"E:\nexora_entreno\v2\modelo_mejor_v2.pth", r"E:\nexora_entreno\modelo_ep5.pth", r"E:\nexora_entreno\modelo_mejor.pth"):   # detector propio: el mejor en el banco primero
+    for m_ in (r"E:\nexora_entreno\rtdetr\rtdetr_u15", r"E:\nexora_entreno\v2\modelo_mejor_v2.pth", r"E:\nexora_entreno\modelo_ep5.pth", r"E:\nexora_entreno\modelo_mejor.pth"):   # detector propio: el mejor en el banco primero
         if os.path.exists(m_): cfg["modelo_propio"] = m_; break
     json.dump(cfg, open(os.path.join(CODIGO, "config.json"), "w"), indent=1)
     shutil.rmtree(tmp, ignore_errors=True); os.remove(z)
