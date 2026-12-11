@@ -437,6 +437,9 @@ def ejecutar(t):
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
+    if CFG.get("baldas_geometria", True) and "n" in cj.files:
+        objetos = objetos + baldas_por_geometria(t, objetos, X, cj["n"], med)
+        for k, o in enumerate(objetos): o["id"] = k
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
     objetos = poco_visto(t, objetos, len(elegidas) / max(1, len(cams)))
@@ -483,6 +486,55 @@ def ajustar_mesas(t, objetos, X, N):
             t.log(f"mesa ajustada al tablero: {b['sx']:.2f} × {b['sy']:.2f} → {nb['sx']:.2f} × {nb['sy']:.2f} m")
             for k_ in ("cx", "cy", "sx", "sy", "yaw"): b[k_] = nb[k_]
             b["z1"] = ztop + 0.02
+
+
+def baldas_por_geometria(t, objetos, X, N, med):
+    """(11 dic, salón de Pol) las baldas colgadas de la pared casi no las ve ningún detector (1 foto de 70): se buscan por la
+    forma. Una balda es una superficie HORIZONTAL fina, por encima de 1,05 m, pegada a una pared y que no es de otro mueble.
+    Varias baldas una encima de otra (mismo tramo de pared) son una sola estantería."""
+    B, H = med["caja"], float(med["alto"])
+    zmin, dmax = float(CFG.get("balda_z_min", 1.05)), float(CFG.get("balda_pared_max", 0.4))
+    m = (N[:, 2] > 0.85) & (X[:, 2] > zmin) & (X[:, 2] < H - 0.3)
+    for o in objetos:   # fuera lo que ya es de otro mueble (con un margen)
+        b = o["caja"]; mg = 0.08
+        m &= ~((np.abs(X[:, 0] - b["cx"]) < b["sx"] / 2 + mg) & (np.abs(X[:, 1] - b["cy"]) < b["sy"] / 2 + mg)
+               & (X[:, 2] > b["z0"] - mg) & (X[:, 2] < b["z1"] + mg))
+    nuevas = []
+    for lado in ("x0", "x1", "y0", "y1"):
+        perp = 0 if lado[0] == "x" else 1; eje = 1 - perp
+        d = np.abs(X[:, perp] - B[lado]); I = np.where(m & (d < dmax) & (d > 0.02))[0]
+        if len(I) < 150: continue
+        # vóxeles de 4 cm en (a lo largo, alto, hondo) y componentes conexas: cada una es una tabla
+        V = np.floor(np.c_[X[I, eje], X[I, 2], d[I]] / 0.04).astype(int); V -= V.min(0)
+        occ = np.zeros(V.max(0) + 1, np.uint16); np.add.at(occ, tuple(V.T), 1)
+        lab, nl = ndimage.label(occ >= 2, structure=np.ones((3, 3, 3)))
+        tablas = []
+        for k in range(1, nl + 1):
+            J = I[lab[tuple(V.T)] == k]
+            if len(J) < 120: continue
+            u, z, dd = X[J, eje], X[J, 2], d[J]
+            lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 95) - np.percentile(z, 5)
+            hd = np.percentile(dd, 97) - np.percentile(dd, 3)
+            if 0.3 < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax: tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
+        # juntar las tablas apiladas en el mismo tramo de pared
+        tablas.sort(key=lambda x: x[2]); grupos_ = []
+        for tb in tablas:
+            for gr in grupos_:
+                u0, u1 = gr["u0"], gr["u1"]; sol = min(u1, tb[1]) - max(u0, tb[0])
+                if sol > 0.5 * min(u1 - u0, tb[1] - tb[0]) and tb[2] - gr["z1"] < 0.6:
+                    gr.update(u0=min(u0, tb[0]), u1=max(u1, tb[1]), z1=tb[2], hd=max(gr["hd"], tb[3]), J=np.r_[gr["J"], tb[4]], n=gr["n"] + 1); break
+            else: grupos_.append(dict(u0=tb[0], u1=tb[1], z0=tb[2], z1=tb[2], hd=tb[3], J=tb[4], n=1))
+        for gr in grupos_:
+            sg = 1 if lado.endswith("0") else -1; c_perp = B[lado] + sg * gr["hd"] / 2
+            cx, cy = ((gr["u0"] + gr["u1"]) / 2, c_perp) if eje == 0 else (c_perp, (gr["u0"] + gr["u1"]) / 2)
+            lx, ly = (gr["u1"] - gr["u0"], gr["hd"]) if eje == 0 else (gr["hd"], gr["u1"] - gr["u0"])
+            caja = dict(cx=float(cx), cy=float(cy), sx=float(lx), sy=float(ly), yaw=0.0, z0=float(gr["z0"] - 0.03),
+                        z1=float(min(H - 0.05, gr["z1"] + 0.25)))
+            nuevas.append(dict(id=0, tipo="estanteria", nombre=NOMBRE_ES["estanteria"], fuentes=["forma"], confianza=0.4, detecciones=0,
+                               votos_tipo={}, puntos=int(len(gr["J"])), caja=caja, color=[160, 160, 160], idx=gr["J"].tolist(),
+                               colgado=True, balda=True))
+            t.log(f"estantería colgada por la forma (pared {lado}): {gr['u1'] - gr['u0']:.2f} m, {gr['n']} balda(s), {caja['z0']:.2f}-{caja['z1']:.2f} m")
+    return nuevas
 
 
 def ajustar_radiadores(t, objetos, X, med):
