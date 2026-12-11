@@ -750,3 +750,8 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - Radiador: el largo sale del frente (cara vertical a 4-16 cm de la pared, huecos ≤ 16 cm). Salón 1,50 → 1,36 m
   (real 1,28). Banco 59,39 → 59,38: solo cambia la casa 43896354 (66,0 → 65,7), donde el radiador pasa de 1,73 a 1,32 m.
   Se deja así: es ruido y en el salón mejora mucho.
+- 20:45–21:00: la mesa ya no se alarga por encima de la silla de la cabecera (su respaldo parecía tablero); las sillas de los
+  lados no frenan el largo. Se alarga primero a lo largo y luego a lo ancho. Salón **0,97 × 1,67** (real 1,0 × 1,73).
+  Banco 59,38, igual.
+- Las baldas toman el color real (la mediana de sus puntos).
+- tablero_tipos: con camas, banco 59,38 (igual); con muebles bajos, 59,05 (baja). Por defecto, solo mesas.
