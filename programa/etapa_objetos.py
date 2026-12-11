@@ -495,7 +495,7 @@ def ajustar_radiadores(t, objetos, X, med):
         b = o["caja"]; P_ = X[np.array(o["idx"])]
         dist = {"x0": b["cx"] - B["x0"], "x1": B["x1"] - b["cx"], "y0": b["cy"] - B["y0"], "y1": B["y1"] - b["cy"]}
         lado = min(dist, key=dist.get)
-        if dist[lado] > 0.8: fuera.append(o); continue
+        if dist[lado] > float(CFG.get("radiador_pared_max", 0.6)): continue   # lejos de la pared: no se toca (en el banco, quitarlos bajaba 43828250)
         eje = 1 if lado[0] == "x" else 0   # coordenada a lo largo de la pared
         pared = B[lado]; sgn = -1 if lado.endswith("0") else 1
         z0, z1 = float(np.percentile(P_[:, 2], 3)), float(np.percentile(P_[:, 2], 97))
@@ -507,7 +507,7 @@ def ajustar_radiadores(t, objetos, X, med):
             prof = np.abs(Q[:, 1 - eje] - pared)
             Q = Q[prof > np.percentile(prof, 20)]   # sin la pared misma: lo que sobresale de ella
             if len(Q) > 100: u0, u1 = float(np.percentile(Q[:, eje], 2)), float(np.percentile(Q[:, eje], 98))
-        if u1 - u0 < 0.3: fuera.append(o); continue
+        if u1 - u0 < 0.3: continue
         fondo = 0.1; c_perp = pared - sgn * (fondo / 2 + 0.03)
         if eje == 0: b.update(cx=(u0 + u1) / 2, cy=c_perp, sx=u1 - u0, sy=fondo, yaw=0.0)
         else: b.update(cx=c_perp, cy=(u0 + u1) / 2, sx=fondo, sy=u1 - u0, yaw=0.0)
