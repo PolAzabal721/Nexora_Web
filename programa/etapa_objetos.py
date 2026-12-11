@@ -496,8 +496,12 @@ def ajustar_mesas(t, objetos, X, N):
             x0_, x1_, y0_, y1_ = nb["cx"] - nb["sx"] / 2, nb["cx"] + nb["sx"] / 2, nb["cy"] - nb["sy"] / 2, nb["cy"] + nb["sy"] / 2
             sillas_ = [(q["caja"]["cx"], q["caja"]["cy"]) for q in objetos if q["tipo"] == "silla"]
             def ocup(xa, xb, ya, yb):
-                # una silla dentro de la tira: ahí acaba la mesa (su respaldo, a la altura del tablero, engañaba; salón de Pol)
-                if any(xa - 0.05 < sx_ < xb + 0.05 and ya - 0.05 < sy_ < yb + 0.05 for sx_, sy_ in sillas_): return -1.0
+                # una silla EN LA CABECERA (dentro de la tira y no en un lado de la mesa): ahí acaba la mesa (su respaldo, a la
+                # altura del tablero, engañaba; salón de Pol). Las de los lados no cuentan.
+                en_x = xb - xa < yb - ya   # tira vertical (alargando en x) o horizontal (alargando en y)
+                for sx_, sy_ in sillas_:
+                    if en_x and xa - 0.05 < sx_ < xb + 0.05 and ya + 0.25 < sy_ < yb - 0.25: return -1.0
+                    if not en_x and ya - 0.05 < sy_ < yb + 0.05 and xa + 0.25 < sx_ < xb - 0.25: return -1.0
                 k = (Q[:, 0] > xa) & (Q[:, 0] < xb) & (Q[:, 1] > ya) & (Q[:, 1] < yb)
                 if not k.any(): return 0.0
                 n_ = len(np.unique(np.floor(Q[k, :2] / 0.04).astype(int), axis=0))
