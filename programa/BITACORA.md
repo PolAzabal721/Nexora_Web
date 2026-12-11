@@ -622,3 +622,9 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   pasos → ~2 h por época, 6 épocas → acabaría hacia las 20:00 si no se para). La sesión principal sigue probando variantes del salón
   (salon_variantes3: voto .1 / voto .3 min2).
 - Sin cambios en el código: sin ronda nueva con la que comparar; último commit 7ba3c83.
+- 08:00–09:30 (11 dic) PRUEBA CON EL SALÓN DE POL (salon3d_trabajos/prueba-salon-v2, mismas fotos que el salón de prueba):
+  con los defectos de ayer el sofá en L salía 1,04 × 0,91 m (bueno: 2,59 × 1,48), sin lámpara de pie, tele 0,75 m (1,43).
+  Causas: (1) el voto por punto (≥ 20 % de las fotos del mueble) deja solo la parte más vista de un sofá grande; (2) la lámpara
+  solo la encuentra GroundingDINO llamándola «armario», y sus armarios estaban fuera. Arreglos (banco igual, 58,8):
+  voto_max 4 (sofá 2,27 × 1,08) y gdino_armario_lampara (sus armarios van aparte y solo sirven para sacar la lámpara).
+  GroundingDINO para TODO arreglaba el salón pero bajaba el banco 5,7 puntos; voto_max 3 sofá perfecto pero banco −0,55.
