@@ -77,6 +77,8 @@ def ejecutar(t):
     techo = dict(textura=guardar(t, "techo.jpg", img) if cob > 0.4 else None, cobertura=cob)
     t.mensaje(f"Suelo {suelo['cobertura'] * 100:.0f} % visto, techo {cob * 100:.0f} %")
     # la tele: pantalla negra = sin puntos 3D. Se busca como rectángulo oscuro en la foto de la pared encima de cada mueble bajo
+    for o in objs:   # (11 dic) la tele que sí sale del detector suele salir estrecha (solo el marco tiene puntos): se mide en la pared
+        if o["tipo"] == "tele" and not o.get("desde_fotos") and CFG.get("refinar_tele", True): refinar_tele(t, o, paredes, H)
     if not any(o["tipo"] == "tele" for o in objs):
         teles = buscar_teles(t, objs, paredes, H)
         for tv in teles:
@@ -239,6 +241,41 @@ def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):
     w = np.clip(np.minimum(w1[:, None], w1[None, :]) * 2, 0, 1)[..., None]
     return np.clip(p * w + q * (1 - w), 0, 255).astype(np.uint8)
 
+
+
+def refinar_tele(t, o, paredes, H, px_m=220):
+    """tele detectada pero estrecha: se busca el rectángulo oscuro de la pantalla en la foto de la pared que tiene detrás,
+    alrededor de donde está, y si es más ancho (y con forma de tele) se usa ese"""
+    from scipy import ndimage
+    b = o["caja"]; p = np.array([b["cx"], b["cy"]]); mejor = None
+    for w in paredes:
+        a = np.array(w["a"]); e = np.array(w["b"]) - a; L = np.linalg.norm(e); eu = e / L; nor = np.array([eu[1], -eu[0]])
+        d = float((p - a) @ nor)
+        if -0.1 < d < 0.6 and (mejor is None or d < mejor[0]): mejor = (d, w, a, eu, nor, L)
+    if mejor is None: return
+    d, w, a, eu, nor, L = mejor
+    img = np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("L")).astype(np.float32)
+    uc = float((p - a) @ eu); ancho0 = max(b["sx"], b["sy"])
+    u0, u1 = max(0, uc - 1.1), min(L, uc + 1.1); z0, z1 = max(0.05, b["z0"] - 0.25), min(H - 0.05, b["z1"] + 0.35)
+    c0, c1 = int(u0 * px_m), int(u1 * px_m); r0, r1 = int((H - z1) * px_m), int((H - z0) * px_m)
+    if c1 - c0 < 40 or r1 - r0 < 40: return
+    reg = img[r0:r1, c0:c1]
+    osc = ndimage.binary_opening(reg < 0.65 * np.median(img), iterations=2)
+    lab, n = ndimage.label(osc)
+    if n == 0: return
+    cc = int((uc - u0) * px_m)   # el trozo oscuro que pasa por donde está la tele
+    cand = [k for k in range(1, n + 1) if np.any(lab[:, max(0, cc - 20):cc + 20] == k)]
+    if not cand: return
+    k = max(cand, key=lambda k_: (lab == k_).sum())
+    mk = ndimage.binary_fill_holes(ndimage.binary_closing(lab == k, iterations=8))
+    ys, xs = np.where(mk)
+    x0_, x1_ = np.percentile(xs, 0.5), np.percentile(xs, 99.5); y0_, y1_ = np.percentile(ys, 0.5), np.percentile(ys, 99.5)
+    ancho = (x1_ - x0_) / px_m; alto = (y1_ - y0_) / px_m; lleno = mk.sum() / max(1, (x1_ - x0_) * (y1_ - y0_))
+    if ancho <= ancho0 * 1.15 or ancho > 2.6 or not (1.3 < ancho / max(alto, 1e-3) < 2.4) or lleno < 0.55: return
+    um = u0 + (x0_ + x1_) / 2 / px_m; cen = a + um * eu + nor * max(d, 0.06)
+    b.update(cx=float(cen[0]), cy=float(cen[1]), sx=float(ancho), sy=0.06, yaw=math.atan2(eu[1], eu[0]))
+    zt0 = H - (r0 + y1_) / px_m; b["z0"], b["z1"] = float(zt0), float(zt0 + alto)
+    t.mensaje(f"Tele medida en la pared: {ancho0:.2f} → {ancho:.2f} m de ancho")
 
 
 def ampliar_cortina(t, o, paredes, H, px_m=220):
