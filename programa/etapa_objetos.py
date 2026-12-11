@@ -484,6 +484,11 @@ def ajustar_mesas(t, objetos, X, N):
         T = Q[sel]
         if len(T) < 300: continue
         nb = obb_xy(np.c_[T[:, :2], np.full(len(T), ztop)])
+        # (salón de Pol) el tablero salía girado 20°: las mesas van casi siempre rectas con las paredes; si la caja recta no es
+        # mucho más grande, se queda recta
+        lo_, hi_ = np.percentile(T[:, :2], 1.5, 0), np.percentile(T[:, :2], 98.5, 0)
+        if (hi_ - lo_).prod() <= float(CFG.get("mesa_recta", 1.3)) * nb["sx"] * nb["sy"]:
+            nb.update(cx=float((lo_[0] + hi_[0]) / 2), cy=float((lo_[1] + hi_[1]) / 2), sx=float(hi_[0] - lo_[0]), sy=float(hi_[1] - lo_[1]), yaw=0.0)
         a0, a1 = b["sx"] * b["sy"], nb["sx"] * nb["sy"]
         if a1 > 1.1 * a0 and a1 < 4.0 and max(nb["sx"], nb["sy"]) < 3.2 and min(nb["sx"], nb["sy"]) > 0.35:
             t.log(f"mesa ajustada al tablero: {b['sx']:.2f} × {b['sy']:.2f} → {nb['sx']:.2f} × {nb['sy']:.2f} m")
