@@ -614,3 +614,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   → ~92 min por época, 6 épocas → acabaría hacia las 17:00). La sesión principal también está probando algo con salon_v2 (codigo_salon).
 - Sin cambios en el código: sin ronda nueva con la que comparar y las reglas están agotadas con este detector (5.ª comparación);
   último commit de la sesión principal fd2a639.
+
+### Tarea programada — 11 dic 08:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta conectada a esta sesión (device_bash), solo lectura.
+- RT-DETRv2: el registro empieza de nuevo en la época 2 a las ~08:10 (paso 1.000/9.239 a las 08:21, error 21,2; ~2,6 min cada 200
+  pasos → ~2 h por época, 6 épocas → acabaría hacia las 20:00 si no se para). La sesión principal sigue probando variantes del salón
+  (salon_variantes3: voto .1 / voto .3 min2).
+- Sin cambios en el código: sin ronda nueva con la que comparar; último commit 7ba3c83.
