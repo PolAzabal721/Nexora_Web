@@ -557,6 +557,9 @@ def escalera_por_peldanos(t, objetos, X, N, med):
             if q is o or q["tipo"] in ("lampara_techo", "cortina", "alfombra"): continue
             bq = q["caja"]; sxq, syq = (bq["sx"], bq["sy"]) if abs(np.sin(bq.get("yaw", 0.0))) < 0.5 else (bq["sy"], bq["sx"])
             m &= ~((np.abs(X[:, 0] - bq["cx"]) < sxq / 2 + 0.05) & (np.abs(X[:, 1] - bq["cy"]) < syq / 2 + 0.05) & (X[:, 2] < bq["z1"] + 0.05))
+        # y dentro de la caja que detectó el detector (con 30 cm de margen): fuera de ella había el sofá en L y el suelo
+        c0_, s0_ = np.cos(b["yaw"]), np.sin(b["yaw"]); d0_ = X[:, :2] - [b["cx"], b["cy"]]
+        m &= (np.abs(d0_ @ [c0_, s0_]) < b["sx"] / 2 + 0.3) & (np.abs(d0_ @ [-s0_, c0_]) < b["sy"] / 2 + 0.3) & (X[:, 2] > 0.1)
         Q = X[m]
         if len(Q) < 500: continue
         hz, ez = np.histogram(Q[:, 2], bins=np.arange(0.06, H + 0.5, 0.02))
