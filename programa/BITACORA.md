@@ -824,3 +824,9 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   - limpiar_encima solo para muebles bajos, armarios y trastos.
 - Aire acondicionado (aires_por_geometria): caja de 0,6-1,3 × 0,15-0,45 m colgada a < 75 cm del techo, que sobresale
   12-42 cm con frente liso. Salón: 0,85 × 0,28 m, sobresale 0,25 m. Tipo «otro», con la foto en el frente. Banco 60,42.
+
+### Tarea programada — 12 dic 00:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta conectada a esta sesión (device_bash), solo lectura.
+- La sesión principal estuvo trabajando hasta las 00:03 (banco 60,42 con y sin aire acondicionado). Último commit f90356f.
+- Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
