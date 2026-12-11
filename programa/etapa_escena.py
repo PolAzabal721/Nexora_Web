@@ -1,5 +1,5 @@
 # Etapa 5: texturas reales (paredes, suelo, techo y caras de cada mueble) y escena.json para Blender
-import os, math
+import os, math, json
 import numpy as np
 from PIL import Image
 from comun import CFG
@@ -56,8 +56,51 @@ def puntos_de_grabacion(t, cams, med):
     return [dict(pos=[float(v) for v in p]) for p in out[:5]]
 
 
+def partir_escalonados(t, objs):
+    """(11 dic, Pol: «los muebles se ven apilados, con cosas encima raras») un mueble de pared con dos alturas (el de Pol: una
+    parte baja de 0,85 m con marcos encima y otra alta de 1,2 m) salía como UNA caja de 1,2 m, y su cara delantera llevaba los
+    marcos pintados. Se mide la altura de la tapa (puntos mirando arriba) a tramos de 10 cm a lo largo del mueble; si hay dos
+    tramos seguidos con más de 25 cm de diferencia, se parte en dos cajas. Solo para el dibujo: objetos.json no cambia."""
+    try:
+        cj = np.load(t.ruta("nube.npz")); X = cj["xyz"]; N = cj["n"]; IX = np.load(t.ruta("objetos_idx.npz"))
+    except Exception: return objs
+    nid = max([o["id"] for o in objs] + [0]) + 1; nuevos = []
+    for o in objs:
+        b = o["caja"]
+        if o["tipo"] not in ("armario", "mueble_bajo") or o.get("colgado") or max(b["sx"], b["sy"]) < 0.8 or str(o["id"]) not in IX.files:
+            nuevos.append(o); continue
+        P = X[IX[str(o["id"])]]; Nn = N[IX[str(o["id"])]]
+        c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); eje = np.array([c, s_]) if b["sx"] >= b["sy"] else np.array([-s_, c])
+        L = max(b["sx"], b["sy"]); u = (P[:, :2] - [b["cx"], b["cy"]]) @ eje
+        arr = Nn[:, 2] > 0.85; tramos = []
+        for k in range(int(L / 0.1)):
+            q = arr & (u >= -L / 2 + k * 0.1) & (u < -L / 2 + (k + 1) * 0.1) & (P[:, 2] > 0.3)
+            tramos.append(float(np.percentile(P[q, 2], 70)) if q.sum() > 15 else np.nan)   # la tapa (lo plano de arriba)
+        T_ = np.array(tramos); ok = ~np.isnan(T_)
+        if ok.sum() < 5: nuevos.append(o); continue
+        # mejor corte: el que separa dos tramos de alturas muy distintas
+        mejor = None
+        for k in range(2, len(T_) - 2):
+            a_, b_ = T_[:k][ok[:k]], T_[k:][ok[k:]]
+            if len(a_) < 2 or len(b_) < 2: continue
+            dif = abs(np.median(a_) - np.median(b_))
+            if dif > float(CFG.get("escalon_min", 0.25)) and (mejor is None or dif > mejor[1]): mejor = (k, dif, float(np.median(a_)), float(np.median(b_)))
+        if mejor is None: nuevos.append(o); continue
+        k, dif, h1, h2 = mejor; corte = -L / 2 + k * 0.1
+        for (ua, ub, hz, idn) in ((-L / 2, corte, h1, o["id"]), (corte, L / 2, h2, nid)):
+            o2 = json.loads(json.dumps(o)); o2["id"] = idn; cb = o2["caja"]; cen = np.array([b["cx"], b["cy"]]) + eje * (ua + ub) / 2
+            cb["cx"], cb["cy"] = float(cen[0]), float(cen[1])
+            if b["sx"] >= b["sy"]: cb["sx"] = float(ub - ua)
+            else: cb["sy"] = float(ub - ua)
+            cb["z1"] = float(min(b["z1"], hz + 0.02)); o2["tipo"] = "armario" if hz > 1.0 else "mueble_bajo"
+            nuevos.append(o2)
+        t.log(f"mueble partido en dos alturas: {h1:.2f} m y {h2:.2f} m (corte a {corte + L / 2:.2f} m)"); nid += 1
+    return nuevos
+
+
 def ejecutar(t):
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])
+    if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs)
     B = med["caja"]; H = med["alto"]; X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
     cams = g.camaras(t)
     up = np.array([0, 0, 1.0])
