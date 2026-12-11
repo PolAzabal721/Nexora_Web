@@ -30,6 +30,7 @@ def caras_objeto(b):
 
 
 def puntos_de_grabacion(t, cams, med):
+    CFG.setdefault("punto_alto", 1.5)
     """centros donde se grabó girando: un punto por vídeo si la cámara apenas se movió; si no, hasta 3 por k-medias"""
     from scipy.cluster.vq import kmeans2
     por = {}
@@ -47,6 +48,9 @@ def puntos_de_grabacion(t, cams, med):
     for p in pts:
         p = np.array(p, float)
         p[0] = np.clip(p[0], B["x0"] + 0.3, B["x1"] - 0.3); p[1] = np.clip(p[1], B["y0"] + 0.3, B["y1"] - 0.3); p[2] = np.clip(p[2], 1.1, med["alto"] - 0.4)
+        # (salón de Pol: «desde una vista la casa parece más pequeña que desde otra») las cámaras iban de 1,39 a 1,70 m de alto;
+        # desde más arriba la habitación se ve más pequeña. Todas a la misma altura, la de los ojos
+        if CFG.get("punto_alto"): p[2] = min(float(CFG["punto_alto"]), med["alto"] - 0.4)
         if all(np.linalg.norm(p[:2] - q[:2]) > 0.5 for q in out):
             out.append(p)
     return [dict(pos=[float(v) for v in p]) for p in out[:5]]
