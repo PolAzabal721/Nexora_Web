@@ -56,7 +56,7 @@ def main(datos, epocas=8, salida=None, base="PekingU/rtdetr_v2_r50vd"):
     m = RTDetrV2ForObjectDetection.from_pretrained(base, num_labels=len(CLASES), id2label=id2, label2id={c: i for i, c in id2.items()},
                                                    ignore_mismatched_sizes=True).cuda()
     bs = int(os.environ.get("LOTE", "8"))
-    dl = torch.utils.data.DataLoader(Datos(tr, proc, True), batch_size=bs, shuffle=True, num_workers=4, collate_fn=juntar, persistent_workers=True)
+    dl = torch.utils.data.DataLoader(Datos(tr, proc, True), batch_size=bs, shuffle=True, num_workers=int(os.environ.get("TRABAJADORES", "4")), collate_fn=juntar, persistent_workers=True)
     dv = torch.utils.data.DataLoader(Datos(va, proc, False), batch_size=bs, shuffle=False, num_workers=2, collate_fn=juntar)
     lr = float(os.environ.get("LR", "1e-4"))
     grupos = [{"params": [p for n, p in m.named_parameters() if "backbone" in n], "lr": lr / 10},
