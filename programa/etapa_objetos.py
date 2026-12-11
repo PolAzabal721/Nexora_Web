@@ -62,6 +62,14 @@ def obb_xy(P):
     r = (yaw + np.pi / 4) % (np.pi / 2) - np.pi / 4
     if abs(r) < np.radians(12):
         yaw -= r
+    elif CFG.get("obb_area", True):
+        # (11 dic, salón de Pol: la mesa cuadrada y el radiador salían girados 35–60°) con una mesa casi cuadrada o con sillas
+        # pegadas, el eje principal (PCA) sale torcido: si la caja alineada con las paredes no es claramente más grande
+        # (≤ 15 %), se queda alineada
+        def area(y_):
+            c_, s_ = np.cos(y_), np.sin(y_); L_ = (xy - m) @ np.array([[c_, s_], [-s_, c_]]).T
+            d_ = np.percentile(L_, 98.5, 0) - np.percentile(L_, 1.5, 0); return d_[0] * d_[1]
+        if area(yaw - r) <= 1.15 * area(yaw): yaw -= r
     c, s = np.cos(yaw), np.sin(yaw); Rr = np.array([[c, s], [-s, c]])
     loc = (xy - m) @ Rr.T
     lo, hi = np.percentile(loc, 1.5, 0), np.percentile(loc, 98.5, 0)
