@@ -131,9 +131,9 @@ def partir_escalonados(t, objs):
         mejor = None
         for k in range(2, len(T_) - 2):
             a_, b_ = T_[:k][ok[:k]], T_[k:][ok[k:]]
-            if len(a_) < 2 or len(b_) < 2: continue
+            if len(a_) < 2 or len(b_) < 2: continue   # (tramos de 20 cm como mínimo)
             dif = abs(np.median(a_) - np.median(b_))
-            if dif > float(CFG.get("escalon_min", 0.25)) and (mejor is None or dif > mejor[1]): mejor = (k, dif, float(np.median(a_)), float(np.median(b_)))
+            if dif > float(CFG.get("escalon_min", 0.12)) and (mejor is None or dif > mejor[1]): mejor = (k, dif, float(np.median(a_)), float(np.median(b_)))
         if mejor is None: nuevos.append(o); continue
         k, dif, h1, h2 = mejor; corte = -L / 2 + k * 0.1
         for (ua, ub, hz, idn) in ((-L / 2, corte, h1, o["id"]), (corte, L / 2, h2, nid)):
