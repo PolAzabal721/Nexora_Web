@@ -790,3 +790,18 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   sale la mancha blanca junto al radiador.
 - Visor: con doble clic desde el disco se quedaba «Cargando…» (el navegador no deja leer piso.json desde file://).
   etapa_visor genera abrir_aqui.html con todo dentro (16 MB en el salón). Pol también tiene el visor publicado como artefacto.
+
+### 11 dic 23:00–23:20 — lo que Pol ve mal en el render (sillas, escalera, tamaño, muebles de pared)
+- Sillas metidas en la mesa (etapa_escena, sillas_fuera_mesa): se sacan por el lado más cercano hasta que el asiento solo
+  quede 12 cm bajo el tablero.
+- «La casa parece más pequeña desde una vista que desde otra»: los puntos 360 iban de 1,39 a 1,70 m de alto (la altura del
+  móvil al grabar). Ahora todos van a 1,50 m (punto_alto).
+- Muebles de pared: la medida ya era buena; lo que fallaba era cómo se pintaban.
+  - Costados lisos, del color del borde delantero (color_lados). Salían con trozos de foto estirados.
+  - La pared se limpia también 40 cm por encima de cada mueble (limpiar_encima), para quitar los jarrones y marcos pintados.
+  - ajustar_tapas (alto = tapa) está APAGADO: en el banco 60,42 → 60,24 y en el salón no cambiaba nada.
+- Escalera (escalera_por_peldanos): salía girada 90° y corta (1,4 × 1,18 m para 2,16 m de alto). Ahora se mide por las
+  huellas: capas horizontales dentro de la caja detectada (+30 cm), sin puntos de otros muebles. La recta de los centros da
+  la dirección (recta si está a < 20°), Theil-Sen da la huella y la pendiente da el sentido.
+  - Salón: sube hacia +y, huella 0,24, tabica 0,18, ancho 0,85, largo 3,78 m (hasta el piso de arriba).
+  - Banco 60,42, igual.
