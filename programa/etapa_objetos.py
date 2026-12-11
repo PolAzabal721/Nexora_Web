@@ -437,6 +437,7 @@ def ejecutar(t):
     # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
     objetos = alinear_cajas(objetos, X)
     if CFG.get("ajustar_mesas", True): ajustar_mesas(t, objetos, X, cj["n"] if "n" in cj.files else None)
+    if CFG.get("escalera_peldanos", True) and "n" in cj.files: escalera_por_peldanos(t, objetos, X, cj["n"], med)
     if CFG.get("ajustar_tapas", False) and "n" in cj.files: ajustar_tapas(t, objetos, X, cj["n"])
     if CFG.get("ajustar_radiadores", True): objetos = ajustar_radiadores(t, objetos, X, med, cj["n"] if "n" in cj.files else None)
     if CFG.get("gdino_armario_lampara"):
@@ -540,6 +541,53 @@ def ajustar_mesas(t, objetos, X, N):
             t.log(f"mesa ajustada al tablero: {b['sx']:.2f} × {b['sy']:.2f} → {nb['sx']:.2f} × {nb['sy']:.2f} m")
             for k_ in ("cx", "cy", "sx", "sy", "yaw"): b[k_] = nb[k_]
             b["z1"] = ztop + 0.02
+
+
+def escalera_por_peldanos(t, objetos, X, N, med):
+    """(11 dic, Pol: «las escaleras fatal») la caja de la escalera salía de 1,4 × 1,18 m y el modelo la subía a lo largo de x,
+    cuando la de verdad sube a lo largo de y, mide 0,9 m de ancho y sigue por encima de la pared hasta el piso de arriba.
+    Se mide con los PELDAÑOS: cada huella es una capa horizontal (puntos mirando arriba) a una altura; el centro de cada
+    capa avanza en la dirección de subida. De ahí salen la dirección, la huella (~25 cm), el ancho y por dónde empieza."""
+    N = np.asarray(N); H = float(med["alto"])
+    for o in objetos:
+        if o["tipo"] != "escalera": continue
+        b = o["caja"]; r = max(b["sx"], b["sy"]) / 2 + 0.8
+        m = (np.abs(X[:, 0] - b["cx"]) < r) & (np.abs(X[:, 1] - b["cy"]) < r) & (N[:, 2] > 0.9) & (X[:, 2] > 0.06) & (X[:, 2] < H + 0.5)
+        Q = X[m]
+        if len(Q) < 500: continue
+        hz, ez = np.histogram(Q[:, 2], bins=np.arange(0.06, H + 0.5, 0.02))
+        capas = []
+        for k in range(len(hz)):
+            if hz[k] < 60 or hz[k] < hz[max(0, k - 4):k + 5].max(): continue
+            S = Q[np.abs(Q[:, 2] - (ez[k] + 0.01)) < 0.02]
+            capas.append((ez[k] + 0.01, np.median(S[:, :2], 0), S[:, :2]))
+        if len(capas) < 3: continue
+        # recta centro = a + v·z con las capas bajas (las de arriba tienen pocos puntos), descartando las que no encajan
+        Z = np.array([c_[0] for c_ in capas]); C = np.array([c_[1] for c_ in capas])
+        ok = np.ones(len(Z), bool)
+        for _ in range(3):
+            A = np.c_[np.ones(ok.sum()), Z[ok]]; coef, *_ = np.linalg.lstsq(A, C[ok], rcond=None)
+            res = np.linalg.norm(C - (coef[0] + np.outer(Z, coef[1])), axis=1)
+            ok = res < max(0.25, np.percentile(res[ok], 70) * 2)
+        v = coef[1]; run = float(np.linalg.norm(v))
+        if ok.sum() < 3 or not 0.9 < run < 2.2:
+            t.log(f"escalera: peldaños no claros (huella/tabica {run:.2f}, {ok.sum()} capas)"); continue
+        u = v / run; w = np.array([-u[1], u[0]])
+        anchos = [np.percentile(c_[2] @ w, 95) - np.percentile(c_[2] @ w, 5) for c_, k_ in zip(capas, ok) if k_]
+        cen_w = float(np.median([np.median(c_[2] @ w) for c_, k_ in zip(capas, ok) if k_]))
+        ancho = float(np.clip(np.median(anchos), 0.6, 1.6))
+        z_ini = float(Z[ok].min()); tabica = float(np.median(np.diff(np.sort(Z[ok])))) if ok.sum() > 2 else 0.18
+        tabica = float(np.clip(tabica, 0.15, 0.21))
+        primera = [c_[2] for c_, k_ in zip(capas, ok) if k_ and abs(c_[0] - z_ini) < 0.01][0]
+        u_ini = float(np.percentile(primera @ u, 3))                       # borde delantero del primer peldaño
+        z_fin = H + float(CFG.get("escalera_sobre_techo", 0.3))           # sigue hasta el piso de arriba (atraviesa el techo)
+        L = (z_fin - 0.0) / tabica * (tabica * run)                       # huella = tabica · run
+        c_u = u_ini + L / 2 - (z_ini - tabica) / tabica * tabica * run    # (el primer peldaño ya tiene una tabica de alto)
+        cen = c_u * u + cen_w * w
+        t.log(f"escalera por peldaños: sube hacia ({u[0]:.2f}, {u[1]:.2f}), huella {tabica * run:.2f} m, tabica {tabica:.2f} m, "
+              f"ancho {ancho:.2f} m, largo {L:.2f} m (antes {b['sx']:.2f} × {b['sy']:.2f})")
+        b.update(cx=float(cen[0]), cy=float(cen[1]), sx=float(L), sy=ancho, yaw=float(np.arctan2(u[1], u[0])), z0=0.0, z1=float(z_fin))
+        o["sube"] = 1; o["peldanos_medidos"] = True
 
 
 def ajustar_tapas(t, objetos, X, N):   # APAGADO: banco 60,42 → 60,24 (la casa 47430251 baja 57,7 → 50,7) y en el salón no cambia nada
