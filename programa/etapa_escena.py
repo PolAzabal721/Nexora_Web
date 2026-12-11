@@ -274,7 +274,8 @@ def refinar_tele(t, o, paredes, H, px_m=220):
     if ancho <= ancho0 * 1.15 or ancho > 2.6 or not (1.3 < ancho / max(alto, 1e-3) < 2.4) or lleno < 0.55: return
     um = u0 + (x0_ + x1_) / 2 / px_m; cen = a + um * eu + nor * max(d, 0.06)
     b.update(cx=float(cen[0]), cy=float(cen[1]), sx=float(ancho), sy=0.06, yaw=math.atan2(eu[1], eu[0]))
-    zt0 = H - (r0 + y1_) / px_m; b["z0"], b["z1"] = float(zt0), float(zt0 + alto)
+    zt0 = max(H - (r0 + y1_) / px_m, b["z0"] - 0.1)   # proyectada en la pared sale algo más baja (está delante)
+    b["z0"], b["z1"] = float(zt0), float(zt0 + alto)
     t.mensaje(f"Tele medida en la pared: {ancho0:.2f} → {ancho:.2f} m de ancho")
 
 
