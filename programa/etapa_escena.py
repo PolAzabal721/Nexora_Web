@@ -56,6 +56,55 @@ def puntos_de_grabacion(t, cams, med):
     return [dict(pos=[float(v) for v in p]) for p in out[:5]]
 
 
+def ordenar_sillas(t, objs, mesas, B):
+    meter = float(CFG.get("silla_bajo_mesa", 0.12)); nid = max(o["id"] for o in objs) + 1
+    for m_ in mesas:
+        mb = m_["caja"]; cm, sm = math.cos(mb["yaw"]), math.sin(mb["yaw"]); ax, ay = np.array([cm, sm]), np.array([-sm, cm])
+        ex, ey = mb["sx"] / 2, mb["sy"] / 2; cen = np.array([mb["cx"], mb["cy"]])
+        cerca = []
+        for o in objs:
+            if o["tipo"] != "silla": continue
+            d = np.array([o["caja"]["cx"], o["caja"]["cy"]]) - cen; lx, ly = d @ ax, d @ ay
+            hueco = max(abs(lx) - ex, abs(ly) - ey, 0.0)   # distancia del centro de la silla al borde de la mesa
+            if hueco < float(CFG.get("sillas_ordenar_dist", 1.0)): cerca.append((o, lx, ly))
+        if not cerca: continue
+        h = float(np.median([max(o["caja"]["sx"], o["caja"]["sy"]) for o, _, _ in cerca])) / 2
+        lados = {}   # lado: "+x" "-x" "+y" "-y" (en ejes de la mesa)
+        for o, lx, ly in cerca:
+            k = ("+x" if lx > 0 else "-x") if abs(lx) - ex > abs(ly) - ey else ("+y" if ly > 0 else "-y")
+            lados.setdefault(k, []).append((o, lx, ly))
+        # completar hasta 4 (opción): en los lados largos, si cabe
+        if CFG.get("sillas_completar", False) and len(cerca) < 4:
+            largos = ("+x", "-x") if ey > ex else ("+y", "-y")
+            plantilla = cerca[0][0]
+            while sum(len(v) for v in lados.values()) < 4:
+                lado = min(largos, key=lambda k: len(lados.get(k, [])))
+                o2 = json.loads(json.dumps(plantilla)); o2["id"] = nid; nid += 1; o2["clonada"] = True
+                lados.setdefault(lado, []).append((o2, 0.0, 0.0))
+        quitar = []
+        for k, L in lados.items():
+            eje_lado, normal = (ay, ax) if k[1] == "x" else (ax, ay)   # a lo largo del lado / hacia fuera
+            sg = 1.0 if k[0] == "+" else -1.0
+            largo = 2 * (ey if k[1] == "x" else ex); medio = (ex if k[1] == "x" else ey)
+            L.sort(key=lambda r: r[2] if k[1] == "x" else r[1])
+            n = len(L)
+            for i, (o, _, _) in enumerate(L):
+                pos = (i + 0.5) / n * largo - largo / 2 if n > 1 or largo > 1.2 else 0.0
+                if n == 1: pos = 0.0
+                p = cen + normal * sg * (medio + h - meter) + eje_lado * pos
+                # ¿cabe? (paredes y otros muebles), sobre todo para las clonadas
+                dentro = B["x0"] + h < p[0] < B["x1"] - h and B["y0"] + h < p[1] < B["y1"] - h
+                choca = any(q is not o and q["tipo"] not in ("silla", "mesa", "mesita", "lampara_techo", "alfombra", "cortina")
+                            and abs(q["caja"]["cx"] - p[0]) < q["caja"]["sx"] / 2 + h * 0.6 and abs(q["caja"]["cy"] - p[1]) < q["caja"]["sy"] / 2 + h * 0.6
+                            for q in objs)
+                if o.get("clonada") and (not dentro or choca): quitar.append(o); continue
+                o["caja"]["cx"], o["caja"]["cy"] = float(p[0]), float(p[1])
+                if o.get("clonada") and o not in objs: objs.append(o)
+        n_cl = sum(1 for o in objs if o.get("clonada"))
+        t.log(f"sillas ordenadas alrededor de la mesa: {sum(len(v) for v in lados.values()) - len(quitar)}" + (f" ({n_cl} clonadas)" if n_cl else ""))
+    return objs
+
+
 def partir_escalonados(t, objs):
     """(11 dic, Pol: «los muebles se ven apilados, con cosas encima raras») un mueble de pared con dos alturas (el de Pol: una
     parte baja de 0,85 m con marcos encima y otra alta de 1,2 m) salía como UNA caja de 1,2 m, y su cara delantera llevaba los
@@ -181,6 +230,11 @@ def ejecutar(t):
                 else: ly = math.copysign(ey + h - meter, ly if ly else 1.0)
                 b["cx"] = float(mb["cx"] + lx * cm - ly * sm); b["cy"] = float(mb["cy"] + lx * sm + ly * cm)
                 t.log(f"silla sacada de debajo de la mesa: ({b['cx']:.2f}, {b['cy']:.2f})")
+    # (Pol, 11 dic 23:48) las sillas a menos de 1 m de una mesa se ORDENAN alrededor: cada una en el lado de la mesa donde
+    # está, repartidas por igual a lo largo de ese lado. Se ponen las que hay (3 → 3); con «sillas_completar» y solo 1-2
+    # sillas, se clonan hasta 4 si el espacio hasta las paredes y los otros muebles lo permite.
+    if CFG.get("sillas_ordenar", True) and mesas:
+        objs[:] = ordenar_sillas(t, objs, mesas, B)
     # (Pol: «las sillas siguen») el respaldo se orienta con la MESA, no con la línea entre centros: si la silla está en un
     # lado largo de una mesa alargada, esa línea sale casi en diagonal y la silla quedaba mirando de lado (respaldo dentro)
     if mesas:
