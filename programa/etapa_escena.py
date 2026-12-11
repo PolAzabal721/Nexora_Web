@@ -138,6 +138,17 @@ def ejecutar(t):
                 else: ly = math.copysign(ey + h - meter, ly if ly else 1.0)
                 b["cx"] = float(mb["cx"] + lx * cm - ly * sm); b["cy"] = float(mb["cy"] + lx * sm + ly * cm)
                 t.log(f"silla sacada de debajo de la mesa: ({b['cx']:.2f}, {b['cy']:.2f})")
+    # (Pol: «las sillas siguen») el respaldo se orienta con la MESA, no con la línea entre centros: si la silla está en un
+    # lado largo de una mesa alargada, esa línea sale casi en diagonal y la silla quedaba mirando de lado (respaldo dentro)
+    if mesas:
+        for o in objs:
+            if o["tipo"] != "silla": continue
+            b = o["caja"]; p = np.array([b["cx"], b["cy"]])
+            mb = min(mesas, key=lambda q: np.hypot(q["caja"]["cx"] - p[0], q["caja"]["cy"] - p[1]))["caja"]
+            cm, sm = math.cos(mb["yaw"]), math.sin(mb["yaw"]); ax, ay = np.array([cm, sm]), np.array([-sm, cm])
+            d = p - [mb["cx"], mb["cy"]]; lx, ly = d @ ax, d @ ay
+            fuera = ax * math.copysign(1, lx) if abs(lx) - mb["sx"] / 2 > abs(ly) - mb["sy"] / 2 else ay * math.copysign(1, ly)
+            b["yaw"] = float(math.atan2(-fuera[0], fuera[1]))   # +y local (respaldo) = hacia fuera de la mesa
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])
@@ -364,7 +375,7 @@ def tapado_en_pared(objs, a, b, L):
     """tramos (u0, u1, z_arriba) de la pared tapados por muebles pegados a ella"""
     a = np.array(a, float); eu = (np.array(b, float) - a) / L; nor = np.array([eu[1], -eu[0]]); out = []
     for o in objs:
-        if o["tipo"] in ("lampara_techo", "cortina", "escalera", "tele", "cuadro", "estanteria"): continue
+        if o["tipo"] in ("lampara_techo", "cortina", "escalera", "cuadro", "estanteria"): continue   # (la tele sí: salía doble, la de la foto y la 3D)
         bx = o["caja"]; c, s_ = math.cos(bx["yaw"]), math.sin(bx["yaw"])
         P = [np.array([bx["cx"], bx["cy"]]) + sx * bx["sx"] / 2 * np.array([c, s_]) + sy * bx["sy"] / 2 * np.array([-s_, c]) for sx in (-1, 1) for sy in (-1, 1)]
         ds = [float((p - a) @ nor) for p in P]; us = [float((p - a) @ eu) for p in P]
@@ -424,6 +435,7 @@ def limpiar_detras(img, tapado, H, px_m):
                 out[r_top:, c0:c1] = rel
         else:
             ref = np.median(out[r_a:r_b, c0:c1], axis=0)                      # color de la pared por columna, encima del mueble
-            ref = ndimage.uniform_filter1d(ref, 15, axis=0)
+            # con cuadros o baldas encima, el color por columna hacía rayas verticales (bajo el cuadro del sofá): muy suavizado
+            ref = ndimage.uniform_filter1d(ref, 15 if liso_ < 14 else 81, axis=0, mode="nearest")
             out[r_top:, c0:c1] = ref[None]
     return np.clip(out, 0, 255).astype(np.uint8)
