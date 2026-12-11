@@ -561,6 +561,8 @@ def escalera_por_peldanos(t, objetos, X, N, med):
             if hz[k] < 60 or hz[k] < hz[max(0, k - 4):k + 5].max(): continue
             S = Q[np.abs(Q[:, 2] - (ez[k] + 0.01)) < 0.02]
             capas.append((ez[k] + 0.01, np.median(S[:, :2], 0), S[:, :2]))
+        nmax = max(len(c_[2]) for c_ in capas)
+        capas = [c_ for c_ in capas if len(c_[2]) >= 0.15 * nmax]   # las capas con pocos puntos (arriba del todo) engañan
         if len(capas) < 3: continue
         # recta centro = a + v·z con las capas bajas (las de arriba tienen pocos puntos), descartando las que no encajan
         Z = np.array([c_[0] for c_ in capas]); C = np.array([c_[1] for c_ in capas])
@@ -575,7 +577,11 @@ def escalera_por_peldanos(t, objetos, X, N, med):
         u = v / run
         ang = np.arctan2(u[1], u[0]); r90 = (ang + np.pi / 4) % (np.pi / 2) - np.pi / 4
         if abs(r90) < np.radians(float(CFG.get("escalera_recta_grados", 20))):   # casi recta con las paredes: recta
-            ang -= r90; u = np.array([np.cos(ang), np.sin(ang)]); run = float(abs(v @ u))
+            ang -= r90; u = np.array([np.cos(ang), np.sin(ang)])
+        # huella/tabica robusta (Theil-Sen: mediana de las pendientes entre pares de capas buenas)
+        Zo, Uo = Z[ok], C[ok] @ u
+        pend = [(Uo[j] - Uo[i]) / (Zo[j] - Zo[i]) for i in range(len(Zo)) for j in range(i + 1, len(Zo)) if abs(Zo[j] - Zo[i]) > 0.1]
+        if pend: run = float(abs(np.median(pend)))
         w = np.array([-u[1], u[0]])
         anchos = [np.percentile(c_[2] @ w, 95) - np.percentile(c_[2] @ w, 5) for c_, k_ in zip(capas, ok) if k_]
         cen_w = float(np.median([np.median(c_[2] @ w) for c_, k_ in zip(capas, ok) if k_]))
