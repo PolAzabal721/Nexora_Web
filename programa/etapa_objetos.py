@@ -358,6 +358,8 @@ def ejecutar(t):
                     and not (ESTORBO(ins["tipo"]) and ESTORBO(gr["tipo"])): continue
             if CFG.get("gdino_armario_lampara") and gr.get("fuente") == "gdino" and gr["tipo"] in ("armario", "estanteria") \
                     and ins["fuentes"] != {"gdino"}: continue   # sus armarios van aparte (solo para buscar la lámpara)
+            if CFG.get("gdino_armario_lampara") and ins["fuentes"] == {"gdino"} and ins["tipo"] in ("armario", "estanteria") \
+                    and gr.get("fuente") != "gdino": continue
             inter = len(gr["idx"] & ins["union"])
             s_ = inter / min(len(gr["idx"]), len(ins["union"]))
             if s_ > solape: mejor, solape = ins, s_
