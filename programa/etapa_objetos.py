@@ -438,7 +438,7 @@ def ejecutar(t):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
     if CFG.get("baldas_geometria", True) and "n" in cj.files:
-        objetos = objetos + baldas_por_geometria(t, objetos, X, cj["n"], med)
+        objetos = objetos + baldas_por_geometria(t, objetos, X, cj["n"], med, C)
         for k, o in enumerate(objetos): o["id"] = k
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
@@ -531,7 +531,7 @@ def ajustar_mesas(t, objetos, X, N):
             b["z1"] = ztop + 0.02
 
 
-def baldas_por_geometria(t, objetos, X, N, med):
+def baldas_por_geometria(t, objetos, X, N, med, C=None):
     """(11 dic, salón de Pol) las baldas colgadas de la pared casi no las ve ningún detector (1 foto de 70): se buscan por la
     forma. Una balda es una superficie HORIZONTAL fina, por encima de 1,05 m, pegada a una pared y que no es de otro mueble.
     Varias baldas una encima de otra (mismo tramo de pared) son una sola estantería."""
@@ -626,7 +626,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
             caja = dict(cx=float(cx), cy=float(cy), sx=float(lx), sy=float(ly), yaw=0.0, z0=float(gr["z0"] - 0.03),
                         z1=float(min(H - 0.05, gr["z1"] + 0.25)))
             nuevas.append(dict(id=0, tipo="estanteria", nombre=NOMBRE_ES["estanteria"], fuentes=["forma"], confianza=0.4, detecciones=0,
-                               votos_tipo={}, puntos=int(len(gr["J"])), caja=caja, color=[160, 160, 160], idx=gr["J"].tolist(),
+                               votos_tipo={}, puntos=int(len(gr["J"])), caja=caja, color=([int(v) for v in np.median(C[gr["J"]], 0)[:3]] if C is not None else [160, 160, 160]), idx=gr["J"].tolist(),
                                colgado=True, balda=True))
             t.log(f"estantería colgada por la forma (pared {lado}): {gr['u1'] - gr['u0']:.2f} m, {gr['n']} balda(s), {caja['z0']:.2f}-{caja['z1']:.2f} m")
     return nuevas
