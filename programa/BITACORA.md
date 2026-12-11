@@ -761,3 +761,15 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
 - Último movimiento de la sesión principal: comparar_forma.out a las 21:01 (banco 59,38). Último commit 64e9ae5.
 - Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
+
+### 11 dic 21:20–22:10
+- Render 360 del salón con mesa, escalera, sillas, baldas y radiador nuevos: enviado a Pol (final_p0..p4).
+- Mesa 0,97 × 1,67 (real 1,0 × 1,73).
+- Barrido en el banco con la geometría nueva (comparar, 39 casas; entreno / prueba / todas):
+  - umbral_propio_nota_rt 0,52: 62,6 / 58,2 / 59,98. Solo sube en entreno, se descarta. Con 0,45 da 57,8 y con 0,55, 58,8.
+  - **visto_frac** 0,4 → 0,8: 61,0 / 58,2 / 59,38 → **62,0 / 59,0 / 60,24**. Sube en las dos mitades. Otros valores:
+    0,45 → 59,56 · 0,5 → 59,68 · 0,6 → 60,04 · 0,7 → 60,24 · 0,9 → 60,54 · 1,0 → 60,6 · 1,2 → 59,0. Se coge 0,8, lejos del
+    bajón. En el salón no quita nada hasta 0,9. → POR DEFECTO 0,8.
+  - visto_frac_silla 0,3 con 0,7: 60,02 · 0,6 con 0,7: 60,33.
+- Radiador: la silla falsa se busca en la unión de todos los tramos (el del detector, el pegado a la pared y el del frente).
+  Con el frente, más corto, volvía a salir.
