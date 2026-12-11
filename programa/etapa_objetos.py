@@ -557,7 +557,10 @@ def baldas_por_geometria(t, objetos, X, N, med):
             u, z, dd = X[J, eje], X[J, 2], d[J]
             lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 95) - np.percentile(z, 5)
             hd = np.percentile(dd, 97) - np.percentile(dd, 3)
-            if not (float(CFG.get("balda_largo_min", 0.4)) < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax): continue
+            dbg = (lambda r_: t.log(f"  balda descartada ({lado}, {np.percentile(u, 3):.2f}..{np.percentile(u, 97):.2f}, z {np.median(z):.2f}): {r_}")) \
+                if CFG.get("balda_debug") else (lambda r_: None)
+            if not (float(CFG.get("balda_largo_min", 0.4)) < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax):
+                dbg(f"forma largo {lu:.2f} alto {hz:.3f} hondo {hd:.2f}"); continue
             # debajo del techo de un armario o de una campana hay un FRENTE liso (plano vertical a la profundidad del mueble que
             # cubre todo el largo); debajo de una balda, la pared o cosas sueltas (otras baldas con libros, en el salón de Pol)
             ua, ub, zt, dh = np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97))
@@ -565,7 +568,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
                  & (np.abs(N[:, perp]) > 0.7))
             if q.sum() > 20:
                 cub = len(np.unique(np.floor(np.c_[X[q, eje], X[q, 2]] / 0.04).astype(int), axis=0)) / max(1, int((ub - ua) / 0.04) * 8)
-                if cub > float(CFG.get("balda_frente_max", 0.5)): continue
+                if cub > float(CFG.get("balda_frente_max", 0.5)): dbg(f"frente {cub:.2f}"); continue
             # una balda va colgada de una pared MACIZA: encima o debajo de ella se ve la pared (en una ventana —cristal— no; el
             # salón de Pol tenía dos «baldas» en la ventana del radiador)
             if CFG.get("balda_pared_detras", True):
@@ -573,7 +576,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
                 for za, zb in ((zt + 0.04, zt + 0.3), (zt - 0.3, zt - 0.04)):
                     w = (X[:, eje] > ua) & (X[:, eje] < ub) & (np.abs(X[:, perp] - B[lado]) < 0.04) & (X[:, 2] > za) & (X[:, 2] < zb)
                     cubs.append(len(np.unique(np.floor(np.c_[X[w, eje], X[w, 2]] / 0.04).astype(int), axis=0)) / max(1, int((ub - ua) / 0.04) * 6))
-                if max(cubs) < float(CFG.get("balda_pared_min", 0.5)): continue
+                if max(cubs) < float(CFG.get("balda_pared_min", 0.5)): dbg(f"sin pared {max(cubs):.2f}"); continue
             # (salón de Pol, banco) las baldas de verdad casi siempre están ENCIMA de un mueble pegado a esa pared (sofá, cama,
             # mueble bajo, escritorio); sueltas en una pared vacía, en el banco eran casi siempre inventos
             ok_ = not CFG.get("balda_sobre_mueble", True)
@@ -586,6 +589,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
                     fondo = (bo["sy"] if eje == 0 else bo["sx"]) if abs(np.sin(bo.get("yaw", 0.0))) < 0.5 else (bo["sx"] if eje == 0 else bo["sy"])
                     if abs(cp - B[lado]) - fondo / 2 < 0.5 and min(ub, cu + ext / 2) - max(ua, cu - ext / 2) > 0.5 * (ub - ua) and zt > bo["z1"] + 0.2:
                         ok_ = True; break
+                if not ok_: dbg("no está encima de un mueble (puede valer por vecina)")
             tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J, ok_))
         # (salón de Pol) las baldas van en grupo: una que no está encima del mueble pero queda AL LADO (≤ 30 cm a lo largo de la
         # pared y a una altura parecida) de una buena, también vale (las del rincón de la lámpara, junto al sofá)
