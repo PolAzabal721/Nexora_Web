@@ -810,3 +810,17 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
 - La sesión principal sigue trabajando (escalera por peldaños, banco 60,42; comparar_forma.out a las 23:15). Último commit 410aa13.
 - Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
+
+### 11-12 dic 23:20–00:05 — capturas de Pol (sillas, muebles, aire, tele)
+- Sillas:
+  - El respaldo se orienta con el lado de la mesa donde está la silla (con la línea entre centros salían de lado).
+  - ordenar_sillas: las que están a menos de 1 m de la mesa se reparten por igual en su lado. Se ponen las que hay.
+  - Opción sillas_completar (apagada por defecto): clona hasta 4 si caben entre paredes y muebles.
+- Muebles de dos alturas (etapa_escena.partir_escalonados, solo para el dibujo): tapa a tramos de 10 cm; con un escalón de
+  ≥ 12 cm se parte en dos cajas. El armario de Pol queda en 1,00 y 1,16 m. Salía una caja con los marcos pintados en el frente.
+- La pared detrás de la tele se limpia (salía doble). Relleno de la pared:
+  - copia en espejo de la pared de encima (sigue la veta) si allí no hay cuadros;
+  - si los hay, color muy suavizado (eran rayas verticales bajo el cuadro del sofá);
+  - limpiar_encima solo para muebles bajos, armarios y trastos.
+- Aire acondicionado (aires_por_geometria): caja de 0,6-1,3 × 0,15-0,45 m colgada a < 75 cm del techo, que sobresale
+  12-42 cm con frente liso. Salón: 0,85 × 0,28 m, sobresale 0,25 m. Tipo «otro», con la foto en el frente. Banco 60,42.
