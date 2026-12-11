@@ -210,7 +210,9 @@ def escalera_pro(o, ex, ey, z0, z1, H):
         return caja(nm_, a0, a1, b0, b1, z0_, z1_, m, bev=bev) if larg_x else caja(nm_, b0, b1, a0, a1, z0_, z1_, m, bev=bev)
     for j in range(n):
         a = -Lp / 2 + HU * j; z = z0 + TAB * (j + 1)
-        P.append(B(f"{nm}_masa{j}", a + 0.02, Lp / 2, -an, an, z0, z - 0.03, YESO))
+        # (salón de Pol) antes cada bloque iba hasta el final y se solapaban todos: caras laterales en el mismo plano peleándose
+        # en el render (cuadros negros y grises bajo la escalera). Ahora cada bloque es solo su columna, sin solapes.
+        P.append(B(f"{nm}_masa{j}", a + 0.02 if j else a, min(Lp / 2, a + HU + 0.02), -an, an, z0, z - 0.03, YESO))
         P.append(B(f"{nm}_huella{j}", a - 0.02, a + HU + 0.02, -an, an + 0.02, z - 0.03, z, GRA, bev=0.006))
         P.append(B(f"{nm}_tabica{j}", a, a + 0.02, -an, an, z - TAB, z - 0.03, GRA))
     lado = o.get("barandilla")

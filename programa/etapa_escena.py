@@ -65,7 +65,7 @@ def ejecutar(t):
         normal = np.cross(up, eu)   # (hacia fuera; textura_plano usa el valor absoluto)
         img, cob = g.textura_plano(cams, a3, eu, up, L, H, px_m=220, normal=normal)
         img = limpiar_detras(img, tapado_en_pared(objs, a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
-        if CFG.get("limpiar_escalera", True): img = limpiar_escalera(img, objs, a, b, L, 220)
+        if CFG.get("limpiar_escalera", False): img = limpiar_escalera(img, objs, a, b, L, 220)   # apagado: borraba la columna de ladrillo y el pasamanos
         paredes.append(dict(nombre=n, a=list(a), b=list(b), textura=guardar(t, n + ".jpg", img), cobertura=cob))
         t.mensaje(f"Textura {n}: {cob * 100:.0f} % vista")
     img, cob = g.textura_plano(cams, np.array([X0, Y0, 0.0]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=220, normal=up, solo_frontal=0.15)
