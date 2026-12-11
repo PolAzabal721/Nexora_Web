@@ -549,8 +549,8 @@ def baldas_por_geometria(t, objetos, X, N, med):
                 if max(cubs) < float(CFG.get("balda_pared_min", 0.5)): continue
             # (salón de Pol, banco) las baldas de verdad casi siempre están ENCIMA de un mueble pegado a esa pared (sofá, cama,
             # mueble bajo, escritorio); sueltas en una pared vacía, en el banco eran casi siempre inventos
-            if CFG.get("balda_sobre_mueble", True):
-                ok_ = False
+            ok_ = not CFG.get("balda_sobre_mueble", True)
+            if not ok_:
                 for o in objetos:
                     if o["tipo"] not in ("sofa", "sillon", "cama", "mueble_bajo", "mesa", "escritorio"): continue
                     bo = o["caja"]; ext = (bo["sx"] if abs(np.sin(bo.get("yaw", 0.0))) < 0.5 else bo["sy"]) if eje == 0 else \
@@ -559,8 +559,18 @@ def baldas_por_geometria(t, objetos, X, N, med):
                     fondo = (bo["sy"] if eje == 0 else bo["sx"]) if abs(np.sin(bo.get("yaw", 0.0))) < 0.5 else (bo["sx"] if eje == 0 else bo["sy"])
                     if abs(cp - B[lado]) - fondo / 2 < 0.5 and min(ub, cu + ext / 2) - max(ua, cu - ext / 2) > 0.5 * (ub - ua) and zt > bo["z1"] + 0.2:
                         ok_ = True; break
-                if not ok_: continue
-            tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
+            tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J, ok_))
+        # (salón de Pol) las baldas van en grupo: una que no está encima del mueble pero queda AL LADO (≤ 30 cm a lo largo de la
+        # pared y a una altura parecida) de una buena, también vale (las del rincón de la lámpara, junto al sofá)
+        cambia = True
+        while cambia:
+            cambia = False
+            for k_, tb in enumerate(tablas):
+                if tb[5]: continue
+                if any(o_[5] and max(o_[0], tb[0]) - min(o_[1], tb[1]) < float(CFG.get("balda_vecina", 0.3)) and abs(o_[2] - tb[2]) < 0.8
+                       for o_ in tablas):
+                    tablas[k_] = tb[:5] + (True,); cambia = True
+        tablas = [tb[:5] for tb in tablas if tb[5]]
         # juntar las tablas apiladas en el mismo tramo de pared
         tablas.sort(key=lambda x: x[2]); grupos_ = []
         for tb in tablas:
