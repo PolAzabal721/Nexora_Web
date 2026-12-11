@@ -432,6 +432,8 @@ def ejecutar(t):
     # columna la separa). Con «gdino_armario_lampara» se dejan entrar sus armarios, pero los que solo vio él y no han acabado
     # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
     objetos = alinear_cajas(objetos, X)
+    if CFG.get("ajustar_mesas", True): ajustar_mesas(t, objetos, X, cj["n"] if "n" in cj.files else None)
+    if CFG.get("ajustar_radiadores", True): objetos = ajustar_radiadores(t, objetos, X, med)
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
@@ -444,6 +446,75 @@ def ejecutar(t):
 
 
 SIN_FILTRO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+
+
+def ajustar_mesas(t, objetos, X, N):
+    """(11 dic, salón de Pol: la mesa salía 1,0 × 0,65 m y es 1,73 × 1,0) las sillas alrededor tapan la mesa y su caja sale
+    pequeña o torcida. Se busca el TABLERO: puntos mirando hacia arriba a la altura de la tapa, pegados entre sí, alrededor de
+    la mesa; la caja de la mesa pasa a ser la del tablero si es más grande (y razonable para una mesa)."""
+    from scipy import ndimage
+    if N is None: return
+    N = np.asarray(N)
+    for o in objetos:
+        if o["tipo"] not in ("mesa", "mesita") or len(o["idx"]) < 200: continue
+        b = o["caja"]; P_ = X[np.array(o["idx"])]; ztop = float(np.percentile(P_[:, 2], 92))
+        if not 0.3 < ztop < 1.2: continue
+        lo, hi = P_[:, :2].min(0) - 0.6, P_[:, :2].max(0) + 0.6
+        m = ((np.abs(X[:, 2] - ztop) < 0.035) & (N[:, 2] > 0.8) & (X[:, 0] > lo[0]) & (X[:, 0] < hi[0]) & (X[:, 1] > lo[1]) & (X[:, 1] < hi[1]))
+        Q = X[m]
+        if len(Q) < 300: continue
+        vs = 0.04; ij = np.floor((Q[:, :2] - lo) / vs).astype(int); dims = ij.max(0) + 1
+        occ = np.zeros(dims, bool); occ[tuple(ij.T)] = True; occ = ndimage.binary_closing(occ, iterations=1)
+        lab, n = ndimage.label(occ, structure=np.ones((3, 3)))
+        if n == 0: continue
+        c_ = np.floor((np.array([b["cx"], b["cy"]]) - lo) / vs).astype(int); c_ = np.clip(c_, 0, dims - 1)
+        k = lab[tuple(c_)]
+        if k == 0:   # el centro no cae en el tablero: la pieza con más puntos de la mesa
+            lp = lab[tuple(np.clip(np.floor((P_[:, :2] - lo) / vs).astype(int), 0, dims - 1).T)]
+            lp = lp[lp > 0]
+            if not len(lp): continue
+            k = np.bincount(lp).argmax()
+        sel = lab[tuple(ij.T)] == k
+        T = Q[sel]
+        if len(T) < 300: continue
+        nb = obb_xy(np.c_[T[:, :2], np.full(len(T), ztop)])
+        a0, a1 = b["sx"] * b["sy"], nb["sx"] * nb["sy"]
+        if a1 > 1.1 * a0 and a1 < 4.0 and max(nb["sx"], nb["sy"]) < 3.2 and min(nb["sx"], nb["sy"]) > 0.35:
+            t.log(f"mesa ajustada al tablero: {b['sx']:.2f} × {b['sy']:.2f} → {nb['sx']:.2f} × {nb['sy']:.2f} m")
+            for k_ in ("cx", "cy", "sx", "sy", "yaw"): b[k_] = nb[k_]
+            b["z1"] = ztop + 0.02
+
+
+def ajustar_radiadores(t, objetos, X, med):
+    """(11 dic, salón de Pol: el radiador salía 0,7 × 0,6 m, torcido y lejos de la pared) un radiador va pegado a una pared
+    y es fino: se pega a la pared más cercana y se mide a lo largo de ella con los puntos pegados a la pared a su altura.
+    Si no hay pared cerca, no es un radiador y se quita."""
+    B = med["caja"]; fuera = []
+    for o in objetos:
+        if o["tipo"] != "radiador": continue
+        b = o["caja"]; P_ = X[np.array(o["idx"])]
+        dist = {"x0": b["cx"] - B["x0"], "x1": B["x1"] - b["cx"], "y0": b["cy"] - B["y0"], "y1": B["y1"] - b["cy"]}
+        lado = min(dist, key=dist.get)
+        if dist[lado] > 0.8: fuera.append(o); continue
+        eje = 1 if lado[0] == "x" else 0   # coordenada a lo largo de la pared
+        pared = B[lado]; sgn = -1 if lado.endswith("0") else 1
+        z0, z1 = float(np.percentile(P_[:, 2], 3)), float(np.percentile(P_[:, 2], 97))
+        u0, u1 = float(np.percentile(P_[:, eje], 3)), float(np.percentile(P_[:, eje], 97))
+        perp = X[:, 1 - eje]
+        m = (np.abs(perp - pared) < 0.22) & (X[:, 2] > z0) & (X[:, 2] < z1) & (X[:, eje] > u0 - 0.6) & (X[:, eje] < u1 + 0.6)
+        Q = X[m]
+        if len(Q) > 200:
+            prof = np.abs(Q[:, 1 - eje] - pared)
+            Q = Q[prof > np.percentile(prof, 20)]   # sin la pared misma: lo que sobresale de ella
+            if len(Q) > 100: u0, u1 = float(np.percentile(Q[:, eje], 2)), float(np.percentile(Q[:, eje], 98))
+        if u1 - u0 < 0.3: fuera.append(o); continue
+        fondo = 0.1; c_perp = pared - sgn * (fondo / 2 + 0.03)
+        if eje == 0: b.update(cx=(u0 + u1) / 2, cy=c_perp, sx=u1 - u0, sy=fondo, yaw=0.0)
+        else: b.update(cx=c_perp, cy=(u0 + u1) / 2, sx=fondo, sy=u1 - u0, yaw=0.0)
+        b["z0"], b["z1"] = max(0.05, z0), min(z1, 1.0)
+        t.log(f"radiador pegado a la pared {lado}: {u1 - u0:.2f} m")
+    if fuera: t.log("radiadores quitados (sin pared cerca): " + str(len(fuera)))
+    return [o for o in objetos if not any(o is f for f in fuera)]
 
 
 def alinear_cajas(objetos, X):
