@@ -437,6 +437,7 @@ def ejecutar(t):
     # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
     objetos = alinear_cajas(objetos, X)
     if CFG.get("ajustar_mesas", True): ajustar_mesas(t, objetos, X, cj["n"] if "n" in cj.files else None)
+    if CFG.get("ajustar_tapas", True) and "n" in cj.files: ajustar_tapas(t, objetos, X, cj["n"])
     if CFG.get("ajustar_radiadores", True): objetos = ajustar_radiadores(t, objetos, X, med, cj["n"] if "n" in cj.files else None)
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
@@ -539,6 +540,30 @@ def ajustar_mesas(t, objetos, X, N):
             t.log(f"mesa ajustada al tablero: {b['sx']:.2f} × {b['sy']:.2f} → {nb['sx']:.2f} × {nb['sy']:.2f} m")
             for k_ in ("cx", "cy", "sx", "sy", "yaw"): b[k_] = nb[k_]
             b["z1"] = ztop + 0.02
+
+
+def ajustar_tapas(t, objetos, X, N):
+    """(11 dic, Pol: «los muebles de pared se ven apilados, los objetos de encima salen raros; los quitaría») la caja de un
+    mueble bajo o un armario llegaba hasta lo más alto de lo que tiene ENCIMA (jarrones, cajas, la tele). Su alto de verdad es el
+    de la TAPA: la superficie plana mirando arriba que cubre buena parte de su planta. Lo de encima se queda fuera."""
+    N = np.asarray(N)
+    for o in objetos:
+        if o["tipo"] not in CFG.get("tapa_tipos", ("mueble_bajo", "armario")) or o.get("colgado") or len(o["idx"]) < 200: continue
+        b = o["caja"]; c, s_ = np.cos(b["yaw"]), np.sin(b["yaw"])
+        d = X[:, :2] - [b["cx"], b["cy"]]; lx, ly = d @ [c, s_], d @ [-s_, c]
+        dentro = (np.abs(lx) < b["sx"] / 2 * 0.9) & (np.abs(ly) < b["sy"] / 2 * 0.9) & (X[:, 2] > b["z0"] + 0.25) & (X[:, 2] < b["z1"] + 0.02)
+        arriba = dentro & (N[:, 2] > 0.85)
+        if arriba.sum() < 80: continue
+        Z = X[arriba, 2]; hz, ez = np.histogram(Z, bins=np.arange(b["z0"] + 0.25, b["z1"] + 0.04, 0.02))
+        celdas_tot = max(1, int(b["sx"] * 0.9 / 0.04) * int(b["sy"] * 0.9 / 0.04))
+        mejor = None
+        for k in np.argsort(-hz)[:6]:   # alturas con más superficie plana; la tapa es la MÁS ALTA que cubre bastante planta
+            zk = ez[k] + 0.01; sel = arriba & (np.abs(X[:, 2] - zk) < 0.025)
+            cub = len(np.unique(np.floor(np.c_[lx[sel], ly[sel]] / 0.04).astype(int), axis=0)) / celdas_tot
+            if cub >= float(CFG.get("tapa_cubre", 0.35)) and (mejor is None or zk > mejor): mejor = zk
+        if mejor is None or mejor > b["z1"] - 0.06: continue   # la tapa ya es lo de arriba
+        t.log(f"{o['tipo']}: tapa a {mejor:.2f} m (la caja llegaba a {b['z1']:.2f} por lo que tiene encima)")
+        b["z1"] = float(mejor + 0.015)
 
 
 def baldas_por_geometria(t, objetos, X, N, med, C=None):
