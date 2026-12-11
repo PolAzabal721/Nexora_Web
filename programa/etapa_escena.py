@@ -117,6 +117,23 @@ def ejecutar(t):
             colm = [int(v) for v in np.median([o["color"][:3] for o in js], 0)]
             for o in js:
                 o["caja"]["sx"] = o["caja"]["sy"] = lado; o["caja"]["z0"] = 0.0; o["caja"]["z1"] = z1m; o["color"] = colm
+    # (salón de Pol: «hay sillas que se meten dentro de la mesa») una silla no puede estar metida en el tablero: se saca hacia
+    # fuera por el lado más cercano hasta que el asiento solo entre unos centímetros bajo la mesa
+    if CFG.get("sillas_fuera_mesa", True) and mesas:
+        meter = float(CFG.get("silla_bajo_mesa", 0.12))
+        for o in objs:
+            if o["tipo"] != "silla": continue
+            b = o["caja"]; h = max(b["sx"], b["sy"]) / 2
+            for m_ in mesas:
+                mb = m_["caja"]; cm, sm = math.cos(mb["yaw"]), math.sin(mb["yaw"])
+                d = np.array([b["cx"] - mb["cx"], b["cy"] - mb["cy"]]); lx, ly = d @ np.array([cm, sm]), d @ np.array([-sm, cm])
+                ex, ey = mb["sx"] / 2, mb["sy"] / 2
+                px, py = ex + h - meter - abs(lx), ey + h - meter - abs(ly)   # cuánto se mete por cada eje
+                if px <= 0 or py <= 0: continue
+                if px < py: lx = math.copysign(ex + h - meter, lx if lx else 1.0)
+                else: ly = math.copysign(ey + h - meter, ly if ly else 1.0)
+                b["cx"] = float(mb["cx"] + lx * cm - ly * sm); b["cy"] = float(mb["cy"] + lx * sm + ly * cm)
+                t.log(f"silla sacada de debajo de la mesa: ({b['cx']:.2f}, {b['cy']:.2f})")
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])
