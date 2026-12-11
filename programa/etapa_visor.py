@@ -3,7 +3,7 @@ import os, json, shutil
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-from comun import AQUI
+from comun import AQUI, CFG
 
 COLS = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1], [1, 1, 0], [1, 0, 1], [0, 1, 1], [1, 0.5, 0]], np.float32)
 
@@ -66,4 +66,17 @@ def ejecutar(t):
     shutil.copy(os.path.join(AQUI, "visor", "index.html"), os.path.join(out, "index.html"))
     if os.path.isdir(os.path.join(out, "tex")): shutil.rmtree(os.path.join(out, "tex"))
     shutil.copytree(os.path.join(AQUI, "visor", "tex"), os.path.join(out, "tex"))
+    # (11 dic, Pol: abierto con doble clic se quedaba «Cargando…» para siempre: desde el disco el navegador no deja leer
+    # piso.json ni usar las imágenes en WebGL) una copia que lo lleva todo dentro: abrir_aqui.html
+    if CFG.get("visor_local", True):
+        import base64, glob
+        uris = {}
+        for f in glob.glob(os.path.join(out, "img", "*")) + glob.glob(os.path.join(out, "tex", "*.jpg")):
+            rel = os.path.relpath(f, out).replace(os.sep, "/"); tipo = "image/png" if f.endswith(".png") else "image/jpeg"
+            uris[rel] = f"data:{tipo};base64," + base64.b64encode(open(f, "rb").read()).decode()
+        html = open(os.path.join(out, "index.html"), encoding="utf8").read()
+        datos = json.dumps(dict(puntos=puntos, superficies=sup), ensure_ascii=False)
+        extra = "<script>window.PISO=" + datos + ";window.DATOS_URI=" + json.dumps(uris) + ";</script>"
+        html = html.replace('<script type="importmap">', extra + '<script type="importmap">', 1)
+        open(os.path.join(out, "abrir_aqui.html"), "w", encoding="utf8").write(html)
     t.mensaje("Visor 360 listo")

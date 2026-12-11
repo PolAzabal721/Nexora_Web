@@ -69,7 +69,7 @@ canvas#vista:active{cursor:grabbing}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from "three";
-const DATOS = await (await fetch("piso.json")).json(); const PTS = DATOS.puntos;
+const DATOS = window.PISO || await (await fetch("piso.json")).json(); const PTS = DATOS.puntos;   // PISO: versión que se abre con doble clic (sin servidor)
 // superficies que se pueden cambiar (número = valor en la máscara de Blender) y el plano real donde están (metros, Blender)
 const SUP = DATOS.superficies;
 const TEX_SUELO = [["parquet", "Parquet roble", 4.8, 4.8], ["madera_oscura", "Madera oscura", 4.8, 4.8], ["madera_gris", "Madera gris", 4.8, 4.8], ["baldosa_gris", "Baldosa 60×60", 1.2, 1.2], ["marmol", "Mármol", 2.4, 2.4], ["hormigon", "Microcemento", 2.0, 2.0], ["hidraulica", "Hidráulica", 0.8, 0.8], ["ladrillo", "Ladrillo", 0.96, 0.66], ["granito", "Granito", 0.6, 0.6]];
@@ -85,7 +85,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75)); renderer.outputColorSp
 const escena = new THREE.Scene(); escena.background = new THREE.Color(0x0f1012);
 const cam = new THREE.PerspectiveCamera(75, 1, 0.01, 100); cam.rotation.order = "YXZ";
 const carg = new THREE.TextureLoader();
-const cargar = (url, cerca = false) => new Promise((ok, mal) => carg.load(url, t => { t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = !cerca;
+const cargar = (url, cerca = false) => new Promise((ok, mal) => carg.load((window.DATOS_URI || {})[url] || url, t => { t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = !cerca;
   if (cerca) { t.magFilter = t.minFilter = THREE.NearestFilter; } else { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); } ok(t); }, undefined, mal));
 const vacia = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); vacia.needsUpdate = true;
 
