@@ -534,7 +534,15 @@ def baldas_por_geometria(t, objetos, X, N, med):
             if q.sum() > 20:
                 cub = len(np.unique(np.floor(np.c_[X[q, eje], X[q, 2]] / 0.04).astype(int), axis=0)) / max(1, int((ub - ua) / 0.04) * 8)
                 if cub > float(CFG.get("balda_frente_max", 0.5)): continue
-            if True: tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
+            # una balda va colgada de una pared MACIZA: encima o debajo de ella se ve la pared (en una ventana —cristal— no; el
+            # salón de Pol tenía dos «baldas» en la ventana del radiador)
+            if CFG.get("balda_pared_detras", True):
+                cubs = []
+                for za, zb in ((zt + 0.04, zt + 0.3), (zt - 0.3, zt - 0.04)):
+                    w = (X[:, eje] > ua) & (X[:, eje] < ub) & (np.abs(X[:, perp] - B[lado]) < 0.04) & (X[:, 2] > za) & (X[:, 2] < zb)
+                    cubs.append(len(np.unique(np.floor(np.c_[X[w, eje], X[w, 2]] / 0.04).astype(int), axis=0)) / max(1, int((ub - ua) / 0.04) * 6))
+                if max(cubs) < float(CFG.get("balda_pared_min", 0.5)): continue
+            tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
         # juntar las tablas apiladas en el mismo tramo de pared
         tablas.sort(key=lambda x: x[2]); grupos_ = []
         for tb in tablas:
