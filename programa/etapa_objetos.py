@@ -542,6 +542,19 @@ def baldas_por_geometria(t, objetos, X, N, med):
                     w = (X[:, eje] > ua) & (X[:, eje] < ub) & (np.abs(X[:, perp] - B[lado]) < 0.04) & (X[:, 2] > za) & (X[:, 2] < zb)
                     cubs.append(len(np.unique(np.floor(np.c_[X[w, eje], X[w, 2]] / 0.04).astype(int), axis=0)) / max(1, int((ub - ua) / 0.04) * 6))
                 if max(cubs) < float(CFG.get("balda_pared_min", 0.5)): continue
+            # (salón de Pol, banco) las baldas de verdad casi siempre están ENCIMA de un mueble pegado a esa pared (sofá, cama,
+            # mueble bajo, escritorio); sueltas en una pared vacía, en el banco eran casi siempre inventos
+            if CFG.get("balda_sobre_mueble", True):
+                ok_ = False
+                for o in objetos:
+                    if o["tipo"] not in ("sofa", "sillon", "cama", "mueble_bajo", "mesa", "escritorio"): continue
+                    bo = o["caja"]; ext = (bo["sx"] if abs(np.sin(bo.get("yaw", 0.0))) < 0.5 else bo["sy"]) if eje == 0 else \
+                        (bo["sy"] if abs(np.sin(bo.get("yaw", 0.0))) < 0.5 else bo["sx"])
+                    cu, cp = (bo["cx"], bo["cy"]) if eje == 0 else (bo["cy"], bo["cx"])
+                    fondo = (bo["sy"] if eje == 0 else bo["sx"]) if abs(np.sin(bo.get("yaw", 0.0))) < 0.5 else (bo["sx"] if eje == 0 else bo["sy"])
+                    if abs(cp - B[lado]) - fondo / 2 < 0.5 and min(ub, cu + ext / 2) - max(ua, cu - ext / 2) > 0.5 * (ub - ua) and zt > bo["z1"] + 0.2:
+                        ok_ = True; break
+                if not ok_: continue
             tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
         # juntar las tablas apiladas en el mismo tramo de pared
         tablas.sort(key=lambda x: x[2]); grupos_ = []
