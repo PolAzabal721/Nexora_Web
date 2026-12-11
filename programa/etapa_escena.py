@@ -369,7 +369,7 @@ def tapado_en_pared(objs, a, b, L):
         P = [np.array([bx["cx"], bx["cy"]]) + sx * bx["sx"] / 2 * np.array([c, s_]) + sy * bx["sy"] / 2 * np.array([-s_, c]) for sx in (-1, 1) for sy in (-1, 1)]
         ds = [float((p - a) @ nor) for p in P]; us = [float((p - a) @ eu) for p in P]
         if min(ds) < 0.6 and max(us) > 0 and min(us) < L:
-            out.append((max(0.0, min(us)), min(L, max(us)), bx["z1"]))
+            out.append((max(0.0, min(us)), min(L, max(us)), bx["z1"], o["tipo"]))
     return out
 
 
@@ -401,11 +401,11 @@ def limpiar_detras(img, tapado, H, px_m):
     """detrás de cada mueble, la foto de la pared trae trozos del propio mueble: se rellena con el color de la pared justo encima"""
     from scipy import ndimage
     out = img.astype(np.float32).copy(); h = img.shape[0]
-    for u0, u1, zt in tapado:
+    for u0, u1, zt, tipo in tapado:
         c0, c1 = int(u0 * px_m), int(u1 * px_m) + 1
         # (11 dic, Pol: «los objetos de encima de los muebles los coge raro, yo los quitaría») también se limpia una franja
         # ENCIMA del mueble (jarrones, marcos, cajas que se quedaban pintados en la pared), con el color de la pared más arriba
-        enc = float(CFG.get("limpiar_encima", 0.4)) if zt < H - 0.9 else 0.0
+        enc = float(CFG.get("limpiar_encima", 0.4)) if zt < H - 0.9 and tipo in ("mueble_bajo", "armario", "estorbo") else 0.0   # (encima del sofá están las baldas: no)
         r_top = int(np.clip((H - zt - 0.03 - enc) * px_m, 0, h - 1))
         r_a, r_b = int(np.clip((H - zt - enc - 0.35) * px_m, 0, h)), int(np.clip((H - zt - enc - 0.06) * px_m, 0, h))
         if r_b - r_a < 5 or c1 - c0 < 5: continue
