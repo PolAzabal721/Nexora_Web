@@ -64,7 +64,8 @@ def ejecutar(t):
         a3 = np.array([a[0], a[1], 0.0]); b3 = np.array([b[0], b[1], 0.0]); L = np.linalg.norm(b3 - a3); eu = (b3 - a3) / L
         normal = np.cross(up, eu)   # (hacia fuera; textura_plano usa el valor absoluto)
         img, cob = g.textura_plano(cams, a3, eu, up, L, H, px_m=220, normal=normal)
-        img = limpiar_detras(img, tapado_en_pared(objs, a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
+        img = limpiar_detras(img, tapado_en_pared(objs + [dict(tipo="estorbo", caja=dict(e_, yaw=e_.get("yaw", 0.0))) for e_ in t.leer("estorbos.json", [])
+                                                         if CFG.get("limpiar_estorbos", True) and e_["z1"] < 1.3], a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
         if CFG.get("limpiar_escalera", False): img = limpiar_escalera(img, objs, a, b, L, 220)   # apagado: borraba la columna de ladrillo y el pasamanos
         paredes.append(dict(nombre=n, a=list(a), b=list(b), textura=guardar(t, n + ".jpg", img), cobertura=cob))
         t.mensaje(f"Textura {n}: {cob * 100:.0f} % vista")

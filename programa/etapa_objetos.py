@@ -304,7 +304,11 @@ def detectar_propio(fotos, umbral=None):
     return out
 
 
+_QUITADOS = []
+
+
 def ejecutar(t):
+    _QUITADOS.clear()
     med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
     X, C = cj["xyz"].astype(np.float64), cj["rgb"]
     cj_ = med["caja"]; H = med["alto"]
@@ -444,6 +448,12 @@ def ejecutar(t):
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
     objetos = poco_visto(t, objetos, len(elegidas) / max(1, len(cams)))
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
+    # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
+    # la pared detrás de estas cajas igual que detrás de los muebles
+    est_ = list(_QUITADOS)
+    for b_ in basura:
+        if len(b_) >= 100: bb = obb_xy(X[b_]); est_.append(bb)
+    t.escribir("estorbos.json", est_)
     t.escribir("objetos.json", objetos)
     return objetos
 
@@ -694,7 +704,7 @@ def ajustar_radiadores(t, objetos, X, med, N=None):
                 if s_["tipo"] != "silla" or s_ is o: continue
                 q = s_["caja"]; uq = q["cx"] if eje == 0 else q["cy"]; pq = q["cy"] if eje == 0 else q["cx"]
                 if min(u0, ud0) - 0.1 < uq < max(u1, ud1) + 0.1 and abs(pq - pared) < 0.55 and q["z1"] < 0.7:
-                    fuera.append(s_); t.log("silla delante del radiador quitada (era el radiador)")
+                    fuera.append(s_); t.log("silla delante del radiador quitada (era el radiador)"); _QUITADOS.append(dict(s_["caja"]))
     if fuera: t.log("quitados junto a radiadores: " + str(len(fuera)))
     return [o for o in objetos if not any(o is f for f in fuera)]
 
