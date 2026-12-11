@@ -628,3 +628,6 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   solo la encuentra GroundingDINO llamándola «armario», y sus armarios estaban fuera. Arreglos (banco igual, 58,8):
   voto_max 4 (sofá 2,27 × 1,08) y gdino_armario_lampara (sus armarios van aparte y solo sirven para sacar la lámpara).
   GroundingDINO para TODO arreglaba el salón pero bajaba el banco 5,7 puntos; voto_max 3 sofá perfecto pero banco −0,55.
+- 10:30 (11 dic) salón de Pol: la mesa salía girada 35°: alinear_cajas al final (menos sillas): caja alineada con las paredes
+  si no es >15 % más grande. Banco 58,81 → 58,74 (igual); el salón queda con la mesa recta. (obb_cuadrado en obb_xy: −0,4, apagado.)
+  Pendiente en el salón: cortina pequeña (la amplía etapa_escena), tele estrecha (idem), radiador mal sacado.
