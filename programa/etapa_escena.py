@@ -409,7 +409,21 @@ def limpiar_detras(img, tapado, H, px_m):
         r_top = int(np.clip((H - zt - 0.03 - enc) * px_m, 0, h - 1))
         r_a, r_b = int(np.clip((H - zt - enc - 0.35) * px_m, 0, h)), int(np.clip((H - zt - enc - 0.06) * px_m, 0, h))
         if r_b - r_a < 5 or c1 - c0 < 5: continue
-        ref = np.median(out[r_a:r_b, c0:c1], axis=0)                      # color de la pared por columna, encima del mueble
-        ref = ndimage.uniform_filter1d(ref, 15, axis=0)
-        out[r_top:, c0:c1] = ref[None]
+        liso_ = float(np.median(out[r_a:r_b, c0:c1].mean(2).std(0))) if r_b > r_a else 99
+        if CFG.get("limpiar_con_textura", True) and liso_ < float(CFG.get("limpiar_textura_max", 14)):   # si encima hay cuadros, liso
+            # (11 dic, Pol: zonas lisas más claras en la pared de madera) se copia la pared de justo encima, en espejo hacia
+            # abajo, para que siga la veta; el borde de arriba se funde unos píxeles con lo que había
+            blo = out[r_a:r_b, c0:c1].copy(); n_ = h - r_top
+            if n_ > 0:
+                tiles = []
+                while sum(len(x) for x in tiles) < n_:
+                    tiles.append(blo[::-1] if len(tiles) % 2 == 0 else blo)
+                rel = np.concatenate(tiles, 0)[:n_]
+                k_ = min(8, n_); al = np.linspace(0, 1, k_)[:, None, None]
+                rel[:k_] = out[r_top:r_top + k_, c0:c1] * (1 - al) + rel[:k_] * al
+                out[r_top:, c0:c1] = rel
+        else:
+            ref = np.median(out[r_a:r_b, c0:c1], axis=0)                      # color de la pared por columna, encima del mueble
+            ref = ndimage.uniform_filter1d(ref, 15, axis=0)
+            out[r_top:, c0:c1] = ref[None]
     return np.clip(out, 0, 255).astype(np.uint8)
