@@ -162,7 +162,7 @@ def ejecutar(t):
         img, cob = g.textura_plano(cams, a3, eu, up, L, H, px_m=220, normal=normal)
         img = limpiar_detras(img, tapado_en_pared(objs + [dict(tipo="estorbo", caja=dict(e_, yaw=e_.get("yaw", 0.0))) for e_ in t.leer("estorbos.json", [])
                                                          if CFG.get("limpiar_estorbos", True) and e_["z1"] < 1.3], a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
-        if CFG.get("limpiar_escalera", False): img = limpiar_escalera(img, objs, a, b, L, 220)   # apagado: borraba la columna de ladrillo y el pasamanos
+        if CFG.get("limpiar_escalera", True): img = limpiar_escalera(img, objs, a, b, L, 220)   # (el ladrillo ya sale como columna 3D; la barandilla y el pasamanos pintados salían dobles)
         paredes.append(dict(nombre=n, a=list(a), b=list(b), textura=guardar(t, n + ".jpg", img), cobertura=cob))
         t.mensaje(f"Textura {n}: {cob * 100:.0f} % vista")
     img, cob = g.textura_plano(cams, np.array([X0, Y0, 0.0]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=220, normal=up, solo_frontal=0.15)
@@ -518,6 +518,15 @@ def limpiar_detras(img, tapado, H, px_m):
     for u0, u1, zt, tipo in tapado:
         if tipo in ("mueble_bajo", "armario", "estorbo"):   # lo de encima sale desplazado en la pared (está delante de ella)
             mg_ = float(CFG.get("limpiar_margen", 0.2)); u0, u1 = max(0.0, u0 - mg_), u1 + mg_
+            # (Pol: figuritas encima del mueble alto) lo de encima puede salir desplazado hasta medio metro: esa franja, más ancha
+            if CFG.get("limpiar_encima", 0.4) and zt < H - 0.9:
+                mg2 = float(CFG.get("limpiar_encima_margen", 0.6)); ca, cb = int(max(0.0, u0 - mg2) * px_m), min(img.shape[1], int((u1 + mg2) * px_m))
+                ra, rb = int(np.clip((H - zt - 0.45) * px_m, 0, img.shape[0])), int(np.clip((H - zt + 0.02) * px_m, 0, img.shape[0]))
+                sa, sb = int(np.clip((H - zt - 0.8) * px_m, 0, img.shape[0])), ra
+                if rb - ra > 4 and sb - sa > 4 and cb - ca > 4:
+                    blo = out[sa:sb, ca:cb]
+                    if float(np.median(blo.mean(2).std(0))) < float(CFG.get("limpiar_textura_max", 14)):
+                        rep = np.concatenate([blo[::-1], blo] * 4, 0)[:rb - ra]; out[ra:rb, ca:cb] = rep
         c0, c1 = int(u0 * px_m), min(img.shape[1], int(u1 * px_m) + 1)
         # (11 dic, Pol: «los objetos de encima de los muebles los coge raro, yo los quitaría») también se limpia una franja
         # ENCIMA del mueble (jarrones, marcos, cajas que se quedaban pintados en la pared), con el color de la pared más arriba
