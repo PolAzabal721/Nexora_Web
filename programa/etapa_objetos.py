@@ -508,13 +508,19 @@ def baldas_por_geometria(t, objetos, X, N, med):
         perp = 0 if lado[0] == "x" else 1; eje = 1 - perp
         d = np.abs(X[:, perp] - B[lado]); I = np.where(m & (d < dmax) & (d > 0.02))[0]
         if len(I) < 150: continue
-        # vóxeles de 4 cm en (a lo largo, alto, hondo) y componentes conexas: cada una es una tabla
-        V = np.floor(np.c_[X[I, eje], X[I, 2], d[I]] / 0.04).astype(int); V -= V.min(0)
-        occ = np.zeros(V.max(0) + 1, np.uint16); np.add.at(occ, tuple(V.T), 1)
-        lab, nl = ndimage.label(occ >= 2, structure=np.ones((3, 3, 3)))
+        # (salón de Pol) por CAPAS de altura: en 3D, una balda se pegaba con la de abajo (libros, el pie de la lámpara) y no salía.
+        # Cada pico del histograma de alturas es una capa; en cada capa, componentes conexas en planta (largo × hondo)
+        hz_, ez_ = np.histogram(X[I, 2], bins=np.arange(zmin, H, 0.02))
+        picos = [k for k in range(len(hz_)) if hz_[k] >= 40 and hz_[k] == hz_[max(0, k - 3):k + 4].max()]
+        piezas = []
+        for k in picos:
+            zp = ez_[k] + 0.01; Ik = I[np.abs(X[I, 2] - zp) < 0.035]
+            V = np.floor(np.c_[X[Ik, eje], d[Ik]] / 0.04).astype(int); V -= V.min(0)
+            occ = np.zeros(V.max(0) + 1, np.uint16); np.add.at(occ, tuple(V.T), 1)
+            lab, nl = ndimage.label(occ >= 2, structure=np.ones((3, 3)))
+            piezas += [Ik[lab[tuple(V.T)] == q] for q in range(1, nl + 1)]
         tablas = []
-        for k in range(1, nl + 1):
-            J = I[lab[tuple(V.T)] == k]
+        for J in piezas:
             if len(J) < 120: continue
             u, z, dd = X[J, eje], X[J, 2], d[J]
             lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 95) - np.percentile(z, 5)
