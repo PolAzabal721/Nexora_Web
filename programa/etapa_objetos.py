@@ -513,6 +513,13 @@ def ajustar_radiadores(t, objetos, X, med):
         else: b.update(cx=c_perp, cy=(u0 + u1) / 2, sx=fondo, sy=u1 - u0, yaw=0.0)
         b["z0"], b["z1"] = max(0.05, z0), min(z1, 1.0)
         t.log(f"radiador pegado a la pared {lado}: {u1 - u0:.2f} m")
+        # (salón de Pol) un trozo del radiador salía como «silla» delante de él: silla baja delante del radiador → fuera
+        if CFG.get("radiador_quita_sillas", True):
+            for s_ in objetos:
+                if s_["tipo"] != "silla" or s_ is o: continue
+                q = s_["caja"]; uq = q["cx"] if eje == 0 else q["cy"]; pq = q["cy"] if eje == 0 else q["cx"]
+                if u0 - 0.1 < uq < u1 + 0.1 and abs(pq - pared) < 0.55 and q["z1"] < 0.7:
+                    fuera.append(s_); t.log("silla delante del radiador quitada (era el radiador)")
     if fuera: t.log("radiadores quitados (sin pared cerca): " + str(len(fuera)))
     return [o for o in objetos if not any(o is f for f in fuera)]
 
