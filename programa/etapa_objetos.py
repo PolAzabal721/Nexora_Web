@@ -437,7 +437,7 @@ def ejecutar(t):
     # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
     objetos = alinear_cajas(objetos, X)
     if CFG.get("ajustar_mesas", True): ajustar_mesas(t, objetos, X, cj["n"] if "n" in cj.files else None)
-    if CFG.get("ajustar_tapas", True) and "n" in cj.files: ajustar_tapas(t, objetos, X, cj["n"])
+    if CFG.get("ajustar_tapas", False) and "n" in cj.files: ajustar_tapas(t, objetos, X, cj["n"])
     if CFG.get("ajustar_radiadores", True): objetos = ajustar_radiadores(t, objetos, X, med, cj["n"] if "n" in cj.files else None)
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
@@ -542,7 +542,7 @@ def ajustar_mesas(t, objetos, X, N):
             b["z1"] = ztop + 0.02
 
 
-def ajustar_tapas(t, objetos, X, N):
+def ajustar_tapas(t, objetos, X, N):   # APAGADO: banco 60,42 → 60,24 (la casa 47430251 baja 57,7 → 50,7) y en el salón no cambia nada
     """(11 dic, Pol: «los muebles de pared se ven apilados, los objetos de encima salen raros; los quitaría») la caja de un
     mueble bajo o un armario llegaba hasta lo más alto de lo que tiene ENCIMA (jarrones, cajas, la tele). Su alto de verdad es el
     de la TAPA: la superficie plana mirando arriba que cubre buena parte de su planta. Lo de encima se queda fuera."""
