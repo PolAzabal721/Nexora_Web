@@ -489,6 +489,33 @@ def ajustar_mesas(t, objetos, X, N):
         lo_, hi_ = np.percentile(T[:, :2], 1.5, 0), np.percentile(T[:, :2], 98.5, 0)
         if (hi_ - lo_).prod() <= float(CFG.get("mesa_recta", 1.3)) * nb["sx"] * nb["sy"]:
             nb.update(cx=float((lo_[0] + hi_[0]) / 2), cy=float((lo_[1] + hi_[1]) / 2), sx=float(hi_[0] - lo_[0]), sy=float(hi_[1] - lo_[1]), yaw=0.0)
+        if CFG.get("mesa_alargar", True) and nb.get("yaw") == 0.0:
+            # (salón de Pol: la mesa salía 1,17 m de largo y mide 1,73) el final del tablero, liso y con sillas delante, casi no
+            # tiene puntos y queda suelto: se alarga la caja a tiras de 10 cm mientras cada tira tenga tablero (≥ 25 % ocupado;
+            # se perdona una tira vacía)
+            x0_, x1_, y0_, y1_ = nb["cx"] - nb["sx"] / 2, nb["cx"] + nb["sx"] / 2, nb["cy"] - nb["sy"] / 2, nb["cy"] + nb["sy"] / 2
+            def ocup(xa, xb, ya, yb):
+                k = (Q[:, 0] > xa) & (Q[:, 0] < xb) & (Q[:, 1] > ya) & (Q[:, 1] < yb)
+                if not k.any(): return 0.0
+                n_ = len(np.unique(np.floor(Q[k, :2] / 0.04).astype(int), axis=0))
+                return n_ / max(1.0, (xb - xa) * (yb - ya) / 0.0016)
+            for lado_ in ("x0", "x1", "y0", "y1"):
+                hueco = 0
+                for _ in range(8):
+                    if lado_ == "x0": o_ = ocup(x0_ - 0.1, x0_, y0_, y1_)
+                    elif lado_ == "x1": o_ = ocup(x1_, x1_ + 0.1, y0_, y1_)
+                    elif lado_ == "y0": o_ = ocup(x0_, x1_, y0_ - 0.1, y0_)
+                    else: o_ = ocup(x0_, x1_, y1_, y1_ + 0.1)
+                    if o_ < float(CFG.get("mesa_alargar_ocup", 0.25)):
+                        hueco += 1
+                        if hueco > 1: break
+                        continue
+                    paso = 0.1 * (hueco + 1); hueco = 0
+                    if lado_ == "x0": x0_ -= paso
+                    elif lado_ == "x1": x1_ += paso
+                    elif lado_ == "y0": y0_ -= paso
+                    else: y1_ += paso
+            nb.update(cx=(x0_ + x1_) / 2, cy=(y0_ + y1_) / 2, sx=x1_ - x0_, sy=y1_ - y0_)
         a0, a1 = b["sx"] * b["sy"], nb["sx"] * nb["sy"]
         if a1 > 1.1 * a0 and a1 < 4.0 and max(nb["sx"], nb["sy"]) < 3.2 and min(nb["sx"], nb["sy"]) > 0.35:
             t.log(f"mesa ajustada al tablero: {b['sx']:.2f} × {b['sy']:.2f} → {nb['sx']:.2f} × {nb['sy']:.2f} m")
