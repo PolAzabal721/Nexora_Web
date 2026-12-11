@@ -576,7 +576,7 @@ def lamparas_de_gdino(t, insts, objetos, P, sub, X, f_voto):
                 if min(be["sx"], be["sy"]) < 0.35 and 0.3 < max(be["sx"], be["sy"]) < 2.2 and be["z0"] > 0.9 and be["z1"] - be["z0"] < 1.1:
                     nuevas.append(dict(id=0, tipo="estanteria", nombre=NOMBRE_ES["estanteria"], fuentes=["gdino"], confianza=0.45, detecciones=ins["n"],
                                        votos_tipo={"armario": round(ins["tipos"].get("armario", 0), 2)}, puntos=int(len(R)), caja=be,
-                                       color=[128, 128, 128], idx=R.tolist(), colgado=True))
+                                       color=[128, 128, 128], idx=R.tolist(), colgado=True, balda=True))
                     t.log(f"estantería colgada encontrada (GroundingDINO): {max(be['sx'], be['sy']):.2f} m a {be['z0']:.2f}-{be['z1']:.2f} m")
         if len(J) < 150: continue
         b = obb_xy(X[J]); b["z0"] = 0.0
@@ -916,7 +916,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         # por encima de 1 m es un ARMARIO colgado del que solo se ve el frente (cocina 42899486: los 5 altos salían «estantería»
         # de 4–25 cm de fondo); se queda armario y luego llega hasta la pared (hasta_pared)
         if o["tipo"] == "armario" and min(b["sx"], b["sy"]) < 0.25 and b["z0"] > 0.4 and b["z1"] - b["z0"] < 0.5: o["tipo"] = "estanteria"
-        if o["tipo"] == "estanteria" and b["z0"] > 1.0 and b["z1"] - b["z0"] >= 0.5: o["tipo"] = "armario"; o["colgado"] = True
+        if o["tipo"] == "estanteria" and not o.get("balda") and b["z0"] > 1.0 and b["z1"] - b["z0"] >= 0.5: o["tipo"] = "armario"; o["colgado"] = True
         if o["tipo"] == "tele" and min(b["sx"], b["sy"]) > 0.15 and CFG.get("tele_fina", True):
             # (9 dic 19:30) la tele es fina (≈ 8 cm) y suele estar contra la pared: la caja salía de 60–70 cm de fondo (lo que hay
             # delante o el mueble de debajo) y no cuadraba con la tele de verdad (faltaban teles en 3 casas y «sobraban» otras)
