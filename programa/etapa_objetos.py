@@ -647,6 +647,7 @@ def ajustar_radiadores(t, objetos, X, med, N=None):
         pared = B[lado]; sgn = -1 if lado.endswith("0") else 1
         z0, z1 = float(np.percentile(P_[:, 2], 3)), float(np.percentile(P_[:, 2], 97))
         u0, u1 = float(np.percentile(P_[:, eje], 3)), float(np.percentile(P_[:, eje], 97))
+        ud0, ud1 = u0, u1   # lo que vio el detector (para quitar la «silla» que en realidad es el radiador)
         perp = X[:, 1 - eje]
         m = (np.abs(perp - pared) < 0.22) & (X[:, 2] > z0) & (X[:, 2] < z1) & (X[:, eje] > u0 - 0.6) & (X[:, eje] < u1 + 0.6)
         Q = X[m]
@@ -691,7 +692,7 @@ def ajustar_radiadores(t, objetos, X, med, N=None):
             for s_ in objetos:
                 if s_["tipo"] != "silla" or s_ is o: continue
                 q = s_["caja"]; uq = q["cx"] if eje == 0 else q["cy"]; pq = q["cy"] if eje == 0 else q["cx"]
-                if u0 - 0.1 < uq < u1 + 0.1 and abs(pq - pared) < 0.55 and q["z1"] < 0.7:
+                if min(u0, ud0) - 0.1 < uq < max(u1, ud1) + 0.1 and abs(pq - pared) < 0.55 and q["z1"] < 0.7:
                     fuera.append(s_); t.log("silla delante del radiador quitada (era el radiador)")
     if fuera: t.log("quitados junto a radiadores: " + str(len(fuera)))
     return [o for o in objetos if not any(o is f for f in fuera)]
