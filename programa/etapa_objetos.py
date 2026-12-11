@@ -496,9 +496,10 @@ def baldas_por_geometria(t, objetos, X, N, med):
     zmin, dmax = float(CFG.get("balda_z_min", 1.05)), float(CFG.get("balda_pared_max", 0.4))
     m = (N[:, 2] > 0.85) & (X[:, 2] > zmin) & (X[:, 2] < H - 0.3)
     for o in objetos:   # fuera lo que ya es de otro mueble (con un margen)
-        b = o["caja"]; mg = 0.08
-        m &= ~((np.abs(X[:, 0] - b["cx"]) < b["sx"] / 2 + mg) & (np.abs(X[:, 1] - b["cy"]) < b["sy"] / 2 + mg)
-               & (X[:, 2] > b["z0"] - mg) & (X[:, 2] < b["z1"] + mg))
+        b = o["caja"]; mg = 0.08; esc = o["tipo"] == "escalera"   # la escalera sigue subiendo por encima de su caja: peldaños ≠ baldas
+        sx_, sy_ = (b["sx"], b["sy"]) if abs(np.sin(b.get("yaw", 0.0))) < 0.5 else (b["sy"], b["sx"])
+        m &= ~((np.abs(X[:, 0] - b["cx"]) < sx_ / 2 + (0.4 if esc else mg)) & (np.abs(X[:, 1] - b["cy"]) < sy_ / 2 + (0.4 if esc else mg))
+               & (X[:, 2] > b["z0"] - mg) & ((X[:, 2] < b["z1"] + mg) | esc))
     nuevas = []
     for lado in ("x0", "x1", "y0", "y1"):
         perp = 0 if lado[0] == "x" else 1; eje = 1 - perp
@@ -515,7 +516,15 @@ def baldas_por_geometria(t, objetos, X, N, med):
             u, z, dd = X[J, eje], X[J, 2], d[J]
             lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 95) - np.percentile(z, 5)
             hd = np.percentile(dd, 97) - np.percentile(dd, 3)
-            if 0.3 < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax: tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
+            if not (0.3 < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax): continue
+            # debajo de una balda se ve la pared (hueco); debajo del techo de un armario o de una campana, el frente del mueble
+            ua, ub, zt, dh = np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97))
+            q = (X[:, eje] > ua) & (X[:, eje] < ub) & (d > 0.07) & (d < dh) & (X[:, 2] > zt - 0.4) & (X[:, 2] < zt - 0.06)
+            if q.sum() > 20:
+                Vq = np.unique(np.floor(np.c_[X[q, eje], X[q, 2], d[q]] / 0.04).astype(int), axis=0)
+                tot = max(1, int((ub - ua) / 0.04) * 8 * max(1, int((dh - 0.07) / 0.04)))
+                if len(Vq) / tot > float(CFG.get("balda_hueco_max", 0.2)): continue
+            if True: tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
         # juntar las tablas apiladas en el mismo tramo de pared
         tablas.sort(key=lambda x: x[2]); grupos_ = []
         for tb in tablas:
