@@ -443,6 +443,9 @@ def ejecutar(t):
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
+    if CFG.get("columnas", True) and "n" in cj.files:
+        objetos = objetos + columnas_por_geometria(t, objetos, X, cj["n"], med, C)
+        for k, o in enumerate(objetos): o["id"] = k
     if CFG.get("aire_acondicionado", True) and "n" in cj.files:
         objetos = objetos + aires_por_geometria(t, objetos, X, cj["n"], med, C)
         for k, o in enumerate(objetos): o["id"] = k
@@ -637,6 +640,53 @@ def ajustar_tapas(t, objetos, X, N):   # APAGADO: banco 60,42 → 60,24 (la casa
         if mejor is None or mejor > b["z1"] - 0.06: continue   # la tapa ya es lo de arriba
         t.log(f"{o['tipo']}: tapa a {mejor:.2f} m (la caja llegaba a {b['z1']:.2f} por lo que tiene encima)")
         b["z1"] = float(mejor + 0.015)
+
+
+def columnas_por_geometria(t, objetos, X, N, med, C=None):
+    """(12 dic, Pol: «la pared de ladrillo al lado de la escalera se la ha zampado, la ha pintado como si fuera la misma
+    pared») pilares y trozos de tabique que salen de una pared y llegan del suelo al techo. La habitación es una caja y
+    quedaban pintados en la pared de detrás. Celdas de 5 cm con superficie VERTICAL de casi todo el alto, pegadas entre sí y
+    a una pared: una caja «columna» con sus fotos."""
+    N = np.asarray(N); B, H = med["caja"], float(med["alto"])
+    m = (np.abs(N[:, 2]) < 0.3) & (X[:, 2] > 0.3) & (X[:, 2] < H - 0.3)
+    dpar = np.minimum.reduce([X[:, 0] - B["x0"], B["x1"] - X[:, 0], X[:, 1] - B["y0"], B["y1"] - X[:, 1]])
+    m &= dpar > 0.06
+    for o in objetos:   # sin muebles altos ni cortinas
+        bq = o["caja"]; sxq, syq = (bq["sx"], bq["sy"]) if abs(np.sin(bq.get("yaw", 0.0))) < 0.5 else (bq["sy"], bq["sx"])
+        m &= ~((np.abs(X[:, 0] - bq["cx"]) < sxq / 2 + 0.05) & (np.abs(X[:, 1] - bq["cy"]) < syq / 2 + 0.05) & (X[:, 2] < bq["z1"] + 0.1))
+    P = X[m]
+    if len(P) < 500: return []
+    o0 = np.array([B["x0"], B["y0"]]); ij = np.floor((P[:, :2] - o0) / 0.05).astype(int)
+    dims = ij.max(0) + 1; cl, inv = np.unique(ij, axis=0, return_inverse=True); inv = inv.ravel()
+    zmin = np.full(len(cl), 9.0); zmax = np.full(len(cl), -9.0); cnt = np.bincount(inv)
+    np.minimum.at(zmin, inv, P[:, 2]); np.maximum.at(zmax, inv, P[:, 2])
+    alto = (zmax - zmin) > 0.75 * (H - 0.6)
+    occ = np.zeros(dims, bool); occ[tuple(cl[alto & (cnt >= 30)].T)] = True
+    occ = ndimage.binary_closing(occ, iterations=1)
+    lab, n = ndimage.label(occ, structure=np.ones((3, 3)))
+    nuevos = []
+    for k in range(1, n + 1):
+        ii = np.argwhere(lab == k)
+        if len(ii) < 6: continue
+        lo, hi = o0 + ii.min(0) * 0.05, o0 + (ii.max(0) + 1) * 0.05
+        # se alarga hasta la pared más cercana (el pilar sale de ella)
+        dist = {"x0": lo[0] - B["x0"], "x1": B["x1"] - hi[0], "y0": lo[1] - B["y0"], "y1": B["y1"] - hi[1]}
+        lado = min(dist, key=dist.get)
+        if dist[lado] > 0.25: continue
+        if lado == "x0": lo[0] = B["x0"]
+        elif lado == "x1": hi[0] = B["x1"]
+        elif lado == "y0": lo[1] = B["y0"]
+        else: hi[1] = B["y1"]
+        sx, sy = hi - lo
+        if not (0.08 < min(sx, sy) < 0.8 and 0.2 < max(sx, sy) < 1.5): continue
+        sel = (P[:, 0] > lo[0] - 0.05) & (P[:, 0] < hi[0] + 0.05) & (P[:, 1] > lo[1] - 0.05) & (P[:, 1] < hi[1] + 0.05)
+        caja = dict(cx=float((lo[0] + hi[0]) / 2), cy=float((lo[1] + hi[1]) / 2), sx=float(sx), sy=float(sy), yaw=0.0, z0=0.0, z1=float(H))
+        idx = np.where(m)[0][sel]
+        nuevos.append(dict(id=0, tipo="otro", nombre="columna", fuentes=["forma"], confianza=0.4, detecciones=0, votos_tipo={},
+                           puntos=int(sel.sum()), caja=caja, columna=True, idx=idx.tolist(),
+                           color=([int(v) for v in np.median(C[idx], 0)[:3]] if C is not None and len(idx) else [200, 200, 200])))
+        t.log(f"columna o tabique en la pared {lado}: {sx:.2f} × {sy:.2f} m")
+    return nuevos
 
 
 def aires_por_geometria(t, objetos, X, N, med, C=None):
