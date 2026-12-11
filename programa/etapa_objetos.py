@@ -559,7 +559,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
             hd = np.percentile(dd, 97) - np.percentile(dd, 3)
             dbg = (lambda r_: t.log(f"  balda descartada ({lado}, {np.percentile(u, 3):.2f}..{np.percentile(u, 97):.2f}, z {np.median(z):.2f}): {r_}")) \
                 if CFG.get("balda_debug") else (lambda r_: None)
-            if not (float(CFG.get("balda_largo_min", 0.4)) < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax):
+            if not (float(CFG.get("balda_corta_min", 0.2)) < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax):
                 dbg(f"forma largo {lu:.2f} alto {hz:.3f} hondo {hd:.2f}"); continue
             # debajo del techo de un armario o de una campana hay un FRENTE liso (plano vertical a la profundidad del mueble que
             # cubre todo el largo); debajo de una balda, la pared o cosas sueltas (otras baldas con libros, en el salón de Pol)
@@ -579,8 +579,9 @@ def baldas_por_geometria(t, objetos, X, N, med):
                 if max(cubs) < float(CFG.get("balda_pared_min", 0.5)): dbg(f"sin pared {max(cubs):.2f}"); continue
             # (salón de Pol, banco) las baldas de verdad casi siempre están ENCIMA de un mueble pegado a esa pared (sofá, cama,
             # mueble bajo, escritorio); sueltas en una pared vacía, en el banco eran casi siempre inventos
-            ok_ = not CFG.get("balda_sobre_mueble", True)
-            if not ok_:
+            corta = lu <= float(CFG.get("balda_largo_min", 0.4))   # las cortas (20-40 cm) solo valen junto a una buena
+            ok_ = not CFG.get("balda_sobre_mueble", True) and not corta
+            if not ok_ and not corta:
                 for o in objetos:
                     if o["tipo"] not in ("sofa", "sillon", "cama", "mueble_bajo", "mesa", "escritorio"): continue
                     bo = o["caja"]; ext = (bo["sx"] if abs(np.sin(bo.get("yaw", 0.0))) < 0.5 else bo["sy"]) if eje == 0 else \
@@ -590,7 +591,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
                     if abs(cp - B[lado]) - fondo / 2 < 0.5 and min(ub, cu + ext / 2) - max(ua, cu - ext / 2) > 0.5 * (ub - ua) and zt > bo["z1"] + 0.2:
                         ok_ = True; break
                 if not ok_: dbg("no está encima de un mueble (puede valer por vecina)")
-            tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J, ok_))
+            tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J, ok_, ok_))
         # (salón de Pol) las baldas van en grupo: una que no está encima del mueble pero queda AL LADO (≤ 30 cm a lo largo de la
         # pared y a una altura parecida) de una buena, también vale (las del rincón de la lámpara, junto al sofá)
         cambia = True
@@ -598,9 +599,9 @@ def baldas_por_geometria(t, objetos, X, N, med):
             cambia = False
             for k_, tb in enumerate(tablas):
                 if tb[5]: continue
-                if any(o_[5] and max(o_[0], tb[0]) - min(o_[1], tb[1]) < float(CFG.get("balda_vecina", 0.3)) and abs(o_[2] - tb[2]) < 0.8
+                if any(o_[6] and max(o_[0], tb[0]) - min(o_[1], tb[1]) < float(CFG.get("balda_vecina", 0.3)) and abs(o_[2] - tb[2]) < 0.8
                        for o_ in tablas):
-                    tablas[k_] = tb[:5] + (True,); cambia = True
+                    tablas[k_] = tb[:5] + (True, tb[6]); cambia = True   # (sin cadena: solo junto a una buena de por sí)
         tablas = [tb[:5] for tb in tablas if tb[5]]
         # juntar las tablas apiladas en el mismo tramo de pared
         tablas.sort(key=lambda x: x[2]); grupos_ = []
