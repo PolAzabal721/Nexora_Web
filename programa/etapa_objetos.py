@@ -467,7 +467,10 @@ def ajustar_mesas(t, objetos, X, N):
         Q = X[m]
         if len(Q) < 300: continue
         vs = 0.04; ij = np.floor((Q[:, :2] - lo) / vs).astype(int); dims = ij.max(0) + 1
-        occ = np.zeros(dims, bool); occ[tuple(ij.T)] = True; occ = ndimage.binary_closing(occ, iterations=1)
+        occ = np.zeros(dims, bool); occ[tuple(ij.T)] = True
+        # (salón de Pol) del tablero solo salen bien los BORDES (el centro, liso, casi no tiene puntos): cerrar huecos y rellenar
+        occ = ndimage.binary_closing(np.pad(occ, 4), iterations=int(CFG.get("mesa_cierre", 3)))[4:-4, 4:-4]
+        if CFG.get("mesa_rellenar", True): occ = ndimage.binary_fill_holes(occ)
         lab, n = ndimage.label(occ, structure=np.ones((3, 3)))
         if n == 0: continue
         c_ = np.floor((np.array([b["cx"], b["cy"]]) - lo) / vs).astype(int); c_ = np.clip(c_, 0, dims - 1)
