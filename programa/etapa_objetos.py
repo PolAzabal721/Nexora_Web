@@ -687,7 +687,7 @@ def poco_visto(t, objetos, frac_det):
     fuera = []
     for o in objetos:
         nv = o.get("n_vistas")
-        if o["tipo"] in SIN_FILTRO or nv is None or nv < N: continue
+        if o["tipo"] in SIN_FILTRO or o.get("balda") or nv is None or nv < N: continue   # las baldas salen por la forma, no por el detector
         if o.get("detecciones", 99) / (nv * frac_det) < (rs if o["tipo"] == "silla" else r): fuera.append(o)
     if fuera:
         t.log("poco visto (quitado): " + ", ".join(f'{o["tipo"]} ({o.get("detecciones")} det. / {o["n_vistas"]} fotos)' for o in fuera))
