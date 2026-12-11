@@ -631,3 +631,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - 10:30 (11 dic) salón de Pol: la mesa salía girada 35°: alinear_cajas al final (menos sillas): caja alineada con las paredes
   si no es >15 % más grande. Banco 58,81 → 58,74 (igual); el salón queda con la mesa recta. (obb_cuadrado en obb_xy: −0,4, apagado.)
   Pendiente en el salón: cortina pequeña (la amplía etapa_escena), tele estrecha (idem), radiador mal sacado.
+
+### Tarea programada — 11 dic 09:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta conectada a esta sesión (device_bash), solo lectura.
+- RT-DETRv2: época 2 en el paso 5.600/9.239 a las 09:20 (error 21,14; ~2,5 min cada 200 pasos → la época 2 acaba hacia las 10:05,
+  las 6 que faltan hacia las ~21:00 si no se para).
+- Sin cambios en el código: sin ronda nueva con la que comparar y la sesión principal está tocando etapa_objetos ahora mismo
+  (alinear_cajas, salón de Pol; banco 58,74–58,81). Último commit 5828e5f.
