@@ -673,3 +673,10 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
 - RT-DETRv2: FIN época 4 a las 14:17 (entreno 19,09, comprobación 11,86 — la mejor hasta ahora; época 2 daba 12,42; 123 min).
   Época 5 en el paso 200/9.239 a las 14:20 (error 18,67) → las 3 que faltan hacia las ~20:30 si no se para.
 - Sin cambios en el código: sin ronda nueva con la que comparar. Último commit 7268758.
+
+### Tarea programada — 11 dic 15:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta banco_pc conectada a esta sesión (device_bash), solo lectura.
+- RT-DETRv2: época 5 en el paso 5.000/9.239 a las 15:20 (error 18,62, bajando despacio; ~2,5 min cada 200 pasos → la época 5
+  acaba hacia las 16:15, las 2 que faltan hacia las ~20:30 si no se para).
+- Sin cambios en el código: sin ronda nueva con la que comparar. Último commit b5462fa.
