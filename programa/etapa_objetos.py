@@ -459,7 +459,7 @@ def ajustar_mesas(t, objetos, X, N):
     if N is None: return
     N = np.asarray(N)
     for o in objetos:
-        if o["tipo"] not in ("mesa", "mesita") or len(o["idx"]) < 200: continue
+        if o["tipo"] not in CFG.get("tablero_tipos", ("mesa", "mesita")) or len(o["idx"]) < 200: continue
         b = o["caja"]; P_ = X[np.array(o["idx"])]; ztop = float(np.percentile(P_[:, 2], 92))
         if not 0.3 < ztop < 1.2: continue
         lo, hi = P_[:, :2].min(0) - 0.6, P_[:, :2].max(0) + 0.6
