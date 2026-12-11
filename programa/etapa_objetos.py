@@ -356,6 +356,8 @@ def ejecutar(t):
         for ins in inst:
             if ins["tipo"] != gr["tipo"] and not ({ins["tipo"], gr["tipo"]} <= {"mueble_bajo", "armario", "estanteria"}) \
                     and not (ESTORBO(ins["tipo"]) and ESTORBO(gr["tipo"])): continue
+            if CFG.get("gdino_armario_lampara") and gr.get("fuente") == "gdino" and gr["tipo"] in ("armario", "estanteria") \
+                    and ins["fuentes"] != {"gdino"}: continue   # sus armarios van aparte (solo para buscar la lámpara)
             inter = len(gr["idx"] & ins["union"])
             s_ = inter / min(len(gr["idx"]), len(ins["union"]))
             if s_ > solape: mejor, solape = ins, s_
@@ -372,7 +374,8 @@ def ejecutar(t):
     # (si la "cosa" está encima de un mueble —el gato o una manta en el sofá— no se quita: el mueble manda)
     de_mueble = set()
     for ins in inst:
-        if not ESTORBO(ins["tipo"]) and ins["n"] >= 3: de_mueble |= ins["union"]
+        if not ESTORBO(ins["tipo"]) and ins["n"] >= 3 and not (CFG.get("gdino_armario_lampara") and ins["fuentes"] == {"gdino"}
+                                                               and ins["tipo"] in ("armario", "estanteria")): de_mueble |= ins["union"]
     for ins in inst:
         if not ESTORBO(ins["tipo"]) or ins["n"] < 2: continue
         idx = np.array([i for i, v in ins["votos"].items() if v >= max(1, int(round(ins["n"] * 0.3))) and i not in de_mueble], int)
