@@ -69,7 +69,7 @@ def obb_xy(P):
         def area(y_):
             c_, s_ = np.cos(y_), np.sin(y_); L_ = (xy - m) @ np.array([[c_, s_], [-s_, c_]]).T
             d_ = np.percentile(L_, 98.5, 0) - np.percentile(L_, 1.5, 0); return d_[0] * d_[1]
-        if w[1] < float(CFG.get("obb_cuadrado", 1.6)) * w[0] and area(yaw - r) <= 1.15 * area(yaw): yaw -= r   # solo si el eje PCA es dudoso (casi cuadrado)
+        if w[1] < float(CFG.get("obb_cuadrado", 0)) * w[0] and area(yaw - r) <= 1.15 * area(yaw): yaw -= r   # (apagado: ver alinear_cajas)
     c, s = np.cos(yaw), np.sin(yaw); Rr = np.array([[c, s], [-s, c]])
     loc = (xy - m) @ Rr.T
     lo, hi = np.percentile(loc, 1.5, 0), np.percentile(loc, 98.5, 0)
@@ -429,6 +429,7 @@ def ejecutar(t):
     # (11 dic, salón de Pol) la lámpara de pie solo la encuentra GroundingDINO… llamándola «armario» (luego la regla de la
     # columna la separa). Con «gdino_armario_lampara» se dejan entrar sus armarios, pero los que solo vio él y no han acabado
     # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
+    objetos = alinear_cajas(objetos, X)
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
@@ -441,6 +442,27 @@ def ejecutar(t):
 
 
 SIN_FILTRO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+
+
+def alinear_cajas(objetos, X):
+    """(11 dic, salón de Pol: la mesa y el radiador salían girados 35–60°) al final, los muebles que no son sillas se alinean
+    con las paredes si la caja alineada no es claramente más grande que la girada (≤ alinear_holgura). Las sillas se dejan
+    como estén: alrededor de una mesa suelen estar giradas de verdad."""
+    hol = float(CFG.get("alinear_holgura", 1.15))
+    if not hol: return objetos
+    for o in objetos:
+        b = o["caja"]
+        if o["tipo"] in ("silla", "sillon") or len(o["idx"]) < 100: continue
+        r = (b["yaw"] + np.pi / 4) % (np.pi / 2) - np.pi / 4
+        if abs(r) < 1e-3: continue
+        xy = X[np.array(o["idx"])][:, :2]; m = xy.mean(0)
+        def caja(y_):
+            c_, s_ = np.cos(y_), np.sin(y_); Rr = np.array([[c_, s_], [-s_, c_]]); L_ = (xy - m) @ Rr.T
+            lo, hi = np.percentile(L_, 1.5, 0), np.percentile(L_, 98.5, 0); cen = m + ((lo + hi) / 2) @ Rr
+            return (hi - lo).prod(), dict(cx=float(cen[0]), cy=float(cen[1]), sx=float(hi[0] - lo[0]), sy=float(hi[1] - lo[1]), yaw=float(y_))
+        a0, _ = caja(b["yaw"]); a1, nb = caja(b["yaw"] - r)
+        if a1 <= hol * a0: b.update(nb)
+    return objetos
 
 
 def lamparas_de_gdino(t, insts, objetos, P, sub, X, f_voto):
