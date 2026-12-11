@@ -688,3 +688,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   el entrenamiento ha terminado. La sesión principal ya lo está probando en el banco (rt_precalc.out, codigo_evrt: 15 casas
   precalculadas a las 16:21, ~30–40 s por casa).
 - Sin cambios en el código: sin ronda nueva con la que comparar; se espera la nota del banco con RT-DETRv2. Último commit e776478.
+
+### Tarea programada — 11 dic 17:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta banco_pc conectada a esta sesión (device_bash), solo lectura.
+- Primera prueba de RT-DETRv2 en el banco (comparar_rt.out, 16:33–16:35, sesión principal): defectos actuales 58,74 · RT-DETRv2 tal cual
+  51,02 · umbral 0,56 → 57,78 · umbral 0,62 → 58,19 · umbral 0,74 → 42,69. De momento NO supera al detector actual (−0,55 en el mejor caso).
+- La sesión principal sigue con una 2.ª pasada (rt2_precalc.out: precalculando casas, ~40 s por casa, iba por la 42897939 a las 17:20).
+- Sin cambios en el código: la sesión principal está probando el detector ahora mismo y sin ronda nueva no hay con qué comparar.
