@@ -494,7 +494,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
     Varias baldas una encima de otra (mismo tramo de pared) son una sola estantería."""
     B, H = med["caja"], float(med["alto"])
     zmin, dmax = float(CFG.get("balda_z_min", 1.05)), float(CFG.get("balda_pared_max", 0.4))
-    m = (N[:, 2] > 0.85) & (X[:, 2] > zmin) & (X[:, 2] < H - 0.3)
+    m = (N[:, 2] > 0.85) & (X[:, 2] > zmin) & (X[:, 2] < H - float(CFG.get("balda_techo", 0.4)))   # pegado al techo: dintel o caja de persiana
     for o in objetos:   # fuera lo que ya es de otro mueble (con un margen)
         b = o["caja"]; mg = 0.08; esc = o["tipo"] == "escalera"   # la escalera sigue subiendo por encima de su caja: peldaños ≠ baldas
         sx_, sy_ = (b["sx"], b["sy"]) if abs(np.sin(b.get("yaw", 0.0))) < 0.5 else (b["sy"], b["sx"])
