@@ -779,3 +779,14 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - Carpeta banco_pc conectada a esta sesión (device_bash), solo lectura.
 - La sesión principal sigue con el banco (visto_frac 0,8 y visto_min 4: 60,42; comparar_forma.out a las 22:20). Último commit 48f62c7.
 - Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
+
+### 11 dic 22:20–23:00
+- visto_min 6 → 4: banco 60,24 → **60,42** (entreno 62,2 · prueba 59,2; con 3 da 60,42 y con 5, 60,39).
+- visto_frac_silla 0,7 subía el banco a 60,61, pero en el salón de Pol quitaba una silla de verdad (7 detecciones en 11 fotos).
+  Se queda en 0,56 (0,7 × visto_frac).
+- Barrido sin mejora: umbral_propio (no cambia nada, la caché está a 0,15), min_detecciones 2/4, voto_frac 0,15/0,18/0,22,
+  union_solape 0,25/0,4, voto_max 3/5, min_puntos 300/600, visto_frac 0,7/0,9 con los otros valores nuevos.
+- estorbos.json: lo que se quita (trastos, la «silla» del radiador) también se limpia de la foto de la pared. En el salón ya no
+  sale la mancha blanca junto al radiador.
+- Visor: con doble clic desde el disco se quedaba «Cargando…» (el navegador no deja leer piso.json desde file://).
+  etapa_visor genera abrir_aqui.html con todo dentro (16 MB en el salón). Pol también tiene el visor publicado como artefacto.
