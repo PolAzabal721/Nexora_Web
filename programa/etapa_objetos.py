@@ -494,7 +494,10 @@ def ajustar_mesas(t, objetos, X, N):
             # tiene puntos y queda suelto: se alarga la caja a tiras de 10 cm mientras cada tira tenga tablero (≥ 15 % ocupado;
             # se perdona una tira vacía). Salón: 0,97×1,17 → 1,17×1,77 (real 1,0×1,73); banco 39 casas 59,25 → 59,39
             x0_, x1_, y0_, y1_ = nb["cx"] - nb["sx"] / 2, nb["cx"] + nb["sx"] / 2, nb["cy"] - nb["sy"] / 2, nb["cy"] + nb["sy"] / 2
+            sillas_ = [(q["caja"]["cx"], q["caja"]["cy"]) for q in objetos if q["tipo"] == "silla"]
             def ocup(xa, xb, ya, yb):
+                # una silla dentro de la tira: ahí acaba la mesa (su respaldo, a la altura del tablero, engañaba; salón de Pol)
+                if any(xa - 0.05 < sx_ < xb + 0.05 and ya - 0.05 < sy_ < yb + 0.05 for sx_, sy_ in sillas_): return -1.0
                 k = (Q[:, 0] > xa) & (Q[:, 0] < xb) & (Q[:, 1] > ya) & (Q[:, 1] < yb)
                 if not k.any(): return 0.0
                 n_ = len(np.unique(np.floor(Q[k, :2] / 0.04).astype(int), axis=0))
@@ -506,6 +509,7 @@ def ajustar_mesas(t, objetos, X, N):
                     elif lado_ == "x1": o_ = ocup(x1_, x1_ + 0.1, y0_, y1_)
                     elif lado_ == "y0": o_ = ocup(x0_, x1_, y0_ - 0.1, y0_)
                     else: o_ = ocup(x0_, x1_, y1_, y1_ + 0.1)
+                    if o_ < 0: break
                     if o_ < float(CFG.get("mesa_alargar_ocup", 0.15)):
                         hueco += 1
                         if hueco > 1: break
