@@ -639,3 +639,10 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   las 6 que faltan hacia las ~21:00 si no se para).
 - Sin cambios en el código: sin ronda nueva con la que comparar y la sesión principal está tocando etapa_objetos ahora mismo
   (alinear_cajas, salón de Pol; banco 58,74–58,81). Último commit 5828e5f.
+
+### Tarea programada — 11 dic 10:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
+- RT-DETRv2: FIN época 2 a las 10:08 (entreno 21,04, comprobación 12,42 — la mejor; antes 12,88; 121 min). Época 3 en el paso
+  800/9.239 a las 10:19 (error 20,36; ~2,5 min cada 200 pasos → ~2 h por época, las 5 que faltan hacia las ~20:00 si no se para).
+- Sin cambios en el código: sin ronda nueva con la que comparar; la sesión principal sigue con el salón de Pol. Último commit 019d3e6.
