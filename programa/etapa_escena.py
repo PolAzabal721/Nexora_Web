@@ -65,6 +65,7 @@ def ejecutar(t):
         normal = np.cross(up, eu)   # (hacia fuera; textura_plano usa el valor absoluto)
         img, cob = g.textura_plano(cams, a3, eu, up, L, H, px_m=220, normal=normal)
         img = limpiar_detras(img, tapado_en_pared(objs, a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
+        if CFG.get("limpiar_escalera", True): img = limpiar_escalera(img, objs, a, b, L, 220)
         paredes.append(dict(nombre=n, a=list(a), b=list(b), textura=guardar(t, n + ".jpg", img), cobertura=cob))
         t.mensaje(f"Textura {n}: {cob * 100:.0f} % vista")
     img, cob = g.textura_plano(cams, np.array([X0, Y0, 0.0]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=220, normal=up, solo_frontal=0.15)
@@ -325,6 +326,30 @@ def tapado_en_pared(objs, a, b, L):
         if min(ds) < 0.6 and max(us) > 0 and min(us) < L:
             out.append((max(0.0, min(us)), min(L, max(us)), bx["z1"]))
     return out
+
+
+def limpiar_escalera(img, objs, a, b, L, px_m):
+    """(salón de Pol: debajo de la escalera salían cuadros negros y grises pixelados) la pared detrás de una escalera casi no
+    se ve en las fotos y trae trozos de la propia escalera y del hueco de debajo: se pinta con el color de la pared de al lado,
+    fila a fila (a ambos lados del tramo), en toda la altura"""
+    a = np.array(a, float); eu = (np.array(b, float) - a) / L; nor = np.array([eu[1], -eu[0]])
+    out = img.astype(np.float32).copy(); w = img.shape[1]
+    for o in objs:
+        if o["tipo"] != "escalera": continue
+        bx = o["caja"]; c, s_ = math.cos(bx["yaw"]), math.sin(bx["yaw"])
+        P = [np.array([bx["cx"], bx["cy"]]) + sx * bx["sx"] / 2 * np.array([c, s_]) + sy * bx["sy"] / 2 * np.array([-s_, c]) for sx in (-1, 1) for sy in (-1, 1)]
+        ds = [float((p - a) @ nor) for p in P]; us = [float((p - a) @ eu) for p in P]
+        if min(ds) > 0.6 or max(us) <= 0 or min(us) >= L: continue
+        c0, c1 = int(max(0.0, min(us)) * px_m), int(min(L, max(us)) * px_m) + 1
+        m_ = int(0.4 * px_m); lados = []
+        if c0 - m_ >= 0: lados.append(out[:, c0 - m_:c0])
+        if c1 + m_ <= w: lados.append(out[:, c1:c1 + m_])
+        if not lados: continue
+        ref = np.median(np.concatenate(lados, 1), axis=1)   # color por fila
+        from scipy import ndimage
+        ref = ndimage.uniform_filter1d(ref, 25, axis=0)
+        out[:, c0:c1] = ref[:, None]
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 
 def limpiar_detras(img, tapado, H, px_m):
