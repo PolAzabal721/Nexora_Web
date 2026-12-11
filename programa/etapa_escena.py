@@ -440,7 +440,7 @@ def refinar_tele(t, o, paredes, H, px_m=220):
     # (Pol: «la tele se ve rara», salía doble) la tele de la foto sigue pintada en la pared: se limpia con la medida nueva
     if CFG.get("limpiar_tele", True):
         im_ = np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("RGB"))
-        ua_ = u0 + x0_ / px_m - 0.05; ub_ = u0 + x1_ / px_m + 0.05
+        ua_ = u0 + x0_ / px_m - 0.12; ub_ = u0 + x1_ / px_m + 0.12
         im_ = limpiar_detras(im_, [(max(0.0, ua_), min(L, ub_), b["z1"] + 0.05, "tele")], H, px_m)
         Image.fromarray(im_).save(t.ruta("texturas", w["textura"]), quality=92)
     return True
