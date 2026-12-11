@@ -773,3 +773,9 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   - visto_frac_silla 0,3 con 0,7: 60,02 · 0,6 con 0,7: 60,33.
 - Radiador: la silla falsa se busca en la unión de todos los tramos (el del detector, el pegado a la pared y el del frente).
   Con el frente, más corto, volvía a salir.
+
+### Tarea programada — 11 dic 22:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta banco_pc conectada a esta sesión (device_bash), solo lectura.
+- La sesión principal sigue con el banco (visto_frac 0,8 y visto_min 4: 60,42; comparar_forma.out a las 22:20). Último commit 48f62c7.
+- Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
