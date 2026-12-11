@@ -602,3 +602,7 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   57,9/57,4/57,6 · visto .5 58,4/57,8 · silla 2 59,1/57,6 · u.62 57,8/58,0 · min_det2+voto.3 58,1/51,5 · unión .4 58,8/57,6 ·
   min_puntos 250 58,4/57,9 · gdino 50,2/42,6/45,8. → confirma el PC: los defectos de hoy son los mejores. (resultados_propio_4.json)
   Lanzada la 5.ª (NMS .5, voto .25, visto_min 4, visto silla .2, u.72, min_puntos 300 + voto .25, unión .35, sillas fuertes 3).
+- 06:30 (11 dic) 5.ª comparación GitHub (38 casas) entreno/prueba/todas: DEFECTO 58,4/56,8/57,5 · NMS .5 = defecto ·
+  voto .25 57,6/53,7 · visto_min 4 = defecto · visto .45 + silla .2 58,4/56,3 · u.72 59,8/55,5 · min_puntos 300 + voto .25
+  57,5/53,6 · unión .35 57,6/56,2 · sillas fuertes 3 58,4/56,9/57,6. → ninguna mejora: los ajustes de reglas están agotados
+  con este detector. Lo siguiente: terminar el RT-DETRv2 (faltan 6 de 8 épocas, ~8 h de PC) y probarlo con un vídeo real de Pol.
