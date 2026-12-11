@@ -583,7 +583,7 @@ def escalera_por_peldanos(t, objetos, X, N, med):
         pend = [(Uo[j] - Uo[i]) / (Zo[j] - Zo[i]) for i in range(len(Zo)) for j in range(i + 1, len(Zo)) if abs(Zo[j] - Zo[i]) > 0.1]
         if pend: run = float(abs(np.median(pend)))
         w = np.array([-u[1], u[0]])
-        anchos = [np.percentile(c_[2] @ w, 95) - np.percentile(c_[2] @ w, 5) for c_, k_ in zip(capas, ok) if k_]
+        anchos = [np.percentile(c_[2] @ w, 92) - np.percentile(c_[2] @ w, 8) for c_, k_ in zip(capas, ok) if k_]
         cen_w = float(np.median([np.median(c_[2] @ w) for c_, k_ in zip(capas, ok) if k_]))
         ancho = float(np.clip(np.median(anchos), 0.6, 1.6))
         z_ini = float(Z[ok].min()); tabica = float(np.median(np.diff(np.sort(Z[ok])))) if ok.sum() > 2 else 0.18
