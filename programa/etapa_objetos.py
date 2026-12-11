@@ -443,6 +443,9 @@ def ejecutar(t):
     if CFG.get("gdino_armario_lampara"):
         objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
+    if CFG.get("aire_acondicionado", True) and "n" in cj.files:
+        objetos = objetos + aires_por_geometria(t, objetos, X, cj["n"], med, C)
+        for k, o in enumerate(objetos): o["id"] = k
     if CFG.get("baldas_geometria", True) and "n" in cj.files:
         objetos = objetos + baldas_por_geometria(t, objetos, X, cj["n"], med, C)
         for k, o in enumerate(objetos): o["id"] = k
@@ -634,6 +637,42 @@ def ajustar_tapas(t, objetos, X, N):   # APAGADO: banco 60,42 → 60,24 (la casa
         if mejor is None or mejor > b["z1"] - 0.06: continue   # la tapa ya es lo de arriba
         t.log(f"{o['tipo']}: tapa a {mejor:.2f} m (la caja llegaba a {b['z1']:.2f} por lo que tiene encima)")
         b["z1"] = float(mejor + 0.015)
+
+
+def aires_por_geometria(t, objetos, X, N, med, C=None):
+    """(11 dic, Pol: «el aire acondicionado sale plano») el split de la pared: una caja de 0,6-1,3 m de largo y 20-45 cm de
+    alto, colgada a menos de 70 cm del techo, que sobresale 12-40 cm de la pared y tiene un frente liso mirando a la
+    habitación. No lo ve ningún detector: se busca por la forma."""
+    B, H = med["caja"], float(med["alto"]); nuevos = []
+    for lado in ("x0", "x1", "y0", "y1"):
+        perp = 0 if lado[0] == "x" else 1; eje = 1 - perp
+        d = np.abs(X[:, perp] - B[lado])
+        m = (d > 0.08) & (d < 0.42) & (X[:, 2] > H - 0.75) & (X[:, 2] < H - 0.04)
+        for o in objetos:
+            bq = o["caja"]; m &= ~((np.abs(X[:, 0] - bq["cx"]) < bq["sx"] / 2 + 0.05) & (np.abs(X[:, 1] - bq["cy"]) < bq["sy"] / 2 + 0.05)
+                                 & (X[:, 2] > bq["z0"] - 0.05) & (X[:, 2] < bq["z1"] + 0.05))
+        I = np.where(m)[0]
+        if len(I) < 300: continue
+        V = np.floor(np.c_[X[I, eje], X[I, 2]] / 0.04).astype(int); V -= V.min(0)
+        occ = np.zeros(V.max(0) + 1, np.uint16); np.add.at(occ, tuple(V.T), 1)
+        lab, nl = ndimage.label(occ >= 3, structure=np.ones((3, 3)))
+        for k in range(1, nl + 1):
+            J = I[lab[tuple(V.T)] == k]
+            if len(J) < 300: continue
+            u, z, dd = X[J, eje], X[J, 2], d[J]
+            lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 97) - np.percentile(z, 3); hd = np.percentile(dd, 95)
+            frente = (np.abs(np.asarray(N)[J, perp]) > 0.7).mean()
+            if not (0.6 < lu < 1.3 and 0.15 < hz < 0.45 and 0.12 < hd < 0.42 and frente > 0.4): continue
+            ua, ub = np.percentile(u, 3), np.percentile(u, 97); sg = 1 if lado.endswith("0") else -1
+            cp = B[lado] + sg * hd / 2
+            cx, cy = ((ua + ub) / 2, cp) if eje == 0 else (cp, (ua + ub) / 2)
+            sx, sy = (ub - ua, hd) if eje == 0 else (hd, ub - ua)
+            caja = dict(cx=float(cx), cy=float(cy), sx=float(sx), sy=float(sy), yaw=0.0, z0=float(np.percentile(z, 3)), z1=float(np.percentile(z, 97)))
+            nuevos.append(dict(id=0, tipo="otro", nombre="aire acondicionado", fuentes=["forma"], confianza=0.4, detecciones=0, votos_tipo={},
+                               puntos=int(len(J)), caja=caja, colgado=True, aire=True,
+                               color=([int(v) for v in np.median(C[J], 0)[:3]] if C is not None else [235, 235, 232]), idx=J.tolist()))
+            t.log(f"aire acondicionado en la pared {lado}: {lu:.2f} × {hz:.2f} m, sobresale {hd:.2f} m")
+    return nuevos
 
 
 def baldas_por_geometria(t, objetos, X, N, med, C=None):
