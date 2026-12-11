@@ -595,7 +595,7 @@ def escalera_por_peldanos(t, objetos, X, N, med):
         if CFG.get("escalera_debug"):
             for (z_, c_, S_), k_ in zip(capas, ok): t.log(f"  capa z {z_:.2f} centro ({c_[0]:.2f}, {c_[1]:.2f}) puntos {len(S_)} {'ok' if k_ else 'fuera'}")
         w = np.array([-u[1], u[0]])
-        anchos = [np.percentile(c_[2] @ w, 92) - np.percentile(c_[2] @ w, 8) for c_, k_ in zip(capas, ok) if k_]
+        anchos = [np.percentile(c_[2] @ w, 95) - np.percentile(c_[2] @ w, 5) for c_, k_ in zip(capas, ok) if k_]
         cen_w = float(np.median([np.median(c_[2] @ w) for c_, k_ in zip(capas, ok) if k_]))
         ancho = float(np.clip(np.median(anchos), 0.6, 1.6))
         z_ini = float(Z[ok].min()); tabica = float(np.median(np.diff(np.sort(Z[ok])))) if ok.sum() > 2 else 0.18
