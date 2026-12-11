@@ -755,3 +755,9 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   Banco 59,38, igual.
 - Las baldas toman el color real (la mediana de sus puntos).
 - tablero_tipos: con camas, banco 59,38 (igual); con muebles bajos, 59,05 (baja). Por defecto, solo mesas.
+
+### Tarea programada — 11 dic 21:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
+- Último movimiento de la sesión principal: comparar_forma.out a las 21:01 (banco 59,38). Último commit 64e9ae5.
+- Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
