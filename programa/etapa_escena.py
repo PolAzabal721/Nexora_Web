@@ -147,7 +147,11 @@ def partir_escalonados(t, objs):
     return nuevos
 
 
+CRUDO = {}
+
+
 def ejecutar(t):
+    CRUDO.clear()
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])
     if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs)
     B = med["caja"]; H = med["alto"]; X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
@@ -160,6 +164,7 @@ def ejecutar(t):
         a3 = np.array([a[0], a[1], 0.0]); b3 = np.array([b[0], b[1], 0.0]); L = np.linalg.norm(b3 - a3); eu = (b3 - a3) / L
         normal = np.cross(up, eu)   # (hacia fuera; textura_plano usa el valor absoluto)
         img, cob = g.textura_plano(cams, a3, eu, up, L, H, px_m=220, normal=normal)
+        CRUDO[n + ".jpg"] = img.copy()   # sin limpiar: para medir la tele en la pared (refinar_tele)
         img = limpiar_detras(img, tapado_en_pared(objs + [dict(tipo="estorbo", caja=dict(e_, yaw=e_.get("yaw", 0.0))) for e_ in t.leer("estorbos.json", [])
                                                          if CFG.get("limpiar_estorbos", True) and e_["z1"] < 1.3], a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
         if CFG.get("limpiar_escalera", True): img = limpiar_escalera(img, objs, a, b, L, 220)   # (el ladrillo ya sale como columna 3D; la barandilla y el pasamanos pintados salían dobles)
@@ -409,7 +414,7 @@ def refinar_tele(t, o, paredes, H, px_m=220):
         if -0.1 < d < 0.6 and (mejor is None or d < mejor[0]): mejor = (d, w, a, eu, nor, L)
     if mejor is None: return
     d, w, a, eu, nor, L = mejor
-    img = np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("L")).astype(np.float32)
+    img = (np.asarray(Image.fromarray(CRUDO[w["textura"]]).convert("L")) if w["textura"] in CRUDO else np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("L"))).astype(np.float32)
     uc = float((p - a) @ eu); ancho0 = max(b["sx"], b["sy"])
     u0, u1 = max(0, uc - 1.1), min(L, uc + 1.1); z0, z1 = max(0.05, b["z0"] - 0.25), min(H - 0.05, b["z1"] + 0.35)
     c0, c1 = int(u0 * px_m), int(u1 * px_m); r0, r1 = int((H - z1) * px_m), int((H - z0) * px_m)
