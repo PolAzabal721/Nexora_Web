@@ -380,8 +380,8 @@ def ejecutar(t):
         usados[idx] = True; quitados += 1; basura.append(sub[idx])
     if quitados: t.log(f"cosas que no son muebles quitadas: {quitados}")
     solo_gd = lambda x: CFG.get("gdino_armario_lampara") and x["tipo"] in ("armario", "estanteria") and x.get("fuentes") in ({"gdino"}, ["gdino"])
-    for ins in sorted(inst, key=lambda x: (solo_gd(x), -x["n"])):   # los armarios que solo ve GroundingDINO, los últimos
-        if ESTORBO(ins["tipo"]): continue
+    for ins in sorted(inst, key=lambda x: -x["n"]):
+        if ESTORBO(ins["tipo"]) or solo_gd(ins): continue   # los armarios que solo ve GroundingDINO: solo para la lámpara (abajo)
         # (10 dic) mínimo de fotos por TIPO: las sillas y mesas se tapan unas a otras y salen en menos fotos que un armario
         if ins["n"] < int((CFG.get("min_det_tipo") or {}).get(ins["tipo"], N_MIN)): continue
         # (11 dic, salón de Pol) voto por TIPO: un sofá en L grande sale a trozos en cada foto, así que cada punto tiene pocos
@@ -414,7 +414,7 @@ def ejecutar(t):
     # columna la separa). Con «gdino_armario_lampara» se dejan entrar sus armarios, pero los que solo vio él y no han acabado
     # siendo lámpara se quitan (en el banco, sus armarios bajaban la nota 2 puntos).
     if CFG.get("gdino_armario_lampara"):
-        objetos = [o for o in objetos if not (o["tipo"] in ("armario", "estanteria") and o.get("fuentes") == ["gdino"])]
+        objetos = objetos + lamparas_de_gdino(t, [i_ for i_ in inst if solo_gd(i_)], objetos, P, sub, X, F_VOTO)
         for k, o in enumerate(objetos): o["id"] = k
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
@@ -425,6 +425,37 @@ def ejecutar(t):
 
 
 SIN_FILTRO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+
+
+def lamparas_de_gdino(t, insts, objetos, P, sub, X, f_voto):
+    """armarios que solo vio GroundingDINO: si dentro hay una columna alta y estrecha que baja hacia el suelo (el pie de una
+    lámpara), se añade la lámpara de pie; el resto se descarta. No toca los demás muebles."""
+    usados = set()
+    for o in objetos: usados.update(o["idx"])
+    nuevas = []
+    for ins in insts:
+        if ins["n"] < 3: continue
+        minv = max(1, int(round(ins["n"] * f_voto)))
+        I = np.array([sub[i] for i, v in ins["votos"].items() if v >= minv and sub[i] not in usados], int)
+        if len(I) < 300: continue
+        P_ = X[I]; celda = np.floor(P_[:, :2] / 0.05).astype(int)
+        claves, inv = np.unique(celda, axis=0, return_inverse=True); inv = inv.ravel()
+        zmin = np.full(len(claves), 9.0); zmax = np.full(len(claves), -9.0)
+        np.minimum.at(zmin, inv, P_[:, 2]); np.maximum.at(zmax, inv, P_[:, 2])
+        col = ((zmax - zmin) > 0.9) & (zmin < 1.0)
+        if not col.any(): continue
+        cc = claves[col]
+        if ((cc.max(0) - cc.min(0) + 1) * 0.05).max() > 0.35: continue
+        cerca = np.zeros(len(claves), bool)
+        for k in np.where(col)[0]: cerca |= np.abs(claves - claves[k]).max(1) <= 1
+        J = I[cerca[inv]]
+        if len(J) < 150: continue
+        b = obb_xy(X[J]); b["z0"] = 0.0
+        nuevas.append(dict(id=0, tipo="lampara_pie", nombre=NOMBRE_ES["lampara_pie"], fuentes=["gdino"], confianza=0.5, detecciones=ins["n"],
+                           votos_tipo={"armario": round(ins["tipos"].get("armario", 0), 2)}, puntos=int(len(J)), caja=b,
+                           color=[128, 128, 128], idx=J.tolist()))
+    if nuevas: t.log(f"lámparas de pie encontradas en armarios de GroundingDINO: {len(nuevas)}")
+    return nuevas
 
 
 def visto_y_no_detectado(t, objetos, X, elegidas):
