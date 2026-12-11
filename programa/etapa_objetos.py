@@ -469,8 +469,8 @@ def ajustar_mesas(t, objetos, X, N):
         vs = 0.04; ij = np.floor((Q[:, :2] - lo) / vs).astype(int); dims = ij.max(0) + 1
         occ = np.zeros(dims, bool); occ[tuple(ij.T)] = True
         # (salón de Pol) del tablero solo salen bien los BORDES (el centro, liso, casi no tiene puntos): cerrar huecos y rellenar
-        occ = ndimage.binary_closing(np.pad(occ, 4), iterations=int(CFG.get("mesa_cierre", 3)))[4:-4, 4:-4]
-        if CFG.get("mesa_rellenar", True): occ = ndimage.binary_fill_holes(occ)
+        occ = ndimage.binary_closing(np.pad(occ, 4), iterations=int(CFG.get("mesa_cierre", 1)))[4:-4, 4:-4]
+        if CFG.get("mesa_rellenar", False): occ = ndimage.binary_fill_holes(occ)
         lab, n = ndimage.label(occ, structure=np.ones((3, 3)))
         if n == 0: continue
         c_ = np.floor((np.array([b["cx"], b["cy"]]) - lo) / vs).astype(int); c_ = np.clip(c_, 0, dims - 1)
@@ -520,13 +520,14 @@ def baldas_por_geometria(t, objetos, X, N, med):
             lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 95) - np.percentile(z, 5)
             hd = np.percentile(dd, 97) - np.percentile(dd, 3)
             if not (0.3 < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax): continue
-            # debajo de una balda se ve la pared (hueco); debajo del techo de un armario o de una campana, el frente del mueble
+            # debajo del techo de un armario o de una campana hay un FRENTE liso (plano vertical a la profundidad del mueble que
+            # cubre todo el largo); debajo de una balda, la pared o cosas sueltas (otras baldas con libros, en el salón de Pol)
             ua, ub, zt, dh = np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97))
-            q = (X[:, eje] > ua) & (X[:, eje] < ub) & (d > 0.07) & (d < dh) & (X[:, 2] > zt - 0.4) & (X[:, 2] < zt - 0.06)
+            q = ((X[:, eje] > ua) & (X[:, eje] < ub) & (np.abs(d - dh) < 0.07) & (X[:, 2] > zt - 0.4) & (X[:, 2] < zt - 0.06)
+                 & (np.abs(N[:, perp]) > 0.7))
             if q.sum() > 20:
-                Vq = np.unique(np.floor(np.c_[X[q, eje], X[q, 2], d[q]] / 0.04).astype(int), axis=0)
-                tot = max(1, int((ub - ua) / 0.04) * 8 * max(1, int((dh - 0.07) / 0.04)))
-                if len(Vq) / tot > float(CFG.get("balda_hueco_max", 0.08)): continue
+                cub = len(np.unique(np.floor(np.c_[X[q, eje], X[q, 2]] / 0.04).astype(int), axis=0)) / max(1, int((ub - ua) / 0.04) * 8)
+                if cub > float(CFG.get("balda_frente_max", 0.5)): continue
             if True: tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
         # juntar las tablas apiladas en el mismo tramo de pared
         tablas.sort(key=lambda x: x[2]); grupos_ = []
