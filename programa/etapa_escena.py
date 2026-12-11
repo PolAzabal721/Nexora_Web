@@ -431,6 +431,12 @@ def refinar_tele(t, o, paredes, H, px_m=220):
     zt0 = max(H - (r0 + y1_) / px_m, b["z0"] - 0.1)   # proyectada en la pared sale algo más baja (está delante)
     b["z0"], b["z1"] = float(zt0), float(zt0 + alto)
     t.mensaje(f"Tele medida en la pared: {ancho0:.2f} → {ancho:.2f} m de ancho")
+    # (Pol: «la tele se ve rara», salía doble) la tele de la foto sigue pintada en la pared: se limpia con la medida nueva
+    if CFG.get("limpiar_tele", True):
+        im_ = np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("RGB"))
+        ua_ = u0 + x0_ / px_m - 0.05; ub_ = u0 + x1_ / px_m + 0.05
+        im_ = limpiar_detras(im_, [(max(0.0, ua_), min(L, ub_), b["z1"] + 0.05, "tele")], H, px_m)
+        Image.fromarray(im_).save(t.ruta("texturas", w["textura"]), quality=92)
 
 
 def ampliar_cortina(t, o, paredes, H, px_m=220):
@@ -510,7 +516,9 @@ def limpiar_detras(img, tapado, H, px_m):
     from scipy import ndimage
     out = img.astype(np.float32).copy(); h = img.shape[0]
     for u0, u1, zt, tipo in tapado:
-        c0, c1 = int(u0 * px_m), int(u1 * px_m) + 1
+        if tipo in ("mueble_bajo", "armario", "estorbo"):   # lo de encima sale desplazado en la pared (está delante de ella)
+            mg_ = float(CFG.get("limpiar_margen", 0.2)); u0, u1 = max(0.0, u0 - mg_), u1 + mg_
+        c0, c1 = int(u0 * px_m), min(img.shape[1], int(u1 * px_m) + 1)
         # (11 dic, Pol: «los objetos de encima de los muebles los coge raro, yo los quitaría») también se limpia una franja
         # ENCIMA del mueble (jarrones, marcos, cajas que se quedaban pintados en la pared), con el color de la pared más arriba
         enc = float(CFG.get("limpiar_encima", 0.4)) if zt < H - 0.9 and tipo in ("mueble_bajo", "armario", "estorbo") else 0.0   # (encima del sofá están las baldas: no)
