@@ -191,6 +191,15 @@ def ejecutar(t):
                 a_ = np.asarray(Image.open(t.ruta("texturas", tx["arriba"])).convert("RGB")).astype(np.float32); fr = a_
             o["color_tapa"] = [int(v) for v in np.median(fr.reshape(-1, 3), 0)]
             del tx["arriba"]
+        if o["tipo"] in ("mueble_bajo", "armario") and CFG.get("lados_lisos", True):
+            # (Pol: «se integran mal») los costados casi no se ven en las fotos y salían con trozos estirados de otras cosas:
+            # liso, del color del borde de la cara delantera
+            frente = "y0" if o.get("detras", 1) > 0 else "y1"
+            if frente in tx:
+                a_ = np.asarray(Image.open(t.ruta("texturas", tx[frente])).convert("RGB")).astype(np.float32)
+                w_ = max(2, int(a_.shape[1] * 0.04)); bor = np.concatenate([a_[:, :w_], a_[:, -w_:]], 1)
+                o["color_lados"] = [int(v) for v in np.median(bor.reshape(-1, 3), 0)]
+                for k_ in ("x0", "x1"): tx.pop(k_, None)
         o["texturas"] = tx
         if o["tipo"] in ("sofa", "sillon") and "respaldo" not in o:
             c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
@@ -394,8 +403,11 @@ def limpiar_detras(img, tapado, H, px_m):
     out = img.astype(np.float32).copy(); h = img.shape[0]
     for u0, u1, zt in tapado:
         c0, c1 = int(u0 * px_m), int(u1 * px_m) + 1
-        r_top = int(np.clip((H - zt - 0.03) * px_m, 0, h - 1))
-        r_a, r_b = int(np.clip((H - zt - 0.35) * px_m, 0, h)), int(np.clip((H - zt - 0.06) * px_m, 0, h))
+        # (11 dic, Pol: «los objetos de encima de los muebles los coge raro, yo los quitaría») también se limpia una franja
+        # ENCIMA del mueble (jarrones, marcos, cajas que se quedaban pintados en la pared), con el color de la pared más arriba
+        enc = float(CFG.get("limpiar_encima", 0.4)) if zt < H - 0.9 else 0.0
+        r_top = int(np.clip((H - zt - 0.03 - enc) * px_m, 0, h - 1))
+        r_a, r_b = int(np.clip((H - zt - enc - 0.35) * px_m, 0, h)), int(np.clip((H - zt - enc - 0.06) * px_m, 0, h))
         if r_b - r_a < 5 or c1 - c0 < 5: continue
         ref = np.median(out[r_a:r_b, c0:c1], axis=0)                      # color de la pared por columna, encima del mueble
         ref = ndimage.uniform_filter1d(ref, 15, axis=0)
