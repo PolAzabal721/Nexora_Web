@@ -701,3 +701,10 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   60,4/58,3/59,15 frente a Faster R-CNN v2 59,7/58,1/58,74 (+0,4). Salón de Pol: sofá en L completo (antes 2,3 × 1,1),
   lámpara de pie sí; mesa algo más pequeña y una silla de más. → POR DEFECTO RT-DETRv2 en el PC (pc.py; con carpeta de
   modelo: umbral_propio 0,15 y nota 0,48 automáticos). Otros umbrales: 0,4 53,9 · 0,56 58,6 · 0,62 58,8 · 0,68 57,8.
+
+### Tarea programada — 11 dic 18:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
+- La sesión principal está trabajando ahora mismo en etapa_objetos con el salón de Pol (radiador, estanterías colgadas, baldas;
+  escena_salon7.out a las 18:21, comparar_forma.json 18:19). Último commit a85189c.
+- Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
