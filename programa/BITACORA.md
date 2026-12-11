@@ -606,3 +606,11 @@ Resultado clave de la ronda 28 (40 casas): entreno (16) 51,1 / PRUEBA (24 nuevas
   voto .25 57,6/53,7 · visto_min 4 = defecto · visto .45 + silla .2 58,4/56,3 · u.72 59,8/55,5 · min_puntos 300 + voto .25
   57,5/53,6 · unión .35 57,6/56,2 · sillas fuertes 3 58,4/56,9/57,6. → ninguna mejora: los ajustes de reglas están agotados
   con este detector. Lo siguiente: terminar el RT-DETRv2 (faltan 6 de 8 épocas, ~8 h de PC) y probarlo con un vídeo real de Pol.
+
+### Tarea programada — 11 dic 07:40 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta conectada a esta sesión (device_bash), solo lectura.
+- El PC está encendido otra vez: RT-DETRv2 retomado desde la época 2 (paso 200/9.239 a las 07:37, error 21,2; ~2 min cada 200 pasos
+  → ~92 min por época, 6 épocas → acabaría hacia las 17:00). La sesión principal también está probando algo con salon_v2 (codigo_salon).
+- Sin cambios en el código: sin ronda nueva con la que comparar y las reglas están agotadas con este detector (5.ª comparación);
+  último commit de la sesión principal fd2a639.
