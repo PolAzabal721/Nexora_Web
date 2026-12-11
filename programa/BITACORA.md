@@ -735,3 +735,18 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - La carpeta banco_pc no estaba conectada a esta sesión: leída a través de Blender (MCP), sin tocar nada.
 - Último movimiento de la sesión principal: salon_completo.out a las 19:24. Último commit 987d9ce.
 - Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
+
+### 11 dic 20:20–20:45 — render del salón y más geometría
+- Render 360 del salón (19:24) visto por Claude y por Pol. Fallos: cuadros negros y grises bajo la escalera, dos juegos de sillas
+  distintos y la mesa corta.
+- Escalera (modelos_pro.escalera_pro): los bloques de debajo se solapaban todos y sus caras laterales coincidían en el mismo plano
+  (z-fighting en el render, que daba los cuadros). Ahora cada bloque es solo su columna. La limpieza de la pared detrás de la
+  escalera (limpiar_escalera) se probó y está apagada: borraba la columna de ladrillo y el pasamanos.
+- Sillas de la misma mesa (etapa_escena): mismo tamaño, alto y color (la mediana).
+- Mesa: se alarga a tiras de 10 cm mientras la tira tenga ≥ 15 % de tablero. Salón 0,97×1,17 → 1,17×1,77 (real 1,0×1,73).
+  **Banco 59,25 → 59,39.**
+- Baldas cortas (20-40 cm): solo valen junto a una balda buena (sin cadena). Salón: 5 baldas detrás del sofá. Banco 59,39.
+  Modo balda_debug para ver por qué se descarta cada una.
+- Radiador: el largo sale del frente (cara vertical a 4-16 cm de la pared, huecos ≤ 16 cm). Salón 1,50 → 1,36 m
+  (real 1,28). Banco 59,39 → 59,38: solo cambia la casa 43896354 (66,0 → 65,7), donde el radiador pasa de 1,73 a 1,32 m.
+  Se deja así: es ruido y en el salón mejora mucho.
