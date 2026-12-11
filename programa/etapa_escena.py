@@ -102,6 +102,20 @@ def ejecutar(t):
         uy = np.array([-math.sin(yaw), math.cos(yaw)])
         if uy @ v > 0: yaw += math.pi
         b["yaw"] = yaw; b["sx"] = b["sy"] = float(np.clip(max(b["sx"], b["sy"]), 0.42, 0.5))   # asiento cuadrado de silla
+    # (salón de Pol: en la misma mesa salían sillas de dos tamaños y colores) las sillas de una mesa son del mismo juego:
+    # mismo tamaño, alto y color (la mediana de todas)
+    if CFG.get("sillas_iguales", True) and mesas:
+        juegos = {}
+        for o in objs:
+            if o["tipo"] != "silla": continue
+            b = o["caja"]; k = min(range(len(mesas)), key=lambda i: np.hypot(mesas[i]["caja"]["cx"] - b["cx"], mesas[i]["caja"]["cy"] - b["cy"]))
+            if np.hypot(mesas[k]["caja"]["cx"] - b["cx"], mesas[k]["caja"]["cy"] - b["cy"]) < 1.6: juegos.setdefault(k, []).append(o)
+        for js in juegos.values():
+            if len(js) < 2: continue
+            lado = float(np.median([o["caja"]["sx"] for o in js])); z1m = float(np.median([o["caja"]["z1"] for o in js]))
+            colm = [int(v) for v in np.median([o["color"][:3] for o in js], 0)]
+            for o in js:
+                o["caja"]["sx"] = o["caja"]["sy"] = lado; o["caja"]["z0"] = 0.0; o["caja"]["z1"] = z1m; o["color"] = colm
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])
