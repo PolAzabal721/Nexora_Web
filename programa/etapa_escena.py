@@ -176,7 +176,8 @@ def ejecutar(t):
     t.mensaje(f"Suelo {suelo['cobertura'] * 100:.0f} % visto, techo {cob * 100:.0f} %")
     # la tele: pantalla negra = sin puntos 3D. Se busca como rectángulo oscuro en la foto de la pared encima de cada mueble bajo
     for o in objs:   # (11 dic) la tele que sí sale del detector suele salir estrecha (solo el marco tiene puntos): se mide en la pared
-        if o["tipo"] == "tele" and not o.get("desde_fotos") and CFG.get("refinar_tele", True): refinar_tele(t, o, paredes, H)
+        if o["tipo"] == "tele" and not o.get("desde_fotos") and CFG.get("refinar_tele", True):
+            if not refinar_tele(t, o, paredes, H) and CFG.get("limpiar_tele", True): limpiar_tele_pared(t, o, paredes, H)
     if not any(o["tipo"] == "tele" for o in objs):
         teles = buscar_teles(t, objs, paredes, H)
         for tv in teles:
@@ -437,6 +438,19 @@ def refinar_tele(t, o, paredes, H, px_m=220):
         ua_ = u0 + x0_ / px_m - 0.05; ub_ = u0 + x1_ / px_m + 0.05
         im_ = limpiar_detras(im_, [(max(0.0, ua_), min(L, ub_), b["z1"] + 0.05, "tele")], H, px_m)
         Image.fromarray(im_).save(t.ruta("texturas", w["textura"]), quality=92)
+    return True
+
+
+def limpiar_tele_pared(t, o, paredes, H, px_m=220):
+    """la tele no se pudo medir en la pared: se limpia la pared detrás con la caja que tiene (+15 cm a cada lado)"""
+    b = o["caja"]; p = np.array([b["cx"], b["cy"]])
+    for w in paredes:
+        a = np.array(w["a"]); e = np.array(w["b"]) - a; L = np.linalg.norm(e); eu = e / L; nor = np.array([eu[1], -eu[0]])
+        if not -0.1 < float((p - a) @ nor) < 0.6: continue
+        uc = float((p - a) @ eu); an = max(b["sx"], b["sy"]) / 2 + 0.15
+        im_ = np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("RGB"))
+        im_ = limpiar_detras(im_, [(max(0.0, uc - an), min(L, uc + an), b["z1"] + 0.05, "tele")], H, px_m)
+        Image.fromarray(im_).save(t.ruta("texturas", w["textura"]), quality=92); return
 
 
 def ampliar_cortina(t, o, paredes, H, px_m=220):
@@ -478,7 +492,7 @@ def tapado_en_pared(objs, a, b, L):
     """tramos (u0, u1, z_arriba) de la pared tapados por muebles pegados a ella"""
     a = np.array(a, float); eu = (np.array(b, float) - a) / L; nor = np.array([eu[1], -eu[0]]); out = []
     for o in objs:
-        if o["tipo"] in ("lampara_techo", "cortina", "escalera", "cuadro", "estanteria"): continue   # (la tele sí: salía doble, la de la foto y la 3D)
+        if o["tipo"] in ("lampara_techo", "cortina", "escalera", "tele", "cuadro", "estanteria"): continue   # la tele se limpia DESPUÉS de medirla en la pared (refinar_tele); si se limpia antes, ya no encuentra la pantalla
         bx = o["caja"]; c, s_ = math.cos(bx["yaw"]), math.sin(bx["yaw"])
         P = [np.array([bx["cx"], bx["cy"]]) + sx * bx["sx"] / 2 * np.array([c, s_]) + sy * bx["sy"] / 2 * np.array([-s_, c]) for sx in (-1, 1) for sy in (-1, 1)]
         ds = [float((p - a) @ nor) for p in P]; us = [float((p - a) @ eu) for p in P]
