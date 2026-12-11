@@ -805,3 +805,8 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   la dirección (recta si está a < 20°), Theil-Sen da la huella y la pendiente da el sentido.
   - Salón: sube hacia +y, huella 0,24, tabica 0,18, ancho 0,85, largo 3,78 m (hasta el piso de arriba).
   - Banco 60,42, igual.
+
+### Tarea programada — 11 dic 23:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- La sesión principal sigue trabajando (escalera por peldaños, banco 60,42; comparar_forma.out a las 23:15). Último commit 410aa13.
+- Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
