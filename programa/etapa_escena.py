@@ -519,11 +519,8 @@ def limpiar_escalera(img, objs, a, b, L, px_m):
         ds = [float((p - a) @ nor) for p in P]; us = [float((p - a) @ eu) for p in P]
         if min(ds) > 0.6 or max(us) <= 0 or min(us) >= L: continue
         c0, c1 = int(max(0.0, min(us)) * px_m), int(min(L, max(us)) * px_m) + 1
-        m_ = int(0.4 * px_m); lados = []
-        if c0 - m_ >= 0: lados.append(out[:, c0 - m_:c0])
-        if c1 + m_ <= w: lados.append(out[:, c1:c1 + m_])
-        if not lados: continue
-        ref = np.median(np.concatenate(lados, 1), axis=1)   # color por fila
+        # color por fila de TODA la pared (al lado de la escalera puede haber un pilar de ladrillo: salía todo marrón)
+        ref = np.median(out, axis=1)
         from scipy import ndimage
         ref = ndimage.uniform_filter1d(ref, 25, axis=0)
         out[:, c0:c1] = ref[:, None]
@@ -544,7 +541,7 @@ def limpiar_detras(img, tapado, H, px_m):
                 sa, sb = int(np.clip((H - zt - 0.8) * px_m, 0, img.shape[0])), ra
                 if rb - ra > 4 and sb - sa > 4 and cb - ca > 4:
                     blo = out[sa:sb, ca:cb]
-                    if float(np.median(blo.mean(2).std(0))) < float(CFG.get("limpiar_textura_max", 14)):
+                    if tipo != "estorbo" and float(np.percentile(blo.mean(2).std(0), 90)) < float(CFG.get("limpiar_textura_max", 14)):
                         rep = np.concatenate([blo[::-1], blo] * 4, 0)[:rb - ra]; out[ra:rb, ca:cb] = rep
         c0, c1 = int(u0 * px_m), min(img.shape[1], int(u1 * px_m) + 1)
         # (11 dic, Pol: «los objetos de encima de los muebles los coge raro, yo los quitaría») también se limpia una franja
@@ -553,7 +550,7 @@ def limpiar_detras(img, tapado, H, px_m):
         r_top = int(np.clip((H - zt - 0.03 - enc) * px_m, 0, h - 1))
         r_a, r_b = int(np.clip((H - zt - enc - 0.35) * px_m, 0, h)), int(np.clip((H - zt - enc - 0.06) * px_m, 0, h))
         if r_b - r_a < 5 or c1 - c0 < 5: continue
-        liso_ = float(np.median(out[r_a:r_b, c0:c1].mean(2).std(0))) if r_b > r_a else 99
+        liso_ = float(np.percentile(out[r_a:r_b, c0:c1].mean(2).std(0), 90)) if r_b > r_a else 99   # p90: una balda o un cuadro en unas pocas columnas ya cuenta (se copiaban en espejo)
         if CFG.get("limpiar_con_textura", True) and liso_ < float(CFG.get("limpiar_textura_max", 14)):   # si encima hay cuadros, liso
             # (11 dic, Pol: zonas lisas más claras en la pared de madera) se copia la pared de justo encima, en espejo hacia
             # abajo, para que siga la veta; el borde de arriba se funde unos píxeles con lo que había
