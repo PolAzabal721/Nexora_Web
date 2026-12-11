@@ -553,6 +553,10 @@ def escalera_por_peldanos(t, objetos, X, N, med):
         if o["tipo"] != "escalera": continue
         b = o["caja"]; r = max(b["sx"], b["sy"]) / 2 + 0.8
         m = (np.abs(X[:, 0] - b["cx"]) < r) & (np.abs(X[:, 1] - b["cy"]) < r) & (N[:, 2] > 0.9) & (X[:, 2] > 0.06) & (X[:, 2] < H + 0.5)
+        for q in objetos:   # sin lo que es de otros muebles (el asiento del sofá parecía un peldaño)
+            if q is o or q["tipo"] in ("lampara_techo", "cortina", "alfombra"): continue
+            bq = q["caja"]; sxq, syq = (bq["sx"], bq["sy"]) if abs(np.sin(bq.get("yaw", 0.0))) < 0.5 else (bq["sy"], bq["sx"])
+            m &= ~((np.abs(X[:, 0] - bq["cx"]) < sxq / 2 + 0.05) & (np.abs(X[:, 1] - bq["cy"]) < syq / 2 + 0.05) & (X[:, 2] < bq["z1"] + 0.05))
         Q = X[m]
         if len(Q) < 500: continue
         hz, ez = np.histogram(Q[:, 2], bins=np.arange(0.06, H + 0.5, 0.02))
@@ -562,7 +566,7 @@ def escalera_por_peldanos(t, objetos, X, N, med):
             S = Q[np.abs(Q[:, 2] - (ez[k] + 0.01)) < 0.02]
             capas.append((ez[k] + 0.01, np.median(S[:, :2], 0), S[:, :2]))
         nmax = max(len(c_[2]) for c_ in capas)
-        capas = [c_ for c_ in capas if len(c_[2]) >= 0.15 * nmax]   # las capas con pocos puntos (arriba del todo) engañan
+        capas = [c_ for c_ in capas if len(c_[2]) >= 0.05 * nmax]   # las capas con pocos puntos (arriba del todo) engañan
         if len(capas) < 3: continue
         # recta centro = a + v·z con las capas bajas (las de arriba tienen pocos puntos), descartando las que no encajan
         Z = np.array([c_[0] for c_ in capas]); C = np.array([c_[1] for c_ in capas])
