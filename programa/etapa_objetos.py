@@ -572,7 +572,11 @@ def escalera_por_peldanos(t, objetos, X, N, med):
         v = coef[1]; run = float(np.linalg.norm(v))
         if ok.sum() < 3 or not 0.9 < run < 2.2:
             t.log(f"escalera: peldaños no claros (huella/tabica {run:.2f}, {ok.sum()} capas)"); continue
-        u = v / run; w = np.array([-u[1], u[0]])
+        u = v / run
+        ang = np.arctan2(u[1], u[0]); r90 = (ang + np.pi / 4) % (np.pi / 2) - np.pi / 4
+        if abs(r90) < np.radians(float(CFG.get("escalera_recta_grados", 20))):   # casi recta con las paredes: recta
+            ang -= r90; u = np.array([np.cos(ang), np.sin(ang)]); run = float(abs(v @ u))
+        w = np.array([-u[1], u[0]])
         anchos = [np.percentile(c_[2] @ w, 95) - np.percentile(c_[2] @ w, 5) for c_, k_ in zip(capas, ok) if k_]
         cen_w = float(np.median([np.median(c_[2] @ w) for c_, k_ in zip(capas, ok) if k_]))
         ancho = float(np.clip(np.median(anchos), 0.6, 1.6))
