@@ -830,3 +830,12 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - Carpeta conectada a esta sesión (device_bash), solo lectura.
 - La sesión principal estuvo trabajando hasta las 00:03 (banco 60,42 con y sin aire acondicionado). Último commit f90356f.
 - Sin cambios en el código: sin ronda nueva con la que comparar y no se pisa a la sesión principal.
+
+### 12 dic 00:30–00:45 — segunda tanda de capturas de Pol
+- columnas_por_geometria: pilares y tabiques de suelo a techo que salen de una pared. Se buscan celdas de 5 cm con
+  superficie vertical en ≥ 75 % del alto, unidas entre sí y a < 25 cm de una pared. Tipo «otro», nombre «columna».
+  - Salón: pilar de ladrillo de 0,20 × 0,95 m junto a la escalera.
+  - **Banco 60,42 → 60,52.**
+- limpiar_escalera vuelve a estar encendido: el ladrillo ya es columna 3D, y la barandilla y el pasamanos pintados salían dobles.
+- Tele: tras refinar_tele se limpia la pared con la medida nueva (la mitad era la foto).
+- Encima de los muebles: franja de 0,45 m con 0,6 m de margen a los lados (las figuritas salían desplazadas en la pared).
