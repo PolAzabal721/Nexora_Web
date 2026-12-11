@@ -525,7 +525,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
             u, z, dd = X[J, eje], X[J, 2], d[J]
             lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 95) - np.percentile(z, 5)
             hd = np.percentile(dd, 97) - np.percentile(dd, 3)
-            if not (0.3 < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax): continue
+            if not (float(CFG.get("balda_largo_min", 0.4)) < lu < 2.2 and hz < 0.07 and 0.08 < hd < dmax): continue
             # debajo del techo de un armario o de una campana hay un FRENTE liso (plano vertical a la profundidad del mueble que
             # cubre todo el largo); debajo de una balda, la pared o cosas sueltas (otras baldas con libros, en el salón de Pol)
             ua, ub, zt, dh = np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97))
