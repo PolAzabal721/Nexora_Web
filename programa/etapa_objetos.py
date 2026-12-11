@@ -383,6 +383,7 @@ def ejecutar(t):
         # (11 dic, salón de Pol) voto por TIPO: un sofá en L grande sale a trozos en cada foto, así que cada punto tiene pocos
         # votos; con el voto general (0,2) se quedaba solo la parte más vista (1,0 × 0,9 m en vez de 2,6 × 1,5)
         minv = max(1, int(round(ins["n"] * float((CFG.get("voto_tipo") or {}).get(ins["tipo"], F_VOTO)))))
+        if CFG.get("voto_max"): minv = min(minv, int(CFG["voto_max"]))   # con muchas fotos, no exigir más de N votos por punto
         idx = np.array([i for i, v in ins["votos"].items() if v >= minv], int)
         idx = idx[~usados[idx]]
         if len(idx) < P_MIN: continue
