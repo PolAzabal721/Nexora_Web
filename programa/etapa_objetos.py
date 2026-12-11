@@ -506,7 +506,7 @@ def ajustar_mesas(t, objetos, X, N):
                 if not k.any(): return 0.0
                 n_ = len(np.unique(np.floor(Q[k, :2] / 0.04).astype(int), axis=0))
                 return n_ / max(1.0, (xb - xa) * (yb - ya) / 0.0016)
-            for lado_ in ("x0", "x1", "y0", "y1"):
+            for lado_ in (("y0", "y1", "x0", "x1") if nb["sy"] >= nb["sx"] else ("x0", "x1", "y0", "y1")):   # primero a lo largo
                 hueco = 0
                 for _ in range(8):
                     if lado_ == "x0": o_ = ocup(x0_ - 0.1, x0_, y0_, y1_)
