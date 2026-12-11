@@ -655,6 +655,7 @@ def ajustar_radiadores(t, objetos, X, med, N=None):
             prof = np.abs(Q[:, 1 - eje] - pared)
             Q = Q[prof > np.percentile(prof, 20)]   # sin la pared misma: lo que sobresale de ella
             if len(Q) > 100: u0, u1 = float(np.percentile(Q[:, eje], 2)), float(np.percentile(Q[:, eje], 98))
+        ud0, ud1 = min(ud0, u0), max(ud1, u1)
         if N is not None and CFG.get("radiador_frente", True):
             # (salón de Pol: salía 1,50 m y mide 1,28) el FRENTE del radiador: cara vertical mirando a la habitación, a 4-16 cm de
             # la pared y a media altura; el tramo seguido (huecos ≤ 8 cm) que contiene el centro detectado es su largo
