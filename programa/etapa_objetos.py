@@ -523,7 +523,7 @@ def baldas_por_geometria(t, objetos, X, N, med):
             if q.sum() > 20:
                 Vq = np.unique(np.floor(np.c_[X[q, eje], X[q, 2], d[q]] / 0.04).astype(int), axis=0)
                 tot = max(1, int((ub - ua) / 0.04) * 8 * max(1, int((dh - 0.07) / 0.04)))
-                if len(Vq) / tot > float(CFG.get("balda_hueco_max", 0.2)): continue
+                if len(Vq) / tot > float(CFG.get("balda_hueco_max", 0.08)): continue
             if True: tablas.append((np.percentile(u, 3), np.percentile(u, 97), float(np.median(z)), float(np.percentile(dd, 97)), J))
         # juntar las tablas apiladas en el mismo tramo de pared
         tablas.sort(key=lambda x: x[2]); grupos_ = []
