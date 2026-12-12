@@ -133,9 +133,14 @@ def partir_escalonados(t, objs):
             a_, b_ = T_[:k][ok[:k]], T_[k:][ok[k:]]
             if len(a_) < 2 or len(b_) < 2: continue   # (tramos de 20 cm como mínimo)
             dif = abs(np.median(a_) - np.median(b_))
-            if dif > float(CFG.get("escalon_min", 0.12)) and (mejor is None or dif > mejor[1]): mejor = (k, dif, float(np.median(a_)), float(np.median(b_)))
+            # (12 dic, prueba sintética) con «la mayor diferencia de medianas» empataban muchos cortes (el lado largo tiene la
+            # misma mediana aunque le sobren tramos del otro) y ganaba el primero: el corte salía a 20 cm del borde. Entre los
+            # cortes con escalón suficiente gana el que mejor explica las alturas (menor suma de desvíos a cada mediana)
+            coste = float(np.abs(a_ - np.median(a_)).sum() + np.abs(b_ - np.median(b_)).sum())
+            if dif > float(CFG.get("escalon_min", 0.12)) and (mejor is None or coste < mejor[4] - 1e-9):
+                mejor = (k, dif, float(np.median(a_)), float(np.median(b_)), coste)
         if mejor is None: nuevos.append(o); continue
-        k, dif, h1, h2 = mejor; corte = -L / 2 + k * 0.1
+        k, dif, h1, h2, _ = mejor; corte = -L / 2 + k * 0.1
         for (ua, ub, hz, idn) in ((-L / 2, corte, h1, o["id"]), (corte, L / 2, h2, nid)):
             o2 = json.loads(json.dumps(o)); o2["id"] = idn; cb = o2["caja"]; cen = np.array([b["cx"], b["cy"]]) + eje * (ua + ub) / 2
             cb["cx"], cb["cy"] = float(cen[0]), float(cen[1])

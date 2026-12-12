@@ -845,3 +845,27 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - El PC sigue respondiendo (carpeta conectada a esta sesión tras pedir acceso). pc.log sin cambios desde el 9 dic 22:41.
 - Sin cambios en el código: sin ronda nueva con la que comparar. Esta noche el trabajo lo lleva la otra tarea programada
   (PLAN_NOCHE.md, cada 2 h desde las 01:41); no se la pisa.
+
+### Tarea programada (plan de noche) — 12 dic 01:41 (Madrid) — puntos 1 (lanzado) y 2 (hecho)
+- Punto 1: banco de GitHub lanzado (lanzar_propio.txt, commit cf5a450, «comparación 6 — código del 12 dic»). El workflow
+  «Banco de casas — detector propio» está en marcha; tarda horas. Falta leer resultados_propio.json y compararlo con el _5.
+  OJO: no tocar lanzar_propio.txt hasta que acabe (concurrency cancel-in-progress cancelaría esta tanda).
+- Punto 2: `programa/pruebas/test_formas.py`, 14 pruebas con nubes inventadas (numpy), sin datos de Apple.
+  Se lanzan desde `programa` con `python -m pytest -q pruebas`. **Resultado: 14 passed** (y también con las semillas 1, 2, 3, 11 y 42).
+  - escalera_por_peldanos (sube hacia +y y hacia −y: dirección, sentido, huella 0,25, tabica 0,18, ancho), columnas_por_geometria
+    (pilar pegado a la pared sí, pilar suelto en medio no), aires_por_geometria (split sí; cuadro plano y caja de 1,6 m no),
+    baldas_por_geometria (corta junto a una buena sí, corta junto a una corta no —sin cadena—, corta sola no; baldas apiladas = una
+    estantería), ajustar_mesas, ordenar_sillas (lados, reparto, 12 cm bajo el tablero, la lejana no se toca; completar a 4 solo
+    si caben), partir_escalonados y limpiar_detras (espejo con pared lisa; sin espejo si hay cuadro encima).
+  - Lo que han destapado las pruebas:
+    - **partir_escalonados (arreglado)**: elegía el corte por «mayor diferencia de medianas» y empataban muchos cortes; ganaba el
+      primero y el corte salía a 20 cm del borde en vez de en el escalón. Ahora, entre los cortes con escalón ≥ 12 cm, gana el
+      de menor suma de desvíos a la mediana de cada lado. Solo afecta al dibujo (el banco no usa etapa_escena).
+    - **ajustar_mesas (dos defectos, arreglos APAGADOS hasta pasar por el banco)**:
+      1. la primera tira de 10 cm empieza en el percentil 98,5 del tablero y recoge la cola de puntos del propio borde (celdas
+         de 4 cm a caballo): la mesa crece 10 cm de más por cada lado sin tablero. Encaja con el salón (ancho 0,97 → 1,17 y
+         real 1,0). Opción `mesa_alargar_margen` (0,03 lo arregla en la prueba).
+      2. «se perdona una tira vacía» no funcionaba: tras la tira vacía se volvía a mirar la misma y se paraba. Opción
+         `mesa_hueco_avanza`.
+      La prueba `test_mesa_ancho_por_defecto_crece_de_mas` deja escrito el defecto con las opciones apagadas. Punto 7 nuevo en
+      PLAN_NOCHE.md para probarlas en el banco cuando acabe la comparación 6.

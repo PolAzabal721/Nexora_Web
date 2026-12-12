@@ -9,10 +9,10 @@ ordenadas, escalera por peldaños, pilar de ladrillo, aire acondicionado, tele m
 
 ## Lista
 
-- [ ] 1. Lanzar el banco de GitHub con el código de hoy: cambiar `programa/banco/lanzar_propio.txt`. Tarda horas y usa
+- [ ] 1. (LANZADO 12 dic 01:43, commit cf5a450, comparación 6 — FALTA LEER) Lanzar el banco de GitHub con el código de hoy: cambiar `programa/banco/lanzar_propio.txt`. Tarda horas y usa
       el modelo de la rama `modelos`. En una tanda posterior, leer `programa/banco/resultados_propio.json`, compararlo con
       `resultados_propio_5.json` (el último) y apuntarlo. Si baja alguna casa por algo nuevo de hoy, buscar qué regla es.
-- [ ] 2. Pruebas sintéticas (`programa/pruebas/test_formas.py`, con pytest y sin datos de Apple). Una nube de puntos
+- [x] 2. Pruebas sintéticas (`programa/pruebas/test_formas.py`, con pytest y sin datos de Apple). Una nube de puntos
       inventada para cada regla nueva: baldas_por_geometria (cortas junto a buenas, sin cadena), escalera_por_peldanos
       (dirección, huella, sentido), columnas_por_geometria, aires_por_geometria, ajustar_mesas (alargar y parar en la silla
       de la cabecera), ordenar_sillas (cuántas, lados, completar a 4 solo si caben), partir_escalonados y limpiar_detras
@@ -26,6 +26,9 @@ ordenadas, escalera por peldaños, pilar de ladrillo, aire acondicionado, tele m
 - [ ] 6. Si queda tiempo: costados y tapa de los muebles con la textura del frente estirada solo en el borde (no un
       color liso de golpe), y el canto superior del frente sin lo que haya encima (recortar la franja de arriba si
       cambia mucho de color).
+- [ ] 7. Cuando esté leída la comparación 6 (NO relanzar el banco antes: el workflow cancela la tanda en curso), lanzar otra
+      con `mesa_alargar_margen: 0.03` y `mesa_hueco_avanza: true` (ajustar_mesas, apagadas por defecto; ver la bitácora del
+      12 dic 01:41). Si el banco no baja, encenderlas por defecto. En el salón la mesa debería quedar ~1,0 de ancho (salía 1,17).
 
 ## Reglas
 

@@ -526,11 +526,17 @@ def ajustar_mesas(t, objetos, X, N):
                 return n_ / max(1.0, (xb - xa) * (yb - ya) / 0.0016)
             for lado_ in (("y0", "y1", "x0", "x1") if nb["sy"] >= nb["sx"] else ("x0", "x1", "y0", "y1")):   # primero a lo largo
                 hueco = 0
+                # (12 dic, pruebas sintéticas) dos defectos, en opciones APAGADAS hasta probarlas en el banco:
+                # - mesa_alargar_margen: la primera tira empieza justo en el percentil 98,5 y recoge la cola de puntos del
+                #   propio borde (celdas de 4 cm a caballo): la mesa crecía 10 cm de más por lado (salón: ancho 0,97 → 1,17).
+                # - mesa_hueco_avanza: al perdonar una tira vacía se volvía a mirar LA MISMA tira (nunca se saltaba el hueco).
+                mg_ = float(CFG.get("mesa_alargar_margen", 0.0)); av_ = bool(CFG.get("mesa_hueco_avanza", False))
                 for _ in range(8):
-                    if lado_ == "x0": o_ = ocup(x0_ - 0.1, x0_, y0_, y1_)
-                    elif lado_ == "x1": o_ = ocup(x1_, x1_ + 0.1, y0_, y1_)
-                    elif lado_ == "y0": o_ = ocup(x0_, x1_, y0_ - 0.1, y0_)
-                    else: o_ = ocup(x0_, x1_, y1_, y1_ + 0.1)
+                    a_ = mg_ + (0.1 * hueco if av_ else 0.0)
+                    if lado_ == "x0": o_ = ocup(x0_ - 0.1 - a_, x0_ - a_, y0_, y1_)
+                    elif lado_ == "x1": o_ = ocup(x1_ + a_, x1_ + 0.1 + a_, y0_, y1_)
+                    elif lado_ == "y0": o_ = ocup(x0_, x1_, y0_ - 0.1 - a_, y0_ - a_)
+                    else: o_ = ocup(x0_, x1_, y1_ + a_, y1_ + 0.1 + a_)
                     if o_ < 0: break
                     if o_ < float(CFG.get("mesa_alargar_ocup", 0.15)):
                         hueco += 1
