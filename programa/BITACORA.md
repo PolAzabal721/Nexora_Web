@@ -839,3 +839,9 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - limpiar_escalera vuelve a estar encendido: el ladrillo ya es columna 3D, y la barandilla y el pasamanos pintados salían dobles.
 - Tele: tras refinar_tele se limpia la pared con la medida nueva (la mitad era la foto).
 - Encima de los muebles: franja de 0,45 m con 0,6 m de margen a los lados (las figuritas salían desplazadas en la pared).
+
+### Tarea programada — 12 dic 01:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- El PC sigue respondiendo (carpeta conectada a esta sesión tras pedir acceso). pc.log sin cambios desde el 9 dic 22:41.
+- Sin cambios en el código: sin ronda nueva con la que comparar. Esta noche el trabajo lo lleva la otra tarea programada
+  (PLAN_NOCHE.md, cada 2 h desde las 01:41); no se la pisa.
