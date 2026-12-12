@@ -869,3 +869,8 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
          `mesa_hueco_avanza`.
       La prueba `test_mesa_ancho_por_defecto_crece_de_mas` deja escrito el defecto con las opciones apagadas. Punto 7 nuevo en
       PLAN_NOCHE.md para probarlas en el banco cuando acabe la comparación 6.
+
+### Tarea programada — 12 dic 02:21 (hora del PC) — sin ronda nueva (PARAR a propósito)
+- Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
+- Carpeta conectada tras pedir acceso; pc.log sin cambios desde el 9 dic 22:41.
+- Sin cambios en el código: sin ronda nueva con la que comparar; la tarea del plan de noche (PLAN_NOCHE.md) sigue a cargo.
