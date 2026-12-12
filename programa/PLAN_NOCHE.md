@@ -20,7 +20,7 @@ ordenadas, escalera por peldaños, pilar de ladrillo, aire acondicionado, tele m
 - [x] 3. (HECHO 12 dic 03:55, 19 pruebas pasan) Muebles con patas («se integran mal con el suelo»). Si bajo la planta de un mueble bajo no hay puntos entre 3 y
       12 cm del suelo y sí en el contorno de las esquinas, el cuerpo empieza a la altura del hueco y lleva 4 patas finas
       (en modelos_pro / constructor_blender, mueble_caja). Con su prueba sintética. Mañana se mira en el salón.
-- [x] 4. (HECHO 12 dic 07:55 con el detalle de resultados_propio_6.json, 21 pruebas pasan; columnas más finas, aires sin armario debajo) Revisar las reglas nuevas en las casas del banco con los registros que deje el banco de GitHub (proceso.log):
+- [x] 4. (HECHO 12 dic 07:44 con el detalle de resultados_propio_6.json, 21 pruebas pasan; columnas más finas, aires sin armario debajo) Revisar las reglas nuevas en las casas del banco con los registros que deje el banco de GitHub (proceso.log):
       cuántos aires, columnas, baldas y muebles partidos salen por casa. Si una casa saca muchos, endurecer la regla.
 - [ ] 5. Visor: prueba de que `abrir_aqui.html` se genera (etapa_visor) y lleva piso.json y las imágenes dentro.
 - [ ] 6. Si queda tiempo: costados y tapa de los muebles con la textura del frente estirada solo en el borde (no un

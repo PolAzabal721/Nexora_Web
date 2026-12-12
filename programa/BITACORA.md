@@ -923,7 +923,7 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   (se empareja con una mesa). Para el punto 4: mirar si un «pilar» de 1,35 × 0,70 tiene sentido (¿tope de ancho?).
 - Sin cambios en el código. Prueba: `python -m pytest -q pruebas` → **19 passed**.
 
-### Tarea programada (plan de noche) — 12 dic 07:55 (Madrid) — punto 4 (hecho)
+### Tarea programada (plan de noche) — 12 dic 07:44 (Madrid) — punto 4 (hecho)
 - El banco de GitHub no deja proceso.log (nube_comparar.py tapa la salida); se ha usado el detalle de la 1.ª combinación de
   `banco/resultados_propio_6.json` (cajas del programa y de Apple por casa). partir_escalonados va en etapa_escena: el banco
   no lo pasa, no se puede contar.
