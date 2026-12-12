@@ -319,6 +319,15 @@ def ejecutar(t):
                 w_ = max(2, int(a_.shape[1] * 0.04)); bor = np.concatenate([a_[:, :w_], a_[:, -w_:]], 1)
                 o["color_lados"] = [int(v) for v in np.median(bor.reshape(-1, 3), 0)]
                 for k_ in ("x0", "x1"): tx.pop(k_, None)
+        if o["tipo"] in ("mueble_bajo", "armario") and o.get("color_lados") and CFG.get("bordes_fundidos", True):
+            frente = "y0" if o.get("detras", 1) > 0 else "y1"
+            f_ = sin_lo_de_encima(np.asarray(Image.open(t.ruta("texturas", tx[frente])).convert("RGB")))
+            tx[frente] = guardar(t, f"obj{o['id']}_{frente}.jpg", f_)
+            ct = o.get("color_tapa")
+            if ct and max(ct) - min(ct) > 22: ct = None   # madera: la tapa ya lleva veta de roble (constructor)
+            det = o.get("detras", 1)
+            for k_, im_ in costados_y_tapa(f_, b["sy"], o["color_lados"], ct, det).items():
+                tx[k_] = guardar(t, f"obj{o['id']}_{k_}.jpg", im_)
         o["texturas"] = tx
         if o["tipo"] in ("sofa", "sillon") and "respaldo" not in o:
             c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
@@ -379,6 +388,51 @@ def buscar_teles(t, objs, paredes, H, px_m=220):
         out.append(dict(tipo="tele", nombre="tele", confianza=1.0, detecciones=0, puntos=0, caja=caja, color=[15, 15, 16], desde_fotos=True))
     return out
 
+
+
+def sin_lo_de_encima(a, max_frac=0.08, dif=30.0):
+    """(13 dic, punto 6) el canto superior de la cara delantera a veces trae lo que hay ENCIMA del mueble (la tele, un bote):
+    si las filas de arriba cambian mucho de color respecto a lo de justo debajo, se rellenan repitiendo la primera fila buena.
+    a: imagen de la cara (fila 0 = arriba). Solo mira la franja de arriba (max_frac del alto), columna a columna."""
+    from scipy import ndimage
+    h = a.shape[0]; n = max(2, int(h * max_frac))
+    if h < 4 * n: return a
+    ref = np.median(a[n:2 * n].astype(np.float32), 0)                       # color de justo debajo de la franja, por columna
+    mal = np.abs(a[:n].astype(np.float32) - ref[None]).mean(2) > dif        # (n, ancho)
+    mal = ndimage.uniform_filter1d(mal.astype(np.float32), 5, axis=1) > 0.5
+    hasta = np.where(mal.any(0), n - np.argmax(mal[::-1], 0), 0)            # filas a tapar en cada columna
+    out = a.copy()
+    for u in np.nonzero(hasta)[0]: out[:hasta[u], u] = a[hasta[u], u]
+    return out
+
+
+def borde_fundido(borde, largo_px, fondo_px, color):
+    """(13 dic, punto 6) costados y tapa sin «color liso de golpe»: la tira del borde de la cara delantera (n x 3) se estira
+    fondo_px hacia atrás y se funde poco a poco (largo_px) con el color liso. Devuelve n x fondo_px x 3; la columna 0 toca
+    la cara delantera."""
+    w = np.clip(1 - np.arange(fondo_px, dtype=np.float32) / max(1, largo_px), 0, 1)
+    w = (w * w * (3 - 2 * w))[None, :, None]
+    b = np.asarray(borde, np.float32)[:, None, :]; c = np.asarray(color, np.float32)[None, None, :]
+    return np.clip(b * w + c * (1 - w), 0, 255).round().astype(np.uint8)
+
+
+def costados_y_tapa(frente, fondo_m, color_lados, color_tapa, detras, px_m=400, fundido_m=0.08):
+    """texturas de los dos costados (x0, x1) y de la tapa (arriba) a partir de la cara delantera, con la orientación de
+    constructor_blender.mueble_caja. detras > 0: la delantera es y0; si no, y1. color_tapa None: no se hace la tapa."""
+    f = np.asarray(frente, np.uint8)[..., :3]
+    h, an = f.shape[:2]
+    n = max(2, int(an * 0.04)); fp = max(4, int(fondo_m * px_m)); lp = int(fundido_m * px_m)
+    izq = np.median(f[:, :n], 1); der = np.median(f[:, -n:], 1)            # tiras verticales de los dos bordes
+    de_x0, de_x1 = (izq, der) if detras > 0 else (der, izq)
+    s0 = borde_fundido(de_x0, lp, fp, color_lados); s1 = borde_fundido(de_x1, lp, fp, color_lados)
+    # x0 se ve con u = -y y x1 con u = +y (columna 0 de la imagen = u 0)
+    out = dict(x0=s0[:, ::-1], x1=s1) if detras > 0 else dict(x0=s0, x1=s1[:, ::-1])
+    if color_tapa is not None:
+        arr = np.median(f[1:max(3, int(h * 0.04))], 0)                    # canto de arriba, columna a columna
+        t_ = borde_fundido(arr, lp, fp, color_tapa).transpose(1, 0, 2)    # fila 0 = junto a la delantera
+        # arriba: u = x, v = y (la fila de abajo de la imagen es y = -ey)
+        out["arriba"] = t_[::-1] if detras > 0 else t_[:, ::-1]
+    return out
 
 
 def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):

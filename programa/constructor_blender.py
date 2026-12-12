@@ -285,9 +285,9 @@ def mueble_caja(o, b, ex, ey):
     # orden de materiales: abajo, arriba, -y (frente "y0"), +y, -x, +x
     nombres = ["abajo", "arriba", "y0", "y1", "x0", "x1"]
     mats = [cara(k, col) for k in nombres]
-    if o.get("color_lados"):   # costados lisos (etapa_escena)
+    if o.get("color_lados") and not tx.get("x0"):   # costados lisos (etapa_escena), salvo que traigan su textura fundida
         ml = mat(f"m{o['id']}_lados", alb(o["color_lados"]), rough=0.45); mats[4] = mats[5] = ml
-    if o.get("color_tapa"):
+    if o.get("color_tapa") and not tx.get("arriba"):
         ct = o["color_tapa"]
         if max(ct) - min(ct) > 22:   # madera: veta de roble llevada al color real
             mats[1] = mat(f"m{o['id']}_tapa", ct, rough=0.5, pbr="roble", pbr_color=True, pbr_tile=0.8, pbr_normal=0.5)
