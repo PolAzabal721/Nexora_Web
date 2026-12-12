@@ -899,3 +899,26 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   - **Resultado: 19 passed** (también con las semillas 1, 2, 3, 11 y 42). Con solo las 2 esquinas de delante vistas, también
     las pone.
   - No probado en Blender (no hay Blender en la nube): mañana mirarlo en el salón y en el render.
+
+### Tarea programada (plan de noche) — 12 dic 05:41 (Madrid) — punto 1 (leído y terminado)
+- 6.ª comparación GitHub (run 48907741338, código del 12 dic, detector propio de la rama `modelos`, CPU) leída y guardada
+  como `banco/resultados_propio_6.json` (mismo formato que el _5: solo «casas»). 40 casas (nueva: 47331423); 42898728 sin nota
+  en las dos. Medias en las **38 casas comunes**, _5 → _6 por combinación:
+  DEFECTO **57,46 → 56,75** · NMS .5 igual · voto .25 55,30 → 56,24 · visto_min 4 igual · **visto .45 + silla .2 57,20 → 57,09**
+  · u.72 57,30 → 56,74 · min_puntos 300 + voto .25 55,23 → 56,21 · unión .35 56,78 → 56,61 · sillas fuertes 3 57,56 → 56,85.
+  Medias del json (entreno 16 / prueba 23): defecto 58,91 / 56,01; visto .45 58,79 / 56,65 (la mejor en prueba).
+- Casas que bajan con el defecto: 47669925 63,3 → 36,5 · 45261289 73,0 → 53,7 · 43896354 81,3 → 73,3 · 42897939 86,7 → 80,0
+  · 47429788 64,9 → 60,4 · 41254555 70,9 → 67,4. Suben: 42898714 28,9 → 50,0 · 45261323 +5,1 · 45663218 +4,3 · 47670315 +4,3.
+- **Culpable 1: visto_frac 0,4 → 0,8** (11 dic, ea52144; subió el banco del PC con RT-DETRv2). Con el detector propio de GitHub
+  quita MESAS que se ven en muchas fotos y se detectan en pocas: 45261289 pierde su mesa (con visto .45 vuelve a 73,0),
+  47669925 pierde 3 mesas (con visto .45 sube a 57,0), 43896354 pierde 2. El valor bueno depende del detector: con
+  RT-DETRv2 (el del programa) se queda 0,8; NO se cambia sin probar en el PC. Mañana: banco_pc con visto_frac 0,45/0,6 solo
+  para mesas (p. ej. una opción `visto_frac_mesa`) y mirar si las mesas del banco del PC también se pierden.
+- **Culpable 2: ajustar_mesas crece de más** (el defecto ya visto en las pruebas, punto 7): 42897939 mesa 0,80 × 0,76 → 1,01 ×
+  0,99; 47332397 0,39 × 0,34 → 0,64 × 0,70 y 1,16 × 0,74 → 1,24 × 1,18; en 47669925 (aun con visto .45) el sofá de Apple queda
+  emparejado con una mesa crecida («mal: sofa → mesa»). El punto 7 (mesa_alargar_margen 0,03 + mesa_hueco_avanza) ya se
+  puede lanzar: la comparación 6 está leída.
+- Columnas: salen cajas «otro» de suelo a techo en varias casas (43649681: 0,10 × 1,00 y 0,40 × 0,14; 47332397: 0,40 × 0,20;
+  47669925: 0,15 × 0,25 y una de **1,35 × 0,70** sobre el mueble bajo y la mesa). Sin emparejar no restan; la de 1,35 × 0,70 sí
+  (se empareja con una mesa). Para el punto 4: mirar si un «pilar» de 1,35 × 0,70 tiene sentido (¿tope de ancho?).
+- Sin cambios en el código. Prueba: `python -m pytest -q pruebas` → **19 passed**.

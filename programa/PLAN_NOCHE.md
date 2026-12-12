@@ -9,7 +9,7 @@ ordenadas, escalera por peldaños, pilar de ladrillo, aire acondicionado, tele m
 
 ## Lista
 
-- [ ] 1. (LANZADO 12 dic 01:43, commit cf5a450, comparación 6 — FALTA LEER) Lanzar el banco de GitHub con el código de hoy: cambiar `programa/banco/lanzar_propio.txt`. Tarda horas y usa
+- [x] 1. (LEÍDO 12 dic 05:45: defecto 57,46 → 56,75 en 38 casas; culpables visto_frac 0,8 y la mesa que crece; ver bitácora) Lanzar el banco de GitHub con el código de hoy: cambiar `programa/banco/lanzar_propio.txt`. Tarda horas y usa
       el modelo de la rama `modelos`. En una tanda posterior, leer `programa/banco/resultados_propio.json`, compararlo con
       `resultados_propio_5.json` (el último) y apuntarlo. Si baja alguna casa por algo nuevo de hoy, buscar qué regla es.
 - [x] 2. Pruebas sintéticas (`programa/pruebas/test_formas.py`, con pytest y sin datos de Apple). Una nube de puntos
