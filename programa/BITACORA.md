@@ -922,3 +922,25 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   47669925: 0,15 × 0,25 y una de **1,35 × 0,70** sobre el mueble bajo y la mesa). Sin emparejar no restan; la de 1,35 × 0,70 sí
   (se empareja con una mesa). Para el punto 4: mirar si un «pilar» de 1,35 × 0,70 tiene sentido (¿tope de ancho?).
 - Sin cambios en el código. Prueba: `python -m pytest -q pruebas` → **19 passed**.
+
+### Tarea programada (plan de noche) — 12 dic 07:55 (Madrid) — punto 4 (hecho)
+- El banco de GitHub no deja proceso.log (nube_comparar.py tapa la salida); se ha usado el detalle de la 1.ª combinación de
+  `banco/resultados_propio_6.json` (cajas del programa y de Apple por casa). partir_escalonados va en etapa_escena: el banco
+  no lo pasa, no se puede contar.
+- Recuento en 40 casas (defecto): **61 columnas** (hasta 5 en 43649614, 4 en 41254555, 42898728 y 47670315), **10 aires**
+  (3 en la cocina de 47429788), **0 baldas** (la regla ya es dura). 4 columnas emparejadas (restan): 1,35 × 0,70 en 47669925
+  (encima del cabinet + tele de Apple), 0,50 × 0,55 en 41069162 (dentro de un cabinet de Apple), 0,35 × 1,35 en 45663218,
+  0,15 × 0,35 en 47429799. Los aires casi todos empiezan justo en el suelo de la franja que se mira (≈ techo − 0,75) y 4
+  caen encima de cabinets de Apple; en 47430251 dentro de un armario alto de Apple (1,64–2,10 m).
+- Reglas endurecidas (etapa_objetos.py):
+  - columnas_por_geometria: lado corto < **0,45** (antes 0,8; opción `columna_lado_max`): los bloques de 0,76 × 0,85, 0,5 ×
+    0,9, 0,6 × 0,6, 0,70 × 1,35… eran muebles altos. Y no puede quedar > 30 % encima de otro objeto (opción
+    `columna_solape_max`; la escalera no cuenta, el pilar del salón —0,20 × 0,95— está pegado a ella): salían en puertas y
+    armarios. Con las cajas del json, quitaría ~11 de las 61, entre ellas 2 de las emparejadas.
+  - aires_por_geometria: se descarta si justo debajo (3–15 cm por debajo, a 8–42 cm de la pared) hay algo que sobresale en
+    > 35 % del largo (opción `aire_debajo_max`): es un armario alto de cocina, no un split que cuelga suelto.
+- Pruebas nuevas: `test_columna_gruesa_o_encima_de_puerta_no` (bloque grueso no, pilar encima de puerta no, pilar junto a la
+  escalera sí; con las opciones viejas salen las 3) y `test_aire_que_sigue_por_debajo_es_armario` (armario no, split sí;
+  sin la regla salen los 2). **Resultado: 21 passed** (también con las semillas 1, 2, 3, 11 y 42).
+- Mañana en el PC: mirar que el pilar de ladrillo y el aire del salón siguen saliendo (no hay datos del salón en la nube)
+  y pasar banco_pc. Queda la casa 43649614 con varias columnas finas (0,12–0,32 de lado): si siguen saliendo, mirar las fotos.

@@ -98,6 +98,59 @@ def test_columna_pegada_a_pared_y_no_suelta():
     assert b["z1"] == H
 
 
+def bloque(cx, cy, sx, sy, z0, z1, n=6000):
+    """las 4 caras verticales de un bloque de planta sx × sy (de z0 a z1)"""
+    zc, hz = (z0 + z1) / 2, z1 - z0
+    return [plano(n, (cx - sx / 2, cy, zc), Y_, Z_, sy, hz, (-1, 0, 0)), plano(n, (cx + sx / 2, cy, zc), Y_, Z_, sy, hz, X_),
+            plano(n, (cx, cy - sy / 2, zc), X_, Z_, sx, hz, (0, -1, 0)), plano(n, (cx, cy + sy / 2, zc), X_, Z_, sx, hz, Y_)]
+
+
+def test_columna_gruesa_o_encima_de_puerta_no():
+    """(punto 4, banco) un bloque de 0,6 × 0,7 de suelo a techo pegado a la pared es un mueble alto sin detectar, no un pilar;
+    un pilar fino encima de una puerta (el marco) tampoco. El pilar fino pegado a la escalera sí sigue saliendo."""
+    H = 2.5
+    partes = bloque(0.35, 1.0, 0.60, 0.70, 0.05, 2.45, 12000)          # bloque grueso pegado a la pared x0
+    partes += bloque(4.88, 2.0, 0.20, 0.50, 0.05, 2.45, 8000)          # pilar fino en la pared x1 ... encima de una puerta
+    partes += bloque(2.5, 3.85, 0.90, 0.25, 0.05, 2.45, 8000)          # pilar fino en la pared y1, junto a la escalera
+    X, N = juntar(*partes)
+    med = dict(alto=H, caja=dict(x0=0, x1=5, y0=0, y1=4))
+    # la puerta y la escalera, con una caja baja (sus puntos de arriba no se quitan: así se mira el solape)
+    objetos = [obj("puerta", 4.85, 2.0, 0.25, 0.9, 0.0, 0.0, id_=1), obj("escalera", 2.5, 3.3, 1.0, 1.4, 0.0, 0.0, id_=2)]
+    t = T(); nuevos = eo.columnas_por_geometria(t, objetos, X, N, med)
+    assert len(nuevos) == 1, t.registro
+    b = nuevos[0]["caja"]
+    assert abs(b["cx"] - 2.5) < 0.1 and b["cy"] > 3.6, b
+    assert any("demasiado gruesa" in m for m in t.registro) and any("encima de otro objeto" in m for m in t.registro), t.registro
+    # sin la regla nueva (lado máx. 0,8 y sin mirar el solape) salían las 3
+    eo.CFG.update(columna_lado_max=0.8, columna_solape_max=9.0)
+    try:
+        assert len(eo.columnas_por_geometria(T(), objetos, X, N, med)) == 3
+    finally:
+        eo.CFG.pop("columna_lado_max"); eo.CFG.pop("columna_solape_max")
+
+
+def test_aire_que_sigue_por_debajo_es_armario():
+    """(punto 4, banco) un armario alto de cocina de 1,5 a 2,15 m: su trozo de arriba parece un split (largo, poco alto,
+    sobresale de la pared) pero sigue por debajo. El split de verdad, al lado, sí sale."""
+    H = 2.6
+    partes = [
+        plano(8000, (1.2, 3.68, 1.825), X_, Z_, 0.8, 0.65, (0, -1, 0)),     # frente del armario (sale 32 cm de la pared y1)
+        plano(8000, (3.6, 3.75, 2.29), X_, Z_, 0.85, 0.28, (0, -1, 0)),     # frente del split
+        plano(2000, (3.6, 3.875, 2.15), X_, Y_, 0.85, 0.25, (0, 0, -1)),
+    ]
+    X, N = juntar(*partes)
+    med = dict(alto=H, caja=dict(x0=0, x1=5, y0=0, y1=4))
+    t = T(); nuevos = eo.aires_por_geometria(t, [], X, N, med)
+    assert len(nuevos) == 1, t.registro
+    assert abs(nuevos[0]["caja"]["cx"] - 3.6) < 0.06
+    assert any("armario alto" in m for m in t.registro), t.registro
+    eo.CFG.update(aire_debajo_max=9.0)   # sin la regla nueva salían los dos
+    try:
+        assert len(eo.aires_por_geometria(T(), [], X, N, med)) == 2
+    finally:
+        eo.CFG.pop("aire_debajo_max")
+
+
 # ---------------------------------------------------------------- aires_por_geometria
 def test_aire_en_la_pared_y_cuadro_no():
     H = 2.6

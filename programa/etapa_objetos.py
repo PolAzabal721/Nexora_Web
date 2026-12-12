@@ -685,7 +685,20 @@ def columnas_por_geometria(t, objetos, X, N, med, C=None):
         elif lado == "y0": lo[1] = B["y0"]
         else: hi[1] = B["y1"]
         sx, sy = hi - lo
-        if not (0.08 < min(sx, sy) < 0.8 and 0.2 < max(sx, sy) < 1.5): continue
+        # (12 dic, banco: 61 «columnas» en 40 casas) los bloques gruesos (0,76 × 0,85; 0,70 × 1,35; 0,6 × 0,6) eran muebles
+        # altos sin detectar o el mueble bajo + la tele; un pilar o un trozo de tabique es fino por un lado (el del salón: 0,20)
+        if not (0.08 < min(sx, sy) < float(CFG.get("columna_lado_max", 0.45)) and 0.2 < max(sx, sy) < 1.5):
+            t.log(f"  columna descartada (pared {lado}): {sx:.2f} × {sy:.2f} m, demasiado gruesa"); continue
+        # ni encima de otro mueble o de una puerta (marcos): en el banco salían dentro de puertas y armarios. La escalera no
+        # cuenta: el pilar del salón de Pol está pegado a ella
+        solape = 0.0
+        for o in objetos:
+            if o["tipo"] == "escalera": continue
+            bq = o["caja"]; sxq, syq = (bq["sx"], bq["sy"]) if abs(np.sin(bq.get("yaw", 0.0))) < 0.5 else (bq["sy"], bq["sx"])
+            w_ = min(hi[0], bq["cx"] + sxq / 2) - max(lo[0], bq["cx"] - sxq / 2); h_ = min(hi[1], bq["cy"] + syq / 2) - max(lo[1], bq["cy"] - syq / 2)
+            solape = max(solape, max(0.0, w_) * max(0.0, h_) / max(1e-6, sx * sy))
+        if solape > float(CFG.get("columna_solape_max", 0.3)):
+            t.log(f"  columna descartada (pared {lado}): {sx:.2f} × {sy:.2f} m, encima de otro objeto ({solape:.0%})"); continue
         sel = (P[:, 0] > lo[0] - 0.05) & (P[:, 0] < hi[0] + 0.05) & (P[:, 1] > lo[1] - 0.05) & (P[:, 1] < hi[1] + 0.05)
         caja = dict(cx=float((lo[0] + hi[0]) / 2), cy=float((lo[1] + hi[1]) / 2), sx=float(sx), sy=float(sy), yaw=0.0, z0=0.0, z1=float(H))
         idx = np.where(m)[0][sel]
@@ -765,8 +778,16 @@ def aires_por_geometria(t, objetos, X, N, med, C=None):
             lu = np.percentile(u, 97) - np.percentile(u, 3); hz = np.percentile(z, 97) - np.percentile(z, 3); hd = np.percentile(dd, 80)
             frente = (np.abs(np.asarray(N)[J, perp]) > 0.7).mean()   # (el del salón de Pol: 0,38, es blanco y brillante)
             if not (0.6 < lu < 1.3 and 0.15 < hz < 0.45 and 0.12 < hd < 0.42 and frente > 0.3): continue
-            hd = float(np.clip(hd, 0.18, 0.3))
             ua, ub = np.percentile(u, 3), np.percentile(u, 97); sg = 1 if lado.endswith("0") else -1
+            # (12 dic, banco: 3 «aires» en la cocina de 47429788, otro dentro de un armario alto de Apple en 47430251) un split
+            # cuelga suelto: justo DEBAJO de él se ve la pared, no algo que sobresale. Los armarios altos de cocina siguen por
+            # debajo de la franja que se mira y su trozo de arriba parecía un aire
+            zb = float(np.percentile(z, 3))
+            w = (X[:, eje] > ua) & (X[:, eje] < ub) & (d > 0.08) & (d < 0.42) & (X[:, 2] > zb - 0.15) & (X[:, 2] < zb - 0.03)
+            cub = len(np.unique(np.floor(np.c_[X[w, eje], X[w, 2]] / 0.04).astype(int), axis=0)) / max(1, int((ub - ua) / 0.04) * 3)
+            if cub > float(CFG.get("aire_debajo_max", 0.35)):
+                t.log(f"  aire descartado (pared {lado}): {lu:.2f} × {hz:.2f} m, sigue por debajo ({cub:.0%}): armario alto"); continue
+            hd = float(np.clip(hd, 0.18, 0.3))
             cp = B[lado] + sg * hd / 2
             cx, cy = ((ua + ub) / 2, cp) if eje == 0 else (cp, (ua + ub) / 2)
             sx, sy = (ub - ua, hd) if eje == 0 else (hd, ub - ua)
