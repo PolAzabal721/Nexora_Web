@@ -971,14 +971,12 @@ Hecho por la tarea programada sin PC (detalle en las entradas de 01:41 a 09:43 d
   - aires: si debajo sigue sobresaliendo, es un armario de cocina y no cuenta.
 - Visor de doble clic (abrir_aqui.html): la prueba pasa; falta abrirlo en un navegador de verdad.
 
-Pendiente (necesita el PC):
-1. Impact: Pol quiere saber si tiene un afiliado «GAMS…» y si ese afiliado da CSV o feed. Falta que inicie sesión en el
-   navegador del PC (app.impact.com ya está permitido).
-2. banco_pc (39 casas, RT-DETRv2):
+Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC):
+1. banco_pc (39 casas, RT-DETRv2):
    - visto_frac solo para mesas (opción nueva `visto_frac_mesa` 0,45/0,6) frente al 0,8 general;
    - `mesa_alargar_margen: 0.03` + `mesa_hueco_avanza: true` (punto 7 del plan de noche).
    Solo se queda lo que no baje la nota.
-3. Salón de Pol (render completo): comprobar que el pilar de ladrillo y el aire siguen saliendo con las reglas endurecidas;
+2. Salón de Pol (render completo): comprobar que el pilar de ladrillo y el aire siguen saliendo con las reglas endurecidas;
    mirar las patas y la mesa (debería quedar ~1,0 de ancho, sale 1,17).
-4. Punto 6 del plan: costados y tapa de los muebles con un acabado más natural.
-5. Juego de prueba «real»: 3-4 habitaciones nuevas grabadas por Pol.
+3. Punto 6 del plan: costados y tapa de los muebles con un acabado más natural.
+4. (De momento NO) Juego de prueba «real»: 3-4 habitaciones nuevas grabadas por Pol.
