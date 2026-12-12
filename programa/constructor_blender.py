@@ -261,12 +261,25 @@ def girar(objs, b):
         o["objeto"] = b["_id"]
 
 
+def cajas_patas(ex, ey, z0, z1, pt):
+    """(12 dic) las 4 patas finas de un mueble con hueco debajo (etapa_objetos.patas_por_geometria): devuelve la altura a la
+    que empieza el cuerpo y las cajas (x0, x1, y0, y1, z0, z1) de las patas, en coordenadas locales del mueble"""
+    if not pt: return z0, []
+    alto = float(pt.get("alto", 0)); lado = float(pt.get("lado", 0.035)); dx, dy = pt.get("dentro", (lado, lado))
+    if alto < 0.04 or z0 + alto > z1 - 0.1: return z0, []
+    dx = min(max(dx, lado / 2), ex); dy = min(max(dy, lado / 2), ey); h = lado / 2
+    cajas = [(sx * (ex - dx) - h, sx * (ex - dx) + h, sy * (ey - dy) - h, sy * (ey - dy) + h, z0, z0 + alto)
+             for sx in (-1, 1) for sy in (-1, 1)]
+    return z0 + alto, cajas
+
+
 def mueble_caja(o, b, ex, ey):
     """armarios, muebles bajos, electrodomésticos: caja con las caras de fotos reales"""
     tx = o.get("texturas", {})
     cara = lambda k, col: mat(f"m{o['id']}_{k}", col, img=tx.get(k), uv=bool(tx.get(k)), rough=0.45)
     col = o["color"]
     z0, z1 = b["z0"], b["z1"]
+    z0, patas = cajas_patas(ex, ey, z0, z1, o.get("patas"))   # con patas, el cuerpo empieza a la altura del hueco
     v = [(x, y, z) for z in (z0, z1) for y in (-ey, ey) for x in (-ex, ex)]
     caras = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
     # orden de materiales: abajo, arriba, -y (frente "y0"), +y, -x, +x
@@ -288,7 +301,11 @@ def mueble_caja(o, b, ex, ey):
            (0, 0), (0, 1), (1, 1), (1, 0)]   # x1 (visto desde +x: u = y)
     ob = malla(f"obj{o['id']}_{o['tipo']}", v, caras, mats, uvs=uvs, mat_idx=list(range(6)))
     bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.004; bv.segments = 2; bv.limit_method = "NONE"
-    return [ob]
+    piezas = [ob]
+    if patas:
+        mp = mat(f"m{o['id']}_patas", alb(o.get("color_patas", (60, 55, 50))), rough=0.4)
+        piezas += [caja(f"obj{o['id']}_pata{k}", *c_, mp, bev=0.003) for k, c_ in enumerate(patas)]
+    return piezas
 
 
 def modelo_biblioteca(clave, ex, ey, z0, z1, piezas):

@@ -874,3 +874,28 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - Bucle PARADO con PARAR (aviso del 9 dic 22:41: «la gráfica es para OWLv2 y el entrenamiento») → NO se relanza. Última ronda: la 29.
 - Carpeta conectada tras pedir acceso; pc.log sin cambios desde el 9 dic 22:41.
 - Sin cambios en el código: sin ronda nueva con la que comparar; la tarea del plan de noche (PLAN_NOCHE.md) sigue a cargo.
+
+### Tarea programada (plan de noche) — 12 dic 03:41 (Madrid) — punto 3 (hecho); punto 1 sigue en marcha
+- Punto 1: el banco de GitHub (run 48907741338) sigue en marcha: ~20 casas acabadas y ~10 todavía corriendo. No hay
+  resultados_propio.json nuevo; no se toca lanzar_propio.txt. Se lee en la siguiente tanda.
+- Punto 3: **muebles con patas** (Pol: «se integran mal con el suelo»).
+  - `etapa_objetos.patas_por_geometria` (opción `patas_geometria`, encendida; solo mueble_bajo y armario de ≤ 1,3 m que
+    apoyan en el suelo). Bajo la planta se busca el fondo del cuerpo (percentil 2 de lo que hay dentro, fuera de las
+    esquinas) entre 6 y 35 cm. Lleva patas si:
+    - entre 3 cm y ese fondo no hay puntos dentro de la planta (fuera de las esquinas);
+    - hay puntos en ≥ 2 esquinas (las de atrás pueden quedar tapadas por la pared);
+    - se ve el suelo por debajo (≥ 20 puntos). Si no se ve, puede ser un zócalo cerrado que no se ha visto.
+  - Guarda `patas = {alto, lado, dentro}`. `dentro` es lo que entran desde el borde, así vale tras partir_escalonados o
+    tras el ajuste de la revisión. También guarda `color_patas` con el color de las esquinas.
+  - La caja NO cambia: el banco no se ve afectado.
+  - `constructor_blender.cajas_patas` + `mueble_caja`: con patas, el cuerpo empieza a la altura del hueco y se añaden 4 patas
+    finas (cajas de `lado`, color de las patas).
+  - Pruebas nuevas (5) en test_formas.py:
+    - mueble con patas: hueco 0,12, patas a 4 cm del borde;
+    - con zócalo cerrado: no;
+    - hueco vacío pero sin suelo visto debajo: no;
+    - un sofá: no;
+    - dibujo de las patas: cajas_patas sacada de constructor_blender.py con ast, sin Blender.
+  - **Resultado: 19 passed** (también con las semillas 1, 2, 3, 11 y 42). Con solo las 2 esquinas de delante vistas, también
+    las pone.
+  - No probado en Blender (no hay Blender en la nube): mañana mirarlo en el salón y en el render.

@@ -290,3 +290,78 @@ def test_limpiar_detras_sin_espejo_si_hay_cuadro():
 
 def limpiar_un_sofa(img):
     return ee.limpiar_detras(img, [(1.0, 2.0, 0.8, "sofa")], 2.6, PX)
+
+
+# ---------------------------------------------------------------- patas_por_geometria (muebles con patas)
+def nube_mueble(patas=True, suelo_visto=True, cx=2.0, cy=0.3, sx=1.2, sy=0.4, z1=0.6, hueco=0.12):
+    """mueble bajo de sx × sy pegado a la pared y0; con patas (hueco de 'hueco' m y 4 patas de 4 cm en las esquinas) o con
+    zócalo cerrado hasta el suelo"""
+    zc = hueco if patas else 0.0
+    partes = [plano(4000, (cx, cy, z1), X_, Y_, sx, sy, Z_),                                     # tapa
+              plano(4000, (cx, cy - sy / 2, (zc + z1) / 2), X_, Z_, sx, z1 - zc, (0, -1, 0)),    # frente
+              plano(1500, (cx, cy, zc), X_, Y_, sx, sy, (0, 0, -1))]                             # fondo del cuerpo
+    if patas:
+        for px in (-1, 1):
+            for py in (-1, 1):
+                partes.append(plano(150, (cx + px * (sx / 2 - 0.04), cy + py * (sy / 2 - 0.04), hueco / 2), X_, Z_, 0.04, hueco, (0, -1, 0)))
+    if suelo_visto or not patas:
+        lejos = plano(6000, (cx, cy + 1.0, 0.0), X_, Y_, 3.0, 3.0, Z_)
+        P, Nn = lejos
+        if not suelo_visto: keep = ~((np.abs(P[:, 0] - cx) < sx / 2) & (np.abs(P[:, 1] - cy) < sy / 2)); lejos = (P[keep], Nn[keep])
+        partes.append(lejos)
+    return juntar(*partes)
+
+
+def test_mueble_con_patas():
+    X, N = nube_mueble()
+    o = obj("mueble_bajo", 2.0, 0.3, 1.2, 0.4, 0.0, 0.6)
+    t = T(); eo.patas_por_geometria(t, [o], X)
+    pt = o.get("patas")
+    assert pt, t.registro
+    assert 0.10 <= pt["alto"] <= 0.14
+    assert 0.02 <= pt["dentro"][0] <= 0.07 and 0.02 <= pt["dentro"][1] <= 0.07
+    assert 0.025 <= pt["lado"] <= 0.06
+    assert o["caja"]["z0"] == 0.0     # la caja (y el banco) no cambia
+
+
+def test_mueble_con_zocalo_sin_patas():
+    X, N = nube_mueble(patas=False)
+    o = obj("mueble_bajo", 2.0, 0.3, 1.2, 0.4, 0.0, 0.6)
+    t = T(); eo.patas_por_geometria(t, [o], X)
+    assert "patas" not in o, t.registro
+
+
+def test_patas_no_si_no_se_ve_el_suelo_debajo():
+    # hueco sin puntos pero tampoco suelo debajo: puede ser un zócalo cerrado que no se ha visto → no se ponen patas
+    X, N = nube_mueble(suelo_visto=False)
+    o = obj("mueble_bajo", 2.0, 0.3, 1.2, 0.4, 0.0, 0.6)
+    eo.patas_por_geometria(T(), [o], X)
+    assert "patas" not in o
+
+
+def test_patas_solo_muebles_bajos_y_armarios():
+    X, N = nube_mueble()
+    o = obj("sofa", 2.0, 0.3, 1.2, 0.4, 0.0, 0.6)
+    eo.patas_por_geometria(T(), [o], X)
+    assert "patas" not in o
+
+
+def _cajas_patas():
+    """saca cajas_patas de constructor_blender.py sin Blender"""
+    import ast
+    src = open(os.path.join(os.path.dirname(AQUI), "constructor_blender.py"), encoding="utf8").read()
+    fn = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "cajas_patas")
+    ns = {}; exec(compile(ast.Module(body=[fn], type_ignores=[]), "cajas_patas", "exec"), ns)
+    return ns["cajas_patas"]
+
+
+def test_dibujo_de_las_patas():
+    cp = _cajas_patas()
+    zc, cajas = cp(0.6, 0.2, 0.0, 0.6, dict(alto=0.12, lado=0.04, dentro=[0.04, 0.04]))
+    assert abs(zc - 0.12) < 1e-9 and len(cajas) == 4
+    for x0, x1, y0, y1, z0, z1 in cajas:
+        assert -0.6 <= x0 < x1 <= 0.6 and -0.2 <= y0 < y1 <= 0.2 and abs(x1 - x0 - 0.04) < 1e-9
+        assert z0 == 0.0 and abs(z1 - 0.12) < 1e-9
+    assert {round(abs((c[0] + c[1]) / 2), 3) for c in cajas} == {0.56}
+    assert cp(0.6, 0.2, 0.0, 0.6, None) == (0.0, [])
+    assert cp(0.6, 0.2, 0.0, 0.15, dict(alto=0.12, lado=0.04, dentro=[0.04, 0.04]))[1] == []   # mueble demasiado bajo

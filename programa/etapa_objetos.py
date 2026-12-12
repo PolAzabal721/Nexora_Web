@@ -452,6 +452,7 @@ def ejecutar(t):
     if CFG.get("baldas_geometria", True) and "n" in cj.files:
         objetos = objetos + baldas_por_geometria(t, objetos, X, cj["n"], med, C)
         for k, o in enumerate(objetos): o["id"] = k
+    if CFG.get("patas_geometria", True): patas_por_geometria(t, objetos, X, C)   # solo el dibujo (la caja no cambia)
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
     objetos = poco_visto(t, objetos, len(elegidas) / max(1, len(cams)))
@@ -693,6 +694,51 @@ def columnas_por_geometria(t, objetos, X, N, med, C=None):
                            color=([int(v) for v in np.median(C[idx], 0)[:3]] if C is not None and len(idx) else [200, 200, 200])))
         t.log(f"columna o tabique en la pared {lado}: {sx:.2f} × {sy:.2f} m")
     return nuevos
+
+
+def patas_por_geometria(t, objetos, X, C=None):
+    """(12 dic, Pol: «los muebles con patas se integran mal con el suelo») un mueble bajo con patas salía como una caja
+    maciza hasta el suelo. Si bajo su planta NO hay puntos entre 3 cm y el fondo del cuerpo (salvo en las esquinas), en las
+    esquinas SÍ (las patas) y se ve el suelo por debajo (si no se ve, puede ser un zócalo cerrado), el cuerpo empieza a la
+    altura del hueco y lleva 4 patas finas. Solo para el dibujo: la caja (y el banco) no cambian."""
+    tipos = CFG.get("patas_tipos", ("mueble_bajo", "armario"))
+    z_ini, alto_max = float(CFG.get("patas_z_min", 0.03)), float(CFG.get("patas_mueble_alto_max", 1.3))
+    for o in objetos:
+        if o["tipo"] not in tipos or o.get("colgado") or o.get("columna") or o.get("balda"): continue
+        b = o["caja"]
+        if b["z0"] > 0.06 or b["z1"] - b["z0"] > alto_max or min(b["sx"], b["sy"]) < 0.25: continue
+        c, s_ = np.cos(b.get("yaw", 0.0)), np.sin(b.get("yaw", 0.0))
+        ex, ey = b["sx"] / 2 - 0.01, b["sy"] / 2 - 0.01
+        cerca = (np.abs(X[:, 0] - b["cx"]) < ex + ey + 0.05) & (np.abs(X[:, 1] - b["cy"]) < ex + ey + 0.05) & (X[:, 2] < 0.5)
+        I = np.where(cerca)[0]
+        if len(I) < 50: continue
+        d = X[I, :2] - [b["cx"], b["cy"]]; lx, ly = d @ [c, s_], d @ [-s_, c]; z = X[I, 2]
+        dentro = (np.abs(lx) < ex) & (np.abs(ly) < ey)
+        esq_ = 0.10
+        esquina = dentro & (np.abs(lx) > ex - esq_) & (np.abs(ly) > ey - esq_)
+        interior = dentro & (np.abs(lx) < ex - 0.04) & (np.abs(ly) < ey - 0.04) & ~esquina
+        # fondo del cuerpo: lo más bajo que hay dentro de la planta (fuera de las esquinas) por encima de 3 cm
+        cuerpo = interior & (z > z_ini)
+        if cuerpo.sum() < 30: continue
+        hueco = float(np.percentile(z[cuerpo], 2))
+        if not (0.06 <= hueco <= 0.35) or hueco > 0.5 * (b["z1"] - b["z0"]): continue
+        banda = (z > z_ini) & (z < hueco - 0.01)
+        n_int = int((interior & banda).sum()); suelo = int((interior & (z < 0.02)).sum())
+        patas = []
+        for sx_ in (-1, 1):
+            for sy_ in (-1, 1):
+                q = esquina & banda & (np.sign(lx) == sx_) & (np.sign(ly) == sy_)
+                if q.sum() >= 5: patas.append((np.abs(lx[q]), np.abs(ly[q])))
+        if len(patas) < 2 or suelo < 20 or n_int > max(5, 0.05 * sum(len(p[0]) for p in patas)): continue
+        # dónde van: a la distancia del borde que dicen las esquinas vistas, las 4 simétricas
+        mx = float(np.median([np.median(p[0]) for p in patas])); my = float(np.median([np.median(p[1]) for p in patas]))
+        lado = float(np.clip(np.median([np.percentile(p[0], 95) - np.percentile(p[0], 5) for p in patas]), 0.025, 0.06))
+        # se guarda lo que entran desde el borde (no la posición): así valen tras partir el mueble o ajustar su tamaño
+        dx_, dy_ = max(lado / 2, b["sx"] / 2 - mx), max(lado / 2, b["sy"] / 2 - my)
+        o["patas"] = dict(alto=round(hueco, 3), lado=round(lado, 3), dentro=[round(float(dx_), 3), round(float(dy_), 3)])
+        if C is not None:
+            qq = I[esquina & banda]; o["color_patas"] = [int(v) for v in np.median(np.asarray(C)[qq], 0)[:3]]
+        t.log(f"{o['tipo']} con patas: hueco de {hueco:.2f} m, {len(patas)} esquinas vistas, patas de {lado * 100:.0f} cm")
 
 
 def aires_por_geometria(t, objetos, X, N, med, C=None):

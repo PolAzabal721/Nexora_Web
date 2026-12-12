@@ -17,7 +17,7 @@ ordenadas, escalera por peldaños, pilar de ladrillo, aire acondicionado, tele m
       (dirección, huella, sentido), columnas_por_geometria, aires_por_geometria, ajustar_mesas (alargar y parar en la silla
       de la cabecera), ordenar_sillas (cuántas, lados, completar a 4 solo si caben), partir_escalonados y limpiar_detras
       (no copia en espejo si hay baldas o cuadros).
-- [ ] 3. Muebles con patas («se integran mal con el suelo»). Si bajo la planta de un mueble bajo no hay puntos entre 3 y
+- [x] 3. (HECHO 12 dic 03:55, 19 pruebas pasan) Muebles con patas («se integran mal con el suelo»). Si bajo la planta de un mueble bajo no hay puntos entre 3 y
       12 cm del suelo y sí en el contorno de las esquinas, el cuerpo empieza a la altura del hueco y lleva 4 patas finas
       (en modelos_pro / constructor_blender, mueble_caja). Con su prueba sintética. Mañana se mira en el salón.
 - [ ] 4. Revisar las reglas nuevas en las casas del banco con los registros que deje el banco de GitHub (proceso.log):
