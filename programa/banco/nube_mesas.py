@@ -30,6 +30,7 @@ def main(modelo, salida, primera=0, ultima=40):
                 subprocess.run([sys.executable, "-u", os.path.join(AQUI, "nube_comparar.py"), vid, h["fold"], salida, os.path.abspath(modelo)],
                                cwd=PROG, env=env, stdout=log, stderr=subprocess.STDOUT)
             shutil.rmtree(os.path.join(tmp, "arkit", vid), ignore_errors=True)   # los datos de Apple ocupan mucho
+            shutil.rmtree(os.path.join(PROG, "trabajos", f"arkit-{vid}"), ignore_errors=True)
         r = json.load(open(res)) if os.path.exists(res) else {"error": "no terminó"}
         print(f"[{n}/{len(lista)}] {vid} notas={r.get('notas')} min={r.get('minutos')} {r.get('error', '')}", flush=True)
     resumen(salida)
