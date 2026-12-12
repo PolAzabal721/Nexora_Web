@@ -22,7 +22,7 @@ ordenadas, escalera por peldaños, pilar de ladrillo, aire acondicionado, tele m
       (en modelos_pro / constructor_blender, mueble_caja). Con su prueba sintética. Mañana se mira en el salón.
 - [x] 4. (HECHO 12 dic 07:44 con el detalle de resultados_propio_6.json, 21 pruebas pasan; columnas más finas, aires sin armario debajo) Revisar las reglas nuevas en las casas del banco con los registros que deje el banco de GitHub (proceso.log):
       cuántos aires, columnas, baldas y muebles partidos salen por casa. Si una casa saca muchos, endurecer la regla.
-- [ ] 5. Visor: prueba de que `abrir_aqui.html` se genera (etapa_visor) y lleva piso.json y las imágenes dentro.
+- [x] 5. (HECHO 12 dic 09:43, pruebas/test_visor.py, 23 pruebas pasan) Visor: prueba de que `abrir_aqui.html` se genera (etapa_visor) y lleva piso.json y las imágenes dentro.
 - [ ] 6. Si queda tiempo: costados y tapa de los muebles con la textura del frente estirada solo en el borde (no un
       color liso de golpe), y el canto superior del frente sin lo que haya encima (recortar la franja de arriba si
       cambia mucho de color).

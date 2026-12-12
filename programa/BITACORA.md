@@ -944,3 +944,16 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
   sin la regla salen los 2). **Resultado: 21 passed** (también con las semillas 1, 2, 3, 11 y 42).
 - Mañana en el PC: mirar que el pilar de ladrillo y el aire del salón siguen saliendo (no hay datos del salón en la nube)
   y pasar banco_pc. Queda la casa 43649614 con varias columnas finas (0,12–0,32 de lado): si siguen saliendo, mirar las fotos.
+
+### Tarea programada (plan de noche) — 12 dic 09:43 (Madrid) — punto 5 (hecho)
+- Prueba nueva `pruebas/test_visor.py` (sin datos de Apple): un trabajo falso con 2 puntos, fotos equirectangulares de ruido,
+  luz e ids inventados con numpy (franjas de techo, paredes y suelo) y escena.json en memoria; se llama a etapa_visor.ejecutar.
+  - `test_visor_genera_abrir_aqui_con_todo_dentro`: salen piso.json, index.html y abrir_aqui.html; el piso.json va dentro
+    tal cual (window.PISO), el script va antes del importmap y una sola vez; las 12 imágenes que pide piso.json (pano,
+    sombra, cat) están en window.DATOS_URI con su tipo (png/jpeg), se decodifican y tienen el mismo tamaño que las de img/;
+    también van las texturas de tex/*.jpg; la máscara guarda las categorías de suelo, techo y pared con alfa lleno.
+  - `test_visor_sin_copia_local`: con `visor_local: false` no se crea abrir_aqui.html.
+  - Comprobado que la prueba falla si se quitan las texturas de dentro (se deshizo el cambio).
+- Sin cambios en el código del programa. **Resultado: 23 passed** (también con las semillas 1, 2 y 42).
+- No probado en el navegador (no se ha abierto el html): mañana abrir abrir_aqui.html del salón con doble clic.
+
