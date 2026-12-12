@@ -957,3 +957,28 @@ Solo se quedan los cambios que no bajan el banco: 59,15 → **59,25**.
 - Sin cambios en el código del programa. **Resultado: 23 passed** (también con las semillas 1, 2 y 42).
 - No probado en el navegador (no se ha abierto el html): mañana abrir abrir_aqui.html del salón con doble clic.
 
+
+### 12 dic 10:40 — resumen de la noche y lo que queda (para retomar con el PC encendido)
+Hecho por la tarea programada sin PC (detalle en las entradas de 01:41 a 09:43 de arriba):
+- Banco de GitHub (40 casas, detector propio antiguo de la rama `modelos`, CPU) con el código del 12 dic: **57,46 → 56,75**.
+  Culpables: visto_frac 0,8 (con este detector quita mesas de verdad; 47669925 baja de 63 a 36) y ajustar_mesas, que
+  alarga de más. OJO: en el banco del PC con RT-DETRv2 (el detector del programa) esos mismos cambios SUBÍAN a 60,52.
+- Pruebas sintéticas en `programa/pruebas/` (pytest, sin datos de Apple): **23 pasan**. Cubren baldas, escalera por
+  peldaños, columnas, aires, mesa, sillas, mueble partido, relleno de paredes y visor.
+- Muebles con patas (patas_por_geometria + 4 patas en el dibujo): probado solo con datos inventados.
+- Reglas endurecidas:
+  - columnas: lado corto < 0,45 y no encima de otro objeto (en el banco de GitHub salían 61);
+  - aires: si debajo sigue sobresaliendo, es un armario de cocina y no cuenta.
+- Visor de doble clic (abrir_aqui.html): la prueba pasa; falta abrirlo en un navegador de verdad.
+
+Pendiente (necesita el PC):
+1. Impact: Pol quiere saber si tiene un afiliado «GAMS…» y si ese afiliado da CSV o feed. Falta que inicie sesión en el
+   navegador del PC (app.impact.com ya está permitido).
+2. banco_pc (39 casas, RT-DETRv2):
+   - visto_frac solo para mesas (opción nueva `visto_frac_mesa` 0,45/0,6) frente al 0,8 general;
+   - `mesa_alargar_margen: 0.03` + `mesa_hueco_avanza: true` (punto 7 del plan de noche).
+   Solo se queda lo que no baje la nota.
+3. Salón de Pol (render completo): comprobar que el pilar de ladrillo y el aire siguen saliendo con las reglas endurecidas;
+   mirar las patas y la mesa (debería quedar ~1,0 de ancho, sale 1,17).
+4. Punto 6 del plan: costados y tapa de los muebles con un acabado más natural.
+5. Juego de prueba «real»: 3-4 habitaciones nuevas grabadas por Pol.
