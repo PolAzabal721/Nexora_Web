@@ -1109,3 +1109,9 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Colab: agotado el límite de GPU gratis. La casa 41254555 se está rehaciendo SIN gráfica (render a 1024 y 16 muestras; mucho más lento).
 - `colab_render.py` y `constructor_blender.py` funcionan ya sin GPU (39 pruebas pasan).
 - 5.ª ronda de mesas (run 49144336089): 1 trabajo acabado, 18 en marcha, 22 en cola.
+
+### 2026-12-13 21:55
+- 5.ª ronda: 6 casas de 40 terminadas, 18 en marcha, 16 en cola; sin fallos. Casas nuevas: en cola.
+- Fase 2 (sillas bajo la mesa): con min_det_tipo silla=4 = sillas_fuertes=4, una silla vista en menos de 4 fotos se pierde.
+  Para la 6.ª ronda (NO tocar nube_mesas.py hasta que acabe la 5.ª): probar {"min_det_tipo":{"silla":3},"sillas_fuertes":3}
+  y {"sillas_fuertes":6}. Sin probar todavía.
