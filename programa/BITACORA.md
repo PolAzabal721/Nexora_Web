@@ -980,3 +980,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
    mirar las patas y la mesa (debería quedar ~1,0 de ancho, sale 1,17).
 3. Punto 6 del plan: costados y tapa de los muebles con un acabado más natural.
 4. (De momento NO) Juego de prueba «real»: 3-4 habitaciones nuevas grabadas por Pol.
+
+### 13 dic 00:50 — mesas en GitHub con el modelo nuevo (sin el PC)
+- Modelo rtdetr_u15 subido a la rama `modelos` (modelos/rtdetr_u15). Flujo «Banco de casas — mesas (modelo nuevo)» lanzado: 40 casas, 4 variantes.
+- Resultado en `programa/banco/resultados_mesas.json` al terminar. Pendiente: quedarse solo con lo que no baje la nota.
+- Punto 6 (costados y tapa) hecho y probado con un mueble inventado; falta verlo con el salón.
