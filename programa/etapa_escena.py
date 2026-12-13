@@ -435,6 +435,14 @@ def costados_y_tapa(frente, fondo_m, color_lados, color_tapa, detras, px_m=400, 
     return out
 
 
+def sin_manchas(p, sigma):
+    """quita del parche las manchas grandes de luz (reflejos, sombras): al repetirlo dibujaban remolinos por todo el suelo.
+    Se queda el dibujo fino (vetas, juntas) sobre el color medio"""
+    from scipy import ndimage
+    fondo = ndimage.gaussian_filter(p, (sigma, sigma, 0), mode="reflect")
+    return np.clip(p - fondo + p.reshape(-1, 3).mean(0), 0, 255)
+
+
 def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):
     if vista is None: return None
     H_, W_ = vista.shape; libre = vista.copy()
@@ -454,6 +462,7 @@ def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):
             if mejor is None or v < mejor[0]: mejor = (v, r, c)
     if mejor is None: return None
     _, r, c = mejor; p = img[r:r + n, c:c + n].astype(np.float32)
+    if CFG.get("suelo_plano", True): p = sin_manchas(p, n / 8)
     # hacerlo repetible sin costuras: mezclar con su copia desplazada media vuelta en los bordes
     q = np.roll(np.roll(p, n // 2, 0), n // 2, 1)
     w1 = np.minimum(np.arange(n), np.arange(n)[::-1]) / (n / 2)
