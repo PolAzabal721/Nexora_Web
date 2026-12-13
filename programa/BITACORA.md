@@ -1121,3 +1121,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Fase 3: de 32 armarios de sobra, 16 están pegados a la pared y 10 en medio sin mueble de Apple. DESCARTADA la regla
   «armario solo pegado a la pared»: a 0,3 m quitaría 11 de sobra pero también 25 armarios buenos.
 - Sillas de sobra (24): la mitad están encima de un mueble de Apple (repetidas o mal tipo): mirar primero eso.
+
+### 2026-12-14 00:35
+- El usuario avisará cuando vaya a apagar el PC: entonces seguir solo desde GitHub (nada de Colab).
+- Sillas de sobra encima de un mueble real (12): 7 sobre una mesa, 4 sobre una silla ya encontrada, 1 sobre estantería.
+- Nueva opción `sillas_juntar` (0,3 m, sin cambio por defecto). Añadir a la 6.ª ronda {"sillas_juntar":0.45}. Sin probar.

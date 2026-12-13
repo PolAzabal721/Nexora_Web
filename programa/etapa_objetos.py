@@ -1262,7 +1262,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         if a["tipo"] != "silla" or not a["idx"]: continue
         for b_ in objetos[i + 1:]:
             if b_["tipo"] != "silla" or not b_["idx"]: continue
-            if np.hypot(a["caja"]["cx"] - b_["caja"]["cx"], a["caja"]["cy"] - b_["caja"]["cy"]) < 0.3:
+            if np.hypot(a["caja"]["cx"] - b_["caja"]["cx"], a["caja"]["cy"] - b_["caja"]["cy"]) < CFG.get("sillas_juntar", 0.3):
                 a["idx"] = a["idx"] + b_["idx"]; b_["idx"] = []; a["caja"] = caja_de(a)
     # basura: trocitos casi planos pegados AL SUELO. (9 dic 18:10) Si lo plano está en alto no es basura: de una cama a menudo solo
     # se ve el colchón (todo a ~0,55 m) y se tiraba entera (dormitorio 42898714: cama vista 18 veces y nota 0).
