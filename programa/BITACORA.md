@@ -1038,3 +1038,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Cortinas bien: las moradas solo en las ventanas (las de 8 m no se amplían). Nota 67,4 igual (las cortinas no puntúan).
 - Suelo con ondas: el parche repetido era el trozo más liso (azulado, borroso, no era suelo). Ahora se coge uno de color y veta
   corrientes (`parche_tipico`, activado; 37 pruebas pasan). Falta verlo en el render.
+
+### 13 dic 15:56 — suelo
+- Con `parche_tipico` el color ya es el del suelo, pero repetir un trozo de 60 cm de foto borrosa deja una rejilla, no tarima.
+- Probando en Colab `suelo_biblioteca` (tarima de Poly Haven teñida con el color real). Apagada por defecto hasta compararlas.
+- 4.ª ronda: 24 de 40 a las 15:55. Detector perfecto: 16 de 40.
