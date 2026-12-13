@@ -5,10 +5,27 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
-## 13 dic 15:05 — casa 41254555 en Colab (T4)
-- Nota 67,4 antes de los cambios. Suelo sin remolinos (arreglo del parche, visto en las vistas 360).
-- Cortinas: salían dos de 8 m, una encima de otra. Ahora se quitan las repetidas y no se amplían a más de 5 m (36 pruebas pasan). Falta verlo en la casa repetida entera.
-- Puerta de 0,98 × 0,41 m que sale como armario: probar {"puerta_fondo_max": 0.42} en las 40 casas al acabar la 4.ª ronda.
+## EMPIEZA AQUÍ si eres otro chat u otra cuenta (actualizado 13 dic 15:12)
+**Encargo de Pol (13 dic):** «no pares de hacer cosas hasta que yo te diga»: mejorar el programa, probar con casas de internet,
+comparar el resultado con las fotos originales y arreglar lo que falle. Apuntarlo todo aquí según se hace.
+- Rama de trabajo: `subir-video` (NUNCA `main` ni la web). Modelo detector: rama `modelos` (modelos/rtdetr_u15).
+- Pruebas antes de cada commit: `cd programa && python3 -m pytest -q pruebas` (36 pasan).
+- No usar el Blender ni los archivos del PC de Pol, ni pedirle vídeos de su salón. Nada de voz. Sin claves en el repo (es público)
+  y ninguna imagen de Apple en el repo.
+- Hablarle en español y muy breve.
+
+**En marcha ahora**
+- GitHub «mesas», 4.ª ronda (ejecución 49107252830): 21 de 40 a las 15:06; acaba sobre las 16:15.
+  Resultado en `banco/resultados_mesas.json`. Activar solo lo que suba la media en los dos grupos (casas 1-16 y 17-40)
+  sin bajar más casas de las que suben. NO relanzar mientras corre (cancela la anterior).
+- GitHub «detector perfecto» (ejecución 49112472782): 14 de 40 a las 15:00. Resultado en `banco/resultados_perfecto.json`.
+- Colab con gráfica T4 (cuaderno de la cuenta de Google de Pol, navegador de la app): repite la casa 41254555 entera
+  con el tope de cortinas. En otra cuenta se rehace con `banco/colab_render.py` y `banco/colab_fichas.py`.
+
+**Pendiente**
+1. Ver la casa repetida: cortinas y nota (antes 67,4).
+2. Al acabar la 4.ª ronda, 5.ª con {"puerta_fondo_max": 0.42} (puerta de 0,98 × 0,41 m que sale como armario).
+3. Sobran sillas y armarios; algunos costados de armario salen con la textura estirada o sucia.
 
 ## Cómo se trabaja (desde una sesión con acceso al PC)
 - Los programas de Windows se lanzan desde el Blender abierto de Pol (MCP de Blender) con subprocess.Popen y un .log; se mira el log con device_bash.
@@ -1012,3 +1029,9 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Lanzada la prueba del «detector perfecto» (banco/perfecto.py): los muebles salen de las cajas de Apple. Si la nota sigue
   cerca de 61, el problema son las reglas y medidas; si sube mucho, el detector.
 - banco/colab_render.py: casa 41254555 en Colab con gráfica T4, hasta el render 360 de vista previa.
+
+### 13 dic 15:05 — casa 41254555 en Colab (T4)
+- De principio a fin en 15 min. Nota 67,4 (faltan 2 sillas y 1 armario; sobran 5 sillas, 3 armarios, 1 mueble bajo).
+- Suelo sin remolinos (arreglo del parche, visto en las vistas 360).
+- Cortinas: salían dos de 8 m, una encima de otra. Ahora se quitan las repetidas y no se amplían a más de 5 m. Falta verlo.
+- `puerta_fondo_max` configurable (sigue en 0,30).
