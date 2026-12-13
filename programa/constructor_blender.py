@@ -216,7 +216,9 @@ def pared_textura(n, a, b, tex, normal_dentro):
 
 for p in E["paredes"]:
     pared_textura(p["nombre"], p["a"], p["b"], p["textura"], None)
-if E["suelo"].get("parche"):   # suelo continuo (tarima, baldosa…) a partir de un trozo bien visto, repetido
+if E["suelo"].get("color_biblioteca") and "laminado" in BIB:
+    ms = mat("m_suelo", color=E["suelo"]["color_biblioteca"], rough=0.4, coat=0.15, pbr="laminado", pbr_color=True, pbr_tile=1.5, pbr_normal=0.5)
+elif E["suelo"].get("parche"):   # suelo continuo (tarima, baldosa…) a partir de un trozo bien visto, repetido
     pm_ = E["suelo"].get("parche_m", 0.6); ms = mat("m_suelo", img=E["suelo"]["parche"], tile=(pm_, pm_), rough=0.4, coat=0.15, pbr="laminado", pbr_tile=1.5, pbr_normal=0.5)
 else:
     ms = mat("m_suelo", img=E["suelo"]["textura"], uv=True, rough=0.45, coat=0.1)
