@@ -93,10 +93,8 @@ def iou_planta(pa, pb):
     return (da & db).sum() / u if u else 0.0
 
 
-def ejecutar(tid, dir_banco):
-    t = Trabajo(tid); vid = os.path.basename(os.path.normpath(dir_banco))
-    ann = json.load(open(os.path.join(dir_banco, f"{vid}_3dod_annotation.json")))["data"]
-    res, off, s, R, tr = alinear(t, os.path.join(dir_banco, "lowres_wide.traj"))
+def cajas_apple(ann, s, R, tr):
+    """muebles medidos por Apple -> [{tipo, caja}] en nuestro mundo (los tipos que no cuentan se quitan)"""
     gt = []
     for d in ann:
         lab = d["label"]
@@ -109,6 +107,14 @@ def ejecutar(tid, dir_banco):
         c_, s_ = math.cos(yaw), math.sin(yaw); loc = (xy - m) @ np.array([[c_, -s_], [s_, c_]])
         lo, hi = loc.min(0), loc.max(0); cc = m + np.array([[c_, -s_], [s_, c_]]) @ ((lo + hi) / 2)
         gt.append(dict(tipo=lab, caja=dict(cx=cc[0], cy=cc[1], sx=hi[0] - lo[0], sy=hi[1] - lo[1], yaw=yaw, z0=E[:, 2].min(), z1=E[:, 2].max())))
+    return gt
+
+
+def ejecutar(tid, dir_banco):
+    t = Trabajo(tid); vid = os.path.basename(os.path.normpath(dir_banco))
+    ann = json.load(open(os.path.join(dir_banco, f"{vid}_3dod_annotation.json")))["data"]
+    res, off, s, R, tr = alinear(t, os.path.join(dir_banco, "lowres_wide.traj"))
+    gt = cajas_apple(ann, s, R, tr)
     # Muebles de Apple que el vídeo casi no enseña: si en su planta (rejilla de 10 cm) hay puntos de la nube en menos del 25 %
     # de las casillas, el programa no puede medirlos (dormitorio 42898714: la cama apenas sale en el vídeo, solo el borde de los
     # pies, y la casa sacaba 0). No cuentan ni a favor ni en contra; se apuntan aparte en «apple_no_visto».

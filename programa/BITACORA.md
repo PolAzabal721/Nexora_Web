@@ -1002,3 +1002,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Sin activar: armario y mesa con 2 fotos (+0,21, pero las casas 17-40 bajan), muebles_hasta_pared=False (peor: 60,06).
 - Sin efecto: armario 4, nota_min_grupo 0,2, ruido_detecciones 4, poco_visto, voto_tipo armario, partir_altos=False.
 - 4.ª ronda lanzada: silla 5 y mínimos de armario, mesa y mueble bajo por separado.
+
+### 13 dic 14:00 — detector perfecto (GitHub) y una casa de principio a fin (Colab)
+- Lanzada la prueba del «detector perfecto» (banco/perfecto.py): los muebles salen de las cajas de Apple. Si la nota sigue
+  cerca de 61, el problema son las reglas y medidas; si sube mucho, el detector.
+- banco/colab_render.py: casa 41254555 en Colab con gráfica T4, hasta el render 360 de vista previa.
