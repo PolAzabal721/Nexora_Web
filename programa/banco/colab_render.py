@@ -13,6 +13,8 @@ def sh(*a, **k):
 
 
 t0 = time.time()
+GPU = subprocess.run("nvidia-smi -L", shell=True, capture_output=True).returncode == 0   # sin gráfica: render más pequeño
+print("GPU" if GPU else "SIN GPU", flush=True)
 sh(sys.executable, "-m", "pip", "install", "-q", "transformers>=4.44", "scipy", "pillow", "imageio", "imageio-ffmpeg")
 # Blender (el mismo 5.3 que en el PC)
 dirb = os.path.join(BASE, "blender-5.3.1-linux-x64")
@@ -29,7 +31,7 @@ if not os.path.exists(os.path.join(mod, "model.safetensors")):
     os.replace(os.path.join(mod, "model.safetensors.tmp"), os.path.join(mod, "model.safetensors"))
 # ajustes de esta máquina (config.json no se sube)
 c = json.load(open(os.path.join(PROG, "config.ejemplo.json"), encoding="utf8"))
-c.update(blender=os.path.join(dirb, "blender"), trabajos=os.path.join(BASE, "trabajos"), modelo_propio=mod, ancho_render=2048, muestras_render=64)
+c.update(blender=os.path.join(dirb, "blender"), trabajos=os.path.join(BASE, "trabajos"), modelo_propio=mod, ancho_render=2048 if GPU else 1024, muestras_render=64 if GPU else 16)
 json.dump(c, open(os.path.join(PROG, "config.json"), "w"), indent=1)
 # la casa de Apple
 sys.path.insert(0, PROG); sys.path.insert(0, AQUI)
