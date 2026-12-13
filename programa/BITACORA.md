@@ -15,15 +15,13 @@ comparar el resultado con las fotos originales y arreglar lo que falle. Apuntarl
 - Hablarle en español y muy breve.
 
 **En marcha ahora**
-- GitHub «mesas», 4.ª ronda (49107252830): 32 de 40 a las 16:10. Resultado en `banco/resultados_mesas.json`.
-  Activar solo lo que suba la media en los dos grupos (casas 1-16 y 17-40) sin bajar más casas de las que suben.
-- GitHub «detector perfecto», 2.ª ronda (lanzada 16:15): reglas que cambian de tipo. 1.ª en `banco/resultados_perfecto_1.json`.
+- GitHub «mesas», 4.ª ronda (49107252830): 39 de 41 trabajos a las 16:32. NO tocar COMBIS de `nube_mesas.py` hasta que acabe.
+- GitHub «detector perfecto», 3.ª ronda (16:35): paredes. Rondas anteriores en `banco/resultados_perfecto_1.json` y `_2.json`.
 
 **Pendiente**
-1. Al acabar la 4.ª ronda, 5.ª con {"puerta_fondo_max": 0.42}.
-2. Paredes: con detector perfecto, 33 muebles de Apple quedan fuera de la habitación medida (13 armarios, 8 sillas).
-3. `suelo_biblioteca` (apagada): en la casa 41254555 se ve mucho mejor que el parche; falta que Pol diga si se deja puesta
-   (ojo: pondría tarima también donde haya baldosa).
+1. Al acabar la 4.ª ronda, 5.ª de mesas (nuestro detector) con {"lampara_ancho_max": 0.45}, {"mesa_estrecha_max": 0.35},
+   los dos juntos y {"puerta_fondo_max": 0.42}.
+2. `suelo_biblioteca` (apagada): se ve mucho mejor; falta que Pol diga si se deja puesta (pondría tarima también en baldosa).
 
 ## Cómo se trabaja (desde una sesión con acceso al PC)
 - Los programas de Windows se lanzan desde el Blender abierto de Pol (MCP de Blender) con subprocess.Popen y un .log; se mira el log con device_bash.
@@ -1050,3 +1048,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Con detector perfecto: faltan 96 (26 sillas, 24 armarios, 17 mesas), sobran 13; mal de tipo 22 (mesa → mueble bajo 7,
   armario → lámpara de pie 6). La casa 41254555 saca 90,1 (con nuestro detector 67,4).
 - Suelo: `parche_tipico` acierta el color pero se ve una rejilla; `suelo_biblioteca` se ve como tarima de verdad.
+
+### 13 dic 16:35 — detector perfecto, 2.ª ronda (reglas de tipo)
+- `lampara_ancho_max` 0,45: 72,21 → 73,35 (suben 5, bajan 0). `mesa_estrecha_max` 0,35: → 73,38 (suben 4, bajan 0).
+  Sin activar todavía: falta probarlos con nuestro detector. Sin efecto: mesa_alta_pequena, mesa_encimera, armario_bajo_mesita.
+- 3.ª ronda: paredes (también `paredes_margen`, nuevo, 0 por defecto).

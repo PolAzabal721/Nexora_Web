@@ -154,6 +154,8 @@ def ejecutar(t):
                 lim[eje + lado] = float(np.percentile(Xm[:, k], 1 if lado == "0" else 99))
                 pet.append({"tipo": "video", "texto": f"No veo bien una de las paredes ({'izquierda' if lado == '0' else 'derecha'} según el primer vídeo): grábala de frente entera."})
     caja = {k: float(v) for k, v in lim.items()}
+    mg = float(CFG.get("paredes_margen", 0.0))   # ensancha la habitación medida (metros); 0 = como estaba
+    if mg: caja = {k: v + (mg if k.endswith("1") else -mg) for k, v in caja.items()}
     # cámaras en metros (para proyectar fotos y revisar)
     camaras = []
     for im in imgs:

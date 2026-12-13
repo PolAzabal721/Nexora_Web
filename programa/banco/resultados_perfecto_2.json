@@ -1,0 +1,5022 @@
+{
+ "combinaciones": [
+  {},
+  {
+   "lampara_ancho_max": 0.45
+  },
+  {
+   "lampara_fondo_max": 0.2
+  },
+  {
+   "lampara_ancho_max": 0.0
+  },
+  {
+   "mesa_estrecha_max": 0.35
+  },
+  {
+   "mesa_alta_pequena": false
+  },
+  {
+   "mesa_encimera": false
+  },
+  {
+   "armario_bajo_mesita": false
+  }
+ ],
+ "medias": [
+  {
+   "ajuste": {},
+   "casas": 39,
+   "media": 72.21,
+   "suben": 0,
+   "bajan": 0
+  },
+  {
+   "ajuste": {
+    "lampara_ancho_max": 0.45
+   },
+   "casas": 39,
+   "media": 73.35,
+   "suben": 5,
+   "bajan": 0
+  },
+  {
+   "ajuste": {
+    "lampara_fondo_max": 0.2
+   },
+   "casas": 39,
+   "media": 72.92,
+   "suben": 2,
+   "bajan": 0
+  },
+  {
+   "ajuste": {
+    "lampara_ancho_max": 0.0
+   },
+   "casas": 39,
+   "media": 73.35,
+   "suben": 5,
+   "bajan": 0
+  },
+  {
+   "ajuste": {
+    "mesa_estrecha_max": 0.35
+   },
+   "casas": 39,
+   "media": 73.38,
+   "suben": 4,
+   "bajan": 0
+  },
+  {
+   "ajuste": {
+    "mesa_alta_pequena": false
+   },
+   "casas": 39,
+   "media": 72.21,
+   "suben": 0,
+   "bajan": 0
+  },
+  {
+   "ajuste": {
+    "mesa_encimera": false
+   },
+   "casas": 39,
+   "media": 72.21,
+   "suben": 0,
+   "bajan": 0
+  },
+  {
+   "ajuste": {
+    "armario_bajo_mesita": false
+   },
+   "casas": 39,
+   "media": 72.21,
+   "suben": 0,
+   "bajan": 0
+  }
+ ],
+ "casas": {
+  "47669925": {
+   "video": "47669925",
+   "notas": [
+    78.6,
+    78.6,
+    78.6,
+    78.6,
+    85.7,
+    78.6,
+    78.6,
+    78.6
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "washer"
+     ],
+     "sobran": [],
+     "fuera": [
+      "washer"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.8
+  },
+  "48018508": {
+   "video": "48018508",
+   "notas": [
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.5
+  },
+  "47204757": {
+   "video": "47204757",
+   "notas": [
+    84.6,
+    84.6,
+    84.6,
+    84.6,
+    92.3,
+    84.6,
+    84.6,
+    84.6
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.8
+  },
+  "41069162": {
+   "video": "41069162",
+   "notas": [
+    33.3,
+    33.3,
+    33.3,
+    33.3,
+    33.3,
+    33.3,
+    33.3,
+    33.3
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "bed",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.5
+  },
+  "41254555": {
+   "video": "41254555",
+   "notas": [
+    90.1,
+    90.1,
+    90.1,
+    90.1,
+    90.1,
+    90.1,
+    90.1,
+    90.1
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "electrodomestico"
+      ]
+     ]
+    }
+   ],
+   "minutos": 1.1
+  },
+  "47204820": {
+   "video": "47204820",
+   "notas": [
+    16.7,
+    16.7,
+    16.7,
+    16.7,
+    16.7,
+    16.7,
+    16.7,
+    16.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table",
+      "stool",
+      "sofa"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.8
+  },
+  "47429799": {
+   "video": "47429799",
+   "notas": [
+    63.6,
+    72.7,
+    63.6,
+    72.7,
+    63.6,
+    63.6,
+    63.6,
+    63.6
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "shelf",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "shelf",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "shelf",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "shelf",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "shelf",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table",
+      "chair",
+      "cabinet",
+      "cabinet",
+      "oven"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "shelf",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    }
+   ],
+   "minutos": 1.3
+  },
+  "42898728": {
+   "video": "42898728",
+   "notas": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.4
+  },
+  "47332624": {
+   "video": "47332624",
+   "notas": [
+    80.0,
+    80.0,
+    80.0,
+    80.0,
+    80.0,
+    80.0,
+    80.0,
+    80.0
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.4
+  },
+  "47330995": {
+   "video": "47330995",
+   "notas": [
+    69.7,
+    69.7,
+    69.7,
+    69.7,
+    69.7,
+    69.7,
+    69.7,
+    69.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "chair",
+      "cabinet",
+      "table",
+      "stool",
+      "table",
+      "shelf",
+      "stool"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 1.2
+  },
+  "47333241": {
+   "video": "47333241",
+   "notas": [
+    76.9,
+    76.9,
+    76.9,
+    76.9,
+    76.9,
+    76.9,
+    76.9,
+    76.9
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.6
+  },
+  "44358397": {
+   "video": "44358397",
+   "notas": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.7
+  },
+  "42899139": {
+   "video": "42899139",
+   "notas": [
+    69.2,
+    69.2,
+    69.2,
+    69.2,
+    69.2,
+    69.2,
+    69.2,
+    69.2
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "cabinet",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.6
+  },
+  "42898752": {
+   "video": "42898752",
+   "notas": [
+    75.0,
+    100.0,
+    100.0,
+    100.0,
+    75.0,
+    75.0,
+    75.0,
+    75.0
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.5
+  },
+  "47430251": {
+   "video": "47430251",
+   "notas": [
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.7
+  },
+  "48018243": {
+   "video": "48018243",
+   "notas": [
+    85.7,
+    85.7,
+    85.7,
+    85.7,
+    85.7,
+    85.7,
+    85.7,
+    85.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.4
+  },
+  "42897939": {
+   "video": "42897939",
+   "notas": [
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 1.0
+  },
+  "47670315": {
+   "video": "47670315",
+   "notas": [
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    77.8,
+    66.7,
+    66.7,
+    66.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [
+      "sofa",
+      "table"
+     ],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.7
+  },
+  "43649614": {
+   "video": "43649614",
+   "notas": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.4
+  },
+  "42898714": {
+   "video": "42898714",
+   "notas": [
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    }
+   ],
+   "minutos": 0.4
+  },
+  "41069080": {
+   "video": "41069080",
+   "notas": [
+    67.1,
+    67.1,
+    67.1,
+    67.1,
+    67.1,
+    67.1,
+    67.1,
+    67.1
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "build_in_cabinet",
+       "estanteria"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.5
+  },
+  "44358368": {
+   "video": "44358368",
+   "notas": [
+    48.4,
+    48.4,
+    48.4,
+    48.4,
+    48.4,
+    48.4,
+    48.4,
+    48.4
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "otro"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair",
+      "chair",
+      "shelf",
+      "shelf",
+      "shelf",
+      "table",
+      "table"
+     ],
+     "sobran": [
+      "estanteria",
+      "estanteria"
+     ],
+     "fuera": [
+      "shelf",
+      "shelf"
+     ],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.8
+  },
+  "42899486": {
+   "video": "42899486",
+   "notas": [
+    86.2,
+    86.2,
+    86.2,
+    86.2,
+    86.2,
+    86.2,
+    86.2,
+    86.2
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [
+      "table",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    }
+   ],
+   "minutos": 0.8
+  },
+  "42445935": {
+   "video": "42445935",
+   "notas": [
+    81.8,
+    81.8,
+    81.8,
+    81.8,
+    81.8,
+    81.8,
+    81.8,
+    81.8
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "chair",
+      "tv_monitor"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    }
+   ],
+   "minutos": 2.6
+  },
+  "45261289": {
+   "video": "45261289",
+   "notas": [
+    80.0,
+    80.0,
+    80.0,
+    80.0,
+    100.0,
+    80.0,
+    80.0,
+    80.0
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.5
+  },
+  "40776204": {
+   "video": "40776204",
+   "notas": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.4
+  },
+  "47334489": {
+   "video": "47334489",
+   "notas": [
+    75.0,
+    75.0,
+    75.0,
+    75.0,
+    75.0,
+    75.0,
+    75.0,
+    75.0
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    }
+   ],
+   "minutos": 0.8
+  },
+  "41159586": {
+   "video": "41159586",
+   "notas": [
+    94.3,
+    94.3,
+    94.3,
+    94.3,
+    94.3,
+    94.3,
+    94.3,
+    94.3
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.7
+  },
+  "47332397": {
+   "video": "47332397",
+   "notas": [
+    54.8,
+    58.1,
+    54.8,
+    58.1,
+    54.8,
+    54.8,
+    54.8,
+    54.8
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet",
+      "chair",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "oven",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet",
+      "shelf",
+      "dishwasher",
+      "cabinet",
+      "cabinet",
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    }
+   ],
+   "minutos": 1.1
+  },
+  "47670291": {
+   "video": "47670291",
+   "notas": [
+    67.6,
+    70.3,
+    70.3,
+    70.3,
+    67.6,
+    67.6,
+    67.6,
+    67.6
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove",
+      "cabinet",
+      "cabinet",
+      "table",
+      "table",
+      "table",
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "sobran": [
+      "electrodomestico",
+      "electrodomestico",
+      "mueble_bajo"
+     ],
+     "fuera": [
+      "chair",
+      "chair",
+      "chair"
+     ],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    }
+   ],
+   "minutos": 2.0
+  },
+  "45663218": {
+   "video": "45663218",
+   "notas": [
+    77.4,
+    77.4,
+    77.4,
+    77.4,
+    77.4,
+    77.4,
+    77.4,
+    77.4
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "sofa",
+      "cabinet"
+     ],
+     "sobran": [
+      "mueble_bajo"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "stool",
+       "mesa"
+      ],
+      [
+       "tv_monitor",
+       "otro"
+      ],
+      [
+       "cabinet",
+       "lampara_pie"
+      ]
+     ]
+    }
+   ],
+   "minutos": 1.3
+  },
+  "47115358": {
+   "video": "47115358",
+   "notas": [
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7,
+    66.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "table",
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    }
+   ],
+   "minutos": 1.0
+  },
+  "47331423": {
+   "video": "47331423",
+   "notas": [
+    83.5,
+    83.5,
+    83.5,
+    83.5,
+    83.5,
+    83.5,
+    83.5,
+    83.5
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "sofa"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    }
+   ],
+   "minutos": 0.6
+  },
+  "43828250": {
+   "video": "43828250",
+   "notas": [
+    87.5,
+    87.5,
+    87.5,
+    87.5,
+    87.5,
+    87.5,
+    87.5,
+    87.5
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "cabinet"
+     ],
+     "sobran": [],
+     "fuera": [
+      "cabinet"
+     ],
+     "mal": []
+    }
+   ],
+   "minutos": 0.7
+  },
+  "41159850": {
+   "video": "41159850",
+   "notas": [
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0,
+    100.0
+   ],
+   "detalle": [
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 1.1
+  },
+  "43649681": {
+   "video": "43649681",
+   "notas": [
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0,
+    50.0
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "mueble_bajo"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "table"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": [
+      [
+       "table",
+       "armario"
+      ]
+     ]
+    }
+   ],
+   "minutos": 0.6
+  },
+  "47429788": {
+   "video": "47429788",
+   "notas": [
+    84.4,
+    88.8,
+    84.4,
+    88.8,
+    84.4,
+    84.4,
+    84.4,
+    84.4
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "stove"
+     ],
+     "sobran": [
+      "estanteria"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "cabinet",
+       "lampara_pie"
+      ],
+      [
+       "cabinet",
+       "puerta"
+      ]
+     ]
+    }
+   ],
+   "minutos": 1.0
+  },
+  "48018010": {
+   "video": "48018010",
+   "notas": [
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7,
+    86.7
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [
+      "armario"
+     ],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.6
+  },
+  "43896354": {
+   "video": "43896354",
+   "notas": [
+    92.3,
+    92.3,
+    92.3,
+    92.3,
+    92.3,
+    92.3,
+    92.3,
+    92.3
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "sofa"
+     ],
+     "sobran": [],
+     "fuera": [],
+     "mal": []
+    }
+   ],
+   "minutos": 0.8
+  },
+  "45261323": {
+   "video": "45261323",
+   "notas": [
+    88.9,
+    88.9,
+    88.9,
+    88.9,
+    88.9,
+    88.9,
+    88.9,
+    88.9
+   ],
+   "detalle": [
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair"
+     ],
+     "sobran": [],
+     "fuera": [
+      "chair"
+     ],
+     "mal": []
+    }
+   ],
+   "minutos": 0.6
+  }
+ }
+}

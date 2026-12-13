@@ -6,9 +6,10 @@ from nube import bajar, URL
 
 # las mismas reglas que con el detector propio; y las mismas sin filtros de «pocas fotos», para ver cuánto quitan
 REGLAS = {"detector": "perfecto", "recortes": False, "min_detecciones": 3, "voto_frac": 0.2, "voto_max": 4, "min_det_tipo": {"silla": 4}}
-# 2.ª ronda (13 dic): las reglas que cambiaban de tipo muebles bien detectados (cabinet → lámpara ×6, table → mueble_bajo ×7)
-COMBIS = [{}, {"lampara_ancho_max": 0.45}, {"lampara_fondo_max": 0.2}, {"lampara_ancho_max": 0.0},
-          {"mesa_estrecha_max": 0.35}, {"mesa_alta_pequena": False}, {"mesa_encimera": False}, {"armario_bajo_mesita": False}]
+# 3.ª ronda (13 dic): las paredes (con muebles perfectos quedaban 33 de Apple fuera de la habitación medida)
+COMBIS = [{}, {"paredes_suelo_fuera": 0.02}, {"paredes_suelo_fuera": 0.12}, {"paredes_fuera_tipo": "suelo"},
+          {"paredes_altura_min": 0}, {"paredes_altura_min": 1.5}, {"paredes_margen": 0.3},
+          {"lampara_ancho_max": 0.45, "mesa_estrecha_max": 0.35}]
 
 
 def main(vid, fold, salida):
@@ -23,11 +24,12 @@ def main(vid, fold, salida):
         from comun import CFG, Trabajo
         import desde_arkit, etapa_medidas, etapa_objetos, evaluar, perfecto
         CFG.update(REGLAS)
-        tid = f"arkit-{vid}"; desde_arkit.main(H, tid); etapa_medidas.ejecutar(Trabajo(tid))
+        tid = f"arkit-{vid}"; desde_arkit.main(H, tid)
         base = dict(CFG); notas = []; detalle = []
         for c in COMBIS:
             CFG.clear(); CFG.update(base); CFG.update(c); CFG["grupos_extra"] = perfecto.para(H)
             with contextlib.redirect_stdout(io.StringIO()):
+                etapa_medidas.ejecutar(Trabajo(tid))
                 etapa_objetos.ejecutar(Trabajo(tid)); inf = evaluar.ejecutar(tid, H)
             notas.append(inf.get("nota"))
             detalle.append(dict(faltan=inf.get("faltan"), sobran=inf.get("sobran"), fuera=inf.get("apple_fuera_hab"),
