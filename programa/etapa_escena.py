@@ -181,8 +181,10 @@ def ejecutar(t):
     parche = parche_suelo(img, g.ULTIMA_MASCARA, objs, X0, Y0, 220)
     if parche is not None:
         suelo["parche"] = guardar(t, "suelo_parche.jpg", parche); suelo["parche_m"] = 0.6
-        if CFG.get("suelo_biblioteca", False):   # tarima de verdad (Poly Haven) con el color del suelo de las fotos
-            suelo["color_biblioteca"] = [int(c) for c in np.median(parche.reshape(-1, 3), 0)]
+        # tarima de verdad (Poly Haven) con el color del suelo de las fotos. «auto» (por defecto): salvo que parezca baldosa
+        color_ = [int(c) for c in np.median(parche.reshape(-1, 3), 0)]; modo_ = CFG.get("suelo_biblioteca", "auto")
+        if modo_ is True or (modo_ == "auto" and parece_madera(color_)):
+            suelo["color_biblioteca"] = color_
     img, cob = g.textura_plano(cams, np.array([X0, Y0, H]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=120, normal=-up, solo_frontal=0.1)
     techo = dict(textura=guardar(t, "techo.jpg", img) if cob > 0.4 else None, cobertura=cob)
     t.mensaje(f"Suelo {suelo['cobertura'] * 100:.0f} % visto, techo {cob * 100:.0f} %")
@@ -446,6 +448,13 @@ def sin_manchas(p, sigma):
     from scipy import ndimage
     fondo = ndimage.gaussian_filter(p, (sigma, sigma, 0), mode="reflect")
     return np.clip(p - fondo + p.reshape(-1, 3).mean(0), 0, 255)
+
+
+def parece_madera(color):
+    """por el color: ni azulado ni un gris/blanco muy claro y neutro (eso suele ser baldosa o microcemento)"""
+    r, g_, b = [float(c) for c in color]
+    if b > r + 8: return False
+    return not ((r + g_ + b) / 3 > 165 and r - b < 20)
 
 
 def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):

@@ -2,7 +2,7 @@
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from etapa_escena import parche_suelo, sin_manchas
+from etapa_escena import parece_madera, parche_suelo, sin_manchas
 
 
 def test_quita_el_degradado_y_deja_las_juntas():
@@ -22,3 +22,10 @@ def test_el_parche_es_del_color_del_suelo_y_no_la_mancha_mas_lisa():
     p = parche_suelo(img, np.ones((660, 660), bool), [], 0.0, 0.0, 220)
     r, g_, b = p.reshape(-1, 3).mean(0)
     assert r > b + 30
+
+
+def test_tarima_solo_si_no_parece_baldosa():
+    assert parece_madera((140, 110, 80))        # roble
+    assert parece_madera((95, 88, 80))          # tarima gris oscura
+    assert not parece_madera((215, 212, 205))   # baldosa clara
+    assert not parece_madera((110, 125, 150))   # azulado
