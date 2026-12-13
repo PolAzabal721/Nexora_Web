@@ -15,7 +15,7 @@ header.claro{color:var(--tinta);background:rgba(251,245,236,.88);backdrop-filter
 .logo{font:400 24px "Young Serif",serif;text-decoration:none}
 header nav{display:flex;gap:24px;font-size:15px;align-items:center}header nav a{text-decoration:none}
 .pide{background:var(--mango);color:var(--tinta);padding:9px 16px;border-radius:99px;font-weight:700}
-#portada{height:400vh;position:relative;background:#1d0f1c}
+#portada{height:560vh;position:relative;background:#1d0f1c}
 .pegado{position:sticky;top:0;height:100vh;overflow:hidden}
 #lienzo{position:absolute;inset:0;width:100%;height:100%}
 .velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(40,14,38,.45) 0,rgba(40,14,38,0) 22%),linear-gradient(0deg,rgba(40,14,38,.78) 0,rgba(40,14,38,.25) 42%,rgba(40,14,38,0) 65%),linear-gradient(90deg,rgba(40,14,38,.45) 0,rgba(40,14,38,0) 55%)}
@@ -37,10 +37,10 @@ h2.t{font:400 clamp(34px,4.6vw,58px)/1.02 "Young Serif",serif;letter-spacing:-.0
 
 <div id="portada"><div class="pegado">
   <canvas id="lienzo"></canvas><div class="velo"></div>
-  <div class="ingr" id="ingr"><span data-t=".08">Fresas</span><span data-t=".2">Plátano</span><span data-t=".32">Arándanos</span><span data-t=".46">Kiwi</span><span data-t=".58">Menta fresca</span></div>
-  <div class="capitulo" data-de="0" data-a=".32"><h1>Bols que te arreglan el día</h1><p>Açaí cremoso y fruta cortada al momento, en Gràcia desde las 9 de la mañana.</p></div>
-  <div class="capitulo" data-de=".36" data-a=".66"><h2>Lo que ves es lo que te llevas</h2><p>Fruta de temporada del mercado de la Llibertat. Sin azúcar añadido y sin siropes.</p></div>
-  <div class="capitulo" data-de=".7" data-a="1.01"><h2>Pide antes y recógelo sin cola</h2><p>Elige tu bol, di a qué hora pasas y te lo tenemos listo.</p><a class="boton" href="#carta">Ver la carta</a></div>
+  <div class="ingr" id="ingr"><span data-t=".2">Açaí</span><span data-t=".44">Plátano</span><span data-t=".5">Fresas</span><span data-t=".56">Arándanos</span><span data-t=".78">Kiwi</span><span data-t=".82">Granola casera</span><span data-t=".86">Coco rallado</span><span data-t=".9">Un hilo de miel</span></div>
+  <div class="capitulo" data-de="0" data-a=".34"><h1>Bols que te arreglan el día</h1><p>Açaí cremoso y fruta cortada al momento, en Gràcia desde las 9 de la mañana.</p></div>
+  <div class="capitulo" data-de=".38" data-a=".68"><h2>Lo que ves es lo que te llevas</h2><p>Fruta de temporada del mercado de la Llibertat. Sin azúcar añadido: si quieres dulce, un hilo de miel.</p></div>
+  <div class="capitulo" data-de=".72" data-a="1.01"><h2>Pide antes y recógelo sin cola</h2><p>Elige tu bol, di a qué hora pasas y te lo tenemos listo.</p><a class="boton" href="#carta">Ver la carta</a></div>
 </div></div>
 
 <style>
@@ -66,7 +66,7 @@ h2.t{font:400 clamp(34px,4.6vw,58px)/1.02 "Young Serif",serif;letter-spacing:-.0
 .total{display:flex;justify-content:space-between;font-size:20px;font-weight:700;margin-top:16px}
 .bolsa .boton{width:100%;text-align:center;margin-top:16px}
 .hecho{margin-top:12px;background:rgba(63,138,92,.25);border:1px solid #5fb07f;border-radius:12px;padding:10px 12px;font-size:15px;display:none}
-@media (max-width:760px){.carta{grid-template-columns:1fr}.bolsa{position:static}header nav a:not(.pide){display:none}.ingr{top:15vh}}
+@media (max-width:760px){.carta{grid-template-columns:1fr}.bolsa{position:static}header nav a:not(.pide){display:none}.ingr{top:auto;bottom:calc(10vh + 250px);left:5vw;right:5vw;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:6px}.ingr span{font-size:13px;padding:4px 11px}}
 </style>
 <section id="carta"><h2 class="t aparece">La carta</h2><p class="entr aparece">Toca + para añadir y elige a qué hora pasas a recogerlo. Ejemplo hecho por Nexora con un negocio inventado.</p>
 <div class="carta"><div id="platos"></div>
@@ -97,18 +97,28 @@ footer{padding:8vh 5vw;background:var(--acai);color:#e7d6e8;display:flex;justify
 <script>
 {
 // ---- Portada: la fruta cae en el bol al bajar
-const N = 66, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
+const N = 240, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
 const cv = document.getElementById("lienzo"), g = cv.getContext("2d"), img = [], cab = document.getElementById("cab");
+g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+const RED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let actual = 0, objetivo = 0;
-for (let i = 1; i <= N; i++) { const im = new Image(); im.onload = () => i === 1 && dibuja(); img.push(im); }
-[...Array(N).keys()].sort((a, b) => (a % 4 ? 1 : 0) - (b % 4 ? 1 : 0) || a - b).forEach(i => img[i].src = RUTA(i + 1));
-function cercano(i) { for (let d = 0; d < N; d++) for (const k of [i - d, i + d]) if (img[k] && img[k].complete && img[k].naturalWidth) return img[k]; }
-function dibuja() { const im = cercano(Math.round(actual)); if (!im) return; const W = cv.width, H = cv.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
-function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; dibuja(); }
+for (let i = 1; i <= N; i++) { const im = new Image(); im.decoding = "async"; im.onload = () => i === 1 && dibuja(); img.push(im); }
+// Primero uno de cada 8 (se ve entero enseguida), luego uno de cada 2 y al final el resto
+[...Array(N).keys()].sort((a, b) => ((a % 8 ? (a % 2 ? 2 : 1) : 0) - (b % 8 ? (b % 2 ? 2 : 1) : 0)) || a - b).forEach(i => img[i].src = RUTA(i + 1));
+const listo = k => img[k] && img[k].complete && img[k].naturalWidth;
+function cercano(i) { for (let d = 0; d < N; d++) for (const k of [i - d, i + d]) if (listo(k)) return img[k]; }
+const peq = document.createElement("canvas"); peq.width = peq.height = 24; const pg = peq.getContext("2d");
+// En el móvil (pantalla alta) el bol cabe entero a lo ancho; arriba y abajo, el mismo fotograma muy desenfocado
+function pintaIm(im, al) { const W = cv.width, H = cv.height; g.globalAlpha = al;
+  if (W / H < .75) { pg.drawImage(im, 0, 0, 24, 24); g.drawImage(peq, 0, 0, W, H); const w = W * 1.08, h = w * im.naturalHeight / im.naturalWidth; g.drawImage(im, (W - w) / 2, H * .35 - h / 2, w, h); return; }
+  const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); }
+function dibuja() { const a = Math.floor(actual), f = actual - a, A = listo(a) ? img[a] : cercano(a); if (!A) return; pintaIm(A, 1); if (f > .02 && listo(a + 1)) pintaIm(img[a + 1], f); g.globalAlpha = 1; }
+function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; dibuja(); }
 const port = document.getElementById("portada"), caps = [...document.querySelectorAll(".capitulo")], ing = [...document.querySelectorAll("#ingr span")];
-function scroll() { const r = port.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); objetivo = t * (N - 1);
+function scroll() { const r = port.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); objetivo = t * (N - 1); if (RED) { actual = objetivo; dibuja(); }
   caps.forEach(c => c.classList.toggle("ver", t >= +c.dataset.de && t < +c.dataset.a)); ing.forEach(s => s.classList.toggle("ver", t >= +s.dataset.t)); cab.classList.toggle("claro", r.bottom < 80); }
-(function bucle() { const a = actual; actual += (objetivo - actual) * .18; if (Math.abs(actual - a) > .01) dibuja(); requestAnimationFrame(bucle); })();
+// El fotograma sigue al scroll con suavidad y deja de dibujar cuando ya ha llegado
+(function bucle() { const a = actual; actual += (objetivo - actual) * .1; if (Math.abs(objetivo - actual) < .002) actual = objetivo; if (Math.abs(actual - a) > .001) dibuja(); requestAnimationFrame(bucle); })();
 addEventListener("scroll", scroll, { passive: true }); addEventListener("resize", tam); tam(); scroll();
 
 // ---- Carta y pedido para llevar
