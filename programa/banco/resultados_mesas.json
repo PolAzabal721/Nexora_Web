@@ -3,161 +3,99 @@
   {},
   {
    "min_det_tipo": {
-    "armario": 4
+    "silla": 5
    }
   },
   {
    "min_det_tipo": {
-    "silla": 4
+    "silla": 4,
+    "armario": 2
    }
   },
   {
    "min_det_tipo": {
-    "armario": 2,
+    "silla": 4,
     "mesa": 2
    }
   },
   {
-   "nota_min_grupo": 0.2
-  },
-  {
-   "ruido_confianza": 0.45
-  },
-  {
-   "ruido_detecciones": 4
-  },
-  {
-   "poco_visto_frac": 0.5
-  },
-  {
-   "poco_visto_silla": 0.4
-  },
-  {
-   "voto_tipo": {
-    "armario": 0.25
+   "min_det_tipo": {
+    "silla": 4,
+    "mesa": 4
    }
   },
   {
-   "partir_altos": false
-  },
-  {
-   "muebles_hasta_pared": false
+   "min_det_tipo": {
+    "silla": 4,
+    "mueble_bajo": 4
+   }
   }
  ],
  "medias": [
   {
    "ajuste": {},
    "casas": 39,
-   "media": 60.86,
+   "media": 61.16,
    "suben": 0,
    "bajan": 0
   },
   {
    "ajuste": {
     "min_det_tipo": {
-     "armario": 4
+     "silla": 5
     }
    },
    "casas": 39,
-   "media": 60.86,
-   "suben": 0,
-   "bajan": 0
+   "media": 61.03,
+   "suben": 5,
+   "bajan": 1
   },
   {
    "ajuste": {
     "min_det_tipo": {
-     "silla": 4
+     "silla": 4,
+     "armario": 2
     }
    },
    "casas": 39,
    "media": 61.16,
-   "suben": 4,
-   "bajan": 2
+   "suben": 0,
+   "bajan": 0
   },
   {
    "ajuste": {
     "min_det_tipo": {
-     "armario": 2,
+     "silla": 4,
      "mesa": 2
     }
    },
    "casas": 39,
-   "media": 61.07,
+   "media": 61.19,
    "suben": 1,
    "bajan": 1
   },
   {
    "ajuste": {
-    "nota_min_grupo": 0.2
-   },
-   "casas": 39,
-   "media": 60.86,
-   "suben": 0,
-   "bajan": 0
-  },
-  {
-   "ajuste": {
-    "ruido_confianza": 0.45
-   },
-   "casas": 39,
-   "media": 60.79,
-   "suben": 0,
-   "bajan": 1
-  },
-  {
-   "ajuste": {
-    "ruido_detecciones": 4
-   },
-   "casas": 39,
-   "media": 60.86,
-   "suben": 0,
-   "bajan": 0
-  },
-  {
-   "ajuste": {
-    "poco_visto_frac": 0.5
-   },
-   "casas": 39,
-   "media": 60.86,
-   "suben": 0,
-   "bajan": 0
-  },
-  {
-   "ajuste": {
-    "poco_visto_silla": 0.4
-   },
-   "casas": 39,
-   "media": 60.86,
-   "suben": 0,
-   "bajan": 0
-  },
-  {
-   "ajuste": {
-    "voto_tipo": {
-     "armario": 0.25
+    "min_det_tipo": {
+     "silla": 4,
+     "mesa": 4
     }
    },
    "casas": 39,
-   "media": 60.86,
+   "media": 60.49,
    "suben": 0,
-   "bajan": 0
+   "bajan": 5
   },
   {
    "ajuste": {
-    "partir_altos": false
+    "min_det_tipo": {
+     "silla": 4,
+     "mueble_bajo": 4
+    }
    },
    "casas": 39,
-   "media": 60.86,
-   "suben": 0,
-   "bajan": 0
-  },
-  {
-   "ajuste": {
-    "muebles_hasta_pared": false
-   },
-   "casas": 39,
-   "media": 60.06,
-   "suben": 1,
+   "media": 60.84,
+   "suben": 6,
    "bajan": 4
   }
  ],
@@ -165,23 +103,18 @@
   "45663218": {
    "video": "45663218",
    "notas": [
-    70.4,
-    70.4,
     66.3,
-    70.4,
-    70.4,
-    70.4,
-    70.4,
-    70.4,
-    70.4,
-    70.4,
-    70.4,
-    65.0
+    67.8,
+    66.3,
+    66.3,
+    66.3,
+    62.3
    ],
    "detalle": [
     {
      "faltan": [
       "chair",
+      "stool",
       "cabinet",
       "oven",
       "oven",
@@ -320,7 +253,7 @@
       },
       {
        "tipo": "stool",
-       "encontrado": true,
+       "encontrado": false,
        "cx": -2.73,
        "cy": -0.99,
        "sx": 0.78,
@@ -468,7 +401,7 @@
        "emparejado": true,
        "cx": -3.21,
        "cy": 0.36,
-       "sx": 1.25,
+       "sx": 1.26,
        "sy": 0.36,
        "yaw": 1.57,
        "z0": 0.0,
@@ -552,17 +485,6 @@
        "z1": 0.71
       },
       {
-       "tipo": "silla",
-       "emparejado": true,
-       "cx": -2.79,
-       "cy": -0.8,
-       "sx": 1.45,
-       "sy": 0.87,
-       "yaw": 2.27,
-       "z0": 0.0,
-       "z1": 0.61
-      },
-      {
        "tipo": "armario",
        "emparejado": false,
        "cx": 3.95,
@@ -621,12 +543,12 @@
        "tipo": "mueble_bajo",
        "emparejado": true,
        "cx": -3.23,
-       "cy": -1.51,
-       "sx": 0.95,
+       "cy": -1.48,
+       "sx": 0.99,
        "sy": 0.44,
        "yaw": 1.57,
        "z0": 0.0,
-       "z1": 0.86
+       "z1": 0.85
       },
       {
        "tipo": "mueble_bajo",
@@ -782,6 +704,25 @@
     {
      "faltan": [
       "chair",
+      "stool",
+      "cabinet",
+      "oven",
+      "oven",
+      "cabinet"
+     ],
+     "sobran": [
+      "armario",
+      "armario",
+      "armario",
+      "electrodomestico"
+     ],
+     "fuera": [],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "chair",
+      "stool",
       "cabinet",
       "oven",
       "oven",
@@ -819,6 +760,7 @@
     {
      "faltan": [
       "chair",
+      "stool",
       "cabinet",
       "oven",
       "oven",
@@ -837,132 +779,7 @@
     {
      "faltan": [
       "chair",
-      "cabinet",
-      "oven",
-      "oven",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "oven",
-      "oven",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "oven",
-      "oven",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "oven",
-      "oven",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "oven",
-      "oven",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "oven",
-      "oven",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "oven",
-      "oven",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
+      "stool",
       "cabinet",
       "cabinet",
       "oven",
@@ -972,7 +789,6 @@
      "sobran": [
       "armario",
       "armario",
-      "mueble_bajo",
       "silla",
       "armario",
       "electrodomestico"
@@ -981,17 +797,11 @@
      "mal": []
     }
    ],
-   "minutos": 72.5
+   "minutos": 78.3
   },
   "43649614": {
    "video": "43649614",
    "notas": [
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
-    0.0,
     0.0,
     0.0,
     0.0,
@@ -1207,75 +1017,9 @@
      ],
      "fuera": [],
      "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "electrodomestico"
-     ],
-     "fuera": [],
-     "mal": []
     }
    ],
-   "minutos": 74.8
+   "minutos": 97.9
   },
   "48018243": {
    "video": "48018243",
@@ -1285,13 +1029,7 @@
     63.3,
     63.3,
     63.3,
-    63.3,
-    63.3,
-    63.3,
-    63.3,
-    63.3,
-    63.3,
-    63.3
+    70.0
    ],
    "detalle": [
     {
@@ -1599,101 +1337,15 @@
       "table"
      ],
      "sobran": [
-      "mueble_bajo",
       "armario",
       "sillon",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "mueble_bajo",
-      "armario",
-      "sillon",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "mueble_bajo",
-      "armario",
-      "sillon",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "mueble_bajo",
-      "armario",
-      "sillon",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "mueble_bajo",
-      "armario",
-      "sillon",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "mueble_bajo",
-      "armario",
-      "sillon",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "mueble_bajo",
-      "armario",
-      "sillon",
-      "armario",
       "armario"
      ],
      "fuera": [],
      "mal": []
     }
    ],
-   "minutos": 93.6
+   "minutos": 74.1
   },
   "47670291": {
    "video": "47670291",
@@ -1703,13 +1355,7 @@
     61.2,
     61.2,
     61.2,
-    58.4,
-    61.2,
-    61.2,
-    61.2,
-    61.2,
-    61.2,
-    64.1
+    63.8
    ],
    "detalle": [
     {
@@ -2699,7 +2345,6 @@
       "cabinet",
       "cabinet",
       "cabinet",
-      "chair",
       "table",
       "tv_monitor",
       "chair",
@@ -2721,240 +2366,6 @@
       [
        "table",
        "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "stove",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "tv_monitor",
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "tele",
-      "electrodomestico",
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "stove",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "tv_monitor",
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "tele",
-      "electrodomestico",
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "stove",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "tv_monitor",
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "tele",
-      "electrodomestico",
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "stove",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "tv_monitor",
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "tele",
-      "electrodomestico",
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "stove",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "tv_monitor",
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "tele",
-      "electrodomestico",
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "cabinet",
-      "table",
-      "tv_monitor",
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "tele",
-      "electrodomestico",
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "chair",
-      "chair",
-      "chair"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "lampara_pie"
-      ],
-      [
-       "stove",
-       "armario"
       ],
       [
        "cabinet",
@@ -2963,17 +2374,11 @@
      ]
     }
    ],
-   "minutos": 112.7
+   "minutos": 101.9
   },
   "42445935": {
    "video": "42445935",
    "notas": [
-    76.0,
-    76.0,
-    76.0,
-    76.0,
-    76.0,
-    76.0,
     76.0,
     76.0,
     76.0,
@@ -3589,139 +2994,19 @@
        "mueble_bajo"
       ]
      ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
     }
    ],
-   "minutos": 79.9
+   "minutos": 97.7
   },
   "47430251": {
    "video": "47430251",
    "notas": [
-    63.2,
-    63.2,
     65.1,
-    63.2,
-    63.2,
-    63.2,
-    63.2,
-    63.2,
-    63.2,
-    63.2,
-    63.2,
-    63.2
+    65.1,
+    65.1,
+    65.1,
+    59.6,
+    65.1
    ],
    "detalle": [
     {
@@ -3735,7 +3020,6 @@
      "sobran": [
       "estanteria",
       "sillon",
-      "silla",
       "silla"
      ],
      "fuera": [
@@ -4033,13 +3317,13 @@
        "z1": 0.68
       },
       {
-       "tipo": "silla",
+       "tipo": "sillon",
        "emparejado": true,
        "cx": -0.54,
        "cy": -1.33,
        "sx": 0.8,
        "sy": 0.71,
-       "yaw": 0.9,
+       "yaw": 0.96,
        "z0": 0.0,
        "z1": 0.94
       },
@@ -4053,6 +3337,17 @@
        "yaw": -3.14,
        "z0": 0.59,
        "z1": 1.11
+      },
+      {
+       "tipo": "mueble_bajo",
+       "emparejado": true,
+       "cx": -0.56,
+       "cy": 1.99,
+       "sx": 0.86,
+       "sy": 0.57,
+       "yaw": -3.14,
+       "z0": 0.0,
+       "z1": 0.72
       },
       {
        "tipo": "armario",
@@ -4088,17 +3383,6 @@
        "z1": 0.66
       },
       {
-       "tipo": "mueble_bajo",
-       "emparejado": true,
-       "cx": -0.56,
-       "cy": 2.09,
-       "sx": 0.89,
-       "sy": 0.38,
-       "yaw": -3.14,
-       "z0": 0.0,
-       "z1": 0.74
-      },
-      {
        "tipo": "sillon",
        "emparejado": false,
        "cx": -0.03,
@@ -4108,17 +3392,6 @@
        "yaw": 2.71,
        "z0": 0.05,
        "z1": 1.35
-      },
-      {
-       "tipo": "silla",
-       "emparejado": false,
-       "cx": -0.64,
-       "cy": 1.86,
-       "sx": 0.52,
-       "sy": 0.31,
-       "yaw": 0.98,
-       "z0": 0.04,
-       "z1": 0.48
       },
       {
        "tipo": "silla",
@@ -4194,7 +3467,6 @@
      "sobran": [
       "estanteria",
       "sillon",
-      "silla",
       "silla"
      ],
      "fuera": [
@@ -4233,7 +3505,26 @@
      "sobran": [
       "estanteria",
       "sillon",
-      "silla",
+      "silla"
+     ],
+     "fuera": [
+      "cabinet",
+      "cabinet"
+     ],
+     "mal": []
+    },
+    {
+     "faltan": [
+      "table",
+      "cabinet",
+      "shelf",
+      "sofa",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [
+      "estanteria",
+      "sillon",
       "silla"
      ],
      "fuera": [
@@ -4253,147 +3544,6 @@
      "sobran": [
       "estanteria",
       "sillon",
-      "silla",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "shelf",
-      "sofa",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "estanteria",
-      "sillon",
-      "silla",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "shelf",
-      "sofa",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "estanteria",
-      "sillon",
-      "silla",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "shelf",
-      "sofa",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "estanteria",
-      "sillon",
-      "silla",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "shelf",
-      "sofa",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "estanteria",
-      "sillon",
-      "silla",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "shelf",
-      "sofa",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "estanteria",
-      "sillon",
-      "silla",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "shelf",
-      "sofa",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "estanteria",
-      "sillon",
-      "silla",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "shelf",
-      "sofa",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "estanteria",
-      "sillon",
-      "silla",
       "silla"
      ],
      "fuera": [
@@ -4403,23 +3553,17 @@
      "mal": []
     }
    ],
-   "minutos": 63.2
+   "minutos": 63.8
   },
   "40776204": {
    "video": "40776204",
    "notas": [
     65.9,
+    68.0,
     65.9,
     65.9,
     65.9,
-    65.9,
-    65.9,
-    65.9,
-    65.9,
-    65.9,
-    65.9,
-    65.9,
-    65.9
+    68.0
    ],
    "detalle": [
     {
@@ -4842,7 +3986,6 @@
       "cama",
       "silla",
       "silla",
-      "silla",
       "mueble_bajo",
       "silla"
      ],
@@ -4904,103 +4047,6 @@
      ],
      "sobran": [
       "cama",
-      "silla",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "cama",
-      "silla",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "cama",
-      "silla",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "cama",
-      "silla",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "cama",
-      "silla",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "cama",
-      "silla",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "cama",
-      "silla",
       "silla",
       "silla",
       "mueble_bajo",
@@ -5010,7 +4056,7 @@
      "mal": []
     }
    ],
-   "minutos": 110.4
+   "minutos": 114.0
   },
   "42899486": {
    "video": "42899486",
@@ -5019,14 +4065,8 @@
     83.8,
     83.8,
     83.8,
-    83.8,
-    83.8,
-    83.8,
-    83.8,
-    83.8,
-    83.8,
-    83.8,
-    83.8
+    78.3,
+    81.6
    ],
    "detalle": [
     {
@@ -5501,6 +4541,7 @@
     },
     {
      "faltan": [
+      "table",
       "chair",
       "chair"
      ],
@@ -5522,101 +4563,6 @@
      ],
      "sobran": [
       "armario",
-      "silla"
-     ],
-     "fuera": [
-      "table",
-      "chair",
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "table",
-      "chair",
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "table",
-      "chair",
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "table",
-      "chair",
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "table",
-      "chair",
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "silla"
-     ],
-     "fuera": [
-      "table",
-      "chair",
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
       "armario",
       "silla"
      ],
@@ -5628,19 +4574,13 @@
      "mal": []
     }
    ],
-   "minutos": 62.0
+   "minutos": 60.8
   },
   "42898752": {
    "video": "42898752",
    "notas": [
     61.2,
-    61.2,
-    61.2,
-    61.2,
-    61.2,
-    61.2,
-    61.2,
-    61.2,
+    44.7,
     61.2,
     61.2,
     61.2,
@@ -5850,7 +4790,6 @@
     {
      "faltan": [],
      "sobran": [
-      "armario",
       "armario"
      ],
      "fuera": [],
@@ -5858,90 +4797,10 @@
       [
        "cabinet",
        "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
+      ],
       [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "lampara_pie"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "lampara_pie"
+       "stool",
+       "armario"
       ]
      ]
     },
@@ -6002,17 +4861,11 @@
      ]
     }
    ],
-   "minutos": 107.3
+   "minutos": 82.7
   },
   "42897939": {
    "video": "42897939",
    "notas": [
-    80.0,
-    80.0,
-    80.0,
-    80.0,
-    80.0,
-    80.0,
     80.0,
     80.0,
     80.0,
@@ -6583,121 +5436,13 @@
        "otro"
       ]
      ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "cabinet",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "cabinet",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "cabinet",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "cabinet",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "cabinet",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "cabinet",
-       "otro"
-      ]
-     ]
     }
    ],
-   "minutos": 108.6
+   "minutos": 98.0
   },
   "43649681": {
    "video": "43649681",
    "notas": [
-    43.3,
-    43.3,
-    43.3,
-    43.3,
-    43.3,
-    43.3,
     43.3,
     43.3,
     43.3,
@@ -6926,109 +5671,13 @@
        "armario"
       ]
      ]
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "armario"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "armario"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "armario"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "armario"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "armario"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "table"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "armario"
-      ]
-     ]
     }
    ],
-   "minutos": 80.6
+   "minutos": 60.8
   },
   "47204757": {
    "video": "47204757",
    "notas": [
-    84.6,
-    84.6,
-    84.6,
-    84.6,
-    84.6,
-    84.6,
     84.6,
     84.6,
     84.6,
@@ -7453,85 +6102,13 @@
       "chair"
      ],
      "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
     }
    ],
-   "minutos": 65.2
+   "minutos": 81.4
   },
   "48018508": {
    "video": "48018508",
    "notas": [
-    22.4,
-    22.4,
-    22.4,
-    22.4,
-    22.4,
-    22.4,
     22.4,
     22.4,
     22.4,
@@ -7748,97 +6325,13 @@
      ],
      "fuera": [],
      "mal": []
-    },
-    {
-     "faltan": [
-      "bed"
-     ],
-     "sobran": [
-      "sillon",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed"
-     ],
-     "sobran": [
-      "sillon",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed"
-     ],
-     "sobran": [
-      "sillon",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed"
-     ],
-     "sobran": [
-      "sillon",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed"
-     ],
-     "sobran": [
-      "sillon",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed"
-     ],
-     "sobran": [
-      "sillon",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
     }
    ],
-   "minutos": 93.5
+   "minutos": 90.5
   },
   "47334489": {
    "video": "47334489",
    "notas": [
-    62.5,
-    62.5,
-    62.5,
-    62.5,
-    62.5,
-    62.5,
     62.5,
     62.5,
     62.5,
@@ -8093,91 +6586,13 @@
       "cabinet"
      ],
      "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "tv_monitor",
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "tv_monitor",
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "tv_monitor",
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "tv_monitor",
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "tv_monitor",
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "tv_monitor",
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
     }
    ],
-   "minutos": 91.7
+   "minutos": 95.5
   },
   "41254555": {
    "video": "41254555",
    "notas": [
-    78.7,
-    78.7,
-    78.7,
-    78.7,
-    78.7,
-    78.7,
     78.7,
     78.7,
     78.7,
@@ -9076,163 +7491,13 @@
        "alfombra"
       ]
      ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "chair",
-       "alfombra"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "chair",
-       "alfombra"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "chair",
-       "alfombra"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "chair",
-       "alfombra"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "chair",
-       "alfombra"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "silla",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "alfombra"
-      ],
-      [
-       "chair",
-       "alfombra"
-      ]
-     ]
     }
    ],
-   "minutos": 95.1
+   "minutos": 97.1
   },
   "45261323": {
    "video": "45261323",
    "notas": [
-    79.5,
-    79.5,
-    79.5,
-    79.5,
-    79.5,
-    79.5,
     79.5,
     79.5,
     79.5,
@@ -9581,97 +7846,13 @@
       "chair"
      ],
      "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
     }
    ],
-   "minutos": 86.3
+   "minutos": 96.0
   },
   "42898728": {
    "video": "42898728",
    "notas": [
-    null,
-    null,
-    null,
-    null,
-    null,
-    null,
     null,
     null,
     null,
@@ -9837,100 +8018,28 @@
      "sobran": [
       "armario",
       "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario",
       "armario"
      ],
      "fuera": [],
      "mal": []
     }
    ],
-   "minutos": 56.4
+   "minutos": 68.6
   },
   "47429799": {
    "video": "47429799",
    "notas": [
-    66.3,
-    66.3,
     66.1,
-    66.3,
-    66.3,
-    66.3,
-    66.3,
-    66.3,
-    66.3,
-    66.3,
-    66.3,
-    66.3
+    66.1,
+    66.1,
+    66.1,
+    61.7,
+    66.1
    ],
    "detalle": [
     {
      "faltan": [
+      "sofa",
       "chair",
       "cabinet",
       "cabinet",
@@ -9945,10 +8054,6 @@
       "cabinet"
      ],
      "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
       [
        "stove",
        "otro"
@@ -9968,7 +8073,7 @@
       },
       {
        "tipo": "sofa",
-       "encontrado": true,
+       "encontrado": false,
        "cx": 2.51,
        "cy": 1.39,
        "sx": 0.74,
@@ -10213,10 +8318,10 @@
       {
        "tipo": "sofa",
        "emparejado": true,
-       "cx": 1.49,
-       "cy": 1.86,
-       "sx": 1.74,
-       "sy": 1.16,
+       "cx": 1.54,
+       "cy": 1.79,
+       "sx": 1.83,
+       "sy": 1.29,
        "yaw": 3.14,
        "z0": 0.0,
        "z1": 0.79
@@ -10257,11 +8362,11 @@
       {
        "tipo": "mesa",
        "emparejado": true,
-       "cx": 1.9,
+       "cx": 1.93,
        "cy": 1.02,
-       "sx": 0.55,
-       "sy": 0.84,
-       "yaw": 1.57,
+       "sx": 0.88,
+       "sy": 0.54,
+       "yaw": -3.14,
        "z0": 0.04,
        "z1": 0.47
       },
@@ -10308,17 +8413,6 @@
        "yaw": 0.0,
        "z0": 0.18,
        "z1": 0.99
-      },
-      {
-       "tipo": "silla",
-       "emparejado": true,
-       "cx": 2.35,
-       "cy": 1.22,
-       "sx": 0.87,
-       "sy": 0.61,
-       "yaw": -2.93,
-       "z0": 0.0,
-       "z1": 0.76
       },
       {
        "tipo": "mueble_bajo",
@@ -10484,6 +8578,7 @@
     },
     {
      "faltan": [
+      "sofa",
       "chair",
       "cabinet",
       "cabinet",
@@ -10498,10 +8593,6 @@
       "cabinet"
      ],
      "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
       [
        "stove",
        "otro"
@@ -10533,6 +8624,7 @@
     },
     {
      "faltan": [
+      "sofa",
       "chair",
       "cabinet",
       "cabinet",
@@ -10547,10 +8639,6 @@
       "cabinet"
      ],
      "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
       [
        "stove",
        "otro"
@@ -10559,6 +8647,7 @@
     },
     {
      "faltan": [
+      "sofa",
       "chair",
       "cabinet",
       "cabinet",
@@ -10574,17 +8663,18 @@
      ],
      "mal": [
       [
-       "sofa",
-       "silla"
-      ],
-      [
        "stove",
        "otro"
+      ],
+      [
+       "table",
+       "alfombra"
       ]
      ]
     },
     {
      "faltan": [
+      "sofa",
       "chair",
       "cabinet",
       "cabinet",
@@ -10599,166 +8689,6 @@
       "cabinet"
      ],
      "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
-      [
-       "stove",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "shelf"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
-      [
-       "stove",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "shelf"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
-      [
-       "stove",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "shelf"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
-      [
-       "stove",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "shelf"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
-      [
-       "stove",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "shelf"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
-      [
-       "stove",
-       "otro"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "shelf"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ],
       [
        "stove",
        "otro"
@@ -10766,17 +8696,11 @@
      ]
     }
    ],
-   "minutos": 111.8
+   "minutos": 96.2
   },
   "41159586": {
    "video": "41159586",
    "notas": [
-    81.8,
-    81.8,
-    81.8,
-    81.8,
-    81.8,
-    81.8,
     81.8,
     81.8,
     81.8,
@@ -11096,79 +9020,13 @@
      ],
      "fuera": [],
      "mal": []
-    },
-    {
-     "faltan": [
-      "build_in_cabinet"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "build_in_cabinet"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "build_in_cabinet"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "build_in_cabinet"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "build_in_cabinet"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "build_in_cabinet"
-     ],
-     "sobran": [
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": []
     }
    ],
-   "minutos": 111.6
+   "minutos": 85.0
   },
   "47204820": {
    "video": "47204820",
    "notas": [
-    10.5,
-    10.5,
-    10.5,
-    10.5,
-    10.5,
-    10.5,
     10.5,
     10.5,
     10.5,
@@ -11274,12 +9132,12 @@
        "tipo": "armario",
        "emparejado": false,
        "cx": 1.08,
-       "cy": -1.33,
+       "cy": -1.34,
        "sx": 0.64,
        "sy": 0.42,
        "yaw": -3.14,
        "z0": 0.0,
-       "z1": 1.42
+       "z1": 1.41
       },
       {
        "tipo": "mueble_bajo",
@@ -11361,11 +9219,11 @@
       {
        "tipo": "escalera",
        "emparejado": false,
-       "cx": 0.8,
-       "cy": -0.98,
-       "sx": 1.12,
-       "sy": 0.76,
-       "yaw": 1.57,
+       "cx": 0.96,
+       "cy": -1.04,
+       "sx": 1.11,
+       "sy": 0.49,
+       "yaw": 1.28,
        "z0": 0.04,
        "z1": 0.85
       },
@@ -11416,9 +9274,9 @@
       {
        "tipo": "otro",
        "emparejado": false,
-       "cx": 0.2,
+       "cx": 0.35,
        "cy": -1.47,
-       "sx": 0.35,
+       "sx": 0.65,
        "sy": 0.25,
        "yaw": 0.0,
        "z0": 0.0,
@@ -11567,169 +9425,13 @@
        "mueble_bajo"
       ]
      ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "sofa",
-      "table",
-      "stool",
-      "sofa"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
     }
    ],
-   "minutos": 96.0
+   "minutos": 65.8
   },
   "45261289": {
    "video": "45261289",
    "notas": [
-    73.0,
-    73.0,
-    73.0,
-    73.0,
-    73.0,
-    73.0,
     73.0,
     73.0,
     73.0,
@@ -11886,6 +9588,17 @@
        "z1": 1.19
       },
       {
+       "tipo": "radiador",
+       "emparejado": false,
+       "cx": 0.12,
+       "cy": 2.57,
+       "sx": 2.72,
+       "sy": 0.1,
+       "yaw": 0.0,
+       "z0": 0.1,
+       "z1": 0.61
+      },
+      {
        "tipo": "mesa",
        "emparejado": true,
        "cx": 1.49,
@@ -11917,17 +9630,6 @@
        "yaw": -2.64,
        "z0": 0.61,
        "z1": 2.43
-      },
-      {
-       "tipo": "radiador",
-       "emparejado": false,
-       "cx": 0.12,
-       "cy": 2.57,
-       "sx": 2.72,
-       "sy": 0.1,
-       "yaw": 0.0,
-       "z0": 0.09,
-       "z1": 0.62
       },
       {
        "tipo": "cortina",
@@ -12023,103 +9725,19 @@
        "cortina"
       ]
      ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "cortina"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "cortina"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "cortina"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "cortina"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "cortina"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "cortina"
-      ]
-     ]
     }
    ],
-   "minutos": 104.7
+   "minutos": 84.7
   },
   "47429788": {
    "video": "47429788",
    "notas": [
-    67.3,
-    67.3,
     71.5,
-    67.3,
-    67.3,
-    67.3,
-    67.3,
-    67.3,
-    67.3,
-    67.3,
-    67.3,
-    49.5
+    73.3,
+    71.5,
+    71.5,
+    71.5,
+    71.5
    ],
    "detalle": [
     {
@@ -12139,10 +9757,6 @@
       [
        "oven",
        "armario"
-      ],
-      [
-       "chair",
-       "mesa"
       ]
      ],
      "cajas_apple": [
@@ -12446,17 +10060,6 @@
        "z1": 0.91
       },
       {
-       "tipo": "mesa",
-       "emparejado": true,
-       "cx": -2.81,
-       "cy": -0.91,
-       "sx": 0.98,
-       "sy": 1.17,
-       "yaw": 1.57,
-       "z0": 0.29,
-       "z1": 0.88
-      },
-      {
        "tipo": "armario",
        "emparejado": true,
        "cx": 1.33,
@@ -12471,9 +10074,9 @@
        "tipo": "mesa",
        "emparejado": true,
        "cx": -2.17,
-       "cy": -0.45,
+       "cy": -0.4,
        "sx": 1.81,
-       "sy": 1.02,
+       "sy": 0.92,
        "yaw": 0.0,
        "z0": 0.0,
        "z1": 0.81
@@ -12488,6 +10091,17 @@
        "yaw": -3.14,
        "z0": 0.05,
        "z1": 1.51
+      },
+      {
+       "tipo": "silla",
+       "emparejado": true,
+       "cx": -2.7,
+       "cy": -1.0,
+       "sx": 0.98,
+       "sy": 0.66,
+       "yaw": 3.14,
+       "z0": 0.0,
+       "z1": 0.96
       },
       {
        "tipo": "silla",
@@ -12605,6 +10219,25 @@
      ],
      "sobran": [
       "mesita",
+      "silla"
+     ],
+     "fuera": [],
+     "mal": [
+      [
+       "oven",
+       "armario"
+      ]
+     ]
+    },
+    {
+     "faltan": [
+      "cabinet",
+      "stove",
+      "cabinet",
+      "cabinet"
+     ],
+     "sobran": [
+      "mesita",
       "silla",
       "silla"
      ],
@@ -12613,10 +10246,6 @@
       [
        "oven",
        "armario"
-      ],
-      [
-       "chair",
-       "mesa"
       ]
      ]
     },
@@ -12657,10 +10286,6 @@
       [
        "oven",
        "armario"
-      ],
-      [
-       "chair",
-       "mesa"
       ]
      ]
     },
@@ -12678,182 +10303,6 @@
      ],
      "fuera": [],
      "mal": [
-      [
-       "oven",
-       "armario"
-      ],
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "stove",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "mesita",
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "oven",
-       "armario"
-      ],
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "stove",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "mesita",
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "oven",
-       "armario"
-      ],
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "stove",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "mesita",
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "oven",
-       "armario"
-      ],
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "stove",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "mesita",
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "oven",
-       "armario"
-      ],
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "stove",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "mesita",
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "oven",
-       "armario"
-      ],
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "stove",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "mesita",
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "oven",
-       "armario"
-      ],
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "stove",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet"
-     ],
-     "sobran": [
-      "mesita",
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "mesa"
-      ],
       [
        "oven",
        "armario"
@@ -12861,7 +10310,7 @@
      ]
     }
    ],
-   "minutos": 64.2
+   "minutos": 107.7
   },
   "47332397": {
    "video": "47332397",
@@ -12871,13 +10320,7 @@
     41.9,
     41.9,
     41.9,
-    41.9,
-    41.9,
-    41.9,
-    41.9,
-    41.9,
-    41.9,
-    41.9
+    43.0
    ],
    "detalle": [
     {
@@ -13713,229 +11156,6 @@
      "sobran": [
       "electrodomestico",
       "armario",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "chair"
-     ],
-     "sobran": [
-      "electrodomestico",
-      "armario",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "chair"
-     ],
-     "sobran": [
-      "electrodomestico",
-      "armario",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "chair"
-     ],
-     "sobran": [
-      "electrodomestico",
-      "armario",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "chair"
-     ],
-     "sobran": [
-      "electrodomestico",
-      "armario",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "chair"
-     ],
-     "sobran": [
-      "electrodomestico",
-      "armario",
-      "silla",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "shelf",
-      "dishwasher",
-      "cabinet",
-      "cabinet",
-      "oven",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "chair"
-     ],
-     "sobran": [
-      "electrodomestico",
-      "armario",
-      "silla",
       "mueble_bajo",
       "silla"
      ],
@@ -13951,7 +11171,7 @@
      "mal": []
     }
    ],
-   "minutos": 97.7
+   "minutos": 86.1
   },
   "47332624": {
    "video": "47332624",
@@ -13961,13 +11181,7 @@
     67.6,
     67.6,
     67.6,
-    67.6,
-    67.6,
-    67.6,
-    67.6,
-    67.6,
-    67.6,
-    67.6
+    73.0
    ],
    "detalle": [
     {
@@ -14262,92 +11476,7 @@
     {
      "faltan": [],
      "sobran": [
-      "mesita",
-      "estanteria"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "mesita",
-      "estanteria"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "mesita",
-      "estanteria"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "mesita",
-      "estanteria"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "mesita",
-      "estanteria"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "mesita",
-      "estanteria"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "mesita",
-      "estanteria"
+      "mesita"
      ],
      "fuera": [],
      "mal": [
@@ -14358,17 +11487,11 @@
      ]
     }
    ],
-   "minutos": 106.1
+   "minutos": 100.5
   },
   "41069162": {
    "video": "41069162",
    "notas": [
-    23.6,
-    23.6,
-    23.6,
-    23.6,
-    23.6,
-    23.6,
     23.6,
     23.6,
     23.6,
@@ -14507,85 +11630,13 @@
      ],
      "fuera": [],
      "mal": []
-    },
-    {
-     "faltan": [
-      "bed",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "bed",
-      "cabinet"
-     ],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
     }
    ],
-   "minutos": 57.4
+   "minutos": 102.6
   },
   "41069080": {
    "video": "41069080",
    "notas": [
-    89.4,
-    89.4,
-    89.4,
-    89.4,
-    89.4,
-    89.4,
     89.4,
     89.4,
     89.4,
@@ -14794,67 +11845,13 @@
      ],
      "fuera": [],
      "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "armario"
-     ],
-     "fuera": [],
-     "mal": []
     }
    ],
-   "minutos": 59.8
+   "minutos": 106.2
   },
   "47669925": {
    "video": "47669925",
    "notas": [
-    47.5,
-    47.5,
-    47.5,
-    47.5,
-    47.5,
-    47.5,
     47.5,
     47.5,
     47.5,
@@ -15401,153 +12398,9 @@
        "mueble_bajo"
       ]
      ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "tv_monitor",
-      "cabinet",
-      "table",
-      "washer"
-     ],
-     "sobran": [
-      "estanteria",
-      "mueble_bajo",
-      "tele",
-      "silla"
-     ],
-     "fuera": [
-      "washer"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "tv_monitor",
-      "cabinet",
-      "table",
-      "washer"
-     ],
-     "sobran": [
-      "estanteria",
-      "mueble_bajo",
-      "tele",
-      "silla"
-     ],
-     "fuera": [
-      "washer"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "tv_monitor",
-      "cabinet",
-      "table",
-      "washer"
-     ],
-     "sobran": [
-      "estanteria",
-      "mueble_bajo",
-      "tele",
-      "silla"
-     ],
-     "fuera": [
-      "washer"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "tv_monitor",
-      "cabinet",
-      "table",
-      "washer"
-     ],
-     "sobran": [
-      "estanteria",
-      "mueble_bajo",
-      "tele",
-      "silla"
-     ],
-     "fuera": [
-      "washer"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "tv_monitor",
-      "cabinet",
-      "table",
-      "washer"
-     ],
-     "sobran": [
-      "estanteria",
-      "mueble_bajo",
-      "tele",
-      "silla"
-     ],
-     "fuera": [
-      "washer"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "tv_monitor",
-      "cabinet",
-      "table",
-      "washer"
-     ],
-     "sobran": [
-      "estanteria",
-      "mueble_bajo",
-      "tele",
-      "silla"
-     ],
-     "fuera": [
-      "washer"
-     ],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
     }
    ],
-   "minutos": 63.3
+   "minutos": 84.3
   },
   "42899139": {
    "video": "42899139",
@@ -15556,13 +12409,7 @@
     46.2,
     46.2,
     46.2,
-    46.2,
-    46.2,
-    46.2,
-    46.2,
-    46.2,
-    46.2,
-    46.2,
+    38.5,
     46.2
    ],
    "detalle": [
@@ -15919,158 +12766,15 @@
       "cabinet",
       "cabinet",
       "cabinet",
-      "tv_monitor"
+      "tv_monitor",
+      "chair"
      ],
      "sobran": [],
      "fuera": [],
      "mal": [
       [
        "table",
-       "mueble_bajo"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "tele"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "tv_monitor"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "tele"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "tv_monitor"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "tele"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "tv_monitor"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "tele"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "tv_monitor"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "tele"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "tv_monitor"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ],
-      [
-       "cabinet",
-       "tele"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "tv_monitor"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": [
-      [
-       "table",
-       "mueble_bajo"
+       "silla"
       ],
       [
        "table",
@@ -16107,17 +12811,11 @@
      ]
     }
    ],
-   "minutos": 105.5
+   "minutos": 74.3
   },
   "43828250": {
    "video": "43828250",
    "notas": [
-    87.5,
-    87.5,
-    87.5,
-    87.5,
-    87.5,
-    87.5,
     87.5,
     87.5,
     87.5,
@@ -16459,79 +13157,13 @@
       "cabinet"
      ],
      "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
     }
    ],
-   "minutos": 63.5
+   "minutos": 96.8
   },
   "41159850": {
    "video": "41159850",
    "notas": [
-    80.2,
-    80.2,
-    80.2,
-    80.2,
-    80.2,
-    80.2,
     80.2,
     80.2,
     80.2,
@@ -16924,97 +13556,13 @@
        "silla"
       ]
      ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ]
-     ]
-    },
-    {
-     "faltan": [],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "sofa",
-       "silla"
-      ]
-     ]
     }
    ],
-   "minutos": 108.6
+   "minutos": 83.1
   },
   "47115358": {
    "video": "47115358",
    "notas": [
-    66.7,
-    66.7,
-    66.7,
-    66.7,
-    66.7,
-    66.7,
     66.7,
     66.7,
     66.7,
@@ -17379,97 +13927,19 @@
       "chair"
      ],
      "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "table",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "table",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "table",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "table",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "table",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "table",
-      "table",
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [
-      "chair"
-     ],
-     "mal": []
     }
    ],
-   "minutos": 110.4
+   "minutos": 108.1
   },
   "47333241": {
    "video": "47333241",
    "notas": [
     70.8,
+    73.6,
     70.8,
     70.8,
     70.8,
-    70.8,
-    70.8,
-    70.8,
-    70.8,
-    70.8,
-    70.8,
-    70.8,
-    70.8
+    55.7
    ],
    "detalle": [
     {
@@ -17835,7 +14305,6 @@
       "chair"
      ],
      "sobran": [
-      "silla",
       "silla"
      ],
      "fuera": [],
@@ -17899,110 +14368,10 @@
     },
     {
      "faltan": [
+      "cabinet",
       "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
       "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "silla",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "chair",
-       "mesa"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
+      "cabinet"
      ],
      "sobran": [
       "silla",
@@ -18017,23 +14386,17 @@
      ]
     }
    ],
-   "minutos": 106.8
+   "minutos": 107.4
   },
   "48018010": {
    "video": "48018010",
    "notas": [
-    70.9,
-    70.9,
     74.0,
-    70.9,
-    70.9,
-    70.9,
-    70.9,
-    70.9,
-    70.9,
-    70.9,
-    70.9,
-    63.0
+    74.0,
+    74.0,
+    74.0,
+    74.0,
+    63.6
    ],
    "detalle": [
     {
@@ -18043,8 +14406,7 @@
      ],
      "sobran": [
       "armario",
-      "mueble_bajo",
-      "silla"
+      "mueble_bajo"
      ],
      "fuera": [],
      "mal": [],
@@ -18294,17 +14656,6 @@
        "z1": 0.93
       },
       {
-       "tipo": "silla",
-       "emparejado": false,
-       "cx": 0.81,
-       "cy": 0.85,
-       "sx": 1.01,
-       "sy": 0.37,
-       "yaw": 2.82,
-       "z0": 0.0,
-       "z1": 1.32
-      },
-      {
        "tipo": "tele",
        "emparejado": true,
        "cx": -0.26,
@@ -18352,8 +14703,7 @@
      ],
      "sobran": [
       "armario",
-      "mueble_bajo",
-      "silla"
+      "mueble_bajo"
      ],
      "fuera": [],
      "mal": []
@@ -18377,8 +14727,7 @@
      ],
      "sobran": [
       "armario",
-      "mueble_bajo",
-      "silla"
+      "mueble_bajo"
      ],
      "fuera": [],
      "mal": []
@@ -18390,8 +14739,7 @@
      ],
      "sobran": [
       "armario",
-      "mueble_bajo",
-      "silla"
+      "mueble_bajo"
      ],
      "fuera": [],
      "mal": []
@@ -18399,111 +14747,24 @@
     {
      "faltan": [
       "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
       "chair",
-      "chair"
+      "tv_monitor"
      ],
-     "sobran": [
-      "armario",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo",
-      "silla"
-     ],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair"
-     ],
-     "sobran": [
-      "armario",
-      "mueble_bajo",
-      "silla"
-     ],
+     "sobran": [],
      "fuera": [],
      "mal": [
       [
        "cabinet",
-       "puerta"
+       "tele"
       ]
      ]
     }
    ],
-   "minutos": 89.3
+   "minutos": 95.3
   },
   "43896354": {
    "video": "43896354",
    "notas": [
-    69.2,
-    69.2,
-    69.2,
-    69.2,
-    69.2,
-    69.2,
     69.2,
     69.2,
     69.2,
@@ -18917,85 +15178,13 @@
      "sobran": [],
      "fuera": [],
      "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "chair",
-      "table"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "chair",
-      "table"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "chair",
-      "table"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "chair",
-      "table"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "chair",
-      "table"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table",
-      "chair",
-      "table"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
     }
    ],
-   "minutos": 70.2
+   "minutos": 98.1
   },
   "42898714": {
    "video": "42898714",
    "notas": [
-    25.0,
-    25.0,
-    25.0,
-    25.0,
-    25.0,
-    25.0,
     25.0,
     25.0,
     25.0,
@@ -19185,103 +15374,13 @@
       "cabinet"
      ],
      "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet"
-     ],
-     "sobran": [
-      "armario",
-      "armario",
-      "armario"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
     }
    ],
-   "minutos": 58.4
+   "minutos": 90.0
   },
   "47670315": {
    "video": "47670315",
    "notas": [
-    49.0,
-    49.0,
-    49.0,
-    49.0,
-    49.0,
-    49.0,
     49.0,
     49.0,
     49.0,
@@ -19740,176 +15839,26 @@
        "mueble_bajo"
       ]
      ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table"
-     ],
-     "sobran": [
-      "sofa",
-      "mesa"
-     ],
-     "fuera": [
-      "sofa",
-      "table"
-     ],
-     "mal": [
-      [
-       "cabinet",
-       "estanteria"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table"
-     ],
-     "sobran": [
-      "sofa",
-      "mesa"
-     ],
-     "fuera": [
-      "sofa",
-      "table"
-     ],
-     "mal": [
-      [
-       "cabinet",
-       "estanteria"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table"
-     ],
-     "sobran": [
-      "sofa",
-      "mesa"
-     ],
-     "fuera": [
-      "sofa",
-      "table"
-     ],
-     "mal": [
-      [
-       "cabinet",
-       "estanteria"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table"
-     ],
-     "sobran": [
-      "sofa",
-      "mesa"
-     ],
-     "fuera": [
-      "sofa",
-      "table"
-     ],
-     "mal": [
-      [
-       "cabinet",
-       "estanteria"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table"
-     ],
-     "sobran": [
-      "sofa",
-      "mesa"
-     ],
-     "fuera": [
-      "sofa",
-      "table"
-     ],
-     "mal": [
-      [
-       "cabinet",
-       "estanteria"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "sofa",
-      "table"
-     ],
-     "sobran": [
-      "sofa",
-      "mesa"
-     ],
-     "fuera": [
-      "sofa",
-      "table"
-     ],
-     "mal": [
-      [
-       "cabinet",
-       "estanteria"
-      ],
-      [
-       "table",
-       "mueble_bajo"
-      ]
-     ]
     }
    ],
-   "minutos": 111.2
+   "minutos": 79.7
   },
   "44358397": {
    "video": "44358397",
    "notas": [
-    87.5,
-    87.5,
+    94.3,
+    94.3,
     94.3,
     100.0,
-    87.5,
-    87.5,
-    87.5,
-    87.5,
-    87.5,
-    87.5,
-    87.5,
-    87.5
+    94.3,
+    94.3
    ],
    "detalle": [
     {
-     "faltan": [
-      "chair"
+     "faltan": [],
+     "sobran": [
+      "silla"
      ],
-     "sobran": [],
      "fuera": [],
      "mal": [],
      "cajas_apple": [
@@ -19926,7 +15875,7 @@
       },
       {
        "tipo": "chair",
-       "encontrado": false,
+       "encontrado": true,
        "cx": 0.5,
        "cy": -0.19,
        "sx": 0.63,
@@ -20018,23 +15967,12 @@
        "tipo": "mesa",
        "emparejado": true,
        "cx": 0.08,
-       "cy": -0.2,
-       "sx": 0.95,
-       "sy": 1.7,
+       "cy": -0.3,
+       "sx": 0.94,
+       "sy": 1.5,
        "yaw": 0.0,
        "z0": 0.07,
        "z1": 0.87
-      },
-      {
-       "tipo": "silla",
-       "emparejado": true,
-       "cx": 0.22,
-       "cy": 0.11,
-       "sx": 1.27,
-       "sy": 0.79,
-       "yaw": 2.12,
-       "z0": 0.0,
-       "z1": 1.16
       },
       {
        "tipo": "cortina",
@@ -20081,6 +16019,17 @@
        "z1": 2.44
       },
       {
+       "tipo": "silla",
+       "emparejado": true,
+       "cx": 0.1,
+       "cy": 0.48,
+       "sx": 0.62,
+       "sy": 0.45,
+       "yaw": 2.84,
+       "z0": 0.0,
+       "z1": 1.16
+      },
+      {
        "tipo": "radiador",
        "emparejado": false,
        "cx": -0.0,
@@ -20105,13 +16054,35 @@
       {
        "tipo": "silla",
        "emparejado": true,
-       "cx": -0.41,
-       "cy": -0.27,
-       "sx": 0.99,
-       "sy": 0.66,
-       "yaw": 1.57,
+       "cx": 0.17,
+       "cy": -0.19,
+       "sx": 1.26,
+       "sy": 0.8,
+       "yaw": 2.87,
+       "z0": 0.0,
+       "z1": 1.16
+      },
+      {
+       "tipo": "silla",
+       "emparejado": false,
+       "cx": -0.47,
+       "cy": -0.35,
+       "sx": 0.87,
+       "sy": 0.51,
+       "yaw": 1.88,
        "z0": 0.0,
        "z1": 1.14
+      },
+      {
+       "tipo": "silla",
+       "emparejado": true,
+       "cx": -0.37,
+       "cy": -0.01,
+       "sx": 0.62,
+       "sy": 0.56,
+       "yaw": -2.54,
+       "z0": 0.0,
+       "z1": 0.86
       },
       {
        "tipo": "otro",
@@ -20133,10 +16104,10 @@
      }
     },
     {
-     "faltan": [
-      "chair"
+     "faltan": [],
+     "sobran": [
+      "silla"
      ],
-     "sobran": [],
      "fuera": [],
      "mal": []
     },
@@ -20155,83 +16126,29 @@
      "mal": []
     },
     {
-     "faltan": [
-      "chair"
+     "faltan": [],
+     "sobran": [
+      "silla"
      ],
-     "sobran": [],
      "fuera": [],
      "mal": []
     },
     {
-     "faltan": [
-      "chair"
+     "faltan": [],
+     "sobran": [
+      "silla"
      ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [],
-     "fuera": [],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair"
-     ],
-     "sobran": [],
      "fuera": [],
      "mal": []
     }
    ],
-   "minutos": 77.6
+   "minutos": 63.7
   },
   "47331423": {
    "video": "47331423",
    "notas": [
     70.2,
-    70.2,
-    70.2,
-    70.2,
-    70.2,
-    70.2,
-    70.2,
-    70.2,
+    73.3,
     70.2,
     70.2,
     70.2,
@@ -20423,10 +16340,10 @@
       {
        "tipo": "mesa",
        "emparejado": true,
-       "cx": -1.18,
+       "cx": -1.21,
        "cy": -0.65,
-       "sx": 2.46,
-       "sy": 0.74,
+       "sx": 2.45,
+       "sy": 0.79,
        "yaw": 1.57,
        "z0": 0.11,
        "z1": 0.78
@@ -20487,17 +16404,6 @@
        "z1": 0.89
       },
       {
-       "tipo": "silla",
-       "emparejado": true,
-       "cx": -1.42,
-       "cy": -0.88,
-       "sx": 0.84,
-       "sy": 0.6,
-       "yaw": 1.24,
-       "z0": 0.65,
-       "z1": 0.94
-      },
-      {
        "tipo": "tele",
        "emparejado": true,
        "cx": -1.78,
@@ -20510,14 +16416,14 @@
       },
       {
        "tipo": "silla",
-       "emparejado": false,
-       "cx": -1.54,
-       "cy": -0.02,
-       "sx": 0.67,
-       "sy": 0.47,
-       "yaw": 1.24,
-       "z0": 0.67,
-       "z1": 0.93
+       "emparejado": true,
+       "cx": -1.46,
+       "cy": -0.93,
+       "sx": 0.69,
+       "sy": 0.49,
+       "yaw": -2.37,
+       "z0": 0.63,
+       "z1": 0.94
       },
       {
        "tipo": "silla",
@@ -20529,6 +16435,17 @@
        "yaw": 2.14,
        "z0": 0.04,
        "z1": 0.68
+      },
+      {
+       "tipo": "silla",
+       "emparejado": false,
+       "cx": -1.52,
+       "cy": -0.01,
+       "sx": 0.64,
+       "sy": 0.44,
+       "yaw": 1.23,
+       "z0": 0.67,
+       "z1": 0.93
       },
       {
        "tipo": "silla",
@@ -20545,11 +16462,11 @@
        "tipo": "silla",
        "emparejado": true,
        "cx": -1.7,
-       "cy": -0.41,
-       "sx": 0.55,
-       "sy": 0.27,
-       "yaw": 1.86,
-       "z0": 0.68,
+       "cy": -0.4,
+       "sx": 0.57,
+       "sy": 0.29,
+       "yaw": 2.02,
+       "z0": 0.67,
        "z1": 1.15
       }
      ],
@@ -20567,99 +16484,7 @@
       "chair",
       "table"
      ],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "silla"
-     ],
-     "fuera": [
-      "cabinet"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "cabinet",
-      "chair",
-      "chair",
-      "table"
-     ],
-     "sobran": [
-      "silla"
-     ],
+     "sobran": [],
      "fuera": [
       "cabinet"
      ],
@@ -20726,7 +16551,7 @@
      "mal": []
     }
    ],
-   "minutos": 78.3
+   "minutos": 61.6
   },
   "47330995": {
    "video": "47330995",
@@ -20735,14 +16560,8 @@
     54.9,
     54.9,
     54.9,
-    54.9,
-    54.9,
-    54.9,
-    54.9,
-    54.9,
-    54.9,
-    54.9,
-    51.9
+    51.9,
+    56.2
    ],
    "detalle": [
     {
@@ -21490,6 +17309,7 @@
       "table",
       "chair",
       "chair",
+      "table",
       "cabinet",
       "cabinet",
       "cabinet",
@@ -21528,177 +17348,7 @@
       "stool"
      ],
      "sobran": [
-      "sillon",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "electrodomestico"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "tv_monitor",
-      "sofa",
-      "table",
-      "chair",
-      "chair",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "stool",
-      "table",
-      "stool"
-     ],
-     "sobran": [
-      "sillon",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "electrodomestico"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "tv_monitor",
-      "sofa",
-      "table",
-      "chair",
-      "chair",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "stool",
-      "table",
-      "stool"
-     ],
-     "sobran": [
-      "sillon",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "electrodomestico"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "tv_monitor",
-      "sofa",
-      "table",
-      "chair",
-      "chair",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "stool",
-      "table",
-      "stool"
-     ],
-     "sobran": [
-      "sillon",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "electrodomestico"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "tv_monitor",
-      "sofa",
-      "table",
-      "chair",
-      "chair",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "stool",
-      "table",
-      "stool"
-     ],
-     "sobran": [
-      "sillon",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "electrodomestico"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "tv_monitor",
-      "sofa",
-      "table",
-      "chair",
-      "chair",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "stool",
-      "table",
-      "stool"
-     ],
-     "sobran": [
-      "sillon",
-      "mueble_bajo"
-     ],
-     "fuera": [],
-     "mal": [
-      [
-       "cabinet",
-       "electrodomestico"
-      ]
-     ]
-    },
-    {
-     "faltan": [
-      "tv_monitor",
-      "cabinet",
-      "sofa",
-      "table",
-      "chair",
-      "chair",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "cabinet",
-      "table",
-      "stool",
-      "table",
-      "stool"
-     ],
-     "sobran": [
-      "sillon",
-      "mueble_bajo"
+      "sillon"
      ],
      "fuera": [],
      "mal": [
@@ -21709,7 +17359,7 @@
      ]
     }
    ],
-   "minutos": 77.3
+   "minutos": 63.6
   },
   "44358368": {
    "video": "44358368",
@@ -21718,12 +17368,6 @@
     30.7,
     30.7,
     26.1,
-    30.7,
-    30.7,
-    30.7,
-    30.7,
-    30.7,
-    30.7,
     30.7,
     30.7
    ],
@@ -22352,183 +17996,9 @@
       "shelf"
      ],
      "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair",
-      "chair",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "table",
-      "table",
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "estanteria",
-      "estanteria",
-      "armario",
-      "silla",
-      "armario",
-      "estanteria"
-     ],
-     "fuera": [
-      "shelf",
-      "shelf"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair",
-      "chair",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "table",
-      "table",
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "estanteria",
-      "estanteria",
-      "armario",
-      "silla",
-      "armario",
-      "estanteria"
-     ],
-     "fuera": [
-      "shelf",
-      "shelf"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair",
-      "chair",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "table",
-      "table",
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "estanteria",
-      "estanteria",
-      "armario",
-      "silla",
-      "armario",
-      "estanteria"
-     ],
-     "fuera": [
-      "shelf",
-      "shelf"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair",
-      "chair",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "table",
-      "table",
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "estanteria",
-      "estanteria",
-      "armario",
-      "silla",
-      "armario",
-      "estanteria"
-     ],
-     "fuera": [
-      "shelf",
-      "shelf"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair",
-      "chair",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "table",
-      "table",
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "estanteria",
-      "estanteria",
-      "armario",
-      "silla",
-      "armario",
-      "estanteria"
-     ],
-     "fuera": [
-      "shelf",
-      "shelf"
-     ],
-     "mal": []
-    },
-    {
-     "faltan": [
-      "chair",
-      "chair",
-      "chair",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "shelf",
-      "table",
-      "table",
-      "table"
-     ],
-     "sobran": [
-      "armario",
-      "estanteria",
-      "estanteria",
-      "armario",
-      "silla",
-      "armario",
-      "estanteria"
-     ],
-     "fuera": [
-      "shelf",
-      "shelf"
-     ],
-     "mal": []
     }
    ],
-   "minutos": 81.9
+   "minutos": 100.9
   }
  }
 }
