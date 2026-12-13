@@ -198,6 +198,9 @@ def ejecutar(t):
     for o in objs:
         if o["tipo"] != "cortina": continue
         ampliar_cortina(t, o, paredes, H)
+    if CFG.get("cortinas_unidas", True):
+        n_ = unir_cortinas(objs)
+        if n_: t.mensaje(f"Cortinas repetidas quitadas: {n_}")
     # sillas: el respaldo (lado +y local de la plantilla) mirando hacia fuera de la mesa más cercana
     mesas = [o for o in objs if o["tipo"] in ("mesa", "mesita")]
     for o in objs:
@@ -524,6 +527,27 @@ def limpiar_tele_pared(t, o, paredes, H, px_m=220):
         im_ = np.asarray(Image.open(t.ruta("texturas", w["textura"])).convert("RGB"))
         im_ = limpiar_detras(im_, [(max(0.0, uc - an), min(L, uc + an), b["z1"] + 0.05, "tele")], H, px_m)
         Image.fromarray(im_).save(t.ruta("texturas", w["textura"]), quality=92); return
+
+
+def unir_cortinas(objs):
+    """Cada trozo de cortina se amplía por la misma tela y quedan dos o tres una encima de otra: se deja la más ancha."""
+    def tramo(o):
+        b = o["caja"]; y = b.get("yaw", 0.0)
+        eje = np.array([math.cos(y), math.sin(y)]) if b["sx"] >= b["sy"] else np.array([-math.sin(y), math.cos(y)])
+        return np.array([b["cx"], b["cy"]]), eje, max(b["sx"], b["sy"])
+    quedan, fuera = [], []
+    for o in sorted((o for o in objs if o["tipo"] == "cortina"), key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
+        c, _, L = tramo(o)
+        for q in quedan:
+            cq, eq, Lq = tramo(q); d = c - cq
+            u = float(d @ eq); lejos = abs(float(d[0] * eq[1] - d[1] * eq[0]))
+            comun = min(Lq / 2, u + L / 2) - max(-Lq / 2, u - L / 2)
+            if lejos < 0.4 and comun > 0.6 * L:
+                fuera.append(o); break
+        else:
+            quedan.append(o)
+    objs[:] = [o for o in objs if not any(o is f for f in fuera)]
+    return len(fuera)
 
 
 def ampliar_cortina(t, o, paredes, H, px_m=220):

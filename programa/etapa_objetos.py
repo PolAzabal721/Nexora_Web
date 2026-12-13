@@ -1459,7 +1459,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             # repetido en la ronda PC 25: 6 casas). Solo «armario»: los mueble_bajo de verdad (mueble de la tele de Pol) no se tocan.
             o["tipo"] = "mesita"
         if o["tipo"] == "armario" and CFG.get("armario_fino_puerta", True) and b["z0"] < 0.1 and 1.55 <= b["z1"] <= 2.3 \
-                and 0.65 <= max(b["sx"], b["sy"]) <= 1.4 and min(b["sx"], b["sy"]) <= 0.30:
+                and 0.65 <= max(b["sx"], b["sy"]) <= 1.4 and min(b["sx"], b["sy"]) <= float(CFG.get("puerta_fondo_max", 0.30)):
             # (tarea programada 9 dic 22:30) la regla de la puerta de arriba mira la caja ANTES de bajarla al suelo y de llevarla a la
             # pared, y se le escapaban puertas: «armario» que sobraba en 29 de 39 casas de la ronda PC 28; 7 de ellos son esto, un
             # «armario» que llega al suelo, de 0,65–1,4 m de ancho, 1,55–2,3 m de alto y que con todo sigue sin pasar de 30 cm de
