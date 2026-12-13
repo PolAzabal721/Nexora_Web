@@ -563,7 +563,7 @@ try:
             if any(d.type == tipo_ for d in pr.devices): break
         except Exception: pass
     for d in pr.devices: d.use = d.type != "CPU"
-    sc.cycles.device = "GPU"
+    sc.cycles.device = "GPU" if any(d.use for d in pr.devices) else "CPU"   # sin gráfica: con el procesador
 except Exception as e_:
     print("sin GPU", e_)
 sc.cycles.samples = E["render"]["muestras"]; sc.cycles.use_denoising = True
