@@ -985,3 +985,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Modelo rtdetr_u15 subido a la rama `modelos` (modelos/rtdetr_u15). Flujo «Banco de casas — mesas (modelo nuevo)» lanzado: 40 casas, 4 variantes.
 - Resultado en `programa/banco/resultados_mesas.json` al terminar. Pendiente: quedarse solo con lo que no baje la nota.
 - Punto 6 (costados y tapa) hecho y probado con un mueble inventado; falta verlo con el salón.
+
+### 13 dic 04:35 — resultado de la 1.ª ronda de mesas en GitHub (RT-DETRv2) y 2.ª ronda
+- 39 casas: como está 59,20 · visto_frac_mesa 0,45 → 59,43 · 0,6 → 59,47 (sube 2 casas, baja 1) · alargado nuevo → 59,07 (se descarta).
+- OJO: esa ronda detectó con umbral_propio 0,3 y el PC usa 0,15 (nube_comparar lo forzaba). Corregido; no se activa nada hasta repetir.
+- 2.ª ronda lanzada (`banco/resultados_mesas.json`; la 1.ª queda en `resultados_mesas_1.json`). Guarda las detecciones en caché.

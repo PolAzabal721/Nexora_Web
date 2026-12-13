@@ -4,7 +4,9 @@
 #   python banco/nube_mesas.py <modelo.pth> <carpeta_salida> [primera] [ultima]     (posiciones de lista.json)
 import sys, os, json, subprocess, shutil
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI)
-COMBIS = [{}, {"visto_frac_mesa": 0.45}, {"visto_frac_mesa": 0.6}, {"mesa_alargar_margen": 0.03, "mesa_hueco_avanza": True}]
+# 2.ª ronda (13 dic): la 1.ª detectó a 0,3 en vez del 0,15 del PC. Se repiten las mesas y se prueban ajustes aún sin barrer.
+COMBIS = [{}, {"visto_frac_mesa": 0.6}, {"visto_frac_mesa": 0.45}, {"mesa_alargar_margen": 0.03, "mesa_hueco_avanza": True},
+          {"sillas_fuertes": 3}, {"mesa_recta": 1.6}, {"mesa_cierre": 2}, {"mesa_rellenar": True}, {"mesa_alargar": False}]
 
 
 def resumen(salida):
