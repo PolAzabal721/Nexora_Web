@@ -21,7 +21,7 @@ comparar el resultado con las fotos originales y arreglar lo que falle. Apuntarl
 **Pendiente**
 1. Al acabar la 4.ª ronda, 5.ª de mesas (nuestro detector) con {"lampara_ancho_max": 0.45}, {"mesa_estrecha_max": 0.35},
    los dos juntos y {"puerta_fondo_max": 0.42}.
-2. `suelo_biblioteca` (apagada): se ve mucho mejor; falta que Pol diga si se deja puesta (pondría tarima también en baldosa).
+2. Tarima de biblioteca puesta (Pol lo deja a criterio de Claude): comprobar en Colab que sale en la casa 41254555.
 
 ## Cómo se trabaja (desde una sesión con acceso al PC)
 - Los programas de Windows se lanzan desde el Blender abierto de Pol (MCP de Blender) con subprocess.Popen y un .log; se mira el log con device_bash.
@@ -1053,3 +1053,7 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - `lampara_ancho_max` 0,45: 72,21 → 73,35 (suben 5, bajan 0). `mesa_estrecha_max` 0,35: → 73,38 (suben 4, bajan 0).
   Sin activar todavía: falta probarlos con nuestro detector. Sin efecto: mesa_alta_pequena, mesa_encimera, armario_bajo_mesita.
 - 3.ª ronda: paredes (también `paredes_margen`, nuevo, 0 por defecto).
+
+### 13 dic 16:37 — tarima puesta
+- `suelo_biblioteca` en «auto»: tarima de Poly Haven con el color real salvo suelo azulado o gris/blanco muy claro (baldosa).
+  38 pruebas pasan. Puede fallar con baldosa oscura.
