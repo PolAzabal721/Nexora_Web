@@ -5,7 +5,9 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
-## EMPIEZA AQUÍ si eres otro chat u otra cuenta (actualizado 13 dic 15:12)
+## EMPIEZA AQUÍ si eres otro chat u otra cuenta
+
+**El plan para llegar a 80-85 está en `programa/PLAN.md`: síguelo.** (actualizado 13 dic 15:12)
 **Encargo de Pol (13 dic):** «no pares de hacer cosas hasta que yo te diga»: mejorar el programa, probar con casas de internet,
 comparar el resultado con las fotos originales y arreglar lo que falle. Apuntarlo todo aquí según se hace.
 - Rama de trabajo: `subir-video` (NUNCA `main` ni la web). Modelo detector: rama `modelos` (modelos/rtdetr_u15).
