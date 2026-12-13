@@ -572,6 +572,9 @@ def ampliar_cortina(t, o, paredes, H, px_m=220):
     while i1 < len(banda) - 1 and banda[i1 + 1] > lim: i1 += 1
     u0, u1 = i0 / px_m, (i1 + 1) / px_m
     if u1 - u0 <= max(b["sx"], b["sy"]): return
+    # (13 dic) una pared clara entera «parece tela»: salían cortinas de 8 m donde solo había una en la ventana
+    if u1 - u0 > float(CFG.get("cortina_ancho_max", 5.0)):
+        t.mensaje(f"Cortina sin ampliar: saldría de {u1 - u0:.2f} m"); return
     cen = a + eu * (u0 + u1) / 2 + np.array([eu[1], -eu[0]]) * max(d, 0.08)
     b["cx"], b["cy"] = float(cen[0]), float(cen[1]); b["yaw"] = math.atan2(eu[1], eu[0])
     b["sx"], b["sy"] = float(u1 - u0 + 0.1), 0.06; b["z0"], b["z1"] = 0.01, float(H - 0.06)

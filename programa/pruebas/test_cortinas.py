@@ -1,5 +1,8 @@
-import math
-from etapa_escena import unir_cortinas
+import math, types
+
+import numpy as np
+from PIL import Image
+from etapa_escena import ampliar_cortina, unir_cortinas
 
 
 def obj(tipo, cx, cy, sx, sy, yaw):
@@ -15,3 +18,26 @@ def test_quita_las_cortinas_repetidas_y_deja_las_de_otras_paredes():
     objs = [a, b, trozo, otra, mesa]
     assert unir_cortinas(objs) == 2
     assert objs == [b, otra, mesa]
+
+
+def pared_clara(tmp_path, desde, hasta, largo=9.0, H=2.5, px=220):
+    """Pared de 9 m con una zona clara (la «tela») entre `desde` y `hasta` metros."""
+    img = np.full((int(H * px), int(largo * px)), 100, np.uint8)
+    img[:, int(desde * px):int(hasta * px)] = 220
+    Image.fromarray(img).convert("RGB").save(tmp_path / "pared.png")
+    t = types.SimpleNamespace(ruta=lambda *a: str(tmp_path / a[-1]), mensaje=lambda m: None)
+    return t, [{"a": [0.0, 0.0], "b": [largo, 0.0], "textura": "pared.png"}]
+
+
+def test_la_cortina_no_se_estira_a_toda_la_pared(tmp_path):
+    t, paredes = pared_clara(tmp_path, 0.5, 8.9)
+    o = dict(obj("cortina", 2.0, -0.1, 0.9, 0.3, 0.0), id=1)
+    ampliar_cortina(t, o, paredes, 2.5)
+    assert o["caja"]["sx"] == 0.9
+
+
+def test_la_cortina_si_se_amplia_a_su_tela(tmp_path):
+    t, paredes = pared_clara(tmp_path, 1.0, 4.0)
+    o = dict(obj("cortina", 2.0, -0.1, 0.9, 0.3, 0.0), id=1)
+    ampliar_cortina(t, o, paredes, 2.5)
+    assert 2.8 < o["caja"]["sx"] < 3.4
