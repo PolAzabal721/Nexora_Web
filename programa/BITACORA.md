@@ -5,6 +5,11 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 13 dic 15:05 — casa 41254555 en Colab (T4)
+- Nota 67,4 antes de los cambios. Suelo sin remolinos (arreglo del parche, visto en las vistas 360).
+- Cortinas: salían dos de 8 m, una encima de otra. Ahora se quitan las repetidas y no se amplían a más de 5 m (36 pruebas pasan). Falta verlo en la casa repetida entera.
+- Puerta de 0,98 × 0,41 m que sale como armario: probar {"puerta_fondo_max": 0.42} en las 40 casas al acabar la 4.ª ronda.
+
 ## Cómo se trabaja (desde una sesión con acceso al PC)
 - Los programas de Windows se lanzan desde el Blender abierto de Pol (MCP de Blender) con subprocess.Popen y un .log; se mira el log con device_bash.
 - Python: C:\Users\Pol\Videos\pillao-render\ComfyUI_windows_portable\python_embeded\python.exe  (cwd = programa_salon3d)
