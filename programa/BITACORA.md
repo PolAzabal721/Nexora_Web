@@ -15,15 +15,13 @@ comparar el resultado con las fotos originales y arreglar lo que falle. Apuntarl
 - Hablarle en español y muy breve.
 
 **En marcha ahora**
-- GitHub «mesas», 4.ª ronda (ejecución 49107252830): 21 de 40 a las 15:06; acaba sobre las 16:15.
-  Resultado en `banco/resultados_mesas.json`. Activar solo lo que suba la media en los dos grupos (casas 1-16 y 17-40)
-  sin bajar más casas de las que suben. NO relanzar mientras corre (cancela la anterior).
-- GitHub «detector perfecto» (ejecución 49112472782): 14 de 40 a las 15:00. Resultado en `banco/resultados_perfecto.json`.
-- Colab con gráfica T4 (cuaderno de la cuenta de Google de Pol, navegador de la app): repite la casa 41254555 entera
-  con el tope de cortinas. En otra cuenta se rehace con `banco/colab_render.py` y `banco/colab_fichas.py`.
+- GitHub «mesas», 4.ª ronda (49107252830): 23 de 40 a las 15:38, el resto corriendo. Resultado en `banco/resultados_mesas.json`.
+  Activar solo lo que suba la media en los dos grupos (casas 1-16 y 17-40) sin bajar más casas de las que suben.
+- GitHub «detector perfecto» (49112472782): 16 de 40. Resultado en `banco/resultados_perfecto.json`.
+- Colab (T4): rehaciendo suelo y render de la casa 41254555 (commit 1fbadb3) con `banco/colab_rehacer.py`.
 
 **Pendiente**
-1. Ver la casa repetida: cortinas y nota (antes 67,4).
+1. Ver el suelo nuevo de la casa 41254555.
 2. Al acabar la 4.ª ronda, 5.ª con {"puerta_fondo_max": 0.42} (puerta de 0,98 × 0,41 m que sale como armario).
 3. Sobran sillas y armarios; algunos costados de armario salen con la textura estirada o sucia.
 
@@ -1035,3 +1033,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Suelo sin remolinos (arreglo del parche, visto en las vistas 360).
 - Cortinas: salían dos de 8 m, una encima de otra. Ahora se quitan las repetidas y no se amplían a más de 5 m. Falta verlo.
 - `puerta_fondo_max` configurable (sigue en 0,30).
+
+### 13 dic 15:40 — casa 41254555 repetida entera (12 min) y suelo
+- Cortinas bien: las moradas solo en las ventanas (las de 8 m no se amplían). Nota 67,4 igual (las cortinas no puntúan).
+- Suelo con ondas: el parche repetido era el trozo más liso (azulado, borroso, no era suelo). Ahora se coge uno de color y veta
+  corrientes (`parche_tipico`, activado; 37 pruebas pasan). Falta verlo en el render.
