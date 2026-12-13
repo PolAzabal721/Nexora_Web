@@ -15,13 +15,11 @@ comparar el resultado con las fotos originales y arreglar lo que falle. Apuntarl
 - Hablarle en español y muy breve.
 
 **En marcha ahora**
-- GitHub «mesas», 4.ª ronda (49107252830): 39 de 41 trabajos a las 16:32. NO tocar COMBIS de `nube_mesas.py` hasta que acabe.
-- GitHub «detector perfecto», 3.ª ronda (16:35): paredes. Rondas anteriores en `banco/resultados_perfecto_1.json` y `_2.json`.
+- GitHub «mesas», 5.ª ronda (lanzada 13 dic 19:05): lámparas, mesas, puerta y paredes con nuestro detector. ~4 h.
+  Resultado en `banco/resultados_mesas.json` (la 4.ª en `_4.json`). NO tocar COMBIS de `nube_mesas.py` mientras corre.
 
 **Pendiente**
-1. Al acabar la 4.ª ronda, 5.ª de mesas (nuestro detector) con {"lampara_ancho_max": 0.45}, {"mesa_estrecha_max": 0.35},
-   los dos juntos y {"puerta_fondo_max": 0.42}.
-2. Tarima de biblioteca puesta (Pol lo deja a criterio de Claude): comprobar en Colab que sale en la casa 41254555.
+1. Al acabar la 5.ª: activar solo lo que suba los dos grupos (casas 1-16 y 17-40) sin bajar más de las que suben.
 
 ## Cómo se trabaja (desde una sesión con acceso al PC)
 - Los programas de Windows se lanzan desde el Blender abierto de Pol (MCP de Blender) con subprocess.Popen y un .log; se mira el log con device_bash.
@@ -1057,3 +1055,9 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 ### 13 dic 16:37 — tarima puesta
 - `suelo_biblioteca` en «auto»: tarima de Poly Haven con el color real salvo suelo azulado o gris/blanco muy claro (baldosa).
   38 pruebas pasan. Puede fallar con baldosa oscura.
+
+### 13 dic 19:05 — resultados de las paredes y de la 4.ª ronda; 5.ª en marcha
+- 4.ª ronda (nuestro detector): base 61,16; silla 5, mínimos de armario, mesa y mueble bajo: nada que activar.
+- Paredes (detector perfecto, base 72,21): `paredes_suelo_fuera` 0,02 → 74,92 (suben 11, bajan 2; fuera 33 → 13).
+  `paredes_margen` 0,3 → 75,19 (suben 12, bajan 6; fuera 17). Lámparas + mesas juntas → 74,53 (suben 9, bajan 0).
+- Tarima comprobada en Colab: sale sola en la casa 41254555 (color 71,69,60).

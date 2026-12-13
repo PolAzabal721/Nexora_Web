@@ -4,10 +4,10 @@
 #   python banco/nube_mesas.py <modelo.pth> <carpeta_salida> [primera] [ultima]     (posiciones de lista.json)
 import sys, os, json, subprocess, shutil
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI)
-# 4.ª ronda (13 dic): sobre «silla 4» (ya por defecto, es {}). min_det_tipo se sustituye entero: cada ajuste repite la silla.
-COMBIS = [{}, {"min_det_tipo": {"silla": 5}}, {"min_det_tipo": {"silla": 4, "armario": 2}},
-          {"min_det_tipo": {"silla": 4, "mesa": 2}}, {"min_det_tipo": {"silla": 4, "mesa": 4}},
-          {"min_det_tipo": {"silla": 4, "mueble_bajo": 4}}]
+# 5.ª ronda (13 dic): lo que mejoró con el detector perfecto, ahora con el nuestro
+COMBIS = [{}, {"lampara_ancho_max": 0.45}, {"mesa_estrecha_max": 0.35}, {"puerta_fondo_max": 0.42},
+          {"paredes_suelo_fuera": 0.02}, {"paredes_margen": 0.3},
+          {"paredes_suelo_fuera": 0.02, "lampara_ancho_max": 0.45, "mesa_estrecha_max": 0.35}]
 
 
 def resumen(salida):

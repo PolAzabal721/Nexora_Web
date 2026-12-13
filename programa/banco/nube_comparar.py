@@ -24,11 +24,12 @@ def main(vid, fold, salida, modelo):
         if os.environ.get("COMBIS"): COMBIS = json.loads(os.environ["COMBIS"])   # otras combinaciones sin tocar las del PC
         CFG.update(recortes=False, modelo_propio=modelo)
         if os.path.isfile(modelo): CFG["umbral_propio"] = 0.3   # Faster R-CNN; el RT-DETRv2 (carpeta) usa su 0,15, como en el PC
-        tid = f"arkit-{vid}"; desde_arkit.main(H, tid); etapa_medidas.ejecutar(Trabajo(tid))
+        tid = f"arkit-{vid}"; desde_arkit.main(H, tid)
         base = dict(CFG); notas = []; detalle = []
         for c in COMBIS:
             CFG.clear(); CFG.update(base); CFG.update(c); t1 = time.time()
             with contextlib.redirect_stdout(io.StringIO()):
+                etapa_medidas.ejecutar(Trabajo(tid))
                 etapa_objetos.ejecutar(Trabajo(tid)); inf = evaluar.ejecutar(tid, H); notas.append(inf.get("nota"))
             detalle.append(dict(faltan=inf.get("faltan"), sobran=inf.get("sobran"), fuera=inf.get("apple_fuera_hab"),
                                 mal=[[m["apple"], m["programa"]] for m in inf.get("muebles", []) if not m["tipo_bien"]]))
