@@ -22,7 +22,7 @@ def main(vid, fold, salida, modelo):
         import desde_arkit, etapa_medidas, etapa_objetos, evaluar
         from reanudar_pc import COMBIS
         if os.environ.get("COMBIS"): COMBIS = json.loads(os.environ["COMBIS"])   # otras combinaciones sin tocar las del PC
-        CFG.update(recortes=False, modelo_propio=modelo)
+        CFG.update(recortes=False, modelo_propio=modelo, cache_por_habitacion=True)
         if os.path.isfile(modelo): CFG["umbral_propio"] = 0.3   # Faster R-CNN; el RT-DETRv2 (carpeta) usa su 0,15, como en el PC
         tid = f"arkit-{vid}"; desde_arkit.main(H, tid)
         base = dict(CFG); notas = []; detalle = []

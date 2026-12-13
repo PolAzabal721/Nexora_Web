@@ -143,6 +143,10 @@ def _grupos(t, cache, firma, elegidas, P, fn):
     if os.path.exists(cache):
         d_ = pickle.load(open(cache, "rb"))
         if isinstance(d_, dict) and d_.get("firma") == firma: return d_["grupos"]
+    if CFG.get("cache_por_habitacion"):   # al probar otras paredes, una caché por habitación (sin pisar la anterior)
+        import hashlib
+        cache = cache[:-4] + "_" + hashlib.md5(firma.encode()).hexdigest()[:8] + ".pkl"
+        if os.path.exists(cache): return pickle.load(open(cache, "rb"))["grupos"]
     if CFG.get("sin_detectar"): raise RuntimeError("sin caché de detecciones " + os.path.basename(cache))
     t.mensaje(f"Buscando muebles en {len(elegidas)} fotos…")
     dets = fn([os.path.join(c.dir_fotos, c.nombre) for c in elegidas])
