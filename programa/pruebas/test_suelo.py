@@ -2,7 +2,7 @@
 import os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from etapa_escena import sin_manchas
+from etapa_escena import parche_suelo, sin_manchas
 
 
 def test_quita_el_degradado_y_deja_las_juntas():
@@ -13,3 +13,12 @@ def test_quita_el_degradado_y_deja_las_juntas():
     assert col[20:-20].std() < 0.1 * p.mean((0, 2))[20:-20].std()
     assert q[22].mean() < q[11].mean() - 25                                # la junta sigue ahí
     assert abs(q.mean() - p.mean()) < 3
+
+
+def test_el_parche_es_del_color_del_suelo_y_no_la_mancha_mas_lisa():
+    rng = np.random.default_rng(0)
+    img = np.clip(rng.normal(0, 12, (660, 660, 1)) + np.array([140, 110, 80]), 0, 255).astype(np.uint8)
+    img[:200, :200] = (110, 125, 150)   # mancha azulada y lisa
+    p = parche_suelo(img, np.ones((660, 660), bool), [], 0.0, 0.0, 220)
+    r, g_, b = p.reshape(-1, 3).mean(0)
+    assert r > b + 30

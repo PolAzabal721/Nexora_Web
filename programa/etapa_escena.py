@@ -455,15 +455,20 @@ def parche_suelo(img, vista, objs, X0, Y0, px_m, lado_m=0.6):
         r0 = int((b["cy"] - r - Y0) * px_m); r1 = int((b["cy"] + r - Y0) * px_m)
         # la imagen tiene la fila 0 arriba (y máxima)
         libre[max(0, H_ - r1):max(0, H_ - r0), max(0, c0):max(0, c1)] = False
-    n = int(lado_m * px_m); mejor = None
+    n = int(lado_m * px_m); cands = []
     lum = img.astype(np.float32).mean(2)
     for r in range(0, H_ - n, n // 4):
         for c in range(0, W_ - n, n // 4):
             f = libre[r:r + n, c:c + n].mean()
             if f < 0.97: continue
-            v = lum[r:r + n, c:c + n].std()
-            if mejor is None or v < mejor[0]: mejor = (v, r, c)
-    if mejor is None: return None
+            cands.append((float(lum[r:r + n, c:c + n].std()), r, c, img[r:r + n, c:c + n].reshape(-1, 3).mean(0)))
+    if not cands: return None
+    if CFG.get("parche_tipico", True):
+        # (13 dic) el trozo «más liso» podía ser una mancha borrosa que ni es suelo: ahora, el de color y veta más corrientes
+        col = np.median([k[3] for k in cands], 0); veta = np.median([k[0] for k in cands])
+        mejor = min(cands, key=lambda k: float(np.linalg.norm(k[3] - col)) + abs(k[0] - veta))[:3]
+    else:
+        mejor = min(cands, key=lambda k: k[0])[:3]
     _, r, c = mejor; p = img[r:r + n, c:c + n].astype(np.float32)
     if CFG.get("suelo_plano", True): p = sin_manchas(p, n / 8)
     # hacerlo repetible sin costuras: mezclar con su copia desplazada media vuelta en los bordes
