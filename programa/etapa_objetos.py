@@ -1038,7 +1038,8 @@ def visto_y_no_detectado(t, objetos, X, elegidas):
     # (0,9 → 60,54; 1,0 → 60,6; 1,2 → 59,0: se coge 0,8, lejos del bajón). En el salón de Pol no quita nada hasta 0,9.
     if not fr or not objetos: return objetos
     fs, vmin = float(CFG.get("visto_frac_silla", fr * 0.7)), int(CFG.get("visto_min", 4))   # visto_min 6 → 4 (11 dic): 60,24 → 60,42 (3: 60,42; 5: 60,39). Silla 0,7 daba 60,61 pero en el salón de Pol quitaba una silla de verdad (7 det. / 11 fotos): se queda 0,56
-    fm = float(CFG.get("visto_frac_mesa", fr))   # (13 dic) umbral aparte para mesas: con 0,8 en GitHub quitaba mesas de verdad
+    # (13 dic) umbral aparte para mesas: con 0,8 quitaba mesas de verdad. 39 casas (RT-DETRv2): 60,72 → 60,86, sube 1 y no baja ninguna
+    fm = float(CFG.get("visto_frac_mesa", min(fr, 0.6)))
     rng = np.random.default_rng(1); muestras = []
     for o in objetos:
         I = np.array(o["idx"]); muestras.append(X[I[rng.choice(len(I), min(len(I), 150), replace=False)]])

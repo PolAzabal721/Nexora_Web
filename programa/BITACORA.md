@@ -990,3 +990,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - 39 casas: como está 59,20 · visto_frac_mesa 0,45 → 59,43 · 0,6 → 59,47 (sube 2 casas, baja 1) · alargado nuevo → 59,07 (se descarta).
 - OJO: esa ronda detectó con umbral_propio 0,3 y el PC usa 0,15 (nube_comparar lo forzaba). Corregido; no se activa nada hasta repetir.
 - 2.ª ronda lanzada (`banco/resultados_mesas.json`; la 1.ª queda en `resultados_mesas_1.json`). Guarda las detecciones en caché.
+
+### 13 dic 09:00 — 2.ª ronda (umbral 0,15, como el PC) y 3.ª ronda
+- 39 casas: como está 60,72 (el PC daba 60,52). visto_frac_mesa 0,6 → **60,86** (sube 1, baja 0): ACTIVADO por defecto. Ganancia pequeña, de una sola casa.
+- Sin efecto o peor: visto_frac_mesa 0,45, alargado nuevo (60,59), sillas_fuertes 3, mesa_recta, mesa_cierre, mesa_rellenar, mesa_alargar false.
+- Falta verlo en el salón de Pol. Lanzada la 3.ª ronda (filtros contra armarios y sillas de más). `resultados_mesas_2.json` guarda la 2.ª.

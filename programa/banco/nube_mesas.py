@@ -4,9 +4,10 @@
 #   python banco/nube_mesas.py <modelo.pth> <carpeta_salida> [primera] [ultima]     (posiciones de lista.json)
 import sys, os, json, subprocess, shutil
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI)
-# 2.ª ronda (13 dic): la 1.ª detectó a 0,3 en vez del 0,15 del PC. Se repiten las mesas y se prueban ajustes aún sin barrer.
-COMBIS = [{}, {"visto_frac_mesa": 0.6}, {"visto_frac_mesa": 0.45}, {"mesa_alargar_margen": 0.03, "mesa_hueco_avanza": True},
-          {"sillas_fuertes": 3}, {"mesa_recta": 1.6}, {"mesa_cierre": 2}, {"mesa_rellenar": True}, {"mesa_alargar": False}]
+# 3.ª ronda (13 dic): filtros aún sin barrer contra los armarios y sillas de más (36 y 25) y los que faltan.
+COMBIS = [{}, {"min_det_tipo": {"armario": 4}}, {"min_det_tipo": {"silla": 4}}, {"min_det_tipo": {"armario": 2, "mesa": 2}},
+          {"nota_min_grupo": 0.2}, {"ruido_confianza": 0.45}, {"ruido_detecciones": 4}, {"poco_visto_frac": 0.5},
+          {"poco_visto_silla": 0.4}, {"voto_tipo": {"armario": 0.25}}, {"partir_altos": False}, {"muebles_hasta_pared": False}]
 
 
 def resumen(salida):
