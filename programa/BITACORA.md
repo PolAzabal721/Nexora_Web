@@ -1115,3 +1115,9 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Fase 2 (sillas bajo la mesa): con min_det_tipo silla=4 = sillas_fuertes=4, una silla vista en menos de 4 fotos se pierde.
   Para la 6.ª ronda (NO tocar nube_mesas.py hasta que acabe la 5.ª): probar {"min_det_tipo":{"silla":3},"sillas_fuertes":3}
   y {"sillas_fuertes":6}. Sin probar todavía.
+
+### 2026-12-14 00:25
+- 5.ª ronda: 20 de 40 casas, 13 en marcha, 7 en cola. Casas nuevas: 2 terminadas. Sin fallos.
+- Fase 3: de 32 armarios de sobra, 16 están pegados a la pared y 10 en medio sin mueble de Apple. DESCARTADA la regla
+  «armario solo pegado a la pared»: a 0,3 m quitaría 11 de sobra pero también 25 armarios buenos.
+- Sillas de sobra (24): la mitad están encima de un mueble de Apple (repetidas o mal tipo): mirar primero eso.
