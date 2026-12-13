@@ -1061,3 +1061,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Paredes (detector perfecto, base 72,21): `paredes_suelo_fuera` 0,02 → 74,92 (suben 11, bajan 2; fuera 33 → 13).
   `paredes_margen` 0,3 → 75,19 (suben 12, bajan 6; fuera 17). Lámparas + mesas juntas → 74,53 (suben 9, bajan 0).
 - Tarima comprobada en Colab: sale sola en la casa 41254555 (color 71,69,60).
+
+### 2026-12-13 19:10
+- Colab: agotado el límite de GPU gratis. La casa 41254555 se está rehaciendo SIN gráfica (render a 1024 y 16 muestras; mucho más lento).
+- `colab_render.py` y `constructor_blender.py` funcionan ya sin GPU (39 pruebas pasan).
+- 5.ª ronda de mesas (run 49144336089): 1 trabajo acabado, 18 en marcha, 22 en cola.
