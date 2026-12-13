@@ -6,7 +6,9 @@ from nube import bajar, URL
 
 # las mismas reglas que con el detector propio; y las mismas sin filtros de «pocas fotos», para ver cuánto quitan
 REGLAS = {"detector": "perfecto", "recortes": False, "min_detecciones": 3, "voto_frac": 0.2, "voto_max": 4, "min_det_tipo": {"silla": 4}}
-COMBIS = [{}, {"min_detecciones": 1, "min_det_tipo": {}, "visto_frac": 0}]
+# 2.ª ronda (13 dic): las reglas que cambiaban de tipo muebles bien detectados (cabinet → lámpara ×6, table → mueble_bajo ×7)
+COMBIS = [{}, {"lampara_ancho_max": 0.45}, {"lampara_fondo_max": 0.2}, {"lampara_ancho_max": 0.0},
+          {"mesa_estrecha_max": 0.35}, {"mesa_alta_pequena": False}, {"mesa_encimera": False}, {"armario_bajo_mesita": False}]
 
 
 def main(vid, fold, salida):

@@ -1358,7 +1358,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         # (ronda PC 7) silla que el detector ve sobre todo como sofá → sillón (después de quitar las sillas imposibles: un canto
         # de sofá de 1,65 × 0,24 se tiene que ir, no pasar a sillón)
         if o["tipo"] == "silla" and v_.get("sofa", 0) > 0.5 * tot_v: o["tipo"] = "sillon"
-        if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < 0.5 and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
+        if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < float(CFG.get("mesa_estrecha_max", 0.5)) and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         # balda colgada en la pared: fina de fondo Y de poca altura. (9 dic 19:15) Si mide más de 50 cm de alto y está colgada
         # por encima de 1 m es un ARMARIO colgado del que solo se ve el frente (cocina 42899486: los 5 altos salían «estantería»
@@ -1413,7 +1413,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             q = np.digitize(lx_, np.linspace(lx_.min(), lx_.max(), 9))
             zs = [np.percentile(P_[q == k, 2], 95) for k in range(1, 10) if (q == k).sum() > 50]
             if len(zs) > 3: o["sube"] = 1 if np.polyfit(np.arange(len(zs)), zs, 1)[0] > 0 else -1
-        if o["tipo"] in ("estanteria", "armario", "otro") and b["z1"] > 1.4 and max(b["sx"], b["sy"]) < 0.75 and min(b["sx"], b["sy"]) < 0.35 and b["z0"] < 1.0:
+        if o["tipo"] in ("estanteria", "armario", "otro") and b["z1"] > 1.4 and max(b["sx"], b["sy"]) < float(CFG.get("lampara_ancho_max", 0.75)) and min(b["sx"], b["sy"]) < float(CFG.get("lampara_fondo_max", 0.35)) and b["z0"] < 1.0:
             # alto y estrecho pero SIN baldas (ninguna superficie horizontal que cubra su planta): es una lámpara de pie, no una estantería.
             # (la de Pol, junto al sofá, salía como «estantería» porque el sofá le tapa la parte de abajo)
             zt_, _ = tapa_real(X[np.array(o["idx"])], b, desde=0.0, minimo=0.55)
@@ -1427,7 +1427,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
                 bt = obb_xy(P_[m_])
                 if bt["sx"] * bt["sy"] < b["sx"] * b["sy"] * 0.95:
                     for k_ in ("cx", "cy", "sx", "sy", "yaw"): b[k_] = bt[k_]
-        if o["tipo"] == "mesa" and b["z1"] >= 0.88 and min(b["sx"], b["sy"]) <= 0.75:
+        if o["tipo"] == "mesa" and CFG.get("mesa_encimera", True) and b["z1"] >= 0.88 and min(b["sx"], b["sy"]) <= 0.75:
             # (banco de casas, ronda PC 1) «mesa» alta (tablero ≥ 0,88 m), de fondo de encimera y PEGADA a la pared (≤ 25 cm):
             # es la encimera de la cocina o un mueble bajo, no una mesa (cabinet → mesa era el error de tipo más repetido: 6).
             # Las mesas de verdad del banco que miden ≥ 0,88 están en medio de la habitación (≥ 1 m de la pared).

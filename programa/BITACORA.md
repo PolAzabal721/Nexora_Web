@@ -15,15 +15,15 @@ comparar el resultado con las fotos originales y arreglar lo que falle. Apuntarl
 - Hablarle en español y muy breve.
 
 **En marcha ahora**
-- GitHub «mesas», 4.ª ronda (49107252830): 23 de 40 a las 15:38, el resto corriendo. Resultado en `banco/resultados_mesas.json`.
+- GitHub «mesas», 4.ª ronda (49107252830): 32 de 40 a las 16:10. Resultado en `banco/resultados_mesas.json`.
   Activar solo lo que suba la media en los dos grupos (casas 1-16 y 17-40) sin bajar más casas de las que suben.
-- GitHub «detector perfecto» (49112472782): 16 de 40. Resultado en `banco/resultados_perfecto.json`.
-- Colab (T4): rehaciendo suelo y render de la casa 41254555 (commit 1fbadb3) con `banco/colab_rehacer.py`.
+- GitHub «detector perfecto», 2.ª ronda (lanzada 16:15): reglas que cambian de tipo. 1.ª en `banco/resultados_perfecto_1.json`.
 
 **Pendiente**
-1. Ver el suelo nuevo de la casa 41254555.
-2. Al acabar la 4.ª ronda, 5.ª con {"puerta_fondo_max": 0.42} (puerta de 0,98 × 0,41 m que sale como armario).
-3. Sobran sillas y armarios; algunos costados de armario salen con la textura estirada o sucia.
+1. Al acabar la 4.ª ronda, 5.ª con {"puerta_fondo_max": 0.42}.
+2. Paredes: con detector perfecto, 33 muebles de Apple quedan fuera de la habitación medida (13 armarios, 8 sillas).
+3. `suelo_biblioteca` (apagada): en la casa 41254555 se ve mucho mejor que el parche; falta que Pol diga si se deja puesta
+   (ojo: pondría tarima también donde haya baldosa).
 
 ## Cómo se trabaja (desde una sesión con acceso al PC)
 - Los programas de Windows se lanzan desde el Blender abierto de Pol (MCP de Blender) con subprocess.Popen y un .log; se mira el log con device_bash.
@@ -1043,3 +1043,10 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Con `parche_tipico` el color ya es el del suelo, pero repetir un trozo de 60 cm de foto borrosa deja una rejilla, no tarima.
 - Probando en Colab `suelo_biblioteca` (tarima de Poly Haven teñida con el color real). Apagada por defecto hasta compararlas.
 - 4.ª ronda: 24 de 40 a las 15:55. Detector perfecto: 16 de 40.
+
+### 13 dic 16:15 — detector perfecto (40 casas) y suelo
+- **Con muebles perfectos: 72,21** (con nuestro detector 61,16). El modelo cuesta unos 11 puntos; el resto son reglas y paredes.
+  Sin filtros de pocas fotos: 72,71.
+- Con detector perfecto: faltan 96 (26 sillas, 24 armarios, 17 mesas), sobran 13; mal de tipo 22 (mesa → mueble bajo 7,
+  armario → lámpara de pie 6). La casa 41254555 saca 90,1 (con nuestro detector 67,4).
+- Suelo: `parche_tipico` acierta el color pero se ve una rejilla; `suelo_biblioteca` se ve como tarima de verdad.
