@@ -98,6 +98,7 @@ footer{padding:8vh 5vw;background:var(--tinta);color:#cfc6ba;display:flex;justif
 // ---- Portada: el baño pasa de obra a terminado al bajar (240 fotogramas; entre dos se funden para que no salte)
 const N = 240, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
 const cv = document.getElementById("lienzo"), g = cv.getContext("2d"), img = [], cab = document.getElementById("cab");
+g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";   // al ampliar el fotograma, suavizado de calidad (sin él se ve pixelado)
 const RED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let actual = 0, objetivo = 0, t = 0;
 for (let i = 1; i <= N; i++) { const im = new Image(); im.decoding = "async"; im.onload = () => i === 1 && dibuja(); img.push(im); }
@@ -110,7 +111,7 @@ function dibuja() {
   const a = Math.floor(actual), f = actual - a, A = listo(a) ? img[a] : cercano(a); if (!A) return;
   pinta(A, 1); if (f > .02 && listo(a + 1)) pinta(img[a + 1], f); g.globalAlpha = 1;
 }
-function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; dibuja(); }
+function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; dibuja(); }
 const port = document.getElementById("portada"), caps = [...document.querySelectorAll(".capitulo")];
 const FASES = [[0, "Obra", "semana 0"], [.22, "Alicatado", "semana 1"], [.55, "Acabados", "semana 2"], [.78, "Terminado", "semana 3"]];
 function scroll() { const r = port.getBoundingClientRect(); t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); objetivo = t * (N - 1);
