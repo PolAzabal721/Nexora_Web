@@ -6,6 +6,7 @@
 - De 497 muebles de Apple: **124 no encontrados**, **24 con tipo mal**; además **88 de sobra** (32 armarios, 24 sillas).
 - Los 124 que faltan: 43 tapados por otro mueble nuestro (juntados o mal tipo), 32 fuera de la habitación medida,
   31 tocando otro mueble (mal medidos o colocados), **solo 18 sin nada en su sitio**.
+- Entre los tapados, lo más repetido son **11 sillas bajo una mesa**: hay que ver si el detector no las ve o si una regla las quita.
 - Para 82 hacen falta ≈ faltan ≤ 50, tipo mal ≤ 15, sobran ≤ 45.
 - Las pruebas usan la profundidad LiDAR y la posición de Apple. Con un vídeo de móvil (COLMAP) la nota real
   **no está medida** y probablemente sea más baja.
