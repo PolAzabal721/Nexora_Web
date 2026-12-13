@@ -995,3 +995,10 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - 39 casas: como está 60,72 (el PC daba 60,52). visto_frac_mesa 0,6 → **60,86** (sube 1, baja 0): ACTIVADO por defecto. Ganancia pequeña, de una sola casa.
 - Sin efecto o peor: visto_frac_mesa 0,45, alargado nuevo (60,59), sillas_fuertes 3, mesa_recta, mesa_cierre, mesa_rellenar, mesa_alargar false.
 - Falta verlo en el salón de Pol. Lanzada la 3.ª ronda (filtros contra armarios y sillas de más). `resultados_mesas_2.json` guarda la 2.ª.
+
+### 13 dic 13:05 — 3.ª ronda (40 casas, 39 con nota) y 4.ª ronda
+- Activado: con RT-DETRv2, una silla necesita 4 fotos (antes 3). Media 60,86 → 61,16 (casas 1-16: 62,9 → 63,32; 17-40: 59,45 → 59,67).
+  Suben 4 y bajan 2 (45663218 baja 4,1). La mejora es pequeña y puede ser ruido. Sin probar en el salón.
+- Sin activar: armario y mesa con 2 fotos (+0,21, pero las casas 17-40 bajan), muebles_hasta_pared=False (peor: 60,06).
+- Sin efecto: armario 4, nota_min_grupo 0,2, ruido_detecciones 4, poco_visto, voto_tipo armario, partir_altos=False.
+- 4.ª ronda lanzada: silla 5 y mínimos de armario, mesa y mueble bajo por separado.

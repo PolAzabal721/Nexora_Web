@@ -4,10 +4,10 @@
 #   python banco/nube_mesas.py <modelo.pth> <carpeta_salida> [primera] [ultima]     (posiciones de lista.json)
 import sys, os, json, subprocess, shutil
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI)
-# 3.ª ronda (13 dic): filtros aún sin barrer contra los armarios y sillas de más (36 y 25) y los que faltan.
-COMBIS = [{}, {"min_det_tipo": {"armario": 4}}, {"min_det_tipo": {"silla": 4}}, {"min_det_tipo": {"armario": 2, "mesa": 2}},
-          {"nota_min_grupo": 0.2}, {"ruido_confianza": 0.45}, {"ruido_detecciones": 4}, {"poco_visto_frac": 0.5},
-          {"poco_visto_silla": 0.4}, {"voto_tipo": {"armario": 0.25}}, {"partir_altos": False}, {"muebles_hasta_pared": False}]
+# 4.ª ronda (13 dic): sobre «silla 4» (ya por defecto, es {}). min_det_tipo se sustituye entero: cada ajuste repite la silla.
+COMBIS = [{}, {"min_det_tipo": {"silla": 5}}, {"min_det_tipo": {"silla": 4, "armario": 2}},
+          {"min_det_tipo": {"silla": 4, "mesa": 2}}, {"min_det_tipo": {"silla": 4, "mesa": 4}},
+          {"min_det_tipo": {"silla": 4, "mueble_bajo": 4}}]
 
 
 def resumen(salida):
