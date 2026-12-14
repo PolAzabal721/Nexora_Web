@@ -1126,3 +1126,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - El usuario avisará cuando vaya a apagar el PC: entonces seguir solo desde GitHub (nada de Colab).
 - Sillas de sobra encima de un mueble real (12): 7 sobre una mesa, 4 sobre una silla ya encontrada, 1 sobre estantería.
 - Nueva opción `sillas_juntar` (0,3 m, sin cambio por defecto). Añadir a la 6.ª ronda {"sillas_juntar":0.45}. Sin probar.
+
+### 2026-12-14 01:20
+- El usuario apaga el PC. Desde ahora SOLO GitHub: nada de Colab ni navegador (la casa 41254555 de Colab se pierde).
+- Siguen solas: 5.ª ronda (run 49144336089) y casas nuevas (run 49160738494). Al acabar la 5.ª: analizar, activar lo que
+  cumpla la regla y lanzar la 6.ª con {"min_det_tipo":{"silla":3},"sillas_fuertes":3}, {"sillas_fuertes":6}, {"sillas_juntar":0.45}.
