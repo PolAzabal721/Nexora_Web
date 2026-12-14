@@ -1170,3 +1170,11 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - 11:30 UTC: 7.ª ronda relanzada con `armario_z0_max` 1,4 (opción nueva, apagada; en el simulador +0,56, suben 6, baja 1;
   ojo: quitaría armarios altos de cocina de verdad). `evaluar.py` guarda las cajas con 3 decimales: con 2, el simulador
   fallaba en empates muy justos (casa 41069080, −28 puntos).
+
+### 2026-12-14 11:40 UTC — IMPORTANTE: la nota de las 40 casas de siempre está inflada
+- El entrenamiento excluyó el VÍDEO de cada casa del banco, no la SALA: las 40 salas de `lista.json` salen en otros vídeos
+  que sí se usaron para entrenar (comprobado con `visit_id`: 40 de 40). El detector ya conocía esas habitaciones.
+- La nota honrada es la de `lista_val.json` (40 salas de Validation, ninguna usada al entrenar): examen, NO ajustar con ella.
+- Nuevas: `lista_val2.json` (otras 40 salas de Validation) para probar reglas; flujo `banco-reglas.yml`
+  (`banco/lanzar_val2.txt` → `resultados_val2.json`). No activar una regla nueva si empeora ahí.
+- Desde ahora las rondas las lleva el chat principal; la revisión programada de las 17:17 no debe lanzar ni activar nada.

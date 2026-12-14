@@ -1,0 +1,202 @@
+[
+ {
+  "video_id": "47204566",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47895739",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "45260899",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47430023",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47333927",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "41159566",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47430003",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47430047",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "48458456",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "45261128",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47430483",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "45260856",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "41125696",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "45662970",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "44358498",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "44358518",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47895783",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42899714",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47333456",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "44358584",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47331972",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42898811",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42898862",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "48458489",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42899739",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47429904",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "41069051",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47333940",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47430485",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42445991",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42899690",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47430422",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47895771",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42444954",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "47429914",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "41254425",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "45663105",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "41159558",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42899734",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ },
+ {
+  "video_id": "42898818",
+  "clase": "sin_clasificar",
+  "fold": "Validation"
+ }
+]
