@@ -33,3 +33,10 @@ En cada fase: 3-4 casas renderizadas en Blender (Colab) y comparadas foto real �
 ## Avisos
 - Los datos de ARKitScenes parecen ser solo para uso no comercial: revisar la licencia antes de vender nada.
 - Ningún entrenamiento se lanza sin permiso. Nada a `main` ni a la web.
+
+## Cómo se trabaja (pedido el 14 dic)
+1. Seguir las fases poco a poco, una tanda de cambios cada vez.
+2. De vez en cuando, añadir casas nuevas (salas de Validation no usadas) para encontrar fallos nuevos. Cuando una tanda ya se
+   ha usado para ajustar reglas, deja de ser «nueva».
+3. `lista_val.json` es el examen: nunca se ajusta con ella. `lista.json` la vio el detector (nota inflada).
+4. Dar la nota después de cada cambio. Entrenar el detector solo con permiso.
