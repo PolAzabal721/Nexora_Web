@@ -1189,3 +1189,9 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Registro: E:\nexora_entreno\afinado\afinado.log. No usar la gráfica ni apagar el PC. Si se corta, ENTRENAR.bat sigue desde la última época guardada.
 
 - 14 dic 17:00 (Madrid): «no pares»; si pide otra cosa por medio en el chat, atenderla y luego seguir con esta tarea.
+
+### 2026-12-14 16:20 UTC — revisión programada (sin lanzar ni activar nada)
+- Examen `lista_val.json` con el código de antes de la 5.ª (run 49160738494, `resultados_val.json` en ed700df): **60,8** (39 casas).
+  Es la base para comparar con el código nuevo (run 49274057421, en marcha: 4 en marcha y 36 en cola).
+- 7.ª ronda (run 49275174383): 27 casas acabadas y 13 en marcha; sin analizar. La analiza el chat principal.
+- Esta revisión no programa más.
