@@ -1187,3 +1187,5 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 ### 2026-12-14 15:57 UTC — afinado EN MARCHA en el PC (lanzado a petición: «ábrelo tú»)
 - 98.712 fotos (24.800 repetidas), 2 épocas de 12.339 pasos; a ~0,56 s/paso acaba hacia las 20:00-21:00 UTC.
 - Registro: E:\nexora_entreno\afinado\afinado.log. No usar la gráfica ni apagar el PC. Si se corta, ENTRENAR.bat sigue desde la última época guardada.
+
+- 14 dic 17:00 (Madrid): «no pares»; si pide otra cosa por medio en el chat, atenderla y luego seguir con esta tarea.
