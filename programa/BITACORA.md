@@ -1140,3 +1140,16 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Descartados con sim.py (empeoran): quitar sillas metidas en la mesa, sillas enormes, armarios bajos, muebles bajos finos.
 - Candidato: quitar armarios de menos de 20-25 cm de fondo (+0,4; grupo 1 igual, grupo 2 +0,8). Opción
   `armario_fondo_min` (apagada). Añadir a la 6.ª ronda {"armario_fondo_min":0.2}.
+
+### 2026-12-14 06:20 UTC — 5.ª ronda analizada y activada; 6.ª lanzada
+- 5.ª ronda (39 casas, base 61,16): `paredes_suelo_fuera` 0,02 → 62,56 (grupos 63,67 / 61,79; suben 8, bajan 5).
+  Sola no cumplía: lámparas 0,45 (grupo 2 −0,06), mesas 0,35 (grupo 1 −0,15), puerta 0,42, `paredes_margen` 0,3.
+- ACTIVADOS por defecto los tres juntos: `paredes_suelo_fuera` 0,02 + `lampara_ancho_max` 0,45 + `mesa_estrecha_max` 0,35 →
+  **63,07** (63,96 / 62,45; suben 9, bajan 7). Frente a solo paredes: +0,29 / +0,66, suben 5, bajan 3. 42 pruebas pasan.
+  Ojo: el margen en casas es pequeño (41069080 −7,8) y no está probado en el salón.
+- Opciones nuevas, APAGADAS: `sillas_repetidas` (0,5) y `armario_area_min` (0,15). Simuladas sobre las rondas 3.ª y 4.ª
+  suben los dos grupos sin bajar ninguna casa (+0,7 a +0,85). Descartado con el simulador: pasar muebles bajos a mesa.
+- 6.ª ronda lanzada (`banco/resultados_mesas.json`; la 5.ª queda en `resultados_mesas_5.json`): sillas (3 combinaciones
+  pedidas), armario_fondo_min, las dos opciones nuevas y ambas juntas. NO tocar COMBIS mientras corre.
+- Pendiente: analizarla (`analisis/an.py`), activar lo que cumpla la regla y confirmar en las casas nuevas (run 49160738494
+  aún en marcha, con el código anterior: sirve de base para comparar).

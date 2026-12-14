@@ -138,7 +138,7 @@ def ejecutar(t):
             # con el sofá y la cocina abierta a 2–3 m de la «pared») — si más allá de la pared sigue habiendo MUCHO suelo, no es
             # una pared de verdad sino un mueble alto, una columna o el canto de un tabique: la habitación sigue (salón-cocina
             # abiertos). Se lleva la pared hasta donde acaba el suelo (o el pico de pared que haya justo ahí).
-            fr = CFG.get("paredes_suelo_fuera", 0.05)   # 9 dic, probado entero en las 40 casas: prueba 40,6 → 44,1; entreno 53,0 → 53,1
+            fr = CFG.get("paredes_suelo_fuera", 0.02)   # 14 dic, 5.ª ronda (39 casas): 0,05 → 0,02 sube 61,16 → 62,56 (suben 8, bajan 5)
             if w is not None and fr and len(suelo_k):
                 mas = suelo_k > w + 0.15 if signo > 0 else suelo_k < w - 0.15
                 if mas.sum() > fr * len(suelo_k):

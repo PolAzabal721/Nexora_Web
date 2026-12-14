@@ -1392,7 +1392,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
         # (ronda PC 7) silla que el detector ve sobre todo como sofá → sillón (después de quitar las sillas imposibles: un canto
         # de sofá de 1,65 × 0,24 se tiene que ir, no pasar a sillón)
         if o["tipo"] == "silla" and v_.get("sofa", 0) > 0.5 * tot_v: o["tipo"] = "sillon"
-        if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < float(CFG.get("mesa_estrecha_max", 0.5)) and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
+        if o["tipo"] == "mesa" and min(b["sx"], b["sy"]) < float(CFG.get("mesa_estrecha_max", 0.35)) and larg > 0.8: o["tipo"] = "mueble_bajo" if b["z1"] < 0.95 else "armario"
         if o["tipo"] == "mueble_bajo" and b["z1"] > 1.0: o["tipo"] = "armario"
         # balda colgada en la pared: fina de fondo Y de poca altura. (9 dic 19:15) Si mide más de 50 cm de alto y está colgada
         # por encima de 1 m es un ARMARIO colgado del que solo se ve el frente (cocina 42899486: los 5 altos salían «estantería»
@@ -1447,7 +1447,7 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
             q = np.digitize(lx_, np.linspace(lx_.min(), lx_.max(), 9))
             zs = [np.percentile(P_[q == k, 2], 95) for k in range(1, 10) if (q == k).sum() > 50]
             if len(zs) > 3: o["sube"] = 1 if np.polyfit(np.arange(len(zs)), zs, 1)[0] > 0 else -1
-        if o["tipo"] in ("estanteria", "armario", "otro") and b["z1"] > 1.4 and max(b["sx"], b["sy"]) < float(CFG.get("lampara_ancho_max", 0.75)) and min(b["sx"], b["sy"]) < float(CFG.get("lampara_fondo_max", 0.35)) and b["z0"] < 1.0:
+        if o["tipo"] in ("estanteria", "armario", "otro") and b["z1"] > 1.4 and max(b["sx"], b["sy"]) < float(CFG.get("lampara_ancho_max", 0.45)) and min(b["sx"], b["sy"]) < float(CFG.get("lampara_fondo_max", 0.35)) and b["z0"] < 1.0:
             # alto y estrecho pero SIN baldas (ninguna superficie horizontal que cubra su planta): es una lámpara de pie, no una estantería.
             # (la de Pol, junto al sofá, salía como «estantería» porque el sofá le tapa la parte de abajo)
             zt_, _ = tapa_real(X[np.array(o["idx"])], b, desde=0.0, minimo=0.55)
