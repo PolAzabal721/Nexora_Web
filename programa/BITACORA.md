@@ -5,6 +5,34 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## APARCADO (14 dic 23:25 Madrid) — LEE ESTO PRIMERO
+Orden: terminar la prueba del modelo afinado, avisar, **pararlo todo** y dejar el tema aparcado. No lanzar rondas ni
+entrenamientos nuevos hasta que lo pida.
+
+**Para cerrar** (lo hace la revisión programada de este chat o, si no, el siguiente que escriba):
+1. Comparar `banco/resultados_afinado.json` (run 49402835021) con `resultados_val2.json` (detector actual), mismas salas.
+   Sustituir `rtdetr_u15` solo si sube la media sin bajar más casas de las que suben.
+2. Activar `paredes_suelo_fuera` 0,01 solo si en `resultados_val2.json` (run 49378627933) no baja la media.
+3. Nota del examen con el código nuevo (run 49274057421 → `resultados_val.json`). Con el anterior: 60,8 (39 salas).
+4. Apuntar aquí los resultados, `python3 -m pytest -q pruebas`, y no programar nada más.
+
+**Notas** (meta 80-85): salas nunca vistas 60,8 (reglas de la 4.ª ronda) · las 40 de siempre 62,9 (63,8 con paredes 0,01,
+sin activar). El detector casi no memoriza: 60,8 frente a 61,2 con las mismas reglas.
+
+**Lo que queda de lo planeado** (detalle en `PLAN.md`)
+- Fase 0: medir con más salas y con el programa de vídeo real (la nota usa la profundidad de Apple; con móvil será peor).
+- Fase 1, paredes: confirmar 0,01 (punto 2 de arriba); siguen muebles que quedan fuera de la habitación.
+- Fase 2, separar y colocar: muebles tapados o tocándose; sillas metidas bajo la mesa (11 casos).
+- Fase 3, sobran muebles: sobre todo armarios y sillas.
+- Fase 4, detector: afinado hecho (error 11,86 frente a 11,82). Para mejorar más harían falta ejemplos distintos
+  (vídeos de móvil corregidos); los de entrenamiento de Apple ya están usados.
+- Fase 5, remates: muebles medio tapados y tipos confundidos.
+- Sin probar en el salón: pilar, aire, patas, mesa, costados y tapas, tarima. Lanzar en su PC solo si lo pide.
+- Grabar 3-4 habitaciones nuevas: aplazado por él.
+- `subir-video` no está en `main` (la web la lleva otro chat). Licencia de ARKitScenes: parece solo uso no comercial.
+  Los modelos están en la rama pública `modelos`.
+- Kaggle (cuenta demasiado nueva) y Lightning (sin créditos) quedaron sin usar; Colab sin gráfica por cupo el 13 dic.
+
 ## EMPIEZA AQUÍ si eres otro chat u otra cuenta
 
 **El plan para llegar a 80-85 está en `programa/PLAN.md`: síguelo.**
