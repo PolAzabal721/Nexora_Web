@@ -190,8 +190,8 @@ def ejecutar(tid, dir_banco):
                    nota=round(100 * bien / max(1, len(gt)) * (len(emparejados) / max(1, len(emparejados) + len(sobran))) ** 0.5, 1),
                    muebles=emparejados,
                    # para depurar: las cajas de Apple y las del programa en el mismo sistema (metros, z arriba)
-                   cajas_apple=[dict(tipo=g["tipo"], encontrado=i in usados_g, **{k: round(float(v), 2) for k, v in g["caja"].items()}) for i, g in enumerate(gt)],
-                   cajas_programa=[dict(tipo=o["tipo"], emparejado=j in usados_n, **{k: round(float(v), 2) for k, v in o["caja"].items()}) for j, o in enumerate(nos)])
+                   cajas_apple=[dict(tipo=g["tipo"], encontrado=i in usados_g, **{k: round(float(v), 3) for k, v in g["caja"].items()}) for i, g in enumerate(gt)],
+                   cajas_programa=[dict(tipo=o["tipo"], emparejado=j in usados_n, **{k: round(float(v), 3) for k, v in o["caja"].items()}) for j, o in enumerate(nos)])
     if not gt:   # (9 dic) Apple no tiene ningún mueble que cuente y se vea (dormitorio 42898728: la cama no sale en el vídeo):
         informe.pop("nota"); informe["sin_nota"] = "ningún mueble de Apple visible"   # la casa no puntúa (ni 0 ni 100)
     t.escribir("banco_informe.json", informe)

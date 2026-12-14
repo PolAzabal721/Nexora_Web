@@ -6,7 +6,7 @@ import sys, os, json, subprocess, shutil
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI)
 # 7.ª ronda (14 dic): fase 2, separar y colocar (con la 5.ª y sillas_repetidas ya por defecto)
 COMBIS = [{}, {"paredes_suelo_fuera": 0.01}, {"union_solape": 0.45}, {"union_solape": 0.2}, {"min_puntos": 250},
-          {"mesa_trozos_altos": False}, {"voto_max": 3}, {"ruido_confianza": 0.45}]
+          {"mesa_trozos_altos": False}, {"voto_max": 3}, {"ruido_confianza": 0.45}, {"armario_z0_max": 1.4}]
 
 
 def resumen(salida):

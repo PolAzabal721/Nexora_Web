@@ -447,3 +447,12 @@ def test_sillas_repetidas_viene_encendido(monkeypatch):
     monkeypatch.delitem(eo.CFG, "sillas_repetidas", raising=False); monkeypatch.delitem(eo.CFG, "armario_area_min", raising=False)
     grande = _mueble("silla", 0, 0, 0.6, 0.6); repetida = _mueble("silla", 0.1, 0, 0.45, 0.45)
     assert eo.filtrar_sobrantes([grande, repetida]) == [grande]
+
+
+def test_armario_colgado_muy_alto(monkeypatch):
+    alto = _mueble("armario", 0, 0, 0.8, 0.35, z1=2.3); alto["caja"]["z0"] = 1.5
+    suelo = _mueble("armario", 2, 0, 0.8, 0.35, z1=2.0)
+    monkeypatch.delitem(eo.CFG, "armario_z0_max", raising=False)
+    assert eo.filtrar_sobrantes([alto, suelo]) == [alto, suelo]   # apagado por defecto
+    monkeypatch.setitem(eo.CFG, "armario_z0_max", 1.4)
+    assert eo.filtrar_sobrantes([alto, suelo]) == [suelo]

@@ -1115,6 +1115,8 @@ def filtrar_sobrantes(objetos):
     → 62,71 (una casa −16,6, aunque el simulador daba subida): APAGADA."""
     U, A = float(CFG.get("sillas_repetidas", 0.5)), float(CFG.get("armario_area_min", 0))
     if A: objetos = [o for o in objetos if not (o["tipo"] == "armario" and o["caja"]["sx"] * o["caja"]["sy"] < A)]
+    Z = float(CFG.get("armario_z0_max", 0))   # «armarios» que empiezan por encima de esa altura (apagada)
+    if Z: objetos = [o for o in objetos if not (o["tipo"] == "armario" and o["caja"]["z0"] > Z)]
     if U:
         sillas, fuera = [], set()
         for o in sorted((o for o in objetos if o["tipo"] == "silla"), key=lambda o: -o["caja"]["sx"] * o["caja"]["sy"]):

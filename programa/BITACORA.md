@@ -1167,3 +1167,6 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
   que sirve de base: su `resultados_val.json` quedará en el historial antes de que la segunda lo sobrescriba.
 - 11:22 UTC: lanzada la 7.ª ronda (fase 2): paredes_suelo_fuera 0,01, union_solape 0,45 y 0,2, min_puntos 250,
   mesa_trozos_altos no, voto_max 3, ruido_confianza 0,45. NO tocar COMBIS mientras corre.
+- 11:30 UTC: 7.ª ronda relanzada con `armario_z0_max` 1,4 (opción nueva, apagada; en el simulador +0,56, suben 6, baja 1;
+  ojo: quitaría armarios altos de cocina de verdad). `evaluar.py` guarda las cajas con 3 decimales: con 2, el simulador
+  fallaba en empates muy justos (casa 41069080, −28 puntos).
