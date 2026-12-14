@@ -1178,3 +1178,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Nuevas: `lista_val2.json` (otras 40 salas de Validation) para probar reglas; flujo `banco-reglas.yml`
   (`banco/lanzar_val2.txt` → `resultados_val2.json`). No activar una regla nueva si empeora ahí.
 - Desde ahora las rondas las lleva el chat principal; la revisión programada de las 17:17 no debe lanzar ni activar nada.
+
+### 2026-12-14 11:40 UTC — afinado del detector (autorizado: «no me pidas permiso», puede usar la gráfica del PC o Colab)
+- Preparado en E:\nexora_entreno\afinado (ENTRENAR.bat): parte de rtdetr_u15, 2 épocas, LR 2e-5, fotos con sillas y mesas
+  repetidas (REFUERZO); salida E:\nexora_entreno\rtdetr_afinado; el modelo actual no se toca. Falta que arranque.
+- Al acabar: probarlo en lista_val2 y lista_val contra rtdetr_u15; solo sustituir si mejora.

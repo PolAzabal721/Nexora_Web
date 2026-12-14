@@ -50,6 +50,10 @@ def main(datos, epocas=8, salida=None, base="PekingU/rtdetr_v2_r50vd"):
     videos = sorted({a["video"] for _, a in filas}); random.Random(3).shuffle(videos)
     aparte = set(videos[:max(5, len(videos) // 20)])
     tr = [x for x in filas if x[1]["video"] not in aparte]; va = [x for x in filas if x[1]["video"] in aparte][:2000]
+    refuerzo = {CLASES.index(c) for c in os.environ.get("REFUERZO", "").split(",") if c}   # las fotos con estos muebles salen dos veces
+    if refuerzo:
+        extra = [x for x in tr if any(c[4] in refuerzo for c in x[1]["cajas"])]
+        print(f"refuerzo: {len(extra)} fotos repetidas", flush=True); tr = tr + extra
     print(f"{len(tr)} fotos de entreno, {len(va)} de comprobación", flush=True)
     proc = RTDetrImageProcessor.from_pretrained(base)
     id2 = {i: c for i, c in enumerate(CLASES)}
