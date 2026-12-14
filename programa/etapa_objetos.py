@@ -465,6 +465,7 @@ def ejecutar(t):
     objetos = poco_visto(t, objetos, len(elegidas) / max(1, len(cams)))
     if CFG.get("armario_fondo_min", 0):   # «armarios» casi planos: suelen ser una puerta, una cortina o la pared
         objetos = [o for o in objetos if not (o["tipo"] == "armario" and min(o["caja"]["sx"], o["caja"]["sy"]) < CFG["armario_fondo_min"])]
+    objetos = filtrar_sobrantes(objetos)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
     # la pared detrás de estas cajas igual que detrás de los muebles
@@ -1104,6 +1105,33 @@ def _iou_planta(ca, cb, paso=0.02):
         return ok1 | ok2
     da, db = den(pa), den(pb); u = (da | db).sum()
     return (da & db).sum() / u if u else 0.0
+
+
+def filtrar_sobrantes(objetos):
+    """Muebles que sobran, al final de todo (las dos opciones APAGADAS hasta confirmarlas en una ronda):
+    - sillas_repetidas: una silla con más de esa parte de su planta dentro de otra silla más grande es la misma silla;
+    - armario_area_min: «armarios» de menos de esos m² de planta.
+    Simulado sobre las rondas 3.ª y 4.ª (analisis/sim.py) con 0,5 y 0,15: suben los dos grupos y no baja ninguna casa."""
+    U, A = float(CFG.get("sillas_repetidas", 0)), float(CFG.get("armario_area_min", 0))
+    if A: objetos = [o for o in objetos if not (o["tipo"] == "armario" and o["caja"]["sx"] * o["caja"]["sy"] < A)]
+    if U:
+        sillas, fuera = [], set()
+        for o in sorted((o for o in objetos if o["tipo"] == "silla"), key=lambda o: -o["caja"]["sx"] * o["caja"]["sy"]):
+            if any(_cubre(o["caja"], x["caja"]) > U for x in sillas): fuera.add(id(o))
+            else: sillas.append(o)
+        objetos = [o for o in objetos if id(o) not in fuera]
+    return objetos
+
+
+def _cubre(ca, cb, paso=0.02):
+    """parte de la planta de ca que queda dentro de cb"""
+    pa, pb = _rect(ca), _rect(cb); lo, hi = pa.min(0), pa.max(0)
+    G = np.stack(np.meshgrid(np.arange(lo[0], hi[0], paso), np.arange(lo[1], hi[1], paso)), -1).reshape(-1, 2)
+    def den(p):
+        cr = np.stack([(p[(i + 1) % 4][0] - p[i][0]) * (G[:, 1] - p[i][1]) - (p[(i + 1) % 4][1] - p[i][1]) * (G[:, 0] - p[i][0]) for i in range(4)])
+        return (cr >= 0).all(0) | (cr <= 0).all(0)
+    da = den(pa)
+    return (da & den(pb)).sum() / max(1, da.sum())
 
 
 def quitar_ruido(t, objetos):

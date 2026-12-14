@@ -418,3 +418,26 @@ def test_dibujo_de_las_patas():
     assert {round(abs((c[0] + c[1]) / 2), 3) for c in cajas} == {0.56}
     assert cp(0.6, 0.2, 0.0, 0.6, None) == (0.0, [])
     assert cp(0.6, 0.2, 0.0, 0.15, dict(alto=0.12, lado=0.04, dentro=[0.04, 0.04]))[1] == []   # mueble demasiado bajo
+
+
+def _mueble(tipo, cx, cy, sx, sy, z1=0.8):
+    return dict(tipo=tipo, caja=dict(cx=cx, cy=cy, sx=sx, sy=sy, yaw=0.0, z0=0.0, z1=z1))
+
+
+def test_filtrar_sobrantes_apagado_no_quita_nada(monkeypatch):
+    monkeypatch.delitem(eo.CFG, "sillas_repetidas", raising=False); monkeypatch.delitem(eo.CFG, "armario_area_min", raising=False)
+    L = [_mueble("silla", 0, 0, 0.5, 0.5), _mueble("silla", 0.05, 0, 0.5, 0.5), _mueble("armario", 2, 2, 0.3, 0.3)]
+    assert eo.filtrar_sobrantes(L) == L
+
+
+def test_silla_encima_de_otra_mas_grande_se_quita(monkeypatch):
+    monkeypatch.setitem(eo.CFG, "sillas_repetidas", 0.5)
+    grande = _mueble("silla", 0, 0, 0.6, 0.6); repetida = _mueble("silla", 0.15, 0, 0.45, 0.45); aparte = _mueble("silla", 0.8, 0, 0.5, 0.5)
+    mesa = _mueble("mesa", 0.8, 0, 1.2, 0.8)   # una silla bajo la mesa NO es una silla repetida
+    assert eo.filtrar_sobrantes([repetida, mesa, grande, aparte]) == [mesa, grande, aparte]
+
+
+def test_armario_diminuto_se_quita(monkeypatch):
+    monkeypatch.setitem(eo.CFG, "armario_area_min", 0.15)
+    pequeño = _mueble("armario", 0, 0, 0.35, 0.35); normal = _mueble("armario", 2, 0, 0.8, 0.35); silla = _mueble("silla", 1, 1, 0.3, 0.3)
+    assert eo.filtrar_sobrantes([pequeño, normal, silla]) == [normal, silla]
