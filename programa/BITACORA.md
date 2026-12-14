@@ -1203,3 +1203,8 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - El resto no cumple (union_solape, min_puntos, voto_max, ruido_confianza, armario_z0_max, mesa_trozos_altos).
 - Casa 41254386 del examen: Apple no marca ningún mueble, no puntúa (quedan 39).
 - Afinado: época 0 comprobación 11,94 (el actual 11,82). Época 2 de 2 en marcha.
+
+### 2026-12-14 21:55 UTC — afinado TERMINADO y en prueba
+- Comprobación: época 0 11,94, época 1 11,86 (el actual 11,82): en el error no mejora. Falta ver la nota en casas.
+- Modelo subido a la rama modelos (modelos/rtdetr_afinado), el actual (rtdetr_u15) no se toca. Flujo `banco-afinado`
+  → `banco/resultados_afinado.json`, mismas salas y ajustes que `resultados_val2.json`. Sustituir solo si sube la nota.
