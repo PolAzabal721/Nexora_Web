@@ -1165,3 +1165,5 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
   armario_fondo_min 0,2 (62,85), armario_area_min 0,15 (62,71; el simulador lo daba bueno: en una casa −16,6), las dos juntas.
 - Relanzadas las casas nuevas (lanzar_nuevas.txt) con el código nuevo; esperan a que acabe la vuelta anterior (31 de 40),
   que sirve de base: su `resultados_val.json` quedará en el historial antes de que la segunda lo sobrescriba.
+- 11:22 UTC: lanzada la 7.ª ronda (fase 2): paredes_suelo_fuera 0,01, union_solape 0,45 y 0,2, min_puntos 250,
+  mesa_trozos_altos no, voto_max 3, ruido_confianza 0,45. NO tocar COMBIS mientras corre.

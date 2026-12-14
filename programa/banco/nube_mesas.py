@@ -4,10 +4,9 @@
 #   python banco/nube_mesas.py <modelo.pth> <carpeta_salida> [primera] [ultima]     (posiciones de lista.json)
 import sys, os, json, subprocess, shutil
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI)
-# 6.ª ronda (14 dic): sillas y sobrantes (las paredes, lámparas y mesas de la 5.ª ya van por defecto)
-COMBIS = [{}, {"min_det_tipo": {"silla": 3}, "sillas_fuertes": 3}, {"sillas_fuertes": 6}, {"sillas_juntar": 0.45},
-          {"armario_fondo_min": 0.2}, {"sillas_repetidas": 0.5}, {"armario_area_min": 0.15},
-          {"sillas_repetidas": 0.5, "armario_area_min": 0.15}]
+# 7.ª ronda (14 dic): fase 2, separar y colocar (con la 5.ª y sillas_repetidas ya por defecto)
+COMBIS = [{}, {"paredes_suelo_fuera": 0.01}, {"union_solape": 0.45}, {"union_solape": 0.2}, {"min_puntos": 250},
+          {"mesa_trozos_altos": False}, {"voto_max": 3}, {"ruido_confianza": 0.45}]
 
 
 def resumen(salida):
