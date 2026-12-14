@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 4   # para no frenar la ronda de ajustes
+      max-parallel: 12   # para no frenar la ronda de ajustes
       matrix:
         casa: ${{ fromJSON(needs.lista.outputs.casas) }}
     steps:
@@ -58,7 +58,7 @@ jobs:
       - name: Casa ${{ matrix.casa.video_id }}
         working-directory: programa
         run: |
-          export COMBIS='[{}]'   # solo el programa tal como está
+          export COMBIS='[{}, {"paredes_suelo_fuera": 0.01}]'   # tal como está y con el ajuste de paredes a confirmar
           python -u banco/nube_comparar.py ${{ matrix.casa.video_id }} ${{ matrix.casa.fold }} "$RUNNER_TEMP/resultado" "$RUNNER_TEMP/rtdetr_u15"
       - uses: actions/upload-artifact@v4
         if: always()
@@ -81,7 +81,7 @@ jobs:
           python3 - <<'PY'
           import json, glob, sys
           sys.path.insert(0, "programa/banco")
-          COMBIS = [{}]
+          COMBIS = [{}, {"paredes_suelo_fuera": 0.01}]
           casas = {}
           for f in glob.glob("res/reglas-*/*.json"):
               r = json.load(open(f)); casas[r["video"]] = r

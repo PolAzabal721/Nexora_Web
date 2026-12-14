@@ -1195,3 +1195,11 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
   Es la base para comparar con el código nuevo (run 49274057421, en marcha: 4 en marcha y 36 en cola).
 - 7.ª ronda (run 49275174383): 27 casas acabadas y 13 en marcha; sin analizar. La analiza el chat principal.
 - Esta revisión no programa más.
+
+### 2026-12-14 19:58 UTC — 7.ª ronda analizada
+- Base 62,92. `paredes_suelo_fuera` 0,01 → 63,76 (64,63 / 63,12; suben 6, bajan 4): cumple en las 40 de siempre.
+  SIN ACTIVAR hasta verlo en salas no vistas: lanzado `banco-reglas` con base y ese ajuste (`resultados_val2.json`).
+  Activar solo si ahí no baja la media.
+- El resto no cumple (union_solape, min_puntos, voto_max, ruido_confianza, armario_z0_max, mesa_trozos_altos).
+- Casa 41254386 del examen: Apple no marca ningún mueble, no puntúa (quedan 39).
+- Afinado: época 0 comprobación 11,94 (el actual 11,82). Época 2 de 2 en marcha.
