@@ -1153,3 +1153,7 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
   pedidas), armario_fondo_min, las dos opciones nuevas y ambas juntas. NO tocar COMBIS mientras corre.
 - Pendiente: analizarla (`analisis/an.py`), activar lo que cumpla la regla y confirmar en las casas nuevas (run 49160738494
   aún en marcha, con el código anterior: sirve de base para comparar).
+
+### 2026-12-14 06:46 UTC
+- 6.ª ronda (run 49225553767): 15 casas en marcha, 25 en cola, ninguna acabada todavía. Casas nuevas (run 49160738494) en marcha.
+- Programada revisión en la nube a las 08:17 UTC: analizar la 6.ª y mirar las casas nuevas.
