@@ -1157,3 +1157,11 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 ### 2026-12-14 06:46 UTC
 - 6.ª ronda (run 49225553767): 15 casas en marcha, 25 en cola, ninguna acabada todavía. Casas nuevas (run 49160738494) en marcha.
 - Programada revisión en la nube a las 08:17 UTC: analizar la 6.ª y mirar las casas nuevas.
+
+### 2026-12-14 11:20 UTC — 6.ª ronda analizada
+- 39 casas, base 63,07 (63,96 / 62,45). ACTIVADO `sillas_repetidas` 0,5 → **63,19** (64,09 / 62,57; suben 2, baja 1; ganancia
+  muy pequeña). 43 pruebas pasan. Queda guardada en `resultados_mesas_6.json`.
+- No cumplen: silla 3 fotos (62,76), sillas_fuertes 6 (grupo 1 baja), sillas_juntar 0,45 (no cambia nada),
+  armario_fondo_min 0,2 (62,85), armario_area_min 0,15 (62,71; el simulador lo daba bueno: en una casa −16,6), las dos juntas.
+- Relanzadas las casas nuevas (lanzar_nuevas.txt) con el código nuevo; esperan a que acabe la vuelta anterior (31 de 40),
+  que sirve de base: su `resultados_val.json` quedará en el historial antes de que la segunda lo sobrescriba.

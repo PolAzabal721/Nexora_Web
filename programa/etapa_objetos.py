@@ -1108,11 +1108,12 @@ def _iou_planta(ca, cb, paso=0.02):
 
 
 def filtrar_sobrantes(objetos):
-    """Muebles que sobran, al final de todo (las dos opciones APAGADAS hasta confirmarlas en una ronda):
+    """Muebles que sobran, al final de todo:
     - sillas_repetidas: una silla con más de esa parte de su planta dentro de otra silla más grande es la misma silla;
     - armario_area_min: «armarios» de menos de esos m² de planta.
-    Simulado sobre las rondas 3.ª y 4.ª (analisis/sim.py) con 0,5 y 0,15: suben los dos grupos y no baja ninguna casa."""
-    U, A = float(CFG.get("sillas_repetidas", 0)), float(CFG.get("armario_area_min", 0))
+    6.ª ronda (14 dic, 39 casas): sillas_repetidas 0,5 → 63,07 a 63,19 (suben 2, baja 1): ACTIVADA. armario_area_min 0,15
+    → 62,71 (una casa −16,6, aunque el simulador daba subida): APAGADA."""
+    U, A = float(CFG.get("sillas_repetidas", 0.5)), float(CFG.get("armario_area_min", 0))
     if A: objetos = [o for o in objetos if not (o["tipo"] == "armario" and o["caja"]["sx"] * o["caja"]["sy"] < A)]
     if U:
         sillas, fuera = [], set()

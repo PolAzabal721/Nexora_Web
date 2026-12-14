@@ -425,7 +425,7 @@ def _mueble(tipo, cx, cy, sx, sy, z1=0.8):
 
 
 def test_filtrar_sobrantes_apagado_no_quita_nada(monkeypatch):
-    monkeypatch.delitem(eo.CFG, "sillas_repetidas", raising=False); monkeypatch.delitem(eo.CFG, "armario_area_min", raising=False)
+    monkeypatch.setitem(eo.CFG, "sillas_repetidas", 0); monkeypatch.delitem(eo.CFG, "armario_area_min", raising=False)
     L = [_mueble("silla", 0, 0, 0.5, 0.5), _mueble("silla", 0.05, 0, 0.5, 0.5), _mueble("armario", 2, 2, 0.3, 0.3)]
     assert eo.filtrar_sobrantes(L) == L
 
@@ -441,3 +441,9 @@ def test_armario_diminuto_se_quita(monkeypatch):
     monkeypatch.setitem(eo.CFG, "armario_area_min", 0.15)
     pequeño = _mueble("armario", 0, 0, 0.35, 0.35); normal = _mueble("armario", 2, 0, 0.8, 0.35); silla = _mueble("silla", 1, 1, 0.3, 0.3)
     assert eo.filtrar_sobrantes([pequeño, normal, silla]) == [normal, silla]
+
+
+def test_sillas_repetidas_viene_encendido(monkeypatch):
+    monkeypatch.delitem(eo.CFG, "sillas_repetidas", raising=False); monkeypatch.delitem(eo.CFG, "armario_area_min", raising=False)
+    grande = _mueble("silla", 0, 0, 0.6, 0.6); repetida = _mueble("silla", 0.1, 0, 0.45, 0.45)
+    assert eo.filtrar_sobrantes([grande, repetida]) == [grande]
