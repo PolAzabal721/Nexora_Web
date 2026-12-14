@@ -463,6 +463,8 @@ def ejecutar(t):
     nombres_unicos(objetos)
     if CFG.get("recortes", True): vistas_y_recortes(t, objetos, X)   # el afinador no los necesita (solo cajas)
     objetos = poco_visto(t, objetos, len(elegidas) / max(1, len(cams)))
+    if CFG.get("armario_fondo_min", 0):   # «armarios» casi planos: suelen ser una puerta, una cortina o la pared
+        objetos = [o for o in objetos if not (o["tipo"] == "armario" and min(o["caja"]["sx"], o["caja"]["sy"]) < CFG["armario_fondo_min"])]
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
     # la pared detrás de estas cajas igual que detrás de los muebles

@@ -1132,3 +1132,11 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Siguen solas: 5.ª ronda (run 49144336089) y casas nuevas (run 49160738494). Al acabar la 5.ª: analizar, activar lo que
   cumpla la regla y lanzar la 6.ª con {"min_det_tipo":{"silla":3},"sillas_fuertes":3}, {"sillas_fuertes":6}, {"sillas_juntar":0.45}.
 - Guardados los guiones de análisis en `programa/banco/analisis/`.
+
+### 2026-12-14 02:55
+- 5.ª ronda: 28 de 40 casas, 12 en marcha; casas nuevas: 6 terminadas. Sin fallos.
+- Nuevo `analisis/sim.py`: prueba filtros en segundos sobre resultados guardados (aproximado: 60,1 frente a 61,2 reales,
+  por redondeos en muebles muy finos). Comparar solo contra su propia base y confirmar siempre en una ronda.
+- Descartados con sim.py (empeoran): quitar sillas metidas en la mesa, sillas enormes, armarios bajos, muebles bajos finos.
+- Candidato: quitar armarios de menos de 20-25 cm de fondo (+0,4; grupo 1 igual, grupo 2 +0,8). Opción
+  `armario_fondo_min` (apagada). Añadir a la 6.ª ronda {"armario_fondo_min":0.2}.
