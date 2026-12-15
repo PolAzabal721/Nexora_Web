@@ -5,33 +5,32 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
-## APARCADO (14 dic 23:25 Madrid) — LEE ESTO PRIMERO
-Orden: terminar la prueba del modelo afinado, avisar, **pararlo todo** y dejar el tema aparcado. No lanzar rondas ni
-entrenamientos nuevos hasta que lo pida.
+## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
+El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 
-**Para cerrar** (lo hace la revisión programada de este chat o, si no, el siguiente que escriba):
-1. Comparar `banco/resultados_afinado.json` (run 49402835021) con `resultados_val2.json` (detector actual), mismas salas.
-   Sustituir `rtdetr_u15` solo si sube la media sin bajar más casas de las que suben.
-2. Activar `paredes_suelo_fuera` 0,01 solo si en `resultados_val2.json` (run 49378627933) no baja la media.
-3. Nota del examen con el código nuevo (run 49274057421 → `resultados_val.json`). Con el anterior: 60,8 (39 salas).
-4. Apuntar aquí los resultados, `python3 -m pytest -q pruebas`, y no programar nada más.
-
-**Notas** (meta 80-85): salas nunca vistas 60,8 (reglas de la 4.ª ronda) · las 40 de siempre 62,9 (63,8 con paredes 0,01,
-sin activar). El detector casi no memoriza: 60,8 frente a 61,2 con las mismas reglas.
+**Resultado del cierre**
+- **Examen** (40 salas de Validation nunca usadas, código actual con todos los ajustes activados): **64,24** (39 con nota).
+  Antes del 14 dic con el código de la 4.ª ronda: 60,8.
+- **Detector afinado** (sillas y mesas repetidas; modelos/rtdetr_afinado) frente al actual (rtdetr_u15), mismas 37 salas de
+  `lista_val2.json`: 58,75 frente a 56,79, pero suben 13 casas y bajan 15 → NO cumple la regla, **no se sustituye**.
+  Con el actual en esas salas: 56,79. Error de comprobación: afinado 11,86 frente a 11,82.
+- **Paredes 0,01**: con el detector afinado en salas no vistas 59,13 frente a 58,75 (suben 6, bajan 4). Con el detector actual
+  falta la confirmación: run 49378627933 (`banco-reglas`) sigue en cola y escribirá `resultados_val2.json` cuando acabe.
+  **Sigue APAGADO**. Si esa vuelta no baja la media, activarlo (CFG paredes_suelo_fuera 0,01) y pasar las pruebas.
+- No se ha cambiado código en el cierre; las pruebas siguen pasando (43).
 
 **Lo que queda de lo planeado** (detalle en `PLAN.md`)
 - Fase 0: medir con más salas y con el programa de vídeo real (la nota usa la profundidad de Apple; con móvil será peor).
-- Fase 1, paredes: confirmar 0,01 (punto 2 de arriba); siguen muebles que quedan fuera de la habitación.
+- Fase 1, paredes: confirmar 0,01; siguen muebles que quedan fuera de la habitación.
 - Fase 2, separar y colocar: muebles tapados o tocándose; sillas metidas bajo la mesa (11 casos).
 - Fase 3, sobran muebles: sobre todo armarios y sillas.
-- Fase 4, detector: afinado hecho (error 11,86 frente a 11,82). Para mejorar más harían falta ejemplos distintos
-  (vídeos de móvil corregidos); los de entrenamiento de Apple ya están usados.
+- Fase 4, detector: ya probado un afinado sin mejora clara; haría falta ejemplos distintos (vídeos de móvil corregidos).
 - Fase 5, remates: muebles medio tapados y tipos confundidos.
-- Sin probar en el salón: pilar, aire, patas, mesa, costados y tapas, tarima. Lanzar en su PC solo si lo pide.
+- Sin probar en el salón: pilar, aire, patas, mesa, costados y tapas, tarima (solo en su PC y si lo pide).
 - Grabar 3-4 habitaciones nuevas: aplazado por él.
 - `subir-video` no está en `main` (la web la lleva otro chat). Licencia de ARKitScenes: parece solo uso no comercial.
-  Los modelos están en la rama pública `modelos`.
-- Kaggle (cuenta demasiado nueva) y Lightning (sin créditos) quedaron sin usar; Colab sin gráfica por cupo el 13 dic.
+- Kaggle (cuenta demasiado nueva) y Lightning (sin créditos) quedaron sin usar.
+- En su PC queda E:\nexora_entreno\rtdetr_afinado (modelo afinado) y E:\nexora_entreno\afinado (programa y registro).
 
 ## EMPIEZA AQUÍ si eres otro chat u otra cuenta
 
