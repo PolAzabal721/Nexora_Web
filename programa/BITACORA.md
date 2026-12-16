@@ -15,8 +15,8 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
   `lista_val2.json`: 58,75 frente a 56,79, pero suben 13 casas y bajan 15 → NO cumple la regla, **no se sustituye**.
   Con el actual en esas salas: 56,79. Error de comprobación: afinado 11,86 frente a 11,82.
 - **Paredes 0,01**: con el detector afinado en salas no vistas 59,13 frente a 58,75 (suben 6, bajan 4). Con el detector actual
-  falta la confirmación: run 49378627933 (`banco-reglas`) sigue en cola y escribirá `resultados_val2.json` cuando acabe.
-  **Sigue APAGADO**. Si esa vuelta no baja la media, activarlo (CFG paredes_suelo_fuera 0,01) y pasar las pruebas.
+  (run 49378627933, `resultados_val2.json` del 15 dic 15:47 UTC, 37 salas): base 56,79 → con 0,01 **54,56** (suben 4, bajan 6).
+  BAJA la media → **DESCARTADO, se queda en 0,02** (comprobado en la tarea programada del 16 dic 10:46 UTC).
 - No se ha cambiado código en el cierre; las pruebas siguen pasando (43).
 
 **Lo que queda de lo planeado** (detalle en `PLAN.md`)
@@ -31,6 +31,10 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - `subir-video` no está en `main` (la web la lleva otro chat). Licencia de ARKitScenes: parece solo uso no comercial.
 - Kaggle (cuenta demasiado nueva) y Lightning (sin créditos) quedaron sin usar.
 - En su PC queda E:\nexora_entreno\rtdetr_afinado (modelo afinado) y E:\nexora_entreno\afinado (programa y registro).
+
+### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
+- Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
+- Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
 
 ## EMPIEZA AQUÍ si eres otro chat u otra cuenta
 
