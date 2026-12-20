@@ -70,11 +70,11 @@ footer{padding:8vh 5vw;border-top:2px solid #2a2723;display:flex;justify-content
 
 <script>
 {
-const N = 46, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
-const cv = document.getElementById("c"), g = cv.getContext("2d"), img = [];
+const N = 240, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
+const cv = document.getElementById("c"), g = cv.getContext("2d"), img = []; g.imageSmoothingQuality = "high";
 let actual = 0, objetivo = 0, golpeado = false;
 for (let i = 1; i <= N; i++) { const im = new Image(); im.onload = () => i === 1 && dibuja(); img.push(im); }
-[...Array(N).keys()].sort((a, b) => (a % 4 ? 1 : 0) - (b % 4 ? 1 : 0) || a - b).forEach(i => img[i].src = RUTA(i + 1));
+[...Array(N).keys()].sort((a, b) => ((a % 8 ? (a % 2 ? 2 : 1) : 0) - (b % 8 ? (b % 2 ? 2 : 1) : 0)) || a - b).forEach(i => img[i].src = RUTA(i + 1));
 function cercano(i) { for (let d = 0; d < N; d++) for (const k of [i - d, i + d]) if (img[k] && img[k].complete && img[k].naturalWidth) return img[k]; }
 function dibuja(sh = 0) { const im = cercano(Math.round(actual)); if (!im) return; const W = cv.width, H = cv.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight) * (1 + sh * .02), w = im.naturalWidth * s, h = im.naturalHeight * s;
   g.drawImage(im, (W - w) / 2 + (Math.random() - .5) * sh * 14, (H - h) / 2 + (Math.random() - .5) * sh * 10, w, h); }
@@ -84,8 +84,8 @@ let t = 0;
 function scroll() { const r = esc.getBoundingClientRect(); t = Math.min(1, Math.max(0, -r.top / (r.height - innerHeight))); objetivo = t * (N - 1);
   lado.style.opacity = Math.min(1, Math.max(0, (t - .05) * 8)) * (t > .92 ? 0 : 1); grande.style.opacity = t > .9 ? Math.max(0, 1 - (t - .9) * 10) : 1;
   num.textContent = Math.round((1 - Math.pow(1 - Math.min(1, t / .9), 3)) * 18240).toLocaleString("es-ES"); }
-const IMPACTO = 23; // fotograma en el que el guante toca el saco
-(function bucle() { const a = actual; actual += (objetivo - actual) * .2; const cerca = Math.abs(actual - IMPACTO) < 2.2, sh = cerca ? 1 - Math.abs(actual - IMPACTO) / 2.2 : 0;
+const IMPACTO = 106; // fotograma en el que el guante toca el saco
+(function bucle() { const a = actual; actual += (objetivo - actual) * .12; const cerca = Math.abs(actual - IMPACTO) < 6, sh = cerca ? 1 - Math.abs(actual - IMPACTO) / 6 : 0;
   dest.style.opacity = sh * .5; grande.style.transform = `scale(${1 + sh * .06})`;
   if (Math.abs(actual - a) > .01 || sh > 0) dibuja(sh); requestAnimationFrame(bucle); })();
 addEventListener("scroll", scroll, { passive: true }); addEventListener("resize", tam); tam(); scroll();
