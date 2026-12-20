@@ -112,12 +112,12 @@ footer{padding:8vh 5vw;border-top:1px solid var(--linea);display:flex;justify-co
 
 <script>
 // ---- Portada: la secuencia de fotogramas avanza con el scroll (como las webs de producto de Apple)
-const N = 81, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
+const N = 240, RUTA = n => `frames/${innerWidth < 760 ? "m" : "d"}/f${String(n).padStart(3, "0")}.webp`;
 const cv = document.getElementById("lienzo"), g = cv.getContext("2d"), img = [], cab = document.getElementById("cab");
 let listos = 0, actual = 0, objetivo = 0;
 for (let i = 1; i <= N; i++) { const im = new Image(); im.decoding = "async"; im.onload = () => { listos++; if (listos === 1 || i === 1) dibuja(true); if (listos > N * .25) document.getElementById("carga").style.display = "none"; }; img.push(im); }
 // primero el fotograma 1, luego uno de cada 4 y después el resto: así se puede bajar enseguida
-const orden = [...Array(N).keys()].sort((a, b) => (a % 4 ? 1 : 0) - (b % 4 ? 1 : 0) || a - b); orden.forEach(i => img[i].src = RUTA(i + 1));
+const orden = [...Array(N).keys()].sort((a, b) => ((a % 8 ? (a % 2 ? 2 : 1) : 0) - (b % 8 ? (b % 2 ? 2 : 1) : 0)) || a - b); orden.forEach(i => img[i].src = RUTA(i + 1));
 function tam() { const r = Math.min(devicePixelRatio, 2); cv.width = innerWidth * r; cv.height = innerHeight * r; dibuja(true); }
 function cercano(i) { for (let d = 0; d < N; d++) { for (const k of [i - d, i + d]) if (img[k] && img[k].complete && img[k].naturalWidth) return img[k]; } }
 function dibuja() { const im = cercano(Math.round(actual)); if (!im) return; const W = cv.width, H = cv.height, s = Math.max(W / im.naturalWidth, H / im.naturalHeight);
@@ -127,7 +127,7 @@ function scroll() { const r = port.getBoundingClientRect(), t = Math.min(1, Math
   objetivo = t * (N - 1); barra.style.height = t * 100 + "%";
   caps.forEach(c => c.classList.toggle("ver", t >= +c.dataset.de && t < +c.dataset.a));
   cab.classList.toggle("claro", r.bottom < 80); }
-(function bucle() { const antes = actual; actual += (objetivo - actual) * .18; if (Math.abs(actual - antes) > .01) dibuja(); requestAnimationFrame(bucle); })();
+(function bucle() { const antes = actual; actual += (objetivo - actual) * .12; if (Math.abs(actual - antes) > .01) dibuja(); requestAnimationFrame(bucle); })();
 addEventListener("scroll", scroll, { passive: true }); addEventListener("resize", tam); tam(); scroll();
 
 // ---- La prenda gira con el scroll (fotogramas de un vídeo de 360°) y se tiñe del color elegido
