@@ -129,7 +129,7 @@ def tiradores(q, px=160):
 
 def demasiados(P, W, H):
     """un frente con muchos más trozos de los que caben de verdad es que la foto estaba borrosa o torcida"""
-    return len(P) > 4 + 5.0 * W * H and len(P) > 6
+    return len(P) > 4 + 3.0 * W * H and len(P) > 6
 
 
 def limpiar_paneles(P, W, H):
@@ -362,6 +362,7 @@ def decidir_estilo(o, d, P=None):
         if b["z1"] > 0.90 or corto < 0.36: d["butaca"] = 0                    # las butacas son bajas y anchas
         if b["z1"] > 0.80: d["taburete"] = 0
         elif b["z1"] < 0.62 and not d: return "taburete"
+        if b["z1"] < 0.74 and corto >= 0.36 and d.get("tapizada", 0) + d.get("butaca", 0) > 0.6: return "butaca"   # tapizada y baja: una silla de comedor pasa de 80 cm
         d.setdefault("madera", 0.01)
     if o["tipo"] in ("mesa", "mesita"):
         if corto / max(larg, 1e-3) < 0.82: d["redonda"] = 0
@@ -599,7 +600,8 @@ def suelo(t, esc, cams):
         for k, q in enumerate(alf):
             an, al = q["x1"] - q["x0"], q["y1"] - q["y0"]; ti, c_ = g.textura_nitida(cams, np.array([B["x0"] + q["x0"], B["y0"] + q["y0"], 0.0]), ex, ey, an, al, normal=up, px_m=300, max_cams=10); v = g.ULTIMA_MASCARA; col = [int(x) for x in np.median(ti[v], 0)] if c_ else [150, 140, 130]
             o = dict(id=sig + k, tipo="alfombra", nombre="alfombra" + (f" {k + 1}" if len(alf) > 1 else ""), confianza=0.5, detecciones=1, puntos=0, color=col, texturas={}, desde_fotos=True, caja=dict(cx=float(B["x0"] + (q["x0"] + q["x1"]) / 2), cy=float(B["y0"] + (q["y0"] + q["y1"]) / 2), sx=float(an), sy=float(al), yaw=0.0, z0=0.0, z1=0.012))
-            if c_ > 0.9 and float(np.percentile(np.abs(ti.astype(float) - col).mean(2), 80)) > 14: n_ = f"obj{o['id']}_arriba.jpg"; Image.fromarray(ti).save(t.ruta("texturas", n_), quality=92); o["texturas"]["arriba"] = n_   # con dibujo; si es lisa, mejor limpia
+            if 0.55 < c_ <= 0.9 and v.any(): ti = ti.copy(); ij = ndimage.distance_transform_edt(~v, return_distances=False, return_indices=True); ti[~v] = ti[tuple(ij)][~v]; ti[~v] = ndimage.uniform_filter(ti.astype(np.float32), (9, 9, 0))[~v].astype(np.uint8)   # lo no visto se completa con lo de al lado
+            if c_ > 0.55 and float(np.percentile(np.abs(ti.astype(float) - col).mean(2), 80)) > 14: n_ = f"obj{o['id']}_arriba.jpg"; Image.fromarray(ti).save(t.ruta("texturas", n_), quality=92); o["texturas"]["arriba"] = n_   # con dibujo; si es lisa, mejor limpia
             objs.append(o)
         t.log(f"alfombras: {len(viejas)} → {len(alf)}")
 
@@ -715,7 +717,7 @@ def cortinas_en_su_ventana(t, esc):
         for k, u in enumerate((v["u0"] - 0.02, v["u1"] + 0.02)):
             u = float(np.clip(u, an / 2 + 0.02, L - an / 2 - 0.02)); c = a + eu * u + nor * 0.09; o = os_[k] if k < len(os_) else json.loads(json.dumps(os_[0]))
             if k >= len(os_): o["id"] = sig + 10 * i; o["nombre"] = os_[0].get("nombre", "cortina") + " (pareja)"
-            o["color"] = col["color"]; o.setdefault("texturas", {}).pop("tela", None); o["opaca"] = max(col["color"]) - min(col["color"]) > 30 or sum(col["color"]) / 3 < 150
+            o["color"] = tono(col["color"], 0.6) if sum(col["color"]) < 3 * 130 and col["color"][0] >= col["color"][1] >= col["color"][2] and max(col["color"]) - min(col["color"]) < 0.42 * max(col["color"]) else col["color"]; o.setdefault("texturas", {}).pop("tela", None); o["opaca"] = max(col["color"]) - min(col["color"]) > 30 or sum(col["color"]) / 3 < 150
             o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=an, sy=0.10, yaw=float(math.atan2(eu[1], eu[0])), z0=0.02 if v["z0"] < 1.2 else max(0.02, v["z0"] - 0.15), z1=float(min(H - 0.08, v["z1"] + 0.12))); quedan.append(o)
     esc["objetos"][:] = quedan
 
