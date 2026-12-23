@@ -121,3 +121,10 @@ def test_girar_caja_igual_que_la_foto():
     import verificador as ve
     im = np.zeros((40, 60), int); im[5:12, 20:31] = 1
     for k in range(4): z = np.argwhere(np.rot90(im, k)); u0, v0, u1, v1 = ve.girar_caja((20, 5, 31, 12), 60, 40, k); assert (z[:, 1].min(), z[:, 0].min(), z[:, 1].max() + 1, z[:, 0].max() + 1) == (u0, v0, u1, v1)
+
+
+def test_pieza_de_baldosa():
+    import baldosas
+    n = 72; y, x = np.mgrid[:n, :n]; T = np.where((np.abs(x - 36) + np.abs(y - 36) < 20)[..., None], np.array([40, 60, 120]), np.array([225, 222, 215])); T[0] = T[:, 0] = 90; im = np.tile(T, (8, 10, 1)).astype(np.uint8); v = np.ones(im.shape[:2], bool); v[:200, :200] = False
+    r = baldosas.pieza(im, v, 360); assert r and r["ancho"] == pytest.approx(0.2, abs=0.004) and r["alto"] == pytest.approx(0.2, abs=0.004)
+    assert baldosas.pieza(np.full((500, 500, 3), 200, np.uint8), np.ones((500, 500), bool), 360) is None

@@ -89,6 +89,12 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
     _M[k] = m; return m
 
 
+def girar_mapa(m, grados):
+    if grados:
+        for n in m.node_tree.nodes:
+            if n.type == "MAPPING" and n.inputs["Scale"].default_value[0] != 1: n.vector_type = "TEXTURE"; s_ = n.inputs["Scale"].default_value; n.inputs["Scale"].default_value = (1 / s_[0], 1 / s_[1], 1 / s_[2]); n.inputs["Rotation"].default_value[2] = math.radians(-grados)
+
+
 def relieve_pbr(nt, b, mapas, rough, tile, fuerza):
     """mapas de relieve (normal) y brillo (rugosidad) de la textura de la biblioteca, proyectados en caja"""
     L = nt.links.new
@@ -225,7 +231,8 @@ def pared_textura(n, a, b, tex, normal_dentro):
 RODAPIE = mat("rodapie", tuple(E.get("rodapie", {}).get("color", (236, 235, 231))), rough=0.35, coat=0.2)
 for p in E["paredes"]:
     L_ = math.hypot(p["b"][0] - p["a"][0], p["b"][1] - p["a"][1]); vent, puer = p.get("ventanas", []) if CASA else [], p.get("puertas", []) if CASA else []
-    if p.get("color_liso") and CASA:   # pared lisa: pintura limpia con el color medido (la foto proyectada salía a parches)
+    if p.get("pieza") and CASA: q_ = p["pieza"]; m_ = mat("m_" + p["nombre"], img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=0.2, coat=0.4)
+    elif p.get("color_liso") and CASA:   # pared lisa: pintura limpia con el color medido (la foto proyectada salía a parches)
         m_ = mat("m_" + p["nombre"], tuple(p["color_liso"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
     else: m_ = mat("m_" + p["nombre"], img=p["textura"], uv=True, rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
     huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer]
@@ -246,7 +253,9 @@ for p in E["paredes"]:
         fz = p["franja"]["z"]; mf = mat("franja", tuple(p["franja"]["color"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
         en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])
 SUELO_PBR = {"espiga": ("espiga", 1.6, 0.35), "tarima": ("laminado", 1.5, 0.4), "baldosa": ("baldosa", 1.8, 0.25), "marmol": ("marmol", 1.6, 0.12), "terrazo": ("terrazo", 1.2, 0.3), "cemento": ("cemento", 2.0, 0.5), "moqueta": ("tela_cojin", 0.25, 1.0)}
-if CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
+if CASA and E["suelo"].get("pieza"):   # la baldosa real, repetida
+    q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=0.28, coat=0.2); girar_mapa(ms, q_.get("giro", 0))
+elif CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
     k_, t_, r_ = SUELO_PBR[E["suelo"]["tipo"]]; ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.15 if r_ < 0.45 else 0.0, pbr=k_, pbr_color=True, pbr_tile=t_, pbr_normal=0.6)
 elif E["suelo"].get("color_biblioteca") and "laminado" in BIB:
     ms = mat("m_suelo", color=E["suelo"]["color_biblioteca"], rough=0.4, coat=0.15, pbr="laminado", pbr_color=True, pbr_tile=1.5, pbr_normal=0.5)
