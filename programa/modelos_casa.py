@@ -194,6 +194,7 @@ def frentes_pro(o, ex, ey, z0, z1):
     for sx in (-1, 1): P.append(caja(nm + "_lateral", *sorted((sx * W, sx * (W - e))), yd, yb, zb, zt, CUE, bev=0.0015))
     P += [caja(nm + "_fondo", -W + e, W - e, yb - 0.012, yb, zb, zt, CUE), caja(nm + "_base", -W + e, W - e, yd, yb - 0.012, zb, zb + e, CUE)]
     pans = o.get("paneles") or paneles_por_defecto(W, zt - zb, colgado)
+    if o.get("con_marco") and not any(p["tipo"] == "hueco" for p in pans): cs = [p["color"] for p in pans if p.get("color")]; MK = acabado(nm + "_marco", cs[0] if cs else base, madera=bool(pans[0].get("madera"))) if pans else CUE; P.append(caja(nm + "_marcofrente", -W, W, -F + 0.004, yd, zb, zt, MK, bev=0.002))   # bastidor entre las hojas
     j = 0.0015                                                             # media junta: 3 mm entre frentes
     for k, p in enumerate(pans):
         x0, x1 = -W + 2 * W * p["u0"], -W + 2 * W * p["u1"]; a0, a1 = zb + (zt - zb) * p["v0"], zb + (zt - zb) * p["v1"]
@@ -210,15 +211,23 @@ def frentes_pro(o, ex, ey, z0, z1):
                 P.append(malla(nm + "_dentro", [(x0 + e / 2, yi, a0 + e), (x1 - e / 2, yi, a0 + e), (x1 - e / 2, yi, a1 - e), (x0 + e / 2, yi, a1 - e)], [(0, 1, 2, 3)], [m_],
                                uvs=[(p["u0"], (a0 + e - z0) / H_), (p["u1"], (a0 + e - z0) / H_), (p["u1"], (a1 - e - z0) / H_), (p["u0"], (a1 - e - z0) / H_)]))
             continue
-        P.append(caja(nm + "_sombra", x0, x1, yd - 0.001, yd + 0.001, a0, a1, OSC))   # la junta se ve oscura
+        sy_ = -F + 0.0035 if o.get("con_marco") else yd; P.append(caja(nm + "_sombra", x0, x1, sy_ - 0.001, sy_ + 0.001, a0, a1, OSC))   # la junta se ve oscura
         FM = acabado(f"{nm}_f{int(c[0]) // 12}_{int(c[1]) // 12}_{int(c[2]) // 12}", c, madera=p.get("madera"))
         if p["tipo"] == "cristal": FM = mat(nm + "_cristal", (40, 44, 46), rough=0.05, coat=1.0)
         if p["tipo"] == "espejo": FM = mat("espejo", (235, 238, 238), metal=1.0, rough=0.02)
-        P.append(caja(f"{nm}_frente{k}", x0 + j, x1 - j, -F, yd - 0.001, a0 + j, a1 - j, FM, bev=0.0015))
+        fc = -F - (0.006 if o.get("con_marco") else 0.0)
+        if p.get("cuarteron") and min(x1 - x0, a1 - a0) > 0.16:               # bastidor de cuatro listones, moldura y tablero hundido
+            mg = min(0.09, max(0.035, p["cuarteron"] * min(x1 - x0, a1 - a0))); X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j
+            for q in ((X0, X1, Z0, Z0 + mg), (X0, X1, Z1 - mg, Z1), (X0, X0 + mg, Z0 + mg, Z1 - mg), (X1 - mg, X1, Z0 + mg, Z1 - mg)): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FM, bev=0.002))
+            P.append(caja(f"{nm}_tablero{k}", X0 + mg - 0.004, X1 - mg + 0.004, fc + 0.008, yd - 0.001, Z0 + mg - 0.004, Z1 - mg + 0.004, FM)); mo = 0.012
+            for q in ((X0 + mg, X1 - mg, Z0 + mg, Z0 + mg + mo), (X0 + mg, X1 - mg, Z1 - mg - mo, Z1 - mg), (X0 + mg, X0 + mg + mo, Z0 + mg, Z1 - mg), (X1 - mg - mo, X1 - mg, Z0 + mg, Z1 - mg)): P.append(caja(f"{nm}_moldura{k}", q[0], q[1], fc + 0.002, fc + 0.010, q[2], q[3], FM, bev=0.004))
+        else: P.append(caja(f"{nm}_frente{k}", x0 + j, x1 - j, fc, yd - 0.001, a0 + j, a1 - j, FM, bev=0.0015))
         if p.get("tirador", True) and p["tipo"] in ("puerta", "cajon", "cristal"):
             an, al = x1 - x0, a1 - a0
             if p.get("tiradores"):                                            # donde están en la foto
                 for tu, tv, hor, lg in p["tiradores"]:
+                    if lg < 0.075 and p.get("cuarteron"):                     # pomo redondo
+                        xp, zp = x0 + an * min(0.95, max(0.05, tu)), a0 + al * tv; P += [cil(nm + "_pomo", (xp, fc, zp), (xp, fc - 0.018, zp), 0.006, MET), cil(nm + "_pomo", (xp, fc - 0.016, zp), (xp, fc - 0.032, zp), 0.010, MET, r1=0.016)]; continue
                     lg = min(lg, (an if hor else al) - 0.05); P += tirador(nm, min(max(x0 + an * tu, x0 + 0.03 + lg / 2 * hor), x1 - 0.03 - lg / 2 * hor), -F, min(max(a0 + al * tv, a0 + 0.03 + lg / 2 * (not hor)), a1 - 0.03 - lg / 2 * (not hor)), lg, hor, MET)
                 continue
             if p["tipo"] == "cajon": P += tirador(nm, (x0 + x1) / 2, -F, a1 - min(0.05, al * 0.35) if al > 0.16 else (a0 + a1) / 2, min(0.16, an * 0.5), True, MET)
@@ -504,3 +513,33 @@ def sofa_segun(o, ex, ey, z0, z1):
     for sx in (-1, 1):
         for sy in (-1, 1): out.append(cil(nm + "_pata", (sx * (ex - 0.09), sy * (ey - 0.09), z0 + 0.06), (sx * (ex - 0.08), sy * (ey - 0.08), z0), 0.022, MA, r1=0.014))
     return out
+
+
+def lampara_segun(o, ex, ey, z0, z1):
+    """lámpara de pie o de mesa: base, mástil torneado y pantalla de tela con su luz dentro"""
+    nm = f"obj{o['id']}"; zb = float(o.get("base", 0.0)); alto = max(0.32, z1 - zb); mesa = zb > 0.2 or alto < 0.8
+    r = min(0.21 if mesa else 0.25, max(0.13, min(ex, ey) if min(ex, ey) > 0.08 else max(ex, ey) * 0.7)); hp = min(0.30, alto * (0.42 if mesa else 0.22)); c = o.get("color", (236, 230, 220))
+    ME = mat("metal_lampara", (190, 184, 174), metal=1.0, rough=0.22); PT = mat(f"{nm}_pantalla", c, emit=0.9 if sum(c) > 480 else 0.25, rough=0.85); z = zb + alto - hp
+    P = [torno(nm + "_base", [(0, 0), (r * 0.62, 0), (r * 0.62, 0.012), (r * 0.5, 0.022), (0.012, 0.03)], ME, c=(0, 0, zb), seg=40)]
+    if mesa: k = alto - hp - 0.03; P.append(torno(nm + "_cuerpo", [(0.012, 0.0), (0.045, k * 0.12), (0.062, k * 0.38), (0.04, k * 0.68), (0.014, k * 0.85), (0.010, k)], ME, c=(0, 0, zb + 0.03), seg=32))
+    else: P.append(cil(nm + "_mastil", (0, 0, zb + 0.02), (0, 0, z + hp * 0.5), 0.012, ME))
+    P.append(torno(nm + "_pantalla", [(r, 0), (r * 0.80, hp), (r * 0.79, hp), (r * 0.99, 0)], PT, c=(0, 0, z), seg=48))
+    ld = bpy.data.lights.new(nm + "_bombilla", "POINT"); ld.energy = 9 if mesa else 14; ld.shadow_soft_size = 0.05; ld.color = (1.0, 0.86, 0.68); l_ = link(bpy.data.objects.new(nm + "_bombilla", ld)); l_.location = (0, 0, z + hp * 0.5); P.append(l_)
+    return P
+
+
+def chimenea_pro(n, q, m_foto):
+    """chimenea: hogar con su foto real, jambas, dintel y repisa de obra"""
+    u0, u1, zt = q["u0"], q["u1"], q["z1"]; W = u1 - u0; MA = mat(n + "_marco", tuple(q["color"]), rough=0.55); NE = mat("hogar_chimenea", (22, 21, 21), rough=0.35, coat=0.3); f = 0.16
+    k = (zt - 0.05) / zt; fo = malla(n + "_foto", [(u0, -f, 0.0), (u1, -f, 0.0), (u1, -f, zt - 0.05), (u0, -f, zt - 0.05)], [(0, 1, 2, 3)], [m_foto], uvs=[(0, 0), (1, 0), (1, k), (0, k)])
+    return [fo, caja(n + "_cuerpo", u0, u1, -f + 0.002, 0.0, 0.0, zt - 0.05, MA), caja(n + "_repisa", u0 - 0.06, u1 + 0.06, -f - 0.08, 0.0, zt - 0.05, zt, MA, bev=0.008), caja(n + "_moldura", u0 - 0.03, u1 + 0.03, -f - 0.04, 0.0, zt - 0.085, zt - 0.05, MA, bev=0.012),
+            caja(n + "_losa", u0 + 0.02, u1 - 0.02, -f - 0.36, 0.0, 0.0, 0.035, NE, bev=0.004)]
+
+
+def ventana_foto(n, u0, u1, z0, z1, img):
+    """ventana con su foto real (carpintería y jardín incluidos), algo luminosa, y un cerco con fondo alrededor"""
+    m = bpy.data.materials.new(n + "_vista"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); e = nt.nodes.new("ShaderNodeEmission"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(img)
+    e.inputs["Strength"].default_value = 2.2; nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0]); BL = mat("carpinteria", (238, 237, 233), rough=0.3); y = 0.10; g = 0.05
+    P = [malla(n + "_vista", [(u0, y, z0), (u1, y, z0), (u1, y, z1), (u0, y, z1)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]
+    for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0, u1, z1 - g, z1)) + (((u0, u1, z0, z0 + g),) if z0 > 0.1 else ()): P.append(caja(n + "_cerco", a, b, -0.012, y + 0.02, c, d, BL, bev=0.004))
+    return P

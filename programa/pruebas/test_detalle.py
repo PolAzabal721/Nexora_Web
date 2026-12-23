@@ -109,3 +109,9 @@ def test_el_techo_a_medias_o_con_muebles_detras_no_recorta():
     caja = dict(x0=-2.0, x1=6.5, y0=-1.8, y1=2.1); pic = dict(x=[(-2.0, 900), (2.8, 800)], y=[(-1.8, 900), (2.1, 900)]); C = np.zeros((20, 2))
     X = np.r_[sup(-2, 2.8, 2.5, 9000), sup(2.8, 6.5, 0.0, 5000), sup(3, 5, 0.75, 3000)]; N = np.zeros_like(X); N[:, 2] = 1
     assert em.recortar_por_techo(caja, X, N, 2.5, C, pic)[0] == caja                  # suelo y mesas al otro lado: sigue siendo la habitación
+
+
+def test_hojas_de_cajas_del_detector():
+    D = [("cabinet door", .49, .44, .59, .21, .96), ("cabinet door", .49, .26, .41, .22, .97), ("drawer", .4, .09, .78, .04, .99), ("cabinet door", .48, .59, .74, .21, .95), ("cabinet door drawer", .29, .11, .42, .21, .97), ("cabinet door", .49, .12, .26, .22, .97), ("wardrobe", .42, .09, .78, .05, .98), ("wardrobe", .27, .44, .76, .2, .96)]
+    M, h = ed.hojas_de_cajas(D, 1.93, 0.54); assert len(h) == 4 and M[0] == .09 and M[1] == .78      # cuatro puertas y el mueble, sin la pared de al lado
+    assert ed.hojas_de_cajas([("open shelf", .5, 0, 1, 0, 1)], 1, 1) is None

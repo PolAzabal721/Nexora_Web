@@ -295,7 +295,7 @@ def lampara_techo_pro(o, ex, ey, z0, z1, H):
 # ------------------------------------------------------------------ tele plana con marco, pantalla brillante y pies
 def tele_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"
-    NE = mat("negro_tele", (15, 15, 16), rough=0.35); PA = mat("pantalla", (8, 8, 10), rough=0.05, coat=1.0)
+    NE = mat("negro_tele", (15, 15, 16), rough=0.35); PA = mat("pantalla", (8, 8, 10), rough=0.22)
     d = 0.018
     P = [caja(nm + "_tele", -ex, ex, -d, d, z0, z1, NE, bev=0.004), caja(nm + "_pant", -ex + 0.01, ex - 0.01, -d - 0.002, -d, z0 + 0.01, z1 - 0.01, PA)]
     for xp in (-ex * 0.83, ex * 0.83):

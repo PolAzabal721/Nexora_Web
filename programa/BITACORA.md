@@ -22,6 +22,16 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   FALTA medir su nota con las reglas de siempre antes de darla por buena.
 - Las máscaras de las fotos se guardan aparte: cambiar las paredes ya no obliga a mirar otra vez las fotos.
 
+**Segunda tanda del 23 dic (tarde)**
+- `frente_dino`: GroundingDINO sobre la foto enderezada del mueble da el contorno y cada puerta y cajón (mucho mejor que buscar juntas). Puertas de cuarterones, pomos, tapa de madera.
+- Chimenea, lámparas de pie y de mesa (antes todas colgaban del techo), pared a dos colores, rodapié con su altura, vista real por la ventana, moqueta frente a tarima.
+- Fuera: columnas falsas con foto pegada y el foco que el programa viejo ponía delante de cada cortina.
+- Notas en modo rápido (45 fotos), solo orientativas: 48018361 = 90,5; 45662987 = 77,8 con las paredes recortadas (88,9 antes; pierde una mesa baja más. Al cambiar la habitación
+  se eligen otras 45 fotos; NO está demostrado que esa sea la causa: hay que medirlo en el banco completo).
+- Pendiente: mesa de cristal sin detectar, butacas que salen como sillas, cabeceros/laterales de sofá cama, roble demasiado rosado, estantería que coge lo de al lado, sillas de más.
+- Baño y cocina: modelos hechos y probados sueltos, sin probar en una casa real.
+- 80 %: sin alcanzar ni medir. Última nota honrada (dic): 64,24 en 39 salas y 56,79 en 37.
+
 **Avisos**
 - En el entrenamiento del detector, 221 de 224 vídeos de comprobación eran de salas ya vistas: su «error de comprobación» no valía.
   `entrenar_rtdetr.py` ya aparta por salas (sin lanzar ningún entrenamiento).

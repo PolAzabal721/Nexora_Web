@@ -232,10 +232,11 @@ for p in E["paredes"]:
     pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
     if not CASA: continue
     for k, v in enumerate(vent):
-        en_pared(ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
+        en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"])) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 60 * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
-        ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, 0.02, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
+        ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo")), p["a"], p["b"])
+    for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):
         eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_)
         cuadro_pared(f"cuadro_{p['nombre']}{k}", ((p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"]), eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
@@ -262,7 +263,7 @@ luz.energy = 6 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.985, 0.965) if CASA el
 lo = link(bpy.data.objects.new("luz_techo", luz)); lo.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, H - 0.02)
 # luz de día por cada ventana (donde hay cortinas), como en el modelo a mano
 for o_ in E["objetos"]:
-    if o_["tipo"] != "cortina": continue
+    if o_["tipo"] != "cortina" or (CASA and any(w_.get("ventanas") for w_ in E["paredes"])): continue   # (con ventanas de verdad, la luz entra por ellas)
     bc = o_["caja"]; ancho = max(bc["sx"], bc["sy"])
     lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = ancho; lv.size_y = min(2.3, H - 0.1)
     lv.energy = 140 * ancho; lv.color = (1.0, 0.98, 0.95)
@@ -394,7 +395,7 @@ def plantilla(o):
     if CASA:   # (23 dic) modelos_casa.py
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
         fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
-        PRO.update(sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
+        PRO.update(lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_pro))
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
     if tipo in PRO:

@@ -356,6 +356,7 @@ def ejecutar(t):
         try: etapa_detalle.ejecutar(t, esc, cams, CRUDO)
         except Exception as e_:
             import traceback; t.log("detalle: " + traceback.format_exc())
+            for o in objs: o.pop("_gan", None)   # si algo falla, la escena se guarda igual
     t.escribir("escena.json", esc); t.escribir("objetos.json", objs)
     t.mensaje(f"Escena lista: {len(objs)} muebles, {len(puntos)} puntos de vista 360")
     return esc
