@@ -33,15 +33,19 @@ def main(vid, fold, salida, modelo):
                 etapa_objetos.ejecutar(Trabajo(tid)); inf = evaluar.ejecutar(tid, H); notas.append(inf.get("nota"))
             detalle.append(dict(faltan=inf.get("faltan"), sobran=inf.get("sobran"), fuera=inf.get("apple_fuera_hab"),
                                 mal=[[m["apple"], m["programa"]] for m in inf.get("muebles", []) if not m["tipo_bien"]]))
-            if len(detalle) == 1:   # en la primera combinación, también las cajas (para ver por qué sobran armarios y faltan muebles bajos)
-                detalle[0].update(cajas_apple=inf.get("cajas_apple"), cajas_programa=inf.get("cajas_programa"), habitacion=inf.get("habitacion"))
+            detalle[-1].update(cajas_apple=inf.get("cajas_apple"), cajas_programa=inf.get("cajas_programa"), habitacion=inf.get("habitacion"), mirada=None)
+            if len(detalle) == len(COMBIS):   # con el último ajuste, la segunda mirada a cada mueble (solo números) para decidir después qué sobra
+                try:
+                    import verificador; t_ = Trabajo(tid); t2 = time.time()
+                    detalle[-1]["mirada"] = verificador.mirar(t_, [o for o in t_.leer("objetos.json") if o["tipo"] not in evaluar.NO_PUNTUAN]); print("segunda mirada", round(time.time() - t2), "s", flush=True)
+                except Exception: traceback.print_exc()
             print(json.dumps(c), "->", notas[-1], round(time.time() - t1), "s", flush=True)
         r["notas"] = notas; r["detalle"] = detalle   # qué falta / sobra / sale con otro tipo en cada combinación
     except Exception as e:
         traceback.print_exc(); r["error"] = str(e)
     r["minutos"] = round((time.time() - t0) / 60, 1)
-    json.dump(r, open(os.path.join(salida, f"{vid}.json"), "w"))
-    print("RESULTADO", json.dumps(r), flush=True)
+    json.dump(r, open(os.path.join(salida, f"{vid}.json"), "w"), default=lambda x: x.item() if hasattr(x, "item") else str(x))
+    print("RESULTADO", vid, r.get("notas"), r["minutos"], flush=True)
 
 
 if __name__ == "__main__":

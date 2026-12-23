@@ -110,6 +110,9 @@ def cajas_apple(ann, s, R, tr):
     return gt
 
 
+NO_PUNTUAN = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro", "inodoro", "lavabo", "banera", "descartar"}
+
+
 def ejecutar(tid, dir_banco):
     t = Trabajo(tid); vid = os.path.basename(os.path.normpath(dir_banco))
     ann = json.load(open(os.path.join(dir_banco, f"{vid}_3dod_annotation.json")))["data"]
@@ -191,7 +194,7 @@ def ejecutar(tid, dir_banco):
                    muebles=emparejados,
                    # para depurar: las cajas de Apple y las del programa en el mismo sistema (metros, z arriba)
                    cajas_apple=[dict(tipo=g["tipo"], encontrado=i in usados_g, **{k: round(float(v), 3) for k, v in g["caja"].items()}) for i, g in enumerate(gt)],
-                   cajas_programa=[dict(tipo=o["tipo"], emparejado=j in usados_n, **{k: round(float(v), 3) for k, v in o["caja"].items()}) for j, o in enumerate(nos)])
+                   cajas_programa=[dict(id=o.get("id"), tipo=o["tipo"], emparejado=j in usados_n, confianza=round(float(o.get("confianza") or 0), 3), detecciones=int(o.get("detecciones") or 0), n_vistas=int(o.get("n_vistas") or 0), fuentes=o.get("fuentes"), votos=o.get("votos_tipo"), **{k: round(float(v), 3) for k, v in o["caja"].items()}) for j, o in enumerate(nos)])
     if not gt:   # (9 dic) Apple no tiene ningún mueble que cuente y se vea (dormitorio 42898728: la cama no sale en el vídeo):
         informe.pop("nota"); informe["sin_nota"] = "ningún mueble de Apple visible"   # la casa no puntúa (ni 0 ni 100)
     t.escribir("banco_informe.json", informe)

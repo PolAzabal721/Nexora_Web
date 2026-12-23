@@ -1,0 +1,93 @@
+"""(23 dic) Segunda mirada: con el mueble ya medido, se recorta en sus mejores fotos (enderezadas) y se pregunta qué es.
+El detector ve cosas sueltas; aquí se pregunta por UNA caja concreta, así se cazan las puertas tomadas por armarios, los trozos de pared, etc.
+mirar(t, objetos) → {id: {"dino": {etiqueta: nota × solape}, "clip": {etiqueta: probabilidad}, "visto": fracción}} (solo números, ninguna imagen)"""
+import os, math, numpy as np
+from PIL import Image
+import geometria as g
+from comun import CFG
+
+DINO = ["door", "window", "wardrobe", "cabinet", "shelf", "refrigerator", "curtain", "radiator", "chair", "table", "sofa", "bed", "television", "stool", "washing machine", "oven", "mirror", "picture"]
+CLIP = {"puerta": "a closed door", "puerta_abierta": "an open doorway", "ventana": "a window", "pared": "a plain wall", "armario": "a wardrobe or closet", "colgado": "kitchen wall cabinets", "bajo": "a low cabinet or sideboard",
+        "cocina": "a kitchen counter with cabinets", "estanteria": "a bookshelf", "nevera": "a refrigerator", "silla": "a chair", "taburete": "a stool", "sillon": "an armchair", "sofa": "a sofa", "mesa": "a table", "escritorio": "a desk",
+        "tele": "a television or monitor", "cama": "a bed", "cortina": "a curtain", "radiador": "a radiator", "espejo": "a mirror", "cuadro": "a picture on the wall", "ropa": "clothes hanging on hooks", "campana": "a kitchen range hood",
+        "horno": "an oven or stove", "lavadora": "a washing machine", "ducha": "a shower", "lampara": "a lamp", "caja": "boxes and clutter"}
+_M = {}
+
+
+def _modelos():
+    import torch
+    from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection, CLIPModel, CLIPProcessor
+    if not _M:
+        dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; n = CFG.get("clip_modelo", "openai/clip-vit-base-patch32")
+        _M.update(dev=dev, gp=AutoProcessor.from_pretrained(G), gm=AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval(), cp=CLIPProcessor.from_pretrained(n), cm=CLIPModel.from_pretrained(n).to(dev).eval())
+    return _M
+
+
+def giro(c):
+    """cuartos de vuelta (antihorarios) para que la foto quede derecha"""
+    u = np.asarray(c.R)[:, 2]                                                 # hacia dónde cae «arriba» en la foto (y hacia abajo)
+    return (0 if u[1] < 0 else 2) if abs(u[1]) >= abs(u[0]) else (1 if u[0] > 0 else 3)
+
+
+def girar_caja(b, w, h, k):
+    """la caja (u0, v0, u1, v1) de una foto w × h tras np.rot90(foto, k)"""
+    u0, v0, u1, v1 = b
+    for _ in range(k): u0, v0, u1, v1 = v0, w - u1, v1, w - u0; w, h = h, w
+    return u0, v0, u1, v1
+
+
+def superficie(b, n=9):
+    """puntos de las caras de la caja"""
+    q = np.linspace(-0.5, 0.5, n); A = np.array(np.meshgrid(q, q, q)).reshape(3, -1).T; A = A[(np.abs(A) > 0.49).any(1)]
+    x, y, z = A[:, 0] * b["sx"], A[:, 1] * b["sy"], A[:, 2] * (b["z1"] - b["z0"]) + (b["z0"] + b["z1"]) / 2; c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
+    return np.c_[b["cx"] + c * x - s * y, b["cy"] + s * x + c * y, z]
+
+
+def mejores(cams, b, X, n=3):
+    """las fotos donde la caja sale más entera, grande y despejada, separadas entre sí"""
+    S = superficie(b); d = X - [b["cx"], b["cy"], 0]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
+    m = (np.abs(d[:, 0] * c + d[:, 1] * s) < b["sx"] / 2 + 0.03) & (np.abs(-d[:, 0] * s + d[:, 1] * c) < b["sy"] / 2 + 0.03) & (X[:, 2] > b["z0"] - 0.02) & (X[:, 2] < b["z1"] + 0.02); P = X[m]
+    if len(P) < 30: return []
+    P = P[np.random.default_rng(0).choice(len(P), min(600, len(P)), replace=False)]; L = []
+    for i, c_ in enumerate(cams):
+        R, t = np.asarray(c_.R), np.asarray(c_.t); q = S @ R.T + t; f = q[:, 2] > 0.15
+        if f.mean() < 0.7: continue
+        u, v = c_.fx * q[f, 0] / q[f, 2] + c_.cx, c_.fy * q[f, 1] / q[f, 2] + c_.cy; den = ((u > 0) & (u < c_.w) & (v > 0) & (v < c_.h)).mean()
+        if den < 0.4: continue
+        q0 = (max(0, u.min()), max(0, v.min()), min(c_.w, u.max()), min(c_.h, v.max())); ar = (q0[2] - q0[0]) * (q0[3] - q0[1]) / (c_.w * c_.h); L.append((den * f.mean() * min(ar, 0.45) ** 0.5, i, q0))
+    out = []
+    for no, i, q0 in sorted(L, reverse=True)[:14]:
+        ok = g.visibles(cams[i], P)[0].mean(); cams[i].libre(); out.append((no * (0.2 + ok), i, q0, float(ok)))
+    ele = []
+    for x in sorted(out, reverse=True):
+        if all(abs(x[1] - y[1]) > max(3, len(cams) // 40) for y in ele): ele.append(x)
+        if len(ele) == n: break
+    return ele
+
+
+def mirar(t, objetos, tipos=None, n=2):
+    import torch
+    X = np.load(t.ruta("nube.npz"))["xyz"].astype(np.float64); cams = g.camaras(t); M = _modelos(); out = {}; tx = ". ".join(DINO) + "."; kc = list(CLIP)
+    for o in objetos:
+        if tipos and o["tipo"] not in tipos: continue
+        V = mejores(cams, o["caja"], X, n + 1); D = {}; K = []
+        if not V: out[o["id"]] = dict(visto=0.0, dino={}, clip={}); continue
+        for j, (_, i, q, ok) in enumerate(V):
+            c = cams[i]; k = giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); q = girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]
+            def rec(p): m = p * max(q[2] - q[0], q[3] - q[1]); return [int(max(0, q[0] - m)), int(max(0, q[1] - m)), int(min(W, q[2] + m)), int(min(H, q[3] + m))]
+            r = rec(0.08)
+            if r[2] - r[0] < 24 or r[3] - r[1] < 24: continue
+            K.append(Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy()))
+            if j < n:
+                r = rec(0.45); f = Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy()); b = (q[0] - r[0], q[1] - r[1], q[2] - r[0], q[3] - r[1])
+                with torch.no_grad(): e = M["gp"](images=f, text=tx, return_tensors="pt").to(M["dev"]); z = M["gp"].post_process_grounded_object_detection(M["gm"](**e), e.input_ids, threshold=0.2, text_threshold=0.18, target_sizes=[f.size[::-1]])[0]
+                D_ = {}
+                for bx, sc, lb in zip(z["boxes"].tolist(), z["scores"].tolist(), z.get("text_labels", z.get("labels"))):
+                    a = max(0, min(b[2], bx[2]) - max(b[0], bx[0])) * max(0, min(b[3], bx[3]) - max(b[1], bx[1])); un = (b[2] - b[0]) * (b[3] - b[1]) + (bx[2] - bx[0]) * (bx[3] - bx[1]) - a
+                    for l in DINO:
+                        if l in str(lb): D_[l] = max(D_.get(l, 0), sc * a / max(1, un))
+                for l, v in D_.items(): D[l] = D.get(l, 0) + v / min(n, len(V))
+        if K:
+            with torch.no_grad(): pr = M["cm"](**M["cp"](text=["a photo of " + CLIP[k] for k in kc], images=K, return_tensors="pt", padding=True).to(M["dev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+        out[o["id"]] = dict(visto=round(max(v[3] for v in V), 2), dino={k: round(float(v), 3) for k, v in D.items() if v > 0.03}, clip={k: round(float(v), 3) for k, v in zip(kc, pr) if v > 0.02} if K else {})
+    return out

@@ -115,3 +115,9 @@ def test_hojas_de_cajas_del_detector():
     D = [("cabinet door", .49, .44, .59, .21, .96), ("cabinet door", .49, .26, .41, .22, .97), ("drawer", .4, .09, .78, .04, .99), ("cabinet door", .48, .59, .74, .21, .95), ("cabinet door drawer", .29, .11, .42, .21, .97), ("cabinet door", .49, .12, .26, .22, .97), ("wardrobe", .42, .09, .78, .05, .98), ("wardrobe", .27, .44, .76, .2, .96)]
     M, h = ed.hojas_de_cajas(D, 1.93, 0.54); assert len(h) == 4 and M[0] == .09 and M[1] == .78      # cuatro puertas y el mueble, sin la pared de al lado
     assert ed.hojas_de_cajas([("open shelf", .5, 0, 1, 0, 1)], 1, 1) is None
+
+
+def test_girar_caja_igual_que_la_foto():
+    import verificador as ve
+    im = np.zeros((40, 60), int); im[5:12, 20:31] = 1
+    for k in range(4): z = np.argwhere(np.rot90(im, k)); u0, v0, u1, v1 = ve.girar_caja((20, 5, 31, 12), 60, 40, k); assert (z[:, 1].min(), z[:, 0].min(), z[:, 1].max() + 1, z[:, 0].max() + 1) == (u0, v0, u1, v1)
