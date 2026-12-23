@@ -19,3 +19,14 @@ def test_dos_sillas_juntas_siguen_siendo_dos():
 
 def test_teclado_sobre_la_mesa_no_es_silla():
     X, o, s = monta(trozo(0, .45, 0, .5, .05, .95), trozo(.6, 1.1, -.3, 0, .73, .81)); r = eo.sillas_dobles(T, o, X, [], s); assert len(r) == 1 and r[0]["id"] == 0
+
+
+def _bano(n_banera, n_silla, con_inodoro):
+    r = np.random.default_rng(1); P = np.c_[r.uniform(0.0, 1.5, 600), r.uniform(0.0, 0.7, 600), r.uniform(0.05, 0.55, 600)]; W = np.c_[r.uniform(1.8, 2.2, 400), r.uniform(0.0, 0.6, 400), r.uniform(0.05, 0.8, 400)]
+    X = np.r_[P, W]; C = np.full((1000, 3), 200, np.uint8); ins = lambda t, n, a, b: dict(tipo=t, n=n, votos={i: n for i in range(a, b)}, tipos={t: n * 0.8}); L = [ins("banera", n_banera, 0, 600)] + ([ins("inodoro", 5, 600, 1000)] if con_inodoro else [])
+    silla = dict(id=0, tipo="silla", nombre="silla", detecciones=n_silla, caja=dict(cx=.75, cy=.35, sx=.6, sy=.5, yaw=0.0, z0=0.0, z1=.9), idx=[0]); med = dict(caja=dict(x0=0.0, x1=2.5, y0=0.0, y1=2.5))
+    eo.CFG["recortes"] = False; return sorted(o["tipo"] for o in eo.sanitarios(T, L, [silla], np.arange(1000), X, C, med, 0.4, []))
+
+
+def test_una_banera_dudosa_no_se_come_una_silla():
+    assert _bano(4, 9, False) == ["silla"]; assert "silla" in _bano(4, 9, True); assert _bano(12, 3, True) == ["banera", "inodoro"]

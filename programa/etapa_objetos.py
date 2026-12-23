@@ -1090,8 +1090,12 @@ def sanitarios(t, insts, objetos, sub, X, C, med, f_voto, cams):
                     o["sobre"] = True; b["z1"] = q["caja"]["z1"]; b["yaw"] = q["caja"]["yaw"]; k = min(q["caja"]["sx"], q["caja"]["sy"]) - 0.06
                     b["sx"], b["sy"] = min(b["sx"], 0.55 if q["caja"]["sx"] >= q["caja"]["sy"] else k), min(b["sy"], k if q["caja"]["sx"] >= q["caja"]["sy"] else 0.55); o["mueble"] = q["id"]; break
         else:
-            for q in objetos:
-                if q["tipo"] in ("silla", "sillon", "mesa", "mesita", "sofa", "cama", "electrodomestico", "mueble_bajo") and _cubre(q["caja"], b) > 0.6: quitar.add(id(q))
+            # (23 dic noche) el banco cazó una bañera inventada encima de una silla de verdad (42898752: 81,6 → 40,8): si el mueble que hay en el sitio
+            # se detectó más veces que la pieza de baño, manda el mueble; y una bañera sola, sin inodoro, necesita verse mucho
+            en_sitio = [q for q in objetos if q["tipo"] in ("silla", "sillon", "mesa", "mesita", "sofa", "cama", "electrodomestico", "mueble_bajo") and _cubre(q["caja"], b) > 0.6]
+            if any(q.get("detecciones", 0) >= ins["n"] for q in en_sitio): continue
+            if tp == "banera" and ins["n"] < 8 and not any(i_["tipo"] == "inodoro" and i_["n"] >= 3 for i_ in insts): continue
+            quitar.update(id(q) for q in en_sitio)
         nuevos.append(o)
     if not nuevos: return objetos
     objetos = [o for o in objetos if id(o) not in quitar]; viejo = {o["id"]: o for o in objetos}

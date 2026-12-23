@@ -140,6 +140,7 @@ def ejecutar(tid, dir_banco):
     pares = []
     for i, g in enumerate(gt):
         for j, o in enumerate(nos):
+            if o["tipo"] in ("inodoro", "lavabo", "banera"): continue   # Apple no los puntúa aquí: un lavabo encastrado no puede quitarle la pareja a su mueble (igual que en diciembre, cuando no existían)
             # (9 dic 19:05) también tienen que coincidir en ALTURA: si no, el armario colgado de la cocina se emparejaba con el
             # mueble de abajo (están uno encima del otro en planta) y los dos salían mal
             gz, oz = g["caja"], o["caja"]; solape = min(gz["z1"], oz["z1"]) - max(gz["z0"], oz["z0"])

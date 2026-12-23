@@ -192,7 +192,7 @@ def ejecutar(t):
                 lim[eje + lado] = float(np.percentile(Xm[:, k], 1 if lado == "0" else 99))
                 pet.append({"tipo": "video", "texto": f"No veo bien una de las paredes ({'izquierda' if lado == '0' else 'derecha'} según el primer vídeo): grábala de frente entera."})
     caja = {k: float(v) for k, v in lim.items()}
-    if CFG.get("paredes_por_techo", True):
+    if CFG.get("paredes_por_techo", False):   # (23 dic noche) APAGADO: en las 16 primeras casas del banco sube 1 y baja 2 (47895739 38,5 → 17,8; 41159586 81,8 → 75,0)
         caja, hechos = recortar_por_techo(caja, Xm, Nm, H, Cxy, picos_)
         if hechos: print("paredes por el techo:", "; ".join(hechos), flush=True); t.log("paredes por el techo: " + "; ".join(hechos))
     mg = float(CFG.get("paredes_margen", 0.0))   # ensancha la habitación medida (metros); 0 = como estaba
