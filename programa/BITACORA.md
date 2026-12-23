@@ -1285,3 +1285,17 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - Comprobación: época 0 11,94, época 1 11,86 (el actual 11,82): en el error no mejora. Falta ver la nota en casas.
 - Modelo subido a la rama modelos (modelos/rtdetr_afinado), el actual (rtdetr_u15) no se toca. Flujo `banco-afinado`
   → `banco/resultados_afinado.json`, mismas salas y ajustes que `resultados_val2.json`. Sustituir solo si sube la nota.
+
+### 2026-12-23 23:00 UTC — dibujo y reconocimiento (sesión de chat; Pol: «súbelo y no pares»)
+- **Segunda mirada** (`verificador.py`, `segunda_mirada` 0,12, SigLIP2): cada armario, mueble bajo o estantería se vuelve a mirar en sus
+  mejores fotos; si es puerta, pared, espejo o ventana se quita (las puertas se dibujan abiertas). Simulado, falta la nota del banco.
+- **Sillas dobles** (`sillas_dobles`): una silla a menos de 90 cm de otra mejor vista y sobre otro mueble es la misma cosa contada dos veces.
+- **Mesas de cristal** (`sin_puntos.py`): la nube no tiene puntos en el cristal; se colocan cruzando los recuadros del detector en varias fotos.
+- **Recorte por el techo, APAGADO** (`paredes_por_techo`): en 16 casas subía 1 y bajaba 2.
+- **Bañeras y lavabos**: una bañera dudosa ya no quita una silla o una mesa; los sanitarios no emparejan con muebles de Apple en el examen.
+- **Dibujo**: butacas orientadas por su respaldo real (puntos a 50-95 cm), color de la luz deducido del rodapié blanco (`balance_de_blancos`),
+  paredes de la misma pintura igualadas, chimeneas, lámparas, vista real por la ventana, encimeras, azulejos y aparatos por su foto.
+- **Medición** (`combis_val2.json`, 8 ajustes): 0 = nada nuevo · 1 = solo segunda mirada · 2 = solo sillas dobles · 3 = solo mesas de cristal ·
+  4 = todo · 5 = todo + visto_frac 0,5 · 6 = todo + nota mínima 0,40 · 7 = las dos cosas. Se activa lo que suba en los dos grupos de salas.
+- **Cola de GitHub**: con 80 casas en cola la web de Nexora estuvo 25 minutos sin publicarse. Máximo 2 casas a la vez por pasada (`max-parallel`),
+  y si se cancela una pasada ya no se guardan resultados vacíos.

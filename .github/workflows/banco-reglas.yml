@@ -24,7 +24,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 12   # para no frenar la ronda de ajustes
+      max-parallel: 2   # la web de Nexora se publica con la misma cola: no llenarla
       matrix:
         casa: ${{ fromJSON(needs.lista.outputs.casas) }}
     steps:
@@ -68,7 +68,7 @@ jobs:
           path: ${{ runner.temp }}/resultado/
   juntar:
     needs: casa
-    if: always()
+    if: ${{ !cancelled() }}   # si se cancela, no se guardan resultados vacíos encima de los buenos
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

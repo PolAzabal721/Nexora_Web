@@ -152,6 +152,7 @@ def test_quitar_la_bombilla_no_vuelve_nada_azul():
     for c in ([182, 186, 188], [190, 186, 180], [178, 172, 160], [150, 131, 108], [90, 100, 130]):
         d = ed.sin_tono_de_bombilla(c, luz); assert d[2] <= d[0] + 1 or c[2] >= c[0] - 3
     assert ed.sin_tono_de_bombilla([90, 100, 130], luz) == [90, 100, 130]
+    d = ed.sin_tono_de_bombilla([140, 114, 86], luz); assert abs((d[1] - d[2]) / (d[0] - d[2]) - 28 / 54) < .01      # un marrón no se vuelve oliva
 
 
 def test_misma_pintura_iguala_paredes_y_respeta_la_de_acento():

@@ -685,7 +685,7 @@ def misma_pintura(paredes):
     C = np.array([w["color_liso"] for w in L], float); T = C / np.maximum(1, C.sum(1, keepdims=True)); m = np.median(C, 0); tm = np.median(T, 0)
     ig = (np.abs(T - tm).max(1) < 0.045) & (C.sum(1) > m.sum() / 1.25) & (C.sum(1) < m.sum() * 1.25)
     if ig.sum() < 2: return
-    c = [int(v) for v in np.median(C[ig], 0)]
+    G = C[ig]; c = [int(v) for v in G[np.argmin(np.abs(G - np.median(G, 0)).sum(1))]]   # la pared más parecida a la mediana (no una mezcla, que cambia el matiz)
     for w, k in zip(L, ig):
         if k: w["color_liso"] = list(c)
 
@@ -696,7 +696,7 @@ def sin_tono_de_bombilla(c, luz):
     if c[2] >= c[0] - 3: return [float(v) for v in c]
     d = c * np.array(luz)
     if d[2] > d[0]: d = np.full(3, float(d @ [0.3, 0.59, 0.11]))              # se pasaba al azul: gris de la misma claridad
-    d[1] = float(np.clip(d[1], min(d[0], d[2]), max(d[0], d[2]))) if d[0] >= d[2] else d[1]   # ni verdoso ni rosado
+    if d[0] >= d[2]: d[1] = d[2] + float(np.clip((c[1] - c[2]) / max(1.0, c[0] - c[2]), 0, 1)) * (d[0] - d[2])   # mismo matiz, menos intenso: ni verdoso ni rosado
     return [float(v) for v in d]
 
 
