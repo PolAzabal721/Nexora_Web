@@ -45,6 +45,12 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   mira el recorte de cada mueble y puntúa qué parece. Los umbrales se sacan de las salas de siempre y se confirman en las no vistas, nunca con el examen (`lista_val`).
 - Dibujo: revelado neutro (AgX viraba la madera a rosa), maderas a juego, butacas, sofá cama con laterales, puertas leídas por el detector.
 
+- **Sillas duplicadas (aviso de Pol, 19:19)**: de 29 sillas inventadas en 75 salas, unas 14 estaban a menos de 90 cm de una buena. `sillas_dobles` une los trozos que juntos miden
+  una sola silla (o que el detector coge con una sola máscara) y quita las «sillas» que son solo una capa a la altura de una mesa. Config `sillas_dobles`. Falta medirlo en el banco.
+- `baldosas.py`: saca la baldosa con dibujo que se repite en el suelo. `cocina.py`: encimera corrida, aparatos separados por su foto, fregadero encastrado, azulejo con su junta.
+- Probado por primera vez en un baño (47895739: nota rápida 21,1, vídeo muy de cerca, 3 muebles inventados) y una cocina (42899486: 67,6; le falta la mesa y dos sillas, que están en la habitación de al lado).
+- Las máscaras quedan en la caché de GitHub (`det23dic-`): la segunda pasada de cada casa será de minutos.
+
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 
