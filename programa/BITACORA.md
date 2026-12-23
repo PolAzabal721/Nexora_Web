@@ -5,6 +5,28 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## REABIERTO (23 dic) — dibujo realista — LEE ESTO PRIMERO
+Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera enseñando. Trabajo hecho en la rama LOCAL `dibujo` (sale de `subir-video`).
+**Sin subir, sin entrenar y sin tocar su PC.** Hecho en un ordenador sin gráfica, así que las notas de aquí (modo rápido) NO se comparan con las del banco.
+
+**Dibujo** (se apaga con `"modelos_casa": false` en escena.json)
+- `modelos_casa.py` (nuevo): cama con colcha de tela simulada, armarios y cajoneras con sus puertas, sillas, mesas, electrodomésticos, baño, alfombras,
+  ventanas y puertas con hueco real, rodapié y franja alta de otro color.
+- `etapa_detalle.py` (nuevo), al final de `etapa_escena`: lee en la foto puertas y tiradores, ventanas, puertas, cuadros, alfombras, tipo de suelo, rodapié y colores.
+- `geometria.textura_nitida`: usa la mejor foto en vez de la mediana de todas (que emborronaba).
+
+**Reconocimiento**
+- Inodoro, lavabo y bañera (antes no existían).
+- `paredes_por_techo`: la habitación acaba donde acaba el techo. 46 casas de `lista` y `lista_val2` (ninguna del examen): superficie media 34,5 → 29,0 m²,
+  muebles de Apple fuera 25 → 29 de 509. La primera versión, sin frenos, dejaba fuera 63 y con 16 casas parecía buena: probar siempre con muchas.
+  FALTA medir su nota con las reglas de siempre antes de darla por buena.
+- Las máscaras de las fotos se guardan aparte: cambiar las paredes ya no obliga a mirar otra vez las fotos.
+
+**Avisos**
+- En el entrenamiento del detector, 221 de 224 vídeos de comprobación eran de salas ya vistas: su «error de comprobación» no valía.
+  `entrenar_rtdetr.py` ya aparta por salas (sin lanzar ningún entrenamiento).
+- La planta de la biblioteca fallaba desde la segunda vez que se usaba (corregido, con prueba).
+
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 

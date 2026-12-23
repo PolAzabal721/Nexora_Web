@@ -15,23 +15,32 @@ def esquinas(b):
     return np.array(out)
 
 
-def diferencia(a, b, m=None):
-    """0 = idénticas. Mezcla color (media por zonas) y forma (estructura en gris), las dos de 0 a ~100.
-    Con máscara m (dónde está el mueble de verdad en la foto) solo cuenta el mueble, no la pared ni el suelo de detrás."""
-    A = np.asarray(a.resize((64, 64))).astype(float); B = np.asarray(b.resize((64, 64))).astype(float)
-    M = np.ones((64, 64), bool) if m is None else (np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize((64, 64))) > 127)
-    if M.sum() < 40: M = np.ones((64, 64), bool)
-    dif = []
-    for i in range(0, 64, 8):          # color por zonas de 8x8, solo donde hay mueble
-        for j in range(0, 64, 8):
-            mm = M[i:i + 8, j:j + 8]
-            if mm.mean() > 0.3:
-                dif.append(np.abs(A[i:i + 8, j:j + 8][mm].mean(0) - B[i:i + 8, j:j + 8][mm].mean(0)).mean())
+def _bordes(I, sigma=1.0):
+    from scipy import ndimage
+    a = ndimage.gaussian_filter(I.astype(np.float32), sigma); gx, gy = ndimage.sobel(a, 1), ndimage.sobel(a, 0); return gx, gy
+
+
+def diferencia(a, b, m=None, lado=192):
+    """0 = idénticas. Mezcla color (por zonas), forma (dónde está lo claro y lo oscuro) y DIBUJO (juntas, patas, cojines, pliegues).
+    (23 dic) antes se comparaba a 64 × 64 y sin mirar los bordes: una caja lisa del mismo color aprobaba aunque a ojo no se pareciera.
+    Con máscara m solo cuenta el mueble. La luz no cuenta en el dibujo: se compara la dirección de los bordes, no su fuerza."""
+    from scipy import ndimage
+    A = np.asarray(a.resize((lado, lado), Image.LANCZOS)).astype(np.float32); B = np.asarray(b.resize((lado, lado), Image.LANCZOS)).astype(np.float32)
+    M = np.ones((lado, lado), bool) if m is None else (np.asarray(Image.fromarray(m.astype(np.uint8) * 255).resize((lado, lado))) > 127)
+    if M.sum() < 360: M = np.ones((lado, lado), bool)
+    dif = []; z = lado // 8
+    for i in range(0, lado, z):
+        for j in range(0, lado, z):
+            mm = M[i:i + z, j:j + z]
+            if mm.mean() > 0.3: dif.append(np.abs(A[i:i + z, j:j + z][mm].mean(0) - B[i:i + z, j:j + z][mm].mean(0)).mean())
     color = float(np.mean(dif)) if dif else float(np.abs(A - B).mean())
-    ga = A.mean(2)[M]; gb = B.mean(2)[M]
-    ga = (ga - ga.mean()) / (ga.std() + 1e-3); gb = (gb - gb.mean()) / (gb.std() + 1e-3)
-    forma = float((1 - np.clip((ga * gb).mean(), -1, 1)) * 50)
-    return round(0.6 * color + 0.4 * forma, 1), round(color, 1), round(forma, 1), A[M].mean(), B[M].mean()
+    ga, gb = ndimage.gaussian_filter(A.mean(2), 2), ndimage.gaussian_filter(B.mean(2), 2); na, nb = (x[M] - x[M].mean() for x in (ga, gb)); na /= na.std() + 1e-3; nb /= nb.std() + 1e-3
+    forma = float((1 - np.clip((na * nb).mean(), -1, 1)) * 50)
+    (ax, ay), (bx, by) = _bordes(A.mean(2), 1.2), _bordes(B.mean(2), 1.2); ma, mb = np.hypot(ax, ay), np.hypot(bx, by); ta, tb = max(12.0, np.percentile(ma[M], 75)), max(12.0, np.percentile(mb[M], 75))
+    ea, eb = (ma > ta) & M, (mb > tb) & M; ha, hb = ndimage.binary_dilation(ea, iterations=4), ndimage.binary_dilation(eb, iterations=4)
+    if ea.sum() < 40 and eb.sum() < 40: dibujo = 0.0                          # los dos lisos
+    else: dibujo = 100 * (1 - 2 * (ea & hb).sum() * (eb & ha).sum() / max(1.0, (ea & hb).sum() * eb.sum() + (eb & ha).sum() * ea.sum()))
+    return round(0.4 * color + 0.25 * forma + 0.35 * float(dibujo), 1), round(color, 1), round(forma, 1), A[M].mean(), B[M].mean()
 
 
 def mascara_mueble(c, P, box, size):

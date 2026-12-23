@@ -351,6 +351,11 @@ def ejecutar(t):
     except Exception as e_: t.log(f"biblioteca: {e_}")
     esc = dict(biblioteca=os.path.join(biblioteca.CARPETA, "indice.json"), medidas=med, paredes=paredes, suelo=suelo, techo=techo, objetos=objs, puntos=puntos,
                render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-1.0))
+    if CFG.get("detalle", True):   # (23 dic) juntas, estilos, camas, ventanas, puertas, cuadros y paredes lisas
+        import etapa_detalle
+        try: etapa_detalle.ejecutar(t, esc, cams, CRUDO)
+        except Exception as e_:
+            import traceback; t.log("detalle: " + traceback.format_exc())
     t.escribir("escena.json", esc); t.escribir("objetos.json", objs)
     t.mensaje(f"Escena lista: {len(objs)} muebles, {len(puntos)} puntos de vista 360")
     return esc
@@ -376,7 +381,7 @@ def buscar_teles(t, objs, paredes, H, px_m=220):
         c0, c1 = int(u0 * px_m), int(u1 * px_m); r0, r1 = int((H - z1) * px_m), int((H - z0) * px_m)
         if c1 - c0 < 40 or r1 - r0 < 40: continue
         reg = img[r0:r1, c0:c1]
-        osc = reg < 0.65 * np.median(img)   # la pantalla refleja la habitación: oscura respecto a la pared, no negra del todo
+        osc = (reg < 0.65 * np.median(img[img > 1])) & (reg > 1)   # (0 = nunca visto, no es negro)  # la pantalla refleja la habitación: oscura respecto a la pared, no negra del todo
         osc = ndimage.binary_opening(osc, iterations=2)
         lab, n = ndimage.label(osc)
         if n == 0: continue
@@ -507,7 +512,7 @@ def refinar_tele(t, o, paredes, H, px_m=220):
     c0, c1 = int(u0 * px_m), int(u1 * px_m); r0, r1 = int((H - z1) * px_m), int((H - z0) * px_m)
     if c1 - c0 < 40 or r1 - r0 < 40: return
     reg = img[r0:r1, c0:c1]
-    osc = ndimage.binary_opening(reg < 0.65 * np.median(img), iterations=2)
+    osc = ndimage.binary_opening((reg < 0.65 * np.median(img[img > 1])) & (reg > 1), iterations=2)   # (0 = nunca visto)
     lab, n = ndimage.label(osc)
     if n == 0: return
     cc = int((uc - u0) * px_m)   # el trozo oscuro que pasa por donde está la tele
@@ -518,7 +523,7 @@ def refinar_tele(t, o, paredes, H, px_m=220):
     ys, xs = np.where(mk)
     x0_, x1_ = np.percentile(xs, 0.5), np.percentile(xs, 99.5); y0_, y1_ = np.percentile(ys, 0.5), np.percentile(ys, 99.5)
     ancho = (x1_ - x0_) / px_m; alto = (y1_ - y0_) / px_m; lleno = mk.sum() / max(1, (x1_ - x0_) * (y1_ - y0_))
-    if ancho <= ancho0 * 1.15 or ancho > 2.6 or not (1.3 < ancho / max(alto, 1e-3) < 2.4) or lleno < 0.55: return
+    if ancho <= ancho0 * 1.15 or ancho > 2.6 or not (1.3 < ancho / max(alto, 1e-3) < 2.4) or lleno < float(CFG.get("tele_lleno", 0.78)): return   # (23 dic) 0,55 → 0,78: una pantalla llena su rectángulo; una mancha oscura no
     um = u0 + (x0_ + x1_) / 2 / px_m; cen = a + um * eu + nor * max(d, 0.06)
     b.update(cx=float(cen[0]), cy=float(cen[1]), sx=float(ancho), sy=0.06, yaw=math.atan2(eu[1], eu[0]))
     zt0 = max(H - (r0 + y1_) / px_m, b["z0"] - 0.1)   # proyectada en la pared sale algo más baja (está delante)

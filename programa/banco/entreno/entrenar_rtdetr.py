@@ -20,6 +20,22 @@ def filas_de(datos):
     return filas
 
 
+def salas():
+    """vídeo → sala (Apple graba cada habitación varias veces: visit_id)"""
+    import csv
+    ruta = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "raw_train_val_splits.csv")
+    return {f["video_id"]: f["visit_id"] for f in csv.DictReader(open(ruta))}
+
+
+def apartar(videos, parte=20, semilla=3):
+    """(23 dic) vídeos de comprobación, apartando SALAS enteras. Antes se apartaban vídeos sueltos y casi todas las salas de comprobación
+    salían también en el entreno (221 de 224): el error de comprobación no decía si el modelo generaliza."""
+    v2s = salas(); por = {}
+    for v in sorted(set(videos)): por.setdefault(v2s.get(v, v), []).append(v)
+    ss = sorted(por); random.Random(semilla).shuffle(ss)
+    return {v for s in ss[:max(5, len(ss) // parte)] for v in por[s]}
+
+
 class Datos(torch.utils.data.Dataset):
     def __init__(self, filas, proc, girar):
         self.filas, self.proc, self.girar = filas, proc, girar
@@ -33,10 +49,29 @@ class Datos(torch.utils.data.Dataset):
         if self.girar:
             from PIL import ImageEnhance
             im = ImageEnhance.Brightness(im).enhance(random.uniform(0.75, 1.25)); im = ImageEnhance.Color(im).enhance(random.uniform(0.8, 1.2))
+            if os.environ.get("AUMENTO", "1") == "1": im, cajas, cls = como_movil(im, cajas, cls)
         anot = dict(image_id=i, annotations=[dict(bbox=[x0, y0, x1 - x0, y1 - y0], category_id=c, area=(x1 - x0) * (y1 - y0), iscrowd=0)
                                              for (x0, y0, x1, y1), c in zip(cajas, cls)])
         e = self.proc(images=im, annotations=anot, return_tensors="pt")
         return e["pixel_values"][0], e["labels"][0]
+
+
+def como_movil(im, cajas, cls, rnd=random):
+    """(23 dic) variedad como la de un vídeo de móvil: acercar (recorte del 60-100 %), desenfoque, tono de la luz y compresión"""
+    from PIL import ImageFilter
+    import io
+    W, H = im.size
+    if rnd.random() < 0.6:
+        f = rnd.uniform(0.6, 1.0); w, h = int(W * f), int(H * f); x, y = rnd.randint(0, W - w), rnd.randint(0, H - h); cj, cl = [], []
+        for (x0, y0, x1, y1), c in zip(cajas, cls):
+            a0, b0, a1, b1 = max(x0, x) - x, max(y0, y) - y, min(x1, x + w) - x, min(y1, y + h) - y
+            if a1 - a0 > 12 and b1 - b0 > 12 and (a1 - a0) * (b1 - b0) > 0.3 * (x1 - x0) * (y1 - y0): cj.append([a0, b0, a1, b1]); cl.append(c)
+        if cj: im, cajas, cls = im.crop((x, y, x + w, y + h)), cj, cl
+    if rnd.random() < 0.3: im = im.filter(ImageFilter.GaussianBlur(rnd.uniform(0.4, 1.6)))
+    if rnd.random() < 0.4:
+        r, b = rnd.uniform(0.88, 1.12), rnd.uniform(0.88, 1.12); R, G, B = im.split(); im = Image.merge("RGB", (R.point(lambda v: min(255, int(v * r))), G, B.point(lambda v: min(255, int(v * b)))))
+    if rnd.random() < 0.3: q = io.BytesIO(); im.save(q, "JPEG", quality=rnd.randint(30, 75)); im = Image.open(q).convert("RGB")
+    return im, cajas, cls
 
 
 def juntar(b):
@@ -47,8 +82,7 @@ def main(datos, epocas=8, salida=None, base="PekingU/rtdetr_v2_r50vd"):
     from transformers import RTDetrImageProcessor, RTDetrV2ForObjectDetection
     salida = salida or os.path.join(datos, "rtdetr"); os.makedirs(salida, exist_ok=True)
     filas = filas_de(datos)
-    videos = sorted({a["video"] for _, a in filas}); random.Random(3).shuffle(videos)
-    aparte = set(videos[:max(5, len(videos) // 20)])
+    aparte = apartar([a["video"] for _, a in filas])
     tr = [x for x in filas if x[1]["video"] not in aparte]; va = [x for x in filas if x[1]["video"] in aparte][:2000]
     refuerzo = {CLASES.index(c) for c in os.environ.get("REFUERZO", "").split(",") if c}   # las fotos con estos muebles salen dos veces
     if refuerzo:

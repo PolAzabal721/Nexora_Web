@@ -114,6 +114,70 @@ def textura_plano(cams, origen, eje_u, eje_v, ancho_m, alto_m, px_m=200, max_cam
     return np.clip(med, 0, 255).astype(np.uint8), cob
 
 
+def igualar_fotos(cams, X, n=5000, vueltas=4):
+    """(23 dic) el móvil cambia la exposición y el tono de una foto a otra: el mismo mueble sale claro en una y pardo en otra. Se miran los mismos
+    puntos 3D en muchas fotos y se saca la ganancia de cada una (c.gan, por canal) para que todas coincidan. Devuelve los puntos y su color ya igualado"""
+    rng = np.random.default_rng(0); P = X[rng.choice(len(X), min(n, len(X)), replace=False)].astype(np.float64); V = []
+    for c in cams: c.gan = np.ones(3, np.float32)
+    sel = cams[::max(1, len(cams) // 90)]
+    for c in sel:
+        ok, u, v, z = visibles(c, P); col = np.full((len(P), 3), np.nan, np.float32)
+        if ok.sum() > 30: q = muestrear(c.imagen(), u[ok], v[ok]); q[(q.max(1) > 250) | (q.max(1) < 12)] = np.nan; col[ok] = q
+        V.append(np.log(col)); c.libre()
+    V = np.array(V); G = np.zeros((len(sel), 3), np.float32)
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        for _ in range(vueltas):
+            M = np.nanmedian(V + G[:, None], 0); D = np.nanmedian(M[None] - V, 1); bien = np.isfinite(D).all(1) & (np.isfinite(V[..., 0]).sum(1) > 60); G = np.where(bien[:, None], np.clip(D, -0.9, 0.9), 0); G -= np.median(G, 0)
+        M = np.nanmedian(V + G[:, None], 0)
+    G = G.mean(1, keepdims=True) + 0.5 * (G - G.mean(1, keepdims=True))        # el brillo, entero; el tono, a medias (con el móvil pegado a algo de color, engaña)
+    T = np.array([cams.index(c) for c in sel])
+    for i, c in enumerate(cams): c.gan = np.exp(np.array([np.interp(i, T, G[:, k]) for k in range(3)], np.float32))
+    ok = np.isfinite(M).all(1); return P[ok], np.exp(M[ok])
+
+
+def cara(b, k):
+    """cara k (y0, y1, x0, x1) de una caja: origen, eje u (izquierda → derecha vista desde fuera), eje v, ancho, alto, normal"""
+    c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); ux, uy, up = np.array([c, s, 0.0]), np.array([-s, c, 0.0]), np.array([0, 0, 1.0]); C = np.array([b["cx"], b["cy"], b["z0"]]); ex, ey, al = b["sx"] / 2, b["sy"] / 2, b["z1"] - b["z0"]
+    return {"y0": (C - ex * ux - ey * uy, ux, up, 2 * ex, al, -uy), "y1": (C + ex * ux + ey * uy, -ux, up, 2 * ex, al, uy), "x0": (C - ex * ux + ey * uy, -uy, up, 2 * ey, al, -ux), "x1": (C + ex * ux - ey * uy, uy, up, 2 * ey, al, ux)}[k]
+
+
+def _detalle(img):
+    a = img.astype(np.float32).mean(2)[::2, ::2]; return float((a[1:-1, 1:-1] * 4 - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:]).var())
+
+
+def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6):
+    """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
+    centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color."""
+    W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
+    X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []
+    for c in cams:
+        if (c.C - cen) @ normal < 0.05: continue                             # cámara detrás del plano: ve la otra cara (la pared desde el pasillo)
+        d = cen - c.C; dist = np.linalg.norm(d); fr = abs(d @ normal) / dist
+        if fr < 0.3: continue
+        ok, u, v, z = visibles(c, Xs); c._prof = None
+        if ok.mean() < 0.12: continue
+        pun.append([fr ** 1.5 * ok.mean() ** 1.5 / (0.6 + dist), c])
+    if not pun: return np.zeros((H, W, 3), np.uint8), 0.0
+    pun = sorted(pun, key=lambda x: -x[0])[:max_cams * 3]; nit = [_detalle(c.imagen()) for _, c in pun]; m = np.median(nit) + 1e-6
+    for p, n in zip(pun, nit): p[0] *= min(1.6, (n / m)) ** 0.5
+    pun.sort(key=lambda x: -x[0]); acc = np.zeros((len(X), 3), np.float32); pes = np.zeros(len(X), np.float32)
+    from scipy import ndimage
+    for _, c in pun[:max_cams]:
+        ok, u, v, z = visibles(c, X)
+        if ok.mean() < 0.02: c.libre(); continue
+        col = np.zeros((len(X), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()
+        com = ok & (pes > 0.5)
+        if com.sum() > 200: gan = np.clip((np.median(acc[com] / pes[com, None], 0) + 4) / (np.median(col[com], 0) + 4), 0.7, 1.45); col *= gan
+        k = ok.reshape(H, W); borde = np.clip(ndimage.distance_transform_edt(np.pad(k, 1))[1:-1, 1:-1] / 14.0, 0.02, 1).ravel() * ok; w = borde * (1 - np.clip(pes, 0, 1)); acc += col * w[:, None]; pes += w
+    for _, c in pun: c.libre()
+    im = np.where(pes[:, None] > 0.02, acc / np.maximum(pes[:, None], 1e-6), np.nan).reshape(H, W, 3); cob = float((pes > 0.02).mean())
+    global ULTIMA_MASCARA
+    ULTIMA_MASCARA = (pes > 0.02).reshape(H, W)
+    return np.clip(rellenar(im), 0, 255).astype(np.uint8), cob
+
+
 def rellenar(img):
     """rellena los NaN (zonas no vistas) desde los vecinos (pirámide push-pull)"""
     v = np.nan_to_num(img); w = (~np.isnan(img[..., :1])).astype(np.float32)

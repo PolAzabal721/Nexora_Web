@@ -1,0 +1,617 @@
+# Etapa 5b (23 dic): lo que hace que cada mueble se parezca al de verdad, sacado de las fotos:
+#  - a qué lado mira cada mueble, dónde están las juntas de sus puertas y cajones y qué estantes van abiertos;
+#  - el tipo de silla, mesa y electrodoméstico (CLIP mirando el recorte del mueble);
+#  - la cama: altura del colchón, cabecero y colores de colcha y almohadas;
+#  - ventanas, puertas y cuadros de cada pared (GroundingDINO + SAM en unas fotos, proyectado sobre la pared);
+#  - paredes lisas: pintura limpia con su color en vez de la foto a parches.
+# Todo se puede apagar en config: "detalle": false (o "detalle_huecos", "detalle_estilos", "pared_lisa", "detalle_paneles").
+import os, math, json
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+from comun import CFG
+import geometria as g
+
+CARAS = {"y0": (0, -1), "y1": (0, 1), "x0": (-1, 0), "x1": (1, 0)}
+
+
+# ------------------------------------------------------------------ orientación
+def esquina_mundo(b, lx, ly):
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); return np.array([b["cx"] + lx * c - ly * s, b["cy"] + lx * s + ly * c])
+
+
+def a_pared(p, B): return min(p[0] - B["x0"], B["x1"] - p[0], p[1] - B["y0"], B["y1"] - p[1])
+
+
+def cara_frente(b, B, cama=False):
+    """la cara contraria a la que está pegada a la pared; si dudan dos, manda la larga (la cama, al revés: los pies son una cara corta)"""
+    ex, ey = b["sx"] / 2, b["sy"] / 2; op = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}; mejor = None
+    for k, (nx, ny) in CARAS.items():
+        ancho = b["sx"] if ny else b["sy"]; otro = b["sy"] if ny else b["sx"]
+        if cama and ancho > otro * 1.12: continue
+        d = max(0.0, a_pared(esquina_mundo(b, nx * ex, ny * ey), B))
+        coste = d - (0 if cama else 0.18 * (ancho >= otro * 1.12)) + (0 if cama else 0.18 * (otro >= ancho * 1.12))
+        if mejor is None or coste < mejor[0]: mejor = (coste, op[k])
+    return mejor[1]
+
+
+# ------------------------------------------------------------------ juntas de puertas y cajones en la foto del frente
+def panelar(img, W, H, px=160):
+    """img: foto del frente (fila 0 arriba), W × H metros → lista de paneles u0,u1,v0,v1 (v desde abajo) con tipo y color; None si no se ve nada claro"""
+    w, h = max(24, int(W * px)), max(24, int(H * px)); im = np.asarray(Image.fromarray(img).convert("RGB").resize((w, h), Image.LANCZOS)).astype(np.float32)
+    gr = ndimage.gaussian_filter(im.mean(2), 0.8); lado = max(3, int(0.02 * px))
+    # junta = línea fina más oscura (o más clara) que sus dos lados, o escalón de color
+    def linea(a, eje):
+        m1, m2 = np.roll(a, lado, eje), np.roll(a, -lado, eje); fina = np.maximum(np.minimum(m1, m2) - a, (a - np.maximum(m1, m2)) * 0.7); paso = np.abs(np.roll(a, 2, eje) - np.roll(a, -2, eje)) * 0.55
+        return np.maximum(fina, paso)
+    V, Z = linea(gr, 1), linea(gr, 0); mv, mh = int(0.14 * px), int(0.09 * px); U = float(CFG.get("junta_min", 6.0)); hojas = []; fuerza = []
+    def cortar(r0, r1, c0, c1, prof):
+        mejor = None; q = ndimage.maximum_filter1d(V[r0:r1, c0:c1], 3, axis=1); s = np.percentile(q, 45, axis=0) if q.size else np.zeros(1)
+        pic = (s > 1.6 * U) & (s >= ndimage.maximum_filter1d(s, 5)); _, np_ = ndimage.label(pic)
+        if r1 - r0 < 0.6 * px and np_ >= 4 and np_ / ((c1 - c0) / px) > 5: hojas.append((r0, r1, c0, c1, True)); fuerza.append(1); return   # muchas rayas juntas: libros o cosas en un estante
+        if prof < 6:
+            if c1 - c0 >= 2 * mv:
+                s = np.percentile(ndimage.maximum_filter1d(V[r0:r1, c0:c1], 5, axis=1), 25, axis=0); uv = float(np.clip(3.2 * np.median(s), U * 0.5, U)); s[:mv] = 0; s[c1 - c0 - mv:] = 0; k = int(np.argmax(s))
+                if s[k] > uv: mejor = (s[k], "v", c0 + k)
+            if r1 - r0 >= 2 * mh:
+                s = np.percentile(ndimage.maximum_filter1d(Z[r0:r1, c0:c1], 5, axis=0), 25, axis=1); uh = float(np.clip(3.2 * np.median(s), U * 0.5, U)); s[:mh] = 0; s[r1 - r0 - mh:] = 0; k = int(np.argmax(s))
+                if s[k] > uh and (mejor is None or s[k] > mejor[0]): mejor = (s[k], "h", r0 + k)
+        if mejor is None: hojas.append((r0, r1, c0, c1, False)); return
+        fuerza.append(mejor[0])
+        if mejor[1] == "v": cortar(r0, r1, c0, mejor[2], prof + 1); cortar(r0, r1, mejor[2], c1, prof + 1)
+        else: cortar(r0, mejor[2], c0, c1, prof + 1); cortar(mejor[2], r1, c0, c1, prof + 1)
+    cortar(0, h, 0, w, 0)
+    if not fuerza: return None
+    gen = np.median(im.reshape(-1, 3), 0); out = []
+    for r0, r1, c0, c1, lleno in hojas:
+        m = max(2, int(0.02 * px)); q = im[r0 + m:max(r0 + m + 1, r1 - m), c0 + m:max(c0 + m + 1, c1 - m)]; col = np.median(q.reshape(-1, 3), 0); an, al = (c1 - c0) / px, (r1 - r0) / px
+        var = float(np.percentile(np.abs(q - col).mean(2), 75)); osc = col.mean() < gen.mean() * 0.72
+        tipo = "hueco" if lleno or (var > 26 or (osc and var > 13)) and al > 0.14 else ("cajon" if al < 0.55 and an > al * 1.3 else "puerta")
+        out.append(dict(u0=c0 / w, u1=c1 / w, v0=1 - r1 / h, v1=1 - r0 / h, tipo=tipo, color=[int(v) for v in col], textura=round(var, 1), lleno=bool(lleno)))
+    return out
+
+
+def veta(q, px=160):
+    """cuánto dibujo fino tiene un frente: un lacado casi nada, la madera bastante (los tiradores y sombras no cuentan: es la mediana)"""
+    a = q.astype(np.float32).mean(2); return float(np.median(np.abs(a - ndimage.gaussian_filter(a, 0.02 * px))) * 128 / max(40.0, float(np.median(a))))
+
+
+def _parecido(a, b): return float(np.abs(np.asarray(a, float) - np.asarray(b, float)).mean())
+
+
+def color_del_mueble(P):
+    """el color que más superficie de frente ocupa (los que se parecen suman juntos)"""
+    A = [((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]) * (0.35 if p["tipo"] == "hueco" else 1.0) * (0.3 if p.get("visto", 1) < 0.6 else 1.0), p["color"]) for p in P]
+    return max(A, key=lambda x: sum(a for a, c in A if _parecido(c, x[1]) < 24))[1] if A else None
+
+
+def ajustar_frente(P, W, H):
+    """la caja medida coge a veces cosas de los lados (una chaqueta, la pared, el suelo): se quitan de los bordes los trozos que no son del
+    mueble y se corrigen los «huecos» que en realidad son un frente tapado o con veta marcada. Devuelve (paneles, u0, u1): la parte de la caja que es mueble"""
+    if not P: return P, 0.0, 1.0
+    base = color_del_mueble(P); P = [dict(p) for p in P]; es = lambda p: _parecido(p["color"], base) < 34
+    lim = dict(u0=0.0, u1=1.0, v0=0.0, v1=1.0)
+    for lado, otro in (("u0", "u1"), ("u1", "u0"), ("v0", "v1"), ("v1", "v0")):
+        for _ in range(3):
+            toca = [p for p in P if abs(p[lado] - lim[lado]) < 0.012]
+            if not toca or len(toca) == len(P) or any(es(p) for p in toca): break
+            nuevo = (min if lado[1] == "0" else max)(p[otro] for p in toca)
+            if (nuevo if lado[1] == "0" else 1 - nuevo) > (0.45 if lado[0] == "u" else 0.3): break
+            lim[lado] = nuevo; Q = []
+            for p in P:                                                       # lo que queda dentro del nuevo límite
+                p = dict(p); p[lado] = max(p[lado], nuevo) if lado[1] == "0" else min(p[lado], nuevo)
+                if p["u1"] - p["u0"] > 0.012 and p["v1"] - p["v0"] > 0.012: Q.append(p)
+            P = Q
+    an, al = lim["u1"] - lim["u0"], lim["v1"] - lim["v0"]
+    for p in P:
+        for a, b, l, e in (("u0", "u1", lim["u0"], an), ("v0", "v1", lim["v0"], al)): p[a], p[b] = (p[a] - l) / e, (p[b] - l) / e
+        w, h = (p["u1"] - p["u0"]) * W * an, (p["v1"] - p["v0"]) * H * al
+        tapado = p.get("visto", 1) < 0.6
+        if p["tipo"] == "hueco" and (tapado or (es(p) and p.get("textura", 0) < 40)): p["tipo"] = "cajon" if h < 0.55 and w > h * 1.3 else "puerta"
+        if tapado: p["color"] = list(base)
+    return P, lim["u0"], lim["u1"]
+
+
+def tiradores(q, px=160):
+    """tiradores en la foto de un frente: manchas alargadas y finas que destacan del fondo → [(u, v desde abajo, horizontal, largo m)]"""
+    h, w = q.shape[:2]
+    if h < 10 or w < 10: return []
+    a = q.astype(np.float32).mean(2); f = ndimage.median_filter(a, size=(max(3, int(0.09 * px)) | 1,) * 2, mode="nearest"); d = ndimage.gaussian_filter(np.abs(a - f), 0.7); u = max(11.0, 4 * float(np.median(d)) + 4); lab, n = ndimage.label(ndimage.binary_closing(d > u, iterations=1)); C = []
+    for k, sl in enumerate(ndimage.find_objects(lab), 1):
+        r, c = sl; al, an = (r.stop - r.start) / px, (c.stop - c.start) / px; lg, gr = max(al, an), min(al, an); m = 0.012 * px
+        if not (0.05 <= lg <= 0.34 and gr <= 0.055 and lg > 2.1 * gr) or c.start < m * (an < al) or c.stop > w - m * (an < al) or r.start < m * 0.5 or r.stop > h - m * 0.5: continue
+        C.append((float(d[sl][lab[sl] == k].sum()), (c.start + c.stop) / 2 / w, 1 - (r.start + r.stop) / 2 / h, an > al, round(float(np.clip(lg, 0.08, 0.32)), 3)))
+    C.sort(reverse=True)
+    if not C: return []
+    out = [C[0]] + [x for x in C[1:2] if x[0] > 0.5 * C[0][0] and x[3] == C[0][3] and abs(x[2] - C[0][2]) < 0.12 and abs(x[1] - C[0][1]) > 0.3]
+    return [x[1:] for x in out]
+
+
+def limpiar_paneles(P, W, H):
+    """paneles creíbles: una puerta de 1,5 m son varias; los frentes de tono parecido quedan del mismo color; las bisagras, según el tirador"""
+    if P is None: return None
+    out = []
+    for p in P:
+        an = (p["u1"] - p["u0"]) * W
+        if p["tipo"] == "puerta" and (p["v1"] - p["v0"]) * H < 0.75 and any(q[2] for q in p.get("tiradores", [])): p["tipo"] = "cajon"   # tirador tumbado: cajón o abatible
+        if p["tipo"] == "puerta" and an > 0.75:                             # puerta demasiado ancha: es un par (o más) cuya junta no se ve
+            n = max(2, round(an / 0.5)); ps = [dict(p, u0=p["u0"] + (p["u1"] - p["u0"]) * i / n, u1=p["u0"] + (p["u1"] - p["u0"]) * (i + 1) / n) for i in range(n)]
+            for q in ps: q.pop("tiradores", None)
+            out += ps
+        else: out.append(p)
+    fr = [p for p in out if p["tipo"] != "hueco"]
+    if fr:
+        C = np.array([p["color"] for p in fr], float); base = np.median(C, 0)
+        for p, c in zip(fr, C):
+            if np.abs(c - base).mean() < 26: p["color"] = [int(v) for v in base]
+    pt = sorted((p for p in out if p["tipo"] == "puerta"), key=lambda p: (round(p["v0"], 1), p["u0"]))
+    for i, p in enumerate(pt):                                                # puertas vecinas: tiradores juntos; si se ve el tirador, manda él
+        T_ = p.get("tiradores"); p["bisagra"] = ("i" if T_[0][0] > 0.5 else "d") if T_ else ("i" if i % 2 == 0 else "d")
+    return out
+
+
+def sin_lo_de_delante(vista, o, objs, cara):
+    """marca como no visto el trozo de frente que tapa otro mueble arrimado (la cama delante de la cajonera)"""
+    org, eu, _, an, al, nor = cara; h, w = vista.shape
+    for q in objs:
+        if q is o or q["tipo"] in ("lampara_techo", "cortina", "alfombra", "cuadro", "puerta", "tele", "silla"): continue
+        b = q["caja"]; E = np.array([esquina_mundo(b, sx * b["sx"] / 2, sy * b["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]) - org[:2]; d, u = E @ nor[:2], E @ eu[:2]
+        if d.max() < 0.05 or d.min() > 0.30: continue
+        u0, u1 = max(0, u.min()), min(an, u.max()); z1 = min(al, b["z1"] - org[2]); z0 = max(0, b["z0"] - org[2])
+        if u1 > u0 and z1 > z0: vista[int((1 - z1 / al) * h):int((1 - z0 / al) * h), int(u0 / an * w):int(u1 / an * w)] = False
+    return vista
+
+
+def frente_de_foto(img, W, H, vista=None, px=160):
+    """foto del frente → (paneles listos para dibujar, u0, u1). vista: qué parte de la foto se vio de verdad (lo demás es relleno)"""
+    P = panelar(img, W, H, px)
+    if P is None: return None, 0.0, 1.0
+    if vista is not None:
+        h, w = vista.shape
+        for p in P: q = vista[int((1 - p["v1"]) * h):int((1 - p["v0"]) * h) + 1, int(p["u0"] * w):int(p["u1"] * w) + 1]; p["visto"] = float(q.mean()) if q.size else 0.0
+    w, h = max(24, int(W * px)), max(24, int(H * px)); im = np.asarray(Image.fromarray(img).resize((w, h), Image.LANCZOS)); m = int(0.015 * px)
+    for p in P:
+        p["veta"] = round(veta(im[int((1 - p["v1"]) * h) + m:int((1 - p["v0"]) * h) - m, int(p["u0"] * w) + m:int(p["u1"] * w) - m], px), 2) if (p["u1"] - p["u0"]) * w > 3 * m and (p["v1"] - p["v0"]) * h > 3 * m else None
+        k = (max(p["color"]) - min(p["color"])) / max(1, max(p["color"])); r_, g_, b_ = p["color"]; p["madera"] = bool(((p["veta"] or 0) > 1.2 and k > 0.07 or k > 0.36) and r_ >= g_ >= b_ and g_ - b_ >= 0.22 * (r_ - b_))
+        if p["tipo"] == "hueco": continue
+        T_ = tiradores(im[int((1 - p["v1"]) * h) + m:int((1 - p["v0"]) * h) - m, int(p["u0"] * w) + m:int(p["u1"] * w) - m], px)
+        if T_ and p.get("visto", 1) > 0.6: p["tiradores"] = T_
+    P, u0, u1 = ajustar_frente(P, W, H); return limpiar_paneles(P, W * (u1 - u0), H), u0, u1
+
+
+# ------------------------------------------------------------------ estilo por el recorte (CLIP)
+ESTILOS = {
+    "silla": {"madera": ["a wooden dining chair", "a folding wooden chair"], "tapizada": ["an upholstered fabric dining chair", "a leather dining chair"], "oficina": ["an office swivel chair with wheels", "a gaming chair"],
+              "concha": ["a molded plastic shell chair with wooden legs"], "taburete": ["a stool without backrest", "a bar stool"]},
+    "mesa": {"redonda": ["a round table"], "escritorio": ["a desk with a computer"], "cristal": ["a glass table"], "patas": ["a rectangular dining table with four legs", "a kitchen table"]},
+    "mesita": {"redonda": ["a round coffee table"], "cristal": ["a glass coffee table"], "patas": ["a rectangular coffee table", "a small side table"], "cajonera": ["a bedside table with drawers", "a chest of drawers"]},
+    "electrodomestico": {"nevera": ["a refrigerator"], "lavadora": ["a washing machine"], "lavavajillas": ["a dishwasher"], "horno": ["a built-in oven"], "cocina": ["a kitchen stove with an oven", "a gas cooker"]},
+}
+_CLIP = {}
+
+
+def estilos_clip(t, objs):
+    import torch
+    from transformers import CLIPModel, CLIPProcessor
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    if not _CLIP:
+        n = CFG.get("clip_modelo", "openai/clip-vit-base-patch32"); _CLIP.update(m=CLIPModel.from_pretrained(n).to(dev).eval(), p=CLIPProcessor.from_pretrained(n))
+    out = {}
+    for o in objs:
+        T_ = ESTILOS.get(o["tipo"]); r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
+        if not T_ or not os.path.exists(r): continue
+        tx = [(k, s) for k, L in T_.items() for s in L]
+        with torch.no_grad():
+            e = _CLIP["p"](text=["a photo of " + s for _, s in tx], images=[Image.open(r).convert("RGB")], return_tensors="pt", padding=True).to(dev); pr = _CLIP["m"](**e).logits_per_image.softmax(-1)[0].cpu().numpy()
+        d = {k: float(sum(p for (q, _), p in zip(tx, pr) if q == k)) for k in T_}; out[o["id"]] = d
+    return out
+
+
+def decidir_estilo(o, d, P=None):
+    """CLIP propone y las medidas mandan"""
+    b = o["caja"]; alto = b["z1"] - b["z0"]; larg, corto = max(b["sx"], b["sy"]), min(b["sx"], b["sy"]); d = dict(d or {})
+    if o["tipo"] == "silla":
+        if b["z1"] > 0.80: d["taburete"] = 0
+        elif b["z1"] < 0.62 and not d: return "taburete"
+        d.setdefault("madera", 0.01)
+    if o["tipo"] in ("mesa", "mesita"):
+        if corto / max(larg, 1e-3) < 0.82: d["redonda"] = 0
+        elif P is not None:                                                  # planta del tablero: el círculo ocupa el 78 % de su caja, el cuadrado casi todo
+            c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); q = P[P[:, 2] > b["z1"] - 0.06][:, :2] - [b["cx"], b["cy"]]; lx, ly = np.abs(q @ [c, s]) / (b["sx"] / 2), np.abs(q @ [-s, c]) / (b["sy"] / 2)
+            esq = ((lx > 0.74) & (ly > 0.74) & (lx < 1.02) & (ly < 1.02)).sum() / max(1, len(q))
+            if len(q) > 200: d["redonda"] = d.get("redonda", 0) * (0.15 if esq > 0.035 else 1.0) + (0.35 if esq < 0.008 else 0)
+        if larg > 1.9 or b["z1"] < 0.6: d["escritorio"] = 0
+    if o["tipo"] == "electrodomestico":
+        if alto > 1.2: return "nevera"
+        d["nevera"] = d.get("nevera", 0) * (1 if alto > 1.0 else 0.2)
+        if b["z0"] > 0.35: return "horno"
+    if not d or max(d.values()) <= 0: return None
+    k = max(d, key=d.get); return None if k == "patas" else k
+
+
+# ------------------------------------------------------------------ cama
+def detalle_cama(o, X, N, C, B):
+    b = o["caja"]; fr = cara_frente(b, B, cama=True); c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; lx, ly = d @ [c, s], d @ [-s, c]; ex, ey = b["sx"] / 2, b["sy"] / 2
+    m = (np.abs(lx) < ex + 0.03) & (np.abs(ly) < ey + 0.03) & (X[:, 2] > 0.08) & (X[:, 2] < 1.5); nx, ny = CARAS[fr]; L = ey if ny else ex
+    u = (lx * nx + ly * ny)[m] / L; P = X[m]; Q = C[m].astype(float); Nz = N[m][:, 2]; r = {}                       # u = 1 pies, −1 cabecera
+    # ¿la cabecera está de verdad al otro lado? lo alto (almohadas, cabecero) manda si es claro
+    a1, a2 = (np.percentile(P[q, 2], 92) if q.sum() > 60 else 0 for q in (u < -0.8, u > 0.8))
+    if a2 > a1 + 0.18: fr = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}[fr]; u = -u; a1 = a2
+    med = (np.abs(u) < 0.55) & (Nz > 0.8)
+    if med.sum() > 80: r["alto_colchon"] = float(np.clip(np.median(P[med, 2]) - 0.02, 0.32, 0.72)); r["color_colcha"] = [int(v) for v in np.median(Q[med], 0)]
+    zc = r.get("alto_colchon", 0.5); al = (u < -0.62) & (u > -0.95) & (P[:, 2] > zc) & (P[:, 2] < zc + 0.25)
+    if al.sum() > 60: r["color_almohada"] = [int(v) for v in np.percentile(Q[al], 65, axis=0)]
+    ba = (P[:, 2] < zc - 0.2) & (np.abs(Nz) < 0.4)
+    if ba.sum() > 60: r["color_base"] = [int(v) for v in np.median(Q[ba], 0)]
+    cab = (u < -0.9) & (P[:, 2] > zc + 0.12); r["con_cabecero"] = bool(cab.sum() > 80)
+    if cab.sum() > 80: r["alto_cabecero"] = float(np.clip(np.percentile(P[cab, 2], 90), zc + 0.2, zc + 0.62))
+    return fr, r
+
+
+# ------------------------------------------------------------------ ventanas, puertas y cuadros de las paredes
+HUECOS = {"ventana": ["window"], "puerta": ["door"], "cuadro": ["picture frame", "poster", "painting"], "espejo": ["mirror"], "tele": ["tv", "monitor"]}
+
+
+def detectar_en_paredes(t, ims):
+    """ventanas, puertas y cuadros buscados sobre la imagen ENDEREZADA de cada pared: las cajas ya son rectángulos en metros.
+    ims: {nombre: (imagen, vista, px por metro)} → {nombre: {tipo: [rectángulos]}}"""
+    import torch
+    from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
+    dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; gp, gm = AutoProcessor.from_pretrained(G), AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval()
+    texto = ". ".join(x for L in HUECOS.values() for x in L) + "."; out = {}
+    for n, (im, vista, px) in ims.items():
+        out[n] = {k: [] for k in HUECOS}
+        if vista.mean() < 0.05: continue
+        a = im.copy(); a[~vista] = np.median(im[vista], 0); f = Image.fromarray(a); H_, W_ = vista.shape
+        with torch.no_grad():
+            e = gp(images=f, text=texto, return_tensors="pt").to(dev); r = gp.post_process_grounded_object_detection(gm(**e), e.input_ids, threshold=float(CFG.get("hueco_umbral", 0.28)), text_threshold=0.22, target_sizes=[(H_, W_)])[0]
+        for bx, lb, sc in zip(r["boxes"].tolist(), r.get("text_labels", r.get("labels")), r["scores"].tolist()):
+            k = next((k for k, L in HUECOS.items() if any(x in str(lb) for x in L)), None); x0, y0, x1, y1 = [max(0, v) for v in bx]
+            if k is None or (x1 - x0) * (y1 - y0) > 0.8 * W_ * H_: continue
+            q = vista[int(y0):int(y1) + 1, int(x0):int(x1) + 1]; out[n][k].append(dict(u0=x0 / px, u1=x1 / px, z0=(H_ - y1) / px, z1=(H_ - y0) / px, lleno=float(q.mean()) if q.size else 0.0, voto=float(sc)))
+    return out
+
+
+def ajustar_cuadro(im, vista, px, m):
+    """im: trozo de pared con el cuadro y m metros de margen → (recorte, du0, du1, dz0, dz1 en metros) justo por el borde del marco; None si está cortado"""
+    k = int(m * px); H_, W_ = im.shape[:2]; ani = np.ones((H_, W_), bool); ani[k:H_ - k, k:W_ - k] = False
+    if vista[ani].mean() < 0.72: return None                                 # parte del cuadro o de su alrededor no se ve
+    a = im.astype(np.float32); f = np.median(a[ani & vista], 0); d = ndimage.gaussian_filter(np.abs(a - f).mean(2), 1.5) > 14; q = int(0.25 * H_), int(0.25 * W_)
+    fi, co = d[:, q[1]:W_ - q[1]].mean(1) > 0.45, d[q[0]:H_ - q[0]].mean(0) > 0.45
+    if fi.sum() < 0.4 * H_ or co.sum() < 0.4 * W_: return im[k:H_ - k, k:W_ - k], 0.0, 0.0, 0.0, 0.0
+    r0, r1 = np.where(fi)[0][[0, -1]]; c0, c1 = np.where(co)[0][[0, -1]]
+    if r0 < 3 or c0 < 3 or r1 > H_ - 4 or c1 > W_ - 4: r0, r1, c0, c1 = max(r0, k), min(r1, H_ - k), max(c0, k), min(c1, W_ - k)
+    return im[r0:r1, c0:c1], (c0 - k) / px, (c1 - (W_ - k)) / px, ((H_ - k) - r1) / px, (k - r0) / px
+
+
+def elegir_huecos(h, L, H, objs_u):
+    """medidas creíbles y sin pisarse. objs_u: tramos (u0, u1, tipo) de lo que ya hay delante de la pared"""
+    def pisa(a, b): return max(0, min(a["u1"], b["u1"]) - max(a["u0"], b["u0"])) * max(0, min(a["z1"], b["z1"]) - max(a["z0"], b["z0"])) / max(1e-6, (a["u1"] - a["u0"]) * (a["z1"] - a["z0"]))
+    ven, pue, cua = [], [], []; T_ = [(k, q) for k in ("ventana", "puerta", "cuadro") for q in h[k]]
+    h = {k: [q for q in h[k] if not any(j != k and q["voto"] < 1.15 * r["voto"] and q["voto"] <= r["voto"] * (0.999 if k == "cuadro" else 1.15) and pisa(q, r) > 0.6 and pisa(r, q) > 0.6 for j, r in T_)] for k in ("ventana", "puerta", "cuadro")}   # el mismo rectángulo con dos nombres: ante la duda, cuadro
+    for v in sorted(h["ventana"], key=lambda v: -(v["u1"] - v["u0"]) * (v["z1"] - v["z0"])):
+        if v["u1"] - v["u0"] >= 0.45 and v["z1"] - v["z0"] >= 0.6 and v["lleno"] > 0.55 and v["z1"] > 1.4 and v["z0"] < H - 0.6: ven.append(dict(v, z1=min(v["z1"], H - 0.06), z0=0.0 if v["z0"] < 0.25 else v["z0"], u0=max(0.05, v["u0"]), u1=min(L - 0.05, v["u1"])))
+    for q in sorted(h["puerta"], key=lambda v: -v["voto"]):
+        an, al = q["u1"] - q["u0"], q["z1"] - q["z0"]
+        if 0.5 <= an <= 1.25 and q["z1"] > 1.75 and al > 1.2 and q["lleno"] > 0.5 and not any(pisa(q, v) > 0.3 for v in ven + pue):
+            m = (q["u0"] + q["u1"]) / 2; an = min(max(an - 0.1, 0.65), 0.95); zt = float(np.clip(q["z1"] - 0.05, 1.95, min(2.15, H - 0.12)))
+            if m - an / 2 > 0.03 and m + an / 2 < L - 0.03: pue.append(dict(u0=m - an / 2, u1=m + an / 2, z0=0.0, z1=zt, voto=q["voto"]))
+    for c in sorted(h["cuadro"], key=lambda v: -v["voto"]):
+        an, al = c["u1"] - c["u0"], c["z1"] - c["z0"]
+        if 0.12 <= an <= 1.8 and 0.12 <= al <= 1.6 and c["z0"] > 0.55 and c["lleno"] > 0.68 and not any(pisa(c, v) > 0.25 for v in ven + pue + cua): cua.append(c)
+    return ven, pue, cua
+
+
+def pared_lisa(img, quitar, px=220, vista=None):
+    """¿pared pintada? → (color o None, detalle). Se mira por trozos de 25 cm que se hayan visto de verdad y sin nada delante: en una pared pintada
+    muchos son lisos aunque tenga cosas; en una de ladrillo, madera o azulejo casi ninguno. quitar: rectángulos (u0,u1,z0,z1) que no cuentan"""
+    h, w = img.shape[:2]; m = np.ones((h, w), bool) if vista is None else vista.copy()
+    for u0, u1, z0, z1 in quitar: m[max(0, h - int(z1 * px)):max(0, h - int(max(0, z0) * px)), max(0, int(u0 * px)):max(0, int(u1 * px))] = False
+    n = int(0.25 * px); T_, V_ = [], []; a = img.astype(np.float32); alta = a.mean(2) - ndimage.gaussian_filter(a.mean(2), n * 0.35)
+    for r in range(0, h - n + 1, n // 2):
+        for c in range(0, w - n + 1, n // 2):
+            if m[r:r + n, c:c + n].mean() > 0.93: V_.append(float(np.percentile(np.abs(alta[r:r + n, c:c + n]), 90))); T_.append(np.median(a[r:r + n, c:c + n].reshape(-1, 3), 0))
+    if not T_: return [], "nada a la vista"
+    T_, V_ = np.array(T_), np.array(V_); ok = V_ < float(CFG.get("pared_lisa_textura", 8.0)); inf = f"{ok.sum()} de {len(ok)} trozos lisos"
+    if ok.sum() >= max(3, 0.05 * len(ok)):
+        L = T_[ok]; lum = L.mean(1); L = L[lum >= np.percentile(lum, 35)]; return [int(v) for v in np.median(L, 0)], inf
+    mezcla = float(np.median(np.abs(T_ - np.median(T_, 0)).mean(1)))          # con textura de verdad, los trozos se parecen entre sí; con cosas delante, no
+    if len(ok) >= 24 and mezcla < 22: return None, inf + f", dibujo parejo ({mezcla:.0f})"
+    return [], inf                                                            # llena de cosas: que mande el color de las demás paredes
+
+
+def franjas(im, vista, quitar, H, px=160):
+    """rodapié y franja alta de una pared pintada, por el color medio de cada altura (solo lo visto y sin muebles delante) → (rodapié {alto, color} o None, franja {z, color} o None)"""
+    h, w = vista.shape; m = vista.copy()
+    for u0, u1, z0, z1 in quitar: m[max(0, h - int(z1 * px)):max(0, h - int(max(0, z0) * px)), max(0, int(u0 * px)):max(0, int(u1 * px))] = False
+    a = im.astype(np.float32); per = np.full((h, 3), np.nan, np.float32); n = m.sum(1)
+    for r in range(h):
+        if n[r] > 0.12 * px: per[r] = np.median(a[r][m[r]], 0)
+    z = lambda r: (h - r) / px; med = per[int(h * 0.35):int(h * 0.65)]; med = med[np.isfinite(med[:, 0])]
+    if len(med) < 10: return None, None
+    base = np.median(med, 0); dif = np.abs(per - base).mean(1); rod = fra = None
+    # rodapié: de abajo hacia arriba, distinto de la pared y de pronto igual
+    bajos = [r for r in range(h - 1, int(h - 0.40 * px), -1) if np.isfinite(dif[r])]
+    if len(bajos) > 12:
+        g_ = np.array([dif[r] for r in bajos]); cor = [i for i in range(4, len(bajos) - 5) if np.median(g_[max(0, i - 5):i]) > 20 and np.median(g_[i + 1:i + 7]) < 13]
+        i = max(cor, key=lambda i: float(np.median(g_[max(0, i - 4):i]) - np.median(g_[i:i + 4]))) if cor else 0
+        if cor and 0.04 <= z(bajos[i]) <= 0.36: rod = dict(alto=round(z(bajos[i]), 3), color=[int(v) for v in np.median(per[[r for r in bajos[max(0, i - 14):i]]], 0)])
+    alt = [r for r in range(int(0.02 * h), int(0.34 * h)) if np.isfinite(dif[r])]
+    if len(alt) > 0.2 * h:
+        g_ = np.array([dif[r] for r in alt]); cor = [i for i in range(8, len(alt) - 8) if np.median(g_[:i]) > 24 and np.median(g_[i:]) < 14 and np.median(g_[max(0, i - 6):i]) > 18]
+        salto = lambda i: float(np.median(g_[max(0, i - 6):i]) - np.median(g_[i:i + 6]))
+        if cor: i = max(cor, key=salto); fra = dict(z=round(z(alt[i]), 3), color=[int(v) for v in np.median(per[alt[:i]], 0)])
+    return rod, fra
+
+
+# ------------------------------------------------------------------ suelo, alfombras y techo
+SUELOS = {"espiga": ["a herringbone parquet floor"], "tarima": ["a wooden plank floor", "a laminate wood floor"], "baldosa": ["a ceramic tile floor", "large floor tiles with grout"], "marmol": ["a marble floor"],
+          "terrazo": ["a terrazzo floor"], "cemento": ["a smooth concrete floor"], "moqueta": ["a carpet"]}
+
+
+def mesa_sin_cajonera(t, objs):
+    """un escritorio con una cajonera al lado salía como una mesa larga que atraviesa la cajonera: la mesa acaba donde empieza el mueble"""
+    for m in objs:
+        if m["tipo"] != "mesa": continue
+        b = m["caja"]; eje = "x" if b["sx"] >= b["sy"] else "y"; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); L = b["s" + eje]
+        for q in objs:
+            if q["tipo"] not in ("mueble_bajo", "armario") or q["caja"]["z0"] > 0.3 or q["caja"]["z1"] < b["z1"] - 0.10: continue
+            E = np.array([esquina_mundo(q["caja"], sx * q["caja"]["sx"] / 2, sy * q["caja"]["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]) - [b["cx"], b["cy"]]; lx, ly = E @ [c, s], E @ [-s, c]
+            if eje == "y": lx, ly = ly, lx
+            u0, u1 = lx.min(), lx.max(); w0, w1 = ly.min(), ly.max(); A = b["sy" if eje == "x" else "sx"]
+            if min(u1, L / 2) - max(u0, -L / 2) < 0.08 or min(w1, A / 2) - max(w0, -A / 2) < 0.3 * A: continue
+            a, z = (-L / 2, u0) if (u0 + u1) > 0 else (u1, L / 2)
+            if z - a < 0.6: continue
+            m_ = (a + z) / 2; d = np.array([c, s]) if eje == "x" else np.array([-s, c]); b["cx"], b["cy"] = float(b["cx"] + d[0] * m_), float(b["cy"] + d[1] * m_); b["s" + eje] = float(z - a); L = z - a; t.log(f"mesa recortada junto a {q.get('nombre')}: {z - a:.2f} m")
+
+
+def suelo(t, esc, cams):
+    """suelo enderezado: las alfombras se buscan ahí (antes su color se tomaba por el del suelo) y el tipo de suelo lo dice CLIP en los trozos que quedan"""
+    import torch
+    from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
+    B = esc["medidas"]["caja"]; W, D = B["x1"] - B["x0"], B["y1"] - B["y0"]; px = 160; ex, ey, up = np.eye(3); objs = esc["objetos"]
+    im, cob = g.textura_nitida(cams, np.array([B["x0"], B["y0"], 0.0]), ex, ey, W, D, normal=up, px_m=px, max_cams=14)
+    if cob < 0.05: return
+    vista = g.ULTIMA_MASCARA; h, w = vista.shape; dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; gp, gm = AutoProcessor.from_pretrained(G), AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval()
+    a = im.copy(); a[~vista] = np.median(im[vista], 0); alf = []
+    with torch.no_grad():
+        e = gp(images=Image.fromarray(a), text="rug. carpet.", return_tensors="pt").to(dev); r = gp.post_process_grounded_object_detection(gm(**e), e.input_ids, threshold=0.28, text_threshold=0.2, target_sizes=[(h, w)])[0]
+    for sc, bx in sorted(zip(r["scores"].tolist(), r["boxes"].tolist()), reverse=True):
+        q = dict(x0=max(0, bx[0]) / px, x1=min(w, bx[2]) / px, y0=(h - min(h, bx[3])) / px, y1=(h - max(0, bx[1])) / px); an, al = q["x1"] - q["x0"], q["y1"] - q["y0"]
+        if not (0.5 < max(an, al) < 4.5 and min(an, al) > 0.35) or an * al > 0.7 * W * D or any(min(q["x1"], z["x1"]) - max(q["x0"], z["x0"]) > 0.05 and min(q["y1"], z["y1"]) - max(q["y0"], z["y0"]) > 0.05 for z in alf): continue
+        R_ = (int(max(0, bx[1])), int(bx[3]), int(max(0, bx[0])), int(bx[2])); z, v = im[R_[0]:R_[1], R_[2]:R_[3]].astype(np.float32), vista[R_[0]:R_[1], R_[2]:R_[3]]
+        if v.mean() <= 0.5: continue
+        hh, ww = v.shape; c_ = z[hh // 4:hh - hh // 4, ww // 4:ww - ww // 4][v[hh // 4:hh - hh // 4, ww // 4:ww - ww // 4]]   # se ajusta al borde de la alfombra: su color, no el del suelo que asoma
+        if len(c_) > 50:
+            igual = (np.abs(z - np.median(c_, 0)).mean(2) < 26) & v; fi, co = igual.sum(1) > 0.45 * np.maximum(v.sum(1), 0.3 * ww), igual.sum(0) > 0.45 * np.maximum(v.sum(0), 0.3 * hh)
+            if fi.mean() > 0.5 and co.mean() > 0.5: r0, r1 = np.where(fi)[0][[0, -1]]; c0, c1 = np.where(co)[0][[0, -1]]; q = dict(x0=q["x0"] + c0 / px, x1=q["x0"] + (c1 + 1) / px, y0=q["y1"] - (r1 + 1) / px, y1=q["y1"] - r0 / px)
+        alf.append(q)
+    libre = vista.copy()
+    for q in alf: libre[max(0, int(h - (q["y1"] + 0.05) * px)):int(h - (q["y0"] - 0.05) * px), max(0, int((q["x0"] - 0.05) * px)):int((q["x1"] + 0.05) * px)] = False
+    for o in objs:
+        if o["tipo"] in ("lampara_techo", "alfombra", "cuadro"): continue
+        b = o["caja"]; E = np.array([esquina_mundo(b, sx * b["sx"] / 2, sy * b["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]) - [B["x0"], B["y0"]]; (x0, y0), (x1, y1) = E.min(0), E.max(0)
+        libre[max(0, int(h - y1 * px)):max(0, int(h - y0 * px)), max(0, int(x0 * px)):max(0, int(x1 * px))] = False
+    tr = []
+    for n in (int(0.5 * px), int(0.32 * px)):
+        for y in range(0, h - n, n // 2):
+            for x in range(0, w - n, n // 2):
+                if libre[y:y + n, x:x + n].mean() > 0.97: tr.append(im[y:y + n, x:x + n])
+        if len(tr) >= 3: break
+    if tr:
+        from transformers import CLIPModel, CLIPProcessor
+        if not _CLIP: n_ = CFG.get("clip_modelo", "openai/clip-vit-base-patch32"); _CLIP.update(m=CLIPModel.from_pretrained(n_).to(dev).eval(), p=CLIPProcessor.from_pretrained(n_))
+        tx = [(k, z) for k, L in SUELOS.items() for z in L]; tr = tr[:: max(1, len(tr) // 24)]
+        with torch.no_grad(): pr = _CLIP["m"](**_CLIP["p"](text=["a photo of " + z for _, z in tx], images=[Image.fromarray(z).resize((224, 224)) for z in tr], return_tensors="pt", padding=True).to(dev)).logits_per_image.softmax(-1).cpu().numpy()
+        P = {k: pr[:, [i for i, (q, _) in enumerate(tx) if q == k]].sum(1) for k in SUELOS}; nota = {k: float(np.sort(P[k])[::-1][:3].mean()) * {"moqueta": 0.6, "cemento": 0.6, "espiga": 1.3}.get(k, 1.0) for k in P}   # basta con que se vea claro en 3 trozos (los demás pueden ser una alfombra sin detectar)
+        tipo = max(nota, key=nota.get); mej = np.argsort(-P[tipo])[:max(2, min(5, len(tr) // 3))]; q_ = np.concatenate([tr[i].reshape(-1, 3) for i in mej]).astype(float); l_ = q_.mean(1); col = np.median(q_[(l_ > np.percentile(l_, 45)) & (l_ < np.percentile(l_, 92)) | (len(l_) < 50)], 0); m_ = col.mean(); col = m_ + (col - m_) * min(1.0, 0.62 * m_ / max(1.0, col.max() - col.min()))   # (ningún suelo es de color chillón)
+        esc["suelo"].update(tipo=tipo, color=[int(v) for v in col]); t.log(f"suelo: {tipo} {esc['suelo']['color']} ({len(tr)} trozos; " + ", ".join(f"{k} {nota[k]:.2f}" for k in P) + ")")
+    if alf or tr:                                                             # las del detector (trozos sueltos) sobran si el suelo se ve bien
+        viejas = [o for o in objs if o["tipo"] == "alfombra"]; objs[:] = [o for o in objs if o["tipo"] != "alfombra"]; sig = max([o["id"] for o in objs] + [-1]) + 1
+        for k, q in enumerate(alf):
+            an, al = q["x1"] - q["x0"], q["y1"] - q["y0"]; ti, c_ = g.textura_nitida(cams, np.array([B["x0"] + q["x0"], B["y0"] + q["y0"], 0.0]), ex, ey, an, al, normal=up, px_m=300, max_cams=10); v = g.ULTIMA_MASCARA; col = [int(x) for x in np.median(ti[v], 0)] if c_ else [150, 140, 130]
+            o = dict(id=sig + k, tipo="alfombra", nombre="alfombra" + (f" {k + 1}" if len(alf) > 1 else ""), confianza=0.5, detecciones=1, puntos=0, color=col, texturas={}, desde_fotos=True, caja=dict(cx=float(B["x0"] + (q["x0"] + q["x1"]) / 2), cy=float(B["y0"] + (q["y0"] + q["y1"]) / 2), sx=float(an), sy=float(al), yaw=0.0, z0=0.0, z1=0.012))
+            if c_ > 0.9 and float(np.percentile(np.abs(ti.astype(float) - col).mean(2), 80)) > 14: n_ = f"obj{o['id']}_arriba.jpg"; Image.fromarray(ti).save(t.ruta("texturas", n_), quality=92); o["texturas"]["arriba"] = n_   # con dibujo; si es lisa, mejor limpia
+            objs.append(o)
+        t.log(f"alfombras: {len(viejas)} → {len(alf)}")
+
+
+def techo(t, esc, cams):
+    B, H = esc["medidas"]["caja"], esc["medidas"]["alto"]; im, cob = g.textura_nitida(cams, np.array([B["x0"], B["y1"], H]), np.eye(3)[0], -np.eye(3)[1], B["x1"] - B["x0"], B["y1"] - B["y0"], normal=-np.eye(3)[2], px_m=160, max_cams=10)
+    col, inf = pared_lisa(im, [], px=160, vista=g.ULTIMA_MASCARA) if cob > 0.03 else ([], "sin ver")
+    if col: esc["techo"]["_medido"] = col
+    if col is not None: esc["techo"]["color_liso"] = [int(min(250, 0.5 * c + 0.5 * m)) for c, m in zip(col, [max(sum(col) / 3, 205)] * 3)] if col else [236, 235, 232]
+    t.log(f"techo: {esc['techo'].get('color_liso', 'con su textura')} ({inf})")
+
+
+def cortinas_en_su_ventana(t, esc):
+    """una cortina va en una ventana. Las que hay cerca de una se centran en ella; las que se «ampliaron» por una pared clara sin ventana se quitan"""
+    V = []
+    for w in esc["paredes"]:
+        a = np.array(w["a"], float); L = np.linalg.norm(np.array(w["b"]) - a); eu = (np.array(w["b"]) - a) / L
+        V += [(a, eu, np.array([eu[1], -eu[0]]), L, v) for v in w.get("ventanas", [])]
+    if not V: return
+    H = esc["medidas"]["alto"]; quedan = []; puestas = {}
+    for o in esc["objetos"]:
+        if o["tipo"] != "cortina": quedan.append(o); continue
+        b = o["caja"]; p = np.array([b["cx"], b["cy"]]); r = max(b["sx"], b["sy"]) / 2; mejor = None
+        for i, (a, eu, nor, L, v) in enumerate(V):
+            u, d = (p - a) @ eu, (p - a) @ nor; h = max(0, v["u0"] - u, u - v["u1"]) + max(0, d - 0.5)
+            if h < 0.3 + min(r, 0.7) and (mejor is None or h < mejor[0]): mejor = (h, i, u)
+        if mejor is None:
+            if o.get("texturas", {}).get("tela") or r > 0.5: t.log(f"{o.get('nombre')}: sin ventana cerca, quitada"); continue
+            quedan.append(o); continue
+        puestas.setdefault(mejor[1], []).append(o)
+    for i, os_ in puestas.items():                                            # una a cada lado de la ventana, recogidas, sin taparla
+        a, eu, nor, L, v = V[i]; col = max(os_, key=lambda o: max(o["color"]) - min(o["color"])); an = float(np.clip((v["u1"] - v["u0"]) * 0.22, 0.22, 0.5)); sig = max([o["id"] for o in esc["objetos"]]) + 1
+        for k, u in enumerate((v["u0"] - 0.02, v["u1"] + 0.02)):
+            u = float(np.clip(u, an / 2 + 0.02, L - an / 2 - 0.02)); c = a + eu * u + nor * 0.09; o = os_[k] if k < len(os_) else json.loads(json.dumps(os_[0]))
+            if k >= len(os_): o["id"] = sig + 10 * i; o["nombre"] = os_[0].get("nombre", "cortina") + " (pareja)"
+            o["color"] = col["color"]; o.setdefault("texturas", {}).pop("tela", None); o["opaca"] = max(col["color"]) - min(col["color"]) > 30 or sum(col["color"]) / 3 < 150
+            o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=an, sy=0.10, yaw=float(math.atan2(eu[1], eu[0])), z0=0.02 if v["z0"] < 1.2 else max(0.02, v["z0"] - 0.15), z1=float(min(H - 0.08, v["z1"] + 0.12))); quedan.append(o)
+    esc["objetos"][:] = quedan
+
+
+# ------------------------------------------------------------------ todo junto
+def ejecutar(t, esc, cams, crudo):
+    """modifica esc (lo llama etapa_escena antes de guardar)"""
+    med = esc["medidas"]; B, H = med["caja"], med["alto"]; objs = esc["objetos"]; nube = np.load(t.ruta("nube.npz")); X, N, C = nube["xyz"], nube["n"], nube["rgb"]
+    try: IX = np.load(t.ruta("objetos_idx.npz"))
+    except Exception: IX = None
+    if CFG.get("igualar_fotos", True):
+        try:
+            from scipy.spatial import cKDTree
+            Pg, Cg = g.igualar_fotos(cams, X); A_ = cKDTree(Pg); G_ = np.array([c.gan for c in cams]); t.log(f"fotos igualadas: exposición entre {G_.mean(1).min():.2f} y {G_.mean(1).max():.2f}")
+            for o in objs:                                                    # los colores sacados de la nube, a la misma exposición
+                if IX is None or str(o["id"]) not in IX.files: continue
+                I_ = IX[str(o["id"])]; I_ = I_[:: max(1, len(I_) // 400)]; d, k = A_.query(X[I_], distance_upper_bound=0.06); ok = np.isfinite(d)
+                if ok.sum() < 15: continue
+                f = np.full(3, float(np.clip(np.median(Cg[k[ok]].mean(1)) / max(8.0, float(np.median(C[I_][ok].astype(float).mean(1)))), 0.7, 1.7)))   # solo brillo: por canales, con pocos puntos, teñía
+                for q in ("color", "color_tablero", "color_patas", "color_huella", "color_lados", "color_tapa"):
+                    if o.get(q): o[q] = [int(min(255, v * w)) for v, w in zip(o[q], f)]
+                if o.get("colores"): o["colores"] = [[int(min(255, v * w)) for v, w in zip(c, f)] for c in o["colores"]]
+                o["_gan"] = f
+        except Exception as e_: t.log(f"igualar fotos: {e_}")
+    pts = lambda o: X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
+    est = {}
+    if CFG.get("detalle_estilos", True):
+        try: est = estilos_clip(t, objs)
+        except Exception as e_: t.log(f"estilos: {e_}")
+    for o in objs:
+        b = o["caja"]; tp = o["tipo"]
+        if tp == "cama":
+            o["frente"], o["cama"] = detalle_cama(o, X, N, C, B); ex, ey = b["sx"] / 2, b["sy"] / 2; c_, s_ = math.cos(b["yaw"]), math.sin(b["yaw"])
+            im, cob = g.textura_nitida(cams, np.array([*esquina_mundo(b, -ex, -ey), o["cama"].get("alto_colchon", 0.5) + 0.03]), np.array([c_, s_, 0.0]), np.array([-s_, c_, 0.0]), b["sx"], b["sy"], normal=np.array([0, 0, 1.0]), px_m=300, max_cams=8)
+            if cob > 0.6:   # la colcha lleva su dibujo real; la foto está en ejes de la caja y hay que girarla a los de la cama
+                k = {"y0": 0, "x0": 1, "y1": 2, "x1": 3}[o["frente"]]; im, v = np.rot90(im, k=k), np.rot90(g.ULTIMA_MASCARA, k=k); hh, ww = im.shape[:2]; q = (int(0.30 * hh), int(0.97 * hh), int(0.12 * ww), int(0.88 * ww)); im, v = im[q[0]:q[1], q[2]:q[3]], v[q[0]:q[1], q[2]:q[3]]; o["cama"]["uv"] = [0.12, 0.88, 0.03, 0.70]; q = im[v]; o["cama"]["color_colcha"] = [int(x) for x in np.median(q, 0)]
+                Image.fromarray(np.ascontiguousarray(im)).save(t.ruta("texturas", f"obj{o['id']}_colcha.jpg"), quality=92); o.setdefault("texturas", {})["colcha"] = f"obj{o['id']}_colcha.jpg"
+            for q in ("color_almohada", "color_base"):
+                if q in o["cama"]: o["cama"][q] = [int(min(255, v * w)) for v, w in zip(o["cama"][q], o.get("_gan", (1, 1, 1)))]
+            t.log(f"cama: pies hacia {o['frente']}, {o['cama']}"); continue
+        o["frente"] = cara_frente(b, B)
+        if tp in ESTILOS:
+            o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
+            if o["estilo"] is None: o.pop("estilo")
+        if CFG.get("detalle_paneles", True) and (tp in ("armario", "mueble_bajo", "estanteria") and not o.get("balda") or (tp == "mesita" and o.get("estilo") == "cajonera")):
+            fr = o["frente"]; an = b["sx"] if fr[0] == "y" else b["sy"]; al = b["z1"] - b["z0"]; c = g.cara(b, fr); img, cob = g.textura_nitida(cams, *c[:5], normal=c[5], px_m=400); P = None
+            if cob > 0.45:
+                nom = f"obj{o['id']}_frente.jpg"; Image.fromarray(img).save(t.ruta("texturas", nom), quality=93); o.setdefault("texturas", {})[fr] = nom; P, u0, u1 = frente_de_foto(img, an, al, sin_lo_de_delante(g.ULTIMA_MASCARA.copy(), o, objs, c))
+                if tp != "estanteria" and (u0 > 0.01 or u1 < 0.99):            # la caja cogía algo de al lado: se queda en el mueble
+                    e = (c[1] * ((u0 + u1) / 2 - 0.5) * an)[:2]; b["cx"], b["cy"] = float(b["cx"] + e[0]), float(b["cy"] + e[1]); b["sx" if fr[0] == "y" else "sy"] = float(an * (u1 - u0)); img = img[:, int(u0 * img.shape[1]):int(u1 * img.shape[1])]; Image.fromarray(img).save(t.ruta("texturas", nom), quality=93)
+                    t.log(f"{o.get('nombre', tp)}: ancho {an:.2f} → {an * (u1 - u0):.2f} m")
+                a_ = img.astype(np.float32); o["color_frente"] = [int(v) for v in np.median(a_.reshape(-1, 3), 0)]
+            if tp == "estanteria" and not (P and any(p["tipo"] == "hueco" for p in P)): n = max(2, round(al / 0.36)); P = [dict(u0=0, u1=1, v0=i / n, v1=(i + 1) / n, tipo="hueco") for i in range(n)]
+            if tp == "mesita" and P is None: P = [dict(u0=0, u1=1, v0=i / 2, v1=(i + 1) / 2, tipo="cajon") for i in range(2)]
+            if P:
+                o["paneles"] = P; fr_ = [p for p in P if p["tipo"] != "hueco"]
+                if fr_: o["madera"] = sum((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]) * (1 if p.get("madera") else -1) for p in fr_) > 0
+                if any(p["tipo"] == "hueco" for p in P) and cob > 0.45:       # el cuerpo de una estantería: el color de los cantos entre estantes
+                    h_, w_ = img.shape[:2]; k = 4; T_ = []
+                    for p in P:
+                        if p["tipo"] != "hueco": continue
+                        r0, r1, c0, c1 = int((1 - p["v1"]) * h_), int((1 - p["v0"]) * h_), int(p["u0"] * w_), int(p["u1"] * w_)
+                        for q in (img[max(0, r0 - k):r0 + k, c0:c1], img[max(0, r1 - k):r1 + k, c0:c1], img[r0:r1, max(0, c0 - k):c0 + k], img[r0:r1, max(0, c1 - k):c1 + k]): T_.append(q.reshape(-1, 3))
+                    T_ = np.concatenate(T_).astype(float); l_ = T_.mean(1); o["color_lados"] = [int(v) for v in np.median(T_[l_ >= np.percentile(l_, 45)], 0)]   # (lo oscuro es el fondo del estante)
+            t.log(f"{o.get('nombre', tp)}: frente {fr}, vista {cob:.0%}, " + (", ".join(p["tipo"] for p in P) if P else "sin juntas claras"))
+    # paredes
+    zocalos = []; mesa_sin_cajonera(t, objs); ims, PX = {}, 160
+    for w in esc["paredes"]:                                                  # cada pared enderezada y nítida
+        a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"]) - a))); eu = (np.array(w["b"]) - a) / L
+        im, _ = g.textura_nitida(cams, np.array([*a, 0.0]), np.array([*eu, 0.0]), np.array([0, 0, 1.0]), L, H, normal=np.array([eu[1], -eu[0], 0.0]), px_m=PX, max_cams=10); ims[w["nombre"]] = (im, g.ULTIMA_MASCARA if _ else np.zeros(im.shape[:2], bool), PX)
+    det = {}
+    if CFG.get("detalle_huecos", True):
+        try: det = detectar_en_paredes(t, ims)
+        except Exception as e_: t.log(f"huecos: {e_}")
+    for w in esc["paredes"]:
+        h, L = det.get(w["nombre"], {k: [] for k in HUECOS}), float(np.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]))
+        a = np.array(w["a"], float); eu = (np.array(w["b"], float) - a) / L; nor = np.array([eu[1], -eu[0]]); e3, n3, up = np.array([*eu, 0.0]), np.array([*nor, 0.0]), np.array([0, 0, 1.0]); tapa = []
+        for o in objs:
+            bx = o["caja"]; E = np.array([esquina_mundo(bx, sx * bx["sx"] / 2, sy * bx["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]); d = (E - a) @ nor; u = (E - a) @ eu
+            if d.min() < 0.9 and u.max() > 0 and u.min() < L and o["tipo"] not in ("cuadro", "puerta", "alfombra", "lampara_techo"): tapa.append((max(0, u.min() - 0.05), min(L, u.max() + 0.05), max(0, bx["z0"] - 0.05), bx["z1"] + 0.05, d.min(), o["tipo"]))
+        for c in h["cuadro"]:                                                  # apoyado en un mueble o metido en él: no está colgado
+            m_, z_ = (c["u0"] + c["u1"]) / 2, c["z0"] + 0.04
+            if any(q[0] < m_ < q[1] and q[2] < z_ < q[3] and q[4] < 0.45 and q[5] != "cortina" for q in tapa): c["lleno"] = 0
+        for o in objs:                                                        # la tele mide lo que mide en la pared enderezada (el detector solo coge un trozo y la mancha oscura coge de más)
+            if o["tipo"] != "tele": continue
+            bx = o["caja"]; p = np.array([bx["cx"], bx["cy"]]); d, u = (p - a) @ nor, (p - a) @ eu; r = max(bx["sx"], bx["sy"]) / 2
+            q = [q for q in h.get("tele", []) if d < 0.6 and q["u0"] - 0.1 < u + r and q["u1"] + 0.1 > u - r and 0.35 < q["u1"] - q["u0"] < 2.3 and 1.2 < (q["u1"] - q["u0"]) / max(0.05, q["z1"] - q["z0"]) < 2.7]
+            if q:
+                q = max(q, key=lambda q: q["voto"]); c = a + eu * (q["u0"] + q["u1"]) / 2 + nor * max(d, 0.06); viejo = 2 * r; o["medida_en_pared"] = True
+                bx.update(cx=float(c[0]), cy=float(c[1]), sx=float(q["u1"] - q["u0"]), sy=0.06, yaw=float(math.atan2(eu[1], eu[0])), z0=float(q["z0"]), z1=float(q["z1"])); t.log(f"tele medida en la pared enderezada: {viejo:.2f} → {bx['sx']:.2f} m")
+        ven, pue, cua = elegir_huecos(h, L, H, []); bien = []
+
+        def recorte(q, m=0.0, px=500):                                         # foto nítida solo de ese trozo de pared, con su parte vista
+            im, _ = g.textura_nitida(cams, np.array([*(a + eu * (q["u0"] - m)), q["z0"] - m]), e3, up, q["u1"] - q["u0"] + 2 * m, q["z1"] - q["z0"] + 2 * m, normal=n3, px_m=px); return im, float(g.ULTIMA_MASCARA.mean()) if _ else 0.0
+        for q in pue:
+            im, v = recorte(dict(q, u0=q["u0"] + 0.1, u1=q["u1"] - 0.1, z0=0.3), px=150)
+            if v > 0.3: q["color"] = [int(x) for x in np.median(im.reshape(-1, 3), 0)]
+        for k, c in enumerate(cua):
+            if c["voto"] < float(CFG.get("cuadro_voto", 0.3)): continue
+            im, v = recorte(c, 0.07); r = ajustar_cuadro(im, g.ULTIMA_MASCARA, 500, 0.07) if v > 0.6 else None
+            if r is None: continue
+            im = r[0]; c["u0"] += r[1]; c["u1"] += r[2]; c["z0"] += r[3]; c["z1"] += r[4]
+            if min(im.shape[:2]) < 50: continue
+            c["textura"] = f"{w['nombre']}_cuadro{k}.jpg"; Image.fromarray(im).save(t.ruta("texturas", c["textura"]), quality=94); b_ = max(3, int(0.012 * 500))
+            c["marco"] = [int(x) for x in np.percentile(np.concatenate([im[:b_].reshape(-1, 3), im[-b_:].reshape(-1, 3), im[:, :b_].reshape(-1, 3), im[:, -b_:].reshape(-1, 3)]), 30, axis=0)]; bien.append(c)
+        cua = bien; w["ventanas"], w["puertas"], w["cuadros"] = ven, pue, cua
+        for o in objs:                                                        # la puerta o el cuadro ya están en su pared
+            if o["tipo"] not in ("puerta", "cuadro"): continue
+            p = np.array([o["caja"]["cx"], o["caja"]["cy"]]); d, u = (p - a) @ nor, (p - a) @ eu
+            if d < 0.45 and any(q["u0"] - 0.2 < u < q["u1"] + 0.2 for q in (pue if o["tipo"] == "puerta" else cua)): o["en_pared"] = True
+        if CFG.get("pared_lisa", True):
+            im, vista, _ = ims[w["nombre"]]
+            col, inf = pared_lisa(im, [q[:4] for q in tapa] + [(q["u0"] - 0.08, q["u1"] + 0.08, q["z0"] - 0.05, q["z1"] + 0.08) for q in ven + pue + cua + h["cuadro"]], px=160, vista=vista); w["_lisa"] = col
+            if col: rod, w["franja"] = franjas(im, vista, [q[:4] for q in tapa] + [(q["u0"] - 0.1, q["u1"] + 0.1, q["z0"] - 0.1, q["z1"] + 0.1) for q in ven + pue + cua], H, 160); zocalos += [rod] if rod else []
+            t.log(f"{w['nombre']}: {'pintada ' + str(col) if col else ('casi no se ve' if col == [] else 'con su textura')} ({inf})")
+        t.log(f"{w['nombre']}: {len(ven)} ventana(s), {len(pue)} puerta(s), {len(cua)} cuadro(s)")
+    conocidas = [w["_lisa"] for w in esc["paredes"] if w.get("_lisa")]
+    for w in esc["paredes"]:
+        c = w.pop("_lisa", None)
+        if c: w["color_liso"] = c
+        elif c == [] and conocidas: w["color_liso"] = [int(v) for v in np.median(conocidas, 0)]
+    if zocalos: esc["rodapie"] = dict(alto=float(np.median([r["alto"] for r in zocalos])), color=[int(v) for v in np.median([r["color"] for r in zocalos], 0)]); t.log(f"rodapié: {esc['rodapie']}")
+    fr_ = [w["franja"] for w in esc["paredes"] if w.get("franja")]
+    if len(fr_) >= 2: m_ = float(np.median([f["z"] for f in fr_])); fr_ = [f for f in fr_ if abs(f["z"] - m_) < 0.15]
+    if len(fr_) < 2:
+        for w in esc["paredes"]: w.pop("franja", None)
+    else:                                                         # la franja alta da la vuelta a toda la habitación
+        F = dict(z=float(np.median([f["z"] for f in fr_])), color=[int(v) for v in np.median([f["color"] for f in fr_], 0)]); t.log(f"pared a dos colores desde {F['z']:.2f} m: {F['color']}")
+        for w in esc["paredes"]: w["franja"] = dict(F)
+    cortinas_en_su_ventana(t, esc); objs = esc["objetos"]
+    for f in (suelo, techo):
+        try: f(t, esc, cams)
+        except Exception as e_: t.log(f"{f.__name__}: {e_}")
+    # el hueco de una puerta abierta da «columnas» falsas (el canto de la hoja, el marco)
+    P_ = [(np.array(w["a"], float), (np.array(w["b"], float) - w["a"]) / np.hypot(*(np.array(w["b"], float) - w["a"])), q) for w in esc["paredes"] for q in w.get("puertas", [])]
+    def junto_a_puerta(o):
+        p = np.array([o["caja"]["cx"], o["caja"]["cy"]]); return any(q["u0"] - 0.45 < (p - a) @ eu < q["u1"] + 0.45 and (p - a) @ np.array([eu[1], -eu[0]]) < 0.5 for a, eu, q in P_)
+    fuera = [o for o in objs if o.get("columna") and junto_a_puerta(o)]; objs[:] = [o for o in objs if not any(o is f for f in fuera)]
+    if fuera: t.log(f"columnas que eran la puerta: {len(fuera)}")
+    # las paredes de un tono parecido son la misma pintura (la cámara cambia la exposición de una a otra): vale el color de la más clara
+    lis = [w for w in esc["paredes"] if w.get("color_liso")]
+    if len(lis) > 1:
+        M = max((w["color_liso"] for w in lis), key=sum)
+        for w in lis:
+            c = np.array(w["color_liso"], float); k = c * (sum(M) / max(1.0, c.sum()))
+            if np.abs(c - M).mean() < 55 and np.abs(k - M).max() < 24: w["color_liso"] = list(M)
+    ref = [w["color_liso"] for w in lis if sum(w["color_liso"]) > 3 * 178] or ([esc["techo"].pop("_medido")] if esc["techo"].get("_medido") else [])
+    if ref:                                                                   # la pintura más clara (o el techo, si las paredes son oscuras) marca el blanco de la casa: todo sube o baja con ella
+        M = max(ref, key=sum); f = float(np.clip(226.0 / max(M), 0.85, 1.35)); up_ = lambda c: [int(min(248, v * f)) for v in c]
+        for w in esc["paredes"]:
+            if w.get("color_liso"): w["color_liso"] = up_(w["color_liso"])
+            if w.get("franja"): w["franja"]["color"] = up_(w["franja"]["color"])
+            for q in w.get("puertas", []): q["color"] = up_(q.get("color", (226, 224, 220)))
+        if (esc.get("rodapie") or {}).get("color"): esc["rodapie"]["color"] = up_(esc["rodapie"]["color"])
+        if esc["suelo"].get("color"): esc["suelo"]["color"] = up_(esc["suelo"]["color"])
+        for o in objs:
+            for q in ("color", "color_tablero", "color_patas", "color_huella", "color_lados", "color_tapa", "color_frente"):
+                if o.get(q): o[q] = up_(o[q])
+            for p in o.get("paneles") or []: p["color"] = up_(p["color"])
+            if o.get("colores"): o["colores"] = [up_(c) for c in o["colores"]]
+            for q in ("color_almohada", "color_base", "color_colcha"):
+                if (o.get("cama") or {}).get(q): o["cama"][q] = up_(o["cama"][q])
+        t.log(f"blanco de la casa: × {f:.2f}")
+    esc["techo"].pop("_medido", None)
+    for o in objs: o.pop("_gan", None)
+    t.mensaje(f"Detalle: {sum(len(w.get('ventanas', [])) for w in esc['paredes'])} ventanas, {sum(len(w.get('puertas', [])) for w in esc['paredes'])} puertas, {sum(len(w.get('cuadros', [])) for w in esc['paredes'])} cuadros, {len(lis)} paredes lisas")
+    return esc

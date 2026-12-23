@@ -19,7 +19,8 @@ NOMBRE_ES = {"sofa": "sofá", "sillon": "sillón", "silla": "silla", "mesa": "me
              "mueble_bajo": "mueble bajo", "armario": "mueble alto", "estanteria": "estantería", "cama": "cama",
              "lampara_pie": "lámpara de pie", "lampara_techo": "lámpara de techo", "planta": "planta", "radiador": "radiador",
              "cortina": "cortina", "escalera": "escalera", "puerta": "puerta", "cuadro": "cuadro", "alfombra": "alfombra",
-             "electrodomestico": "electrodoméstico", "otro": "objeto"}
+             "electrodomestico": "electrodoméstico", "otro": "objeto", "inodoro": "inodoro", "lavabo": "lavabo", "banera": "bañera"}
+SANITARIOS = {"inodoro", "lavabo", "banera"}   # (23 dic) los reconocía el detector propio y se tiraban
 
 
 def tapa_real(P, b, desde=0.3, minimo=0.55):
@@ -106,6 +107,7 @@ def detectar(fotos, umbral=0.32):
     gp = AutoProcessor.from_pretrained("IDEA-Research/grounding-dino-base")
     gm = AutoModelForZeroShotObjectDetection.from_pretrained("IDEA-Research/grounding-dino-base").to(dev).eval()
     sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()
+    if CFG.get("gdino_lado"): gp.image_processor.size = dict(shortest_edge=int(CFG["gdino_lado"]), longest_edge=int(CFG["gdino_lado"] * 1.667))   # sin gráfica: fotos más pequeñas
     out = []
     for ruta in fotos:
         im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
@@ -137,6 +139,9 @@ def detectar(fotos, umbral=0.32):
     return out
 
 
+def cams_dir(cams): return cams[0].dir_fotos if cams else ""
+
+
 def _grupos(t, cache, firma, elegidas, P, fn):
     """detecciones de un detector -> grupos de puntos 3D (con caché en disco: ver las fotos es lo caro)"""
     import pickle
@@ -149,13 +154,19 @@ def _grupos(t, cache, firma, elegidas, P, fn):
         if os.path.exists(cache): return pickle.load(open(cache, "rb"))["grupos"]
     if CFG.get("sin_detectar"): raise RuntimeError("sin caché de detecciones " + os.path.basename(cache))
     t.mensaje(f"Buscando muebles en {len(elegidas)} fotos…")
-    dets = fn([os.path.join(c.dir_fotos, c.nombre) for c in elegidas])
+    # (23 dic) lo caro es mirar las fotos: las máscaras se guardan aparte y no dependen de las paredes (al cambiar una pared solo se repite el reparto de puntos)
+    import hashlib
+    fotos_ = [os.path.join(c.dir_fotos, c.nombre) for c in elegidas]; fm = hashlib.md5("|".join([c.nombre for c in elegidas] + [fn.__name__, str(CFG.get("modelo_propio", "")), str(CFG.get("umbral_propio", "")), str(CFG.get("gdino_lado", "")), str(PROMPT), str(DE_APPLE)]).encode()).hexdigest()[:8]
+    rm = t.ruta(f"mascaras_{fm}.pkl")
+    if os.path.exists(rm): dets = [(os.path.join(cams_dir(elegidas), n), tp, np.unpackbits(m, count=s_[0] * s_[1]).reshape(s_).astype(bool), q, z) for n, tp, m, s_, q, z in pickle.load(open(rm, "rb"))]
+    else:
+        dets = fn(fotos_); pickle.dump([(os.path.relpath(r, cams_dir(elegidas)), tp, np.packbits(m), m.shape, q, z) for r, tp, m, q, z in dets], open(rm, "wb"))
     porfoto = {}
-    for d in dets: porfoto.setdefault(d[0], []).append(d)
+    for d in dets: porfoto.setdefault(os.path.normpath(d[0]), []).append(d)
     # cada detección -> conjunto de puntos 3D que caen dentro de su máscara y se ven en esa foto
     grupos = []
     for c in elegidas:
-        L = porfoto.get(os.path.join(c.dir_fotos, c.nombre))
+        L = porfoto.get(os.path.normpath(os.path.join(c.dir_fotos, c.nombre)))
         if not L: continue
         ok, u, v, z = g.visibles(c, P)
         for ruta, tipo, mask, sc_, (w_, h_) in L:
@@ -224,7 +235,8 @@ def detectar_owl(fotos, umbral=None):
 
 DE_APPLE = {"cabinet": "mueble_bajo", "refrigerator": "electrodomestico", "shelf": "estanteria", "stove": "electrodomestico",
             "bed": "cama", "washer": "electrodomestico", "oven": "electrodomestico", "dishwasher": "electrodomestico",
-            "stool": "silla", "chair": "silla", "table": "mesa", "tv_monitor": "tele", "sofa": "sofa"}   # «cabinet» alto → armario (reglas de altura)
+            "stool": "silla", "chair": "silla", "table": "mesa", "tv_monitor": "tele", "sofa": "sofa",
+            "toilet": "inodoro", "sink": "lavabo", "bathtub": "banera"}   # «cabinet» alto → armario (reglas de altura)
 CLASES_APPLE = ["cabinet", "refrigerator", "shelf", "stove", "bed", "sink", "washer", "toilet", "bathtub", "oven",
                 "dishwasher", "fireplace", "stool", "chair", "table", "tv_monitor", "sofa"]   # mismo orden que banco/entreno/preparar.py
 
@@ -359,7 +371,7 @@ def ejecutar(t):
         grupos += [dict(g_, fuente="gdino") for g_ in _grupos(t, cache, firma, elegidas, P, detectar)
                    if not gt_ or g_["tipo"] in gt_]
     if "propio" in usar:   # detector entrenado con miles de casas de Apple (banco/entreno); solo los tipos que conoce
-        grupos += [g_ for g_ in _grupos(t, cache_propio(t), firma + "|propio|" + str(CFG.get("modelo_propio", "")), elegidas, P, detectar_propio)
+        grupos += [g_ for g_ in _grupos(t, cache_propio(t), firma + "|propio+bano|" + str(CFG.get("modelo_propio", "")), elegidas, P, detectar_propio)
                    if g_["nota"] >= float(CFG.get("umbral_propio_nota", 0.0))]
     if "owlv2" in usar:
         u_ = float(CFG.get("umbral_owl_nota", 0.0))   # OWLv2 ve mucho más (y más basura): se le puede exigir más nota
@@ -410,7 +422,7 @@ def ejecutar(t):
     if quitados: t.log(f"cosas que no son muebles quitadas: {quitados}")
     solo_gd = lambda x: CFG.get("gdino_armario_lampara") and x["tipo"] in ("armario", "estanteria") and x.get("fuentes") in ({"gdino"}, ["gdino"])
     for ins in sorted(inst, key=lambda x: -x["n"]):
-        if ESTORBO(ins["tipo"]) or solo_gd(ins): continue   # los armarios que solo ve GroundingDINO: solo para la lámpara (abajo)
+        if ESTORBO(ins["tipo"]) or solo_gd(ins) or ins["tipo"] in SANITARIOS: continue   # (los del baño, al final: no quitan puntos a los muebles) los armarios que solo ve GroundingDINO: solo para la lámpara (abajo)
         # (10 dic) mínimo de fotos por TIPO: las sillas y mesas se tapan unas a otras y salen en menos fotos que un armario
         if ins["n"] < int((CFG.get("min_det_tipo") or {}).get(ins["tipo"], N_MIN)): continue
         # (11 dic, salón de Pol) voto por TIPO: un sofá en L grande sale a trozos en cada foto, así que cada punto tiene pocos
@@ -466,6 +478,7 @@ def ejecutar(t):
     if CFG.get("armario_fondo_min", 0):   # «armarios» casi planos: suelen ser una puerta, una cortina o la pared
         objetos = [o for o in objetos if not (o["tipo"] == "armario" and min(o["caja"]["sx"], o["caja"]["sy"]) < CFG["armario_fondo_min"])]
     objetos = filtrar_sobrantes(objetos)
+    if CFG.get("sanitarios", True): objetos = sanitarios(t, [i_ for i_ in inst if i_["tipo"] in SANITARIOS], objetos, sub, X, C, med, F_VOTO, cams)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
     # la pared detrás de estas cajas igual que detrás de los muebles
@@ -1036,6 +1049,54 @@ def lamparas_de_gdino(t, insts, objetos, P, sub, X, f_voto):
                            color=[128, 128, 128], idx=J.tolist()))
     if nuevas: t.log(f"lámparas de pie encontradas en armarios de GroundingDINO: {len(nuevas)}")
     return nuevas
+
+
+def medida_sanitario(tipo, b, B):
+    """caja creíble de un inodoro o una bañera, pegada a su pared; None si no tiene sentido"""
+    larg, corto, alto = max(b["sx"], b["sy"]), min(b["sx"], b["sy"]), b["z1"]
+    lim = {"inodoro": (0.25, 1.0, 0.3, 1.25), "banera": (0.7, 2.1, 0.3, 1.0), "lavabo": (0.2, 1.3, 0.6, 1.25)}[tipo]
+    if not (lim[0] <= larg <= lim[1] and lim[2] <= alto <= lim[3]): return None
+    b = dict(b); d = {"x0": b["cx"] - B["x0"], "x1": B["x1"] - b["cx"], "y0": b["cy"] - B["y0"], "y1": B["y1"] - b["cy"]}; l = min(d, key=d.get)
+    if tipo == "inodoro":   # fondo 0,68 desde la pared si la tiene detrás; ancho 0,38
+        if d[l] > 0.75: return None
+        sg = 1 if l.endswith("0") else -1
+        if l[0] == "x": b.update(cx=B[l] + sg * 0.345, sx=0.68, sy=0.38)
+        else: b.update(cy=B[l] + sg * 0.345, sx=0.38, sy=0.68)
+        b.update(yaw=0.0, z0=0.0, z1=float(np.clip(alto, 0.72, 0.9)))
+    elif tipo == "banera":
+        sx, sy = (b["sx"], b["sy"]) if abs(np.sin(b["yaw"])) < 0.5 else (b["sy"], b["sx"]); L_ = float(np.clip(max(sx, sy), 1.2, 1.8)); A_ = float(np.clip(min(sx, sy), 0.68, 0.85))
+        b.update(yaw=0.0, sx=L_ if sx >= sy else A_, sy=A_ if sx >= sy else L_, z0=0.0, z1=float(np.clip(alto, 0.5, 0.62)))
+        for e, k in (("x", "cx"), ("y", "cy")): h = b["s" + e] / 2; b[k] = float(np.clip(b[k], B[e + "0"] + h, max(B[e + "0"] + h, B[e + "1"] - h)))
+    return b
+
+
+def sanitarios(t, insts, objetos, sub, X, C, med, f_voto, cams):
+    """(23 dic) inodoro, lavabo y bañera del detector propio. Van al final: no quitan puntos a ningún mueble. Lo que estaba en el sitio
+    del inodoro o la bañera con otro nombre (una «silla», una «mesa») era él mismo y se quita; el lavabo va encima de su mueble."""
+    B = med["caja"]; nuevos = []; quitar = set()
+    for ins in sorted(insts, key=lambda i: -i["n"]):
+        if ins["n"] < int(CFG.get("sanitario_min", 3)): continue
+        mv = min(4, max(1, int(round(ins["n"] * f_voto)))); I = np.array([sub[i] for i, v in ins["votos"].items() if v >= mv], int)
+        if len(I) < 150: continue
+        tp = ins["tipo"]; b = medida_sanitario(tp, obb_xy(X[I]), B)
+        if b is None or any(o["tipo"] == tp and np.hypot(o["caja"]["cx"] - b["cx"], o["caja"]["cy"] - b["cy"]) < 0.6 for o in nuevos): continue
+        lum = C[I].astype(float).mean(1); o = dict(id=0, tipo=tp, nombre=NOMBRE_ES[tp], fuentes=["propio"], confianza=round(ins["tipos"][tp] / ins["n"], 2) if tp in ins["tipos"] else 0.4, detecciones=ins["n"], votos_tipo={},
+                 puntos=int(len(I)), caja=b, color=[int(v) for v in np.median(C[I][lum >= np.percentile(lum, 50)], 0)], idx=I.tolist())
+        if tp == "lavabo":
+            for q in objetos:
+                if q["tipo"] in ("mueble_bajo", "armario", "mesa", "mesita") and _cubre(b, q["caja"]) > 0.5 and abs(q["caja"]["z1"] - b["z1"]) < 0.35:
+                    o["sobre"] = True; b["z1"] = q["caja"]["z1"]; b["yaw"] = q["caja"]["yaw"]; k = min(q["caja"]["sx"], q["caja"]["sy"]) - 0.06
+                    b["sx"], b["sy"] = min(b["sx"], 0.55 if q["caja"]["sx"] >= q["caja"]["sy"] else k), min(b["sy"], k if q["caja"]["sx"] >= q["caja"]["sy"] else 0.55); o["mueble"] = q["id"]; break
+        else:
+            for q in objetos:
+                if q["tipo"] in ("silla", "sillon", "mesa", "mesita", "sofa", "cama", "electrodomestico", "mueble_bajo") and _cubre(q["caja"], b) > 0.6: quitar.add(id(q))
+        nuevos.append(o)
+    if not nuevos: return objetos
+    objetos = [o for o in objetos if id(o) not in quitar]; viejo = {o["id"]: o for o in objetos}
+    sig = max(viejo, default=-1) + 1
+    for k, o in enumerate(nuevos): o["id"] = sig + k
+    if CFG.get("recortes", True): vistas_y_recortes(t, nuevos, X)
+    nombres_unicos(nuevos); t.log("baño: " + ", ".join(o["nombre"] for o in nuevos) + (f"; {len(quitar)} mueble(s) que eran eso, quitados" if quitar else "")); return objetos + nuevos
 
 
 def visto_y_no_detectado(t, objetos, X, elegidas):

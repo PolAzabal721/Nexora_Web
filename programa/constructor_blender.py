@@ -33,6 +33,12 @@ def srgb(c):
 _M = {}
 
 
+def tinte_lineal(col, base, luz=0.80):
+    """por cuánto hay que multiplicar una textura de color medio «base» para que quede del color medido. (23 dic) el multiplicador se aplica en luz
+    lineal pero se calculaba con los valores sRGB: el tinte se quedaba a la mitad y todas las maderas salían igual de grises"""
+    a, b = srgb(tuple(max(3, v) for v in col[:3])), srgb(tuple(max(3, v) for v in base[:3])); return tuple(max(0.02, min(6.0, luz * x / y)) for x, y in zip(a[:3], b[:3]))
+
+
 BIB = {}
 try:
     BIB = json.load(open(E.get("biblioteca", ""), encoding="utf8")).get("materiales", {})
@@ -45,7 +51,7 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
     k = (n, img)
     if pbr and pbr in BIB and pbr_color and not img:   # color de la textura PBR teñido al color real
         img = BIB[pbr]["color"]; tile = (pbr_tile, pbr_tile); uv = False
-        media = BIB[pbr].get("media", (128, 128, 128)); tint = tuple(max(0.3, min(2.2, 0.85 * (a + 4) / (b + 4))) for a, b in zip(color[:3], media))
+        media = BIB[pbr].get("media", (128, 128, 128)); tint = tinte_lineal(color, media)
     if k in _M: return _M[k]
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
     o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0], o.inputs[0])
@@ -138,7 +144,7 @@ def malla(n, verts, caras, mats, uvs=None, mat_idx=None, suave=False):
 
 def caja(n, x0, x1, y0, y1, z0, z1, m, bev=0.0, sub=0):
     v = [(x, y, z) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
-    f = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
+    f = [(0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)]   # (23 dic) caras hacia FUERA: estaban al revés
     o = malla(n, v, f, [m])
     if bev: b = o.modifiers.new("b", "BEVEL"); b.width = bev; b.segments = 3; b.limit_method = "NONE"
     if sub: s = o.modifiers.new("s", "SUBSURF"); s.levels = s.render_levels = sub
@@ -198,6 +204,8 @@ try:
 except NameError:
     AQUI_PROG = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("-P") + 1]))
 exec(open(os.path.join(AQUI_PROG, "modelos_pro.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_casa.py"), encoding="utf8").read())
+CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
 
 # ------------------------------------------------------------------ habitación
@@ -214,20 +222,43 @@ def pared_textura(n, a, b, tex, normal_dentro):
     return o
 
 
+RODAPIE = mat("rodapie", tuple(E.get("rodapie", {}).get("color", (236, 235, 231))), rough=0.35, coat=0.2)
 for p in E["paredes"]:
-    pared_textura(p["nombre"], p["a"], p["b"], p["textura"], None)
-if E["suelo"].get("color_biblioteca") and "laminado" in BIB:
+    L_ = math.hypot(p["b"][0] - p["a"][0], p["b"][1] - p["a"][1]); vent, puer = p.get("ventanas", []) if CASA else [], p.get("puertas", []) if CASA else []
+    if p.get("color_liso") and CASA:   # pared lisa: pintura limpia con el color medido (la foto proyectada salía a parches)
+        m_ = mat("m_" + p["nombre"], tuple(p["color_liso"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
+    else: m_ = mat("m_" + p["nombre"], img=p["textura"], uv=True, rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
+    huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer]
+    pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
+    if not CASA: continue
+    for k, v in enumerate(vent):
+        en_pared(ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
+        lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 60 * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
+        ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, 0.02, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
+    for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo")), p["a"], p["b"])
+    for k, c in enumerate(p.get("cuadros", [])):
+        eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_)
+        cuadro_pared(f"cuadro_{p['nombre']}{k}", ((p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"]), eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
+                     acabado(f"marco_{p['nombre']}{k}", c.get("marco", (40, 38, 36))), mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.25, coat=0.5))
+    if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos, RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
+    if p.get("franja"):   # pared a dos colores, con su moldura
+        fz = p["franja"]["z"]; mf = mat("franja", tuple(p["franja"]["color"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
+        en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])
+SUELO_PBR = {"espiga": ("espiga", 1.6, 0.35), "tarima": ("laminado", 1.5, 0.4), "baldosa": ("baldosa", 1.8, 0.25), "marmol": ("marmol", 1.6, 0.12), "terrazo": ("terrazo", 1.2, 0.3), "cemento": ("cemento", 2.0, 0.5), "moqueta": ("tela_cojin", 0.25, 1.0)}
+if CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
+    k_, t_, r_ = SUELO_PBR[E["suelo"]["tipo"]]; ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.15 if r_ < 0.45 else 0.0, pbr=k_, pbr_color=True, pbr_tile=t_, pbr_normal=0.6)
+elif E["suelo"].get("color_biblioteca") and "laminado" in BIB:
     ms = mat("m_suelo", color=E["suelo"]["color_biblioteca"], rough=0.4, coat=0.15, pbr="laminado", pbr_color=True, pbr_tile=1.5, pbr_normal=0.5)
 elif E["suelo"].get("parche"):   # suelo continuo (tarima, baldosa…) a partir de un trozo bien visto, repetido
     pm_ = E["suelo"].get("parche_m", 0.6); ms = mat("m_suelo", img=E["suelo"]["parche"], tile=(pm_, pm_), rough=0.4, coat=0.15, pbr="laminado", pbr_tile=1.5, pbr_normal=0.5)
 else:
     ms = mat("m_suelo", img=E["suelo"]["textura"], uv=True, rough=0.45, coat=0.1)
 malla("suelo", [(X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0)], [(0, 1, 2, 3)], [ms], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
-mt = mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
+mt = mat("m_techo", tuple(E["techo"]["color_liso"]), rough=0.9) if CASA and E["techo"].get("color_liso") else mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
 malla("techo", [(X0, Y0, H), (X0, Y1, H), (X1, Y1, H), (X1, Y0, H)], [(0, 1, 2, 3)], [mt], uvs=[(0, 0), (0, 1), (1, 1), (1, 0)])
 # luz: área en el techo + mundo suave
 luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (X1 - X0) * 0.6; luz.size_y = (Y1 - Y0) * 0.6
-luz.energy = 6 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.96, 0.9)
+luz.energy = 6 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.985, 0.965) if CASA else (1, 0.96, 0.9)   # (los colores ya vienen de las fotos, con su luz: una luz cálida los teñía dos veces)
 lo = link(bpy.data.objects.new("luz_techo", luz)); lo.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, H - 0.02)
 # luz de día por cada ventana (donde hay cortinas), como en el modelo a mano
 for o_ in E["objetos"]:
@@ -247,6 +278,10 @@ try:   # cielo real (HDRI) para lo que se ve por las ventanas
     if cielo_ and os.path.exists(cielo_):
         en = w.node_tree.nodes.new("ShaderNodeTexEnvironment"); en.image = bpy.data.images.load(cielo_, check_existing=True)
         w.node_tree.links.new(en.outputs[0], w.node_tree.nodes["Background"].inputs[0])
+        if CASA:   # por la ventana se ve el cielo a pleno día (antes casi negro: el cristal hacía de espejo), sin meter más luz dentro
+            nt_ = w.node_tree; lp = nt_.nodes.new("ShaderNodeLightPath"); mx_ = nt_.nodes.new("ShaderNodeMath"); mx_.operation = "MAXIMUM"; ra_ = nt_.nodes.new("ShaderNodeMapRange")
+            nt_.links.new(lp.outputs["Is Camera Ray"], mx_.inputs[0]); nt_.links.new(lp.outputs["Is Transmission Ray"], mx_.inputs[1]); nt_.links.new(mx_.outputs[0], ra_.inputs["Value"])
+            ra_.inputs["To Min"].default_value = 0.1; ra_.inputs["To Max"].default_value = 3.0; nt_.links.new(ra_.outputs["Result"], nt_.nodes["Background"].inputs[1])
 except Exception as e_:
     print("sin cielo", e_)
 
@@ -356,6 +391,12 @@ def plantilla(o):
            "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
     if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35:   # balda colgada: tabla fina, no un bloque
         PRO["estanteria"] = lambda: estante_pro(o, ex, ey, z0, z1)
+    if CASA:   # (23 dic) modelos_casa.py
+        if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
+        fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
+        PRO.update(sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
+                   electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_pro))
+        if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
     if tipo in PRO:
         piezas = PRO[tipo]()
         girar(piezas, b)
@@ -568,7 +609,7 @@ except Exception as e_:
     print("sin GPU", e_)
 sc.cycles.samples = E["render"]["muestras"]; sc.cycles.use_denoising = True
 sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = E["render"].get("exposicion", -0.9)
-for lk in ("AgX - Medium High Contrast", "Medium High Contrast"):
+for lk in (("AgX - Punchy", "Punchy") if CASA else ()) + ("AgX - Medium High Contrast", "Medium High Contrast"):
     try: sc.view_settings.look = lk; break
     except Exception: pass
 def elegir_vista_ficha(o, nombres, cams_):
@@ -690,6 +731,7 @@ for ob in list(sc.objects):
     k = categoria(ob); ob.data.materials.clear(); ob.data.materials.append(planos[k] if k else negro)
 for ob in sc.objects:
     if ob.type == "LIGHT": ob.hide_render = True
+for l_ in list(sc.world.node_tree.nodes["Background"].inputs[1].links): sc.world.node_tree.links.remove(l_)
 sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
 sc.view_settings.view_transform = "Standard"; sc.view_settings.exposure = 0; sc.cycles.use_denoising = False
 sc.cycles.samples = 16; sc.cycles.filter_width = 1.5

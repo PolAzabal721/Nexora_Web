@@ -90,7 +90,8 @@ def elegir_variadas(cands, cen, n):
 FINOS = {"silla": 0.42, "lampara_techo": 0.2, "lampara_pie": 0.3, "mesa": 0.4, "mesita": 0.4, "cortina": 0.35, "estanteria": 0.35,
          "planta": 0.35, "escalera": 0.55, "radiador": 0.6, "sofa": 0.5, "sillon": 0.5}
 # para estos la plantilla es mejor que una malla de puntos aunque la nota sea baja (la malla sale como un bulto)
-PLANTILLA_BUENA = {"silla", "mesa", "mesita", "sofa", "sillon", "lampara_techo", "lampara_pie", "cortina", "escalera", "radiador", "tele"}
+PLANTILLA_BUENA = {"silla", "mesa", "mesita", "sofa", "sillon", "lampara_techo", "lampara_pie", "cortina", "escalera", "radiador", "tele",
+                   "cama", "armario", "mueble_bajo", "electrodomestico", "inodoro", "lavabo", "banera", "alfombra"}   # (23 dic) con modelos de verdad, mejor que un bulto
 
 
 def umbral_de(tipo, base):

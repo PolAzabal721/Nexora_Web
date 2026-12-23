@@ -173,7 +173,7 @@ def ejecutar(tid, dir_banco):
                 break
     faltan = [gt[i]["tipo"] for i in range(len(gt)) if i not in usados_g]
     # cosas reales que Apple no etiqueta (cortinas, alfombras, lámparas, radiadores, plantas…): no cuentan como inventadas
-    SIN_ETIQUETA_APPLE = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro"}
+    SIN_ETIQUETA_APPLE = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro", "inodoro", "lavabo", "banera"}   # (los del baño los etiqueta, pero no puntúan: NO_CUENTA)
     sobran = [nos[j]["tipo"] for j in range(len(nos)) if j not in usados_n and nos[j]["tipo"] not in SIN_ETIQUETA_APPLE]
     bien = sum(e["tipo_bien"] for e in emparejados)
     # diagnóstico (no cambia la nota): muebles de Apple cuyo centro queda FUERA de la habitación que ha medido el programa

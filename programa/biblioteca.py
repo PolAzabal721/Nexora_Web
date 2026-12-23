@@ -13,6 +13,7 @@ MATERIALES = {
     "roble": "oak_veneer_01", "roble_claro": "white_oak_veneer", "madera_gris": "washed_grey_oak_veneer",
     "laminado": "laminate_floor_03", "granito": "granite_tile", "yeso": "white_stucco", "pintura": "beige_wall_001",
     "cuero_blanco": "leather_white", "lino": "rough_linen",
+    "espiga": "herringbone_parquet", "baldosa": "large_grey_tiles", "marmol": "marble_01", "terrazo": "terrazzo_tiles", "cemento": "concrete_floor_painted",   # suelos (23 dic)
 }
 CIELO = "kloofendal_48d_partly_cloudy_puresky"
 MODELOS = {"planta": "potted_plant_02", "planta_pequena": "potted_plant_04", "jarron": "ceramic_vase_02", "libros": "decorative_book_set_01"}
@@ -72,18 +73,12 @@ def cielo(id_=CIELO, res="2k"):
 
 
 def modelo(id_, res="2k"):
-    """modelo en .blend (con sus texturas) listo para meter en la escena"""
+    """modelo en .blend (con sus texturas) listo para meter en la escena; devuelve su ruta"""
     d = os.path.join(CARPETA, "modelos", id_)
     hecho = os.path.join(d, "modelo.json")
-    if os.path.exists(hecho):
-        out = json.load(open(hecho))
-        if "media" in out or "color" not in out: return out
-        try:
-            from PIL import Image
-            im = Image.open(out["color"]).convert("RGB").resize((64, 64))
-            out["media"] = [int(sum(c) / len(c)) for c in zip(*im.getdata())]; json.dump(out, open(hecho, "w"))
-        except Exception: pass
-        return out["blend"]
+    if os.path.exists(hecho):   # (23 dic) aquí se había copiado la lectura de las texturas y devolvía un dict: la planta solo salía la 1.ª vez
+        ruta = json.load(open(hecho)).get("blend")
+        if ruta and os.path.exists(ruta): return ruta
     f = _json(f"{API}/files/{id_}")
     b = f["blend"][res]["blend"]
     ruta = _bajar(b["url"], os.path.join(d, os.path.basename(b["url"])))

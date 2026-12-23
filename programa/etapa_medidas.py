@@ -57,6 +57,43 @@ def vertical(P, N, imgs):
     return a
 
 
+def _area(X, N, b, z0, z1, d=0.1):
+    """m² de superficie horizontal vista dentro de la caja b entre las alturas z0 y z1"""
+    m = (X[:, 2] > z0) & (X[:, 2] < z1) & (np.abs(N[:, 2]) > 0.8) & (X[:, 0] > b["x0"]) & (X[:, 0] < b["x1"]) & (X[:, 1] > b["y0"]) & (X[:, 1] < b["y1"])
+    return len(np.unique(np.floor(X[m][:, :2] / d).astype(int), axis=0)) * d * d
+
+
+def recortar_por_techo(caja, X, N, H, C, picos_, d=0.05):
+    """(23 dic) por un ventanal o una puerta abierta se cuelan puntos de fuera (el jardín, el pasillo) y la «habitación» salía de 9 m midiendo 5.
+    El techo no engaña: solo está encima de la habitación. Si más allá de donde acaba el techo no hay techo y justo ahí hay una pared, la habitación
+    acaba en esa pared. Solo recorta (nunca agranda) y solo si el techo se ve bien. picos_: {"x": [(sitio, fuerza)], "y": …}"""
+    from scipy import ndimage
+    m = (np.abs(X[:, 2] - H) < 0.18) & (np.abs(N[:, 2]) > 0.8); T_ = X[m][:, :2]
+    if len(T_) < 1500: return caja, []
+    lo = T_.min(0) - 0.2; ij = np.floor((T_ - lo) / d).astype(int); g = np.zeros(ij.max(0) + 5, np.int32); np.add.at(g, tuple(ij.T), 1)
+    oc = ndimage.binary_closing(np.pad(g >= 2, 8), iterations=6)[8:-8, 8:-8]; lab, n = ndimage.label(oc)
+    if n == 0: return caja, []
+    k = int(np.argmax(ndimage.sum(oc, lab, range(1, n + 1)))) + 1; oc = lab == k
+    if oc.sum() * d * d < 3.0: return caja, []                               # poco techo a la vista: no se toca nada
+    nuevo = dict(caja); hechos = []
+    for eje, q in (("x", 0), ("y", 1)):
+        linea = oc.sum(1 - q); util = np.where(linea >= max(4, 0.18 * np.percentile(linea[linea > 0], 90)))[0]; e0, e1 = lo[q] + util.min() * d, lo[q] + (util.max() + 1) * d; mx = max([p[1] for p in picos_[eje]] + [1])
+        for lado, borde, sg in (("0", e0, -1), ("1", e1, 1)):
+            w = caja[eje + lado]
+            if (w - borde) * sg < 0.5: continue                               # ya acaba (casi) donde el techo
+            cerca = [p for p in picos_[eje] if abs(p[0] - borde) < 0.45 and p[1] > 0.12 * mx]
+            if cerca: v = max(cerca, key=lambda p: p[1])[0]
+            elif (w - borde) * sg > 1.2: v = borde                            # mirador o pared en ángulo: sin pared recta, pero el techo acaba ahí
+            else: continue
+            if ((C[:, q] - v) * sg > 0.1).mean() > 0.3: continue              # se grabó mucho desde ahí: es otra parte de la casa, no se quita
+            tira = dict(caja); tira[eje + ("1" if lado == "0" else "0")] = float(v)
+            if _area(X, N, tira, -0.1, 0.1) > 2.0 and _area(X, N, tira, 0.25, 1.3) > 2.0: continue   # al otro lado hay suelo Y muebles: es habitación, aunque no se le viera el techo
+            nuevo[eje + lado] = float(v); hechos.append(f"{eje}{lado}: {w:.2f} → {v:.2f}")
+    if nuevo["x1"] - nuevo["x0"] < 1.2 or nuevo["y1"] - nuevo["y0"] < 1.2: return caja, []
+    if hechos and _area(X, N, nuevo, H - 0.18, H + 0.18) < 0.65 * (nuevo["x1"] - nuevo["x0"]) * (nuevo["y1"] - nuevo["y0"]): return caja, []   # techo grabado a medias: no se sabe dónde acaba
+    return nuevo, hechos
+
+
 def ejecutar(t):
     cj = t.leer("colmap.json")
     P, C, N = ec.leer_ply(cj["fused"])
@@ -103,7 +140,7 @@ def ejecutar(t):
     # de Apple, 10 de 13 casas tenían muebles fuera de la habitación medida: camas enteras a 1–3 m). Entonces se busca
     # el siguiente pico más allá de las cámaras, aunque sea más débil (pared vista de lado o a trozos).
     Cxy = (s * (np.array([im["C"] for im in imgs]) - c) @ Rw.T)[:, :2]
-    lim = {}
+    lim = {}; picos_ = {}
     for eje, k in (("x", 0), ("y", 1)):
         m = (np.abs(Nm[:, k]) > 0.8) & (Xm[:, 2] > 0.2) & (Xm[:, 2] < H - 0.2)
         pp = picos(Xm[m, k], 0.02, 0.03)   # 0,03: también paredes débiles (solo se usan si las fuertes dejan cámaras fuera)
@@ -119,6 +156,7 @@ def ejecutar(t):
             pp = altos_ or pp
         if not pp:
             raise RuntimeError("No encuentro paredes")
+        picos_[eje] = pp
         neg = [p for p in pp if p[0] < 0]; pos = [p for p in pp if p[0] > 0]
         mx = max(p[1] for p in pp)
         cmin, cmax = np.percentile(Cxy[:, k], 2) - 0.15, np.percentile(Cxy[:, k], 98) + 0.15
@@ -154,6 +192,9 @@ def ejecutar(t):
                 lim[eje + lado] = float(np.percentile(Xm[:, k], 1 if lado == "0" else 99))
                 pet.append({"tipo": "video", "texto": f"No veo bien una de las paredes ({'izquierda' if lado == '0' else 'derecha'} según el primer vídeo): grábala de frente entera."})
     caja = {k: float(v) for k, v in lim.items()}
+    if CFG.get("paredes_por_techo", True):
+        caja, hechos = recortar_por_techo(caja, Xm, Nm, H, Cxy, picos_)
+        if hechos: print("paredes por el techo:", "; ".join(hechos), flush=True); t.log("paredes por el techo: " + "; ".join(hechos))
     mg = float(CFG.get("paredes_margen", 0.0))   # ensancha la habitación medida (metros); 0 = como estaba
     if mg: caja = {k: v + (mg if k.endswith("1") else -mg) for k, v in caja.items()}
     # cámaras en metros (para proyectar fotos y revisar)

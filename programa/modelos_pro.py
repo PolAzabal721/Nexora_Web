@@ -21,7 +21,7 @@ def alb(col):
 
 def tinte(col, base):
     """multiplicador para llevar una textura (de color medio 'base') al color real medido"""
-    return tuple(max(0.3, min(1.8, ALBEDO * (c + 4) / (b + 4))) for c, b in zip(col[:3], base))
+    return tinte_lineal(col, base)
 
 
 def torno(n, perfil, m, c=(0, 0, 0), seg=24):
@@ -309,6 +309,7 @@ def cortina_pro(o, ex, ey, z0, z1, H):
     foto = o.get("texturas", {}).get("tela")
     if foto:   # la cortina real (foto) puesta sobre los pliegues
         CORT = mat(f"{nm}_visillo", col, img=foto, uv=True, rough=0.9, transm=0.3, alpha=0.9, sheen=0.3, emit=0.25)
+    elif o.get("opaca"): CORT = mat(f"{nm}_tela", col, rough=0.95, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.5)
     else:
         CORT = mat(f"{nm}_visillo", col, rough=0.9, transm=0.5, alpha=0.55, sheen=0.4, pbr="lino", pbr_tile=0.15, pbr_normal=0.5)
     L = 2 * max(ex, ey); larg_x = ex >= ey
