@@ -37,6 +37,14 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   `entrenar_rtdetr.py` ya aparta por salas (sin lanzar ningún entrenamiento).
 - La planta de la biblioteca fallaba desde la segunda vez que se usaba (corregido, con prueba).
 
+### 23 dic, desde las 17:28 — Pol: «súbelo y no pares», «no pares de mejorar hasta que yo te diga»
+- Subido a `subir-video`. La medición en GitHub va con solo 2 máquinas a la vez (80 casas: muchas horas). Lanza `lanzar_val2.txt` (no vistas) y `lanzar_mesas.txt` (las de siempre);
+  ajustes en `banco/combis_val2.json`: sin y con `paredes_por_techo`. El último ajuste guarda además la «mirada» de cada mueble (`verificador.py`, solo números).
+- OJO: si se cancela una pasada, el paso «juntar» guarda resultados vacíos encima. Los de diciembre están en `resultados_val2_dic15.json` y `resultados_mesas_dic14.json`.
+- Diagnóstico con los datos de diciembre (75 salas): se inventan 86 armarios (139 buenos) y por tamaño o sitio no se distinguen; muchos miden lo que una puerta. Por eso el verificador:
+  mira el recorte de cada mueble y puntúa qué parece. Los umbrales se sacan de las salas de siempre y se confirman en las no vistas, nunca con el examen (`lista_val`).
+- Dibujo: revelado neutro (AgX viraba la madera a rosa), maderas a juego, butacas, sofá cama con laterales, puertas leídas por el detector.
+
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 
