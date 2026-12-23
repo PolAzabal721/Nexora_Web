@@ -548,6 +548,8 @@ def plantilla(o):
     elif tipo == "cama":
         tl = mat(f"m{o['id']}_ropa", col, img=tx.get("arriba"), uv=False, tile=(1, 1), rough=0.9, sheen=0.5)
         piezas += [blando(f"obj{o['id']}_colchon", -ex, ex, -ey, ey, z0, z1 * 0.85, tl, 0.06, 0.05)]
+    elif tipo == "puerta" and CASA and o.get("abierta"):
+        piezas = puerta_abierta_pro(o, ex, ey, z0, z1)
     elif tipo in ("alfombra", "cuadro", "puerta"):
         piezas = mueble_caja(o, b, ex, ey)
     else:

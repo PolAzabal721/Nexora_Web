@@ -105,7 +105,21 @@ def ordenar_sillas(t, objs, mesas, B):
     return objs
 
 
-def partir_escalonados(t, objs):
+def un_solo_mueble(t, o, corte, L, med):
+    """(23 dic noche) ¿hay una puerta o un cajón que cruza el corte (≥ 8 cm a cada lado)? Entonces es un mueble con cosas encima, no dos muebles"""
+    try:
+        import etapa_detalle as ed
+        cams = g.camaras(t); fr = ed.cara_frente(o["caja"], med["caja"]); c = g.cara(o["caja"], fr); img, cob = g.textura_nitida(cams, *c[:5], normal=c[5], px_m=300)
+        if cob < 0.4: return False
+        W = float(c[3]) if np.isscalar(c[3]) else L; b = o["caja"]; e = np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]) if b["sx"] >= b["sy"] else np.array([-math.sin(b["yaw"]), math.cos(b["yaw"])])
+        if abs(W - L) > 0.05: return False                                    # el frente es el lado corto: no se puede comprobar
+        u = corte if float(np.array(c[1])[:2] @ e) > 0 else L - corte; m = 0.08
+        return any(("drawer" in k or "door" in k) and v > 0.3 and a_ * L < u - m and z_ * L > u + m and (z_ - a_) * L > 0.25 for k, v, a_, z_, _0, _1 in ed.cajas_en_frente(Image.fromarray(img)))
+    except Exception as e_:
+        t.log(f"corte sin comprobar: {e_}"); return False
+
+
+def partir_escalonados(t, objs, med=None):
     """(11 dic, Pol: «los muebles se ven apilados, con cosas encima raras») un mueble de pared con dos alturas (el de Pol: una
     parte baja de 0,85 m con marcos encima y otra alta de 1,2 m) salía como UNA caja de 1,2 m, y su cara delantera llevaba los
     marcos pintados. Se mide la altura de la tapa (puntos mirando arriba) a tramos de 10 cm a lo largo del mueble; si hay dos
@@ -141,6 +155,8 @@ def partir_escalonados(t, objs):
                 mejor = (k, dif, float(np.median(a_)), float(np.median(b_)), coste)
         if mejor is None: nuevos.append(o); continue
         k, dif, h1, h2, _ = mejor; corte = -L / 2 + k * 0.1
+        if med and CFG.get("partir_con_foto", True) and un_solo_mueble(t, o, corte + L / 2, L, med):   # lo alto es algo apoyado encima (un equipo de música, cajas…)
+            o = json.loads(json.dumps(o)); o["caja"]["z1"] = float(min(b["z1"], min(h1, h2) + 0.02)); nuevos.append(o); t.log(f"{o.get('nombre')}: no se parte, un mismo frente cruza el corte; alto {o['caja']['z1']:.2f} m"); continue
         for (ua, ub, hz, idn) in ((-L / 2, corte, h1, o["id"]), (corte, L / 2, h2, nid)):
             o2 = json.loads(json.dumps(o)); o2["id"] = idn; cb = o2["caja"]; cen = np.array([b["cx"], b["cy"]]) + eje * (ua + ub) / 2
             cb["cx"], cb["cy"] = float(cen[0]), float(cen[1])
@@ -158,7 +174,7 @@ CRUDO = {}
 def ejecutar(t):
     CRUDO.clear()
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])
-    if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs)
+    if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs, med)
     B = med["caja"]; H = med["alto"]; X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
     cams = g.camaras(t)
     up = np.array([0, 0, 1.0])

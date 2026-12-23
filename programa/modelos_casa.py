@@ -599,3 +599,14 @@ def azulejo_pro(n, e, img, huecos=()):
         uv = lambda x, z: ((x - u0) / q["ancho"], (z - z0) / q["alto"]); P.append(malla(n + "_azulejo", [(a, -0.008, t0), (b, -0.008, t0), (b, -0.008, t1), (a, -0.008, t1)], [(0, 1, 2, 3)], [m], uvs=[uv(a, t0), uv(b, t0), uv(b, t1), uv(a, t1)]))
         if t1 == z1: P.append(caja(n + "_canto", a, b, -0.010, 0.0, z1, z1 + 0.006, JU))
     return P
+
+
+def puerta_abierta_pro(o, ex, ey, z0, z1):
+    """hoja abierta: la misma puerta por las dos caras, con sus plafones y su manilla"""
+    n = f"obj{o['id']}"; M = acabado(n + "_hoja", o.get("color") or (200, 196, 188)); CR = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); e = 0.021; z0, z1 = 0.008, max(1.9, z1); P = [caja(n + "_hoja", -ex, ex, -e, e, z0, z1, M, bev=0.0015)]
+    for sg in (-1, 1):
+        for a, b in ((0.10, 0.42), (0.50, 0.94)):
+            q = (-ex + 0.12, ex - 0.12, z0 + (z1 - z0) * a, z0 + (z1 - z0) * b); g = 0.02; y = sorted((sg * (e - 0.002), sg * (e + 0.007)))
+            for r in ((q[0], q[1], q[2], q[2] + g), (q[0], q[1], q[3] - g, q[3]), (q[0], q[0] + g, q[2] + g, q[3] - g), (q[1] - g, q[1], q[2] + g, q[3] - g)): P.append(caja(n + "_moldura", r[0], r[1], y[0], y[1], r[2], r[3], M, bev=0.003))
+        xm = ex - 0.065; P += [cil(n + "_roseta", (xm, sg * e, 1.02), (xm, sg * (e + 0.008), 1.02), 0.026, CR, seg=32), cil(n + "_manilla", (xm, sg * e, 1.02), (xm, sg * (e + 0.05), 1.02), 0.009, CR), cil(n + "_manilla", (xm + 0.006, sg * (e + 0.048), 1.02), (xm - 0.12, sg * (e + 0.048), 1.02), 0.009, CR)]
+    return P

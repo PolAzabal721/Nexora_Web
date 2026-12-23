@@ -91,3 +91,78 @@ def mirar(t, objetos, tipos=None, n=2):
             with torch.no_grad(): pr = M["cm"](**M["cp"](text=["a photo of " + CLIP[k] for k in kc], images=K, return_tensors="pt", padding=True).to(M["dev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
         out[o["id"]] = dict(visto=round(max(v[3] for v in V), 2), dino={k: round(float(v), 3) for k, v in D.items() if v > 0.03}, clip={k: round(float(v), 3) for k, v in zip(kc, pr) if v > 0.02} if K else {})
     return out
+
+
+# ------------------------------------------------------------------ (23 dic noche) quitar lo que no es un mueble
+# Con las fotos de 13 casas de ajuste se vio qué son los «armarios» inventados: puertas (abiertas y cerradas), marcos, espejos, ventanas y esquinas de pared.
+# SigLIP2 (Apache 2.0) los separa mejor que CLIP (0,81 frente a 0,71 de acierto por parejas).
+MUEBLE = ["a cabinet", "a wardrobe with doors", "kitchen cabinets", "wall-mounted kitchen cupboards", "a chest of drawers", "a bookcase full of things", "a sideboard", "a built-in closet"]
+OTRO = {"puerta": ["an open door", "a closed interior door", "a doorway with a door frame"], "pared": ["a plain painted wall", "the corner of a wall", "a tiled wall", "a ceiling"], "espejo": ["a mirror on the wall"], "ventana": ["a window"],
+        "lavabo": ["a bathroom sink"], "escalera": ["a staircase"], "cortina": ["a curtain"]}
+QUITAN = ("puerta", "pared", "espejo", "ventana")                             # lo demás (lavabo sobre su mueble, barandilla delante…) no es motivo para quitar nada
+
+
+def _siglip():
+    import torch
+    from transformers import AutoModel, AutoProcessor
+    if "sm" not in _M:
+        n = CFG.get("siglip_modelo", "google/siglip2-base-patch16-384"); dev = "cuda" if torch.cuda.is_available() else "cpu"; p = AutoProcessor.from_pretrained(n); tx = ["This is a photo of " + x + "." for x in MUEBLE + [y for v in OTRO.values() for y in v]]
+        _M.update(sdev=dev, sm=AutoModel.from_pretrained(n).to(dev).eval(), sp=p, stx=p(text=tx, return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(dev))
+    return _M
+
+
+def recortes(cams, o, X, n=3):
+    """las n mejores fotos del mueble, derechas: [(ceñido, con su alrededor)]"""
+    out = []
+    for _, i, q, _ok in mejores(cams, o["caja"], X, n):
+        c = cams[i]; k = giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); q = girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]; m = max(q[2] - q[0], q[3] - q[1])
+        r = [[int(max(0, q[0] - f * m)), int(max(0, q[1] - f * m)), int(min(W, q[2] + f * m)), int(min(H, q[3] + f * m))] for f in (0.06, 0.4)]
+        if min(r[0][2] - r[0][0], r[0][3] - r[0][1]) >= 20: out.append([Image.fromarray(im[a[1]:a[3], a[0]:a[2]].copy()) for a in r])
+    return out
+
+
+def parece(fotos):
+    """→ (probabilidad de que sea un mueble, {motivo: probabilidad}) media de todas las vistas"""
+    import torch
+    M = _siglip()
+    with torch.no_grad(): p = M["sm"](input_ids=M["stx"], **M["sp"](images=[x for f in fotos for x in f], return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+    k = len(MUEBLE); r = {}
+    for nm, v in OTRO.items(): r[nm] = float(p[k:k + len(v)].sum()); k += len(v)
+    return float(p[:len(MUEBLE)].sum()), r
+
+
+def decidir(s, r, corte):
+    """motivo por el que no es un mueble, o None"""
+    if s >= corte: return None
+    q = max(r, key=r.get); return q if q in QUITAN else None
+
+
+def hoja_de_puerta(P, alto):
+    """plano vertical de una puerta abierta a partir de sus puntos → caja fina con su ángulo real, o None"""
+    P = P[(P[:, 2] > 0.25) & (P[:, 2] < min(1.95, alto - 0.1))]
+    if len(P) < 200: return None
+    r = np.random.default_rng(0); xy = P[:, :2]; mejor = (0, None)
+    for _ in range(300):
+        a, b = xy[r.integers(len(xy), size=2)]; d = b - a; L = np.hypot(*d)
+        if L < 0.25: continue
+        n = np.array([-d[1], d[0]]) / L; m = np.abs((xy - a) @ n) < 0.025; u = (xy[m] - a) @ (d / L); an = np.percentile(u, 98) - np.percentile(u, 2)
+        if 0.5 < an < 1.05 and m.sum() > mejor[0]: mejor = (int(m.sum()), m)
+    if mejor[1] is None or mejor[0] < 0.35 * len(P): return None
+    q = xy[mejor[1]]; c = q.mean(0); w, V = np.linalg.eigh(np.cov((q - c).T)); e = V[:, 1]; u = (q - c) @ e; u0, u1 = np.percentile(u, 1.5), np.percentile(u, 98.5); m = c + e * (u0 + u1) / 2
+    return dict(cx=float(m[0]), cy=float(m[1]), sx=float(np.clip(u1 - u0, 0.6, 0.95)), sy=0.045, yaw=float(math.atan2(e[1], e[0])), z0=0.0, z1=float(np.clip(np.percentile(P[:, 2], 99.5) + 0.08, 1.95, 2.1)))
+
+
+def quitar_falsos(t, objetos, X, cams, alto):
+    corte = float(CFG.get("segunda_mirada", 0.12)); out = []
+    if not corte: return objetos
+    for o in objetos:
+        if o["tipo"] not in ("armario", "mueble_bajo", "estanteria") or o.get("balda") or o.get("columna"): out.append(o); continue
+        f = recortes(cams, o, X)
+        if not f: out.append(o); continue
+        s, r = parece(f); o["mirada"] = dict(mueble=round(s, 3), **{k: round(v, 2) for k, v in r.items() if v > 0.05}); q = decidir(s, r, corte)
+        if q is None: out.append(o); continue
+        t.log(f"segunda mirada: {o.get('nombre', o['tipo'])} quitado, es {q} (mueble {s:.2f}, {q} {r[q]:.2f})")
+        if q == "puerta" and o["caja"]["z0"] < 1.4 and o.get("idx") is not None:
+            b = hoja_de_puerta(X[np.array(o["idx"])], alto)
+            if b: p = dict(o, tipo="puerta", nombre="puerta abierta", caja=b, abierta=True); out.append(p); t.log(f"  dibujada como puerta abierta: {b['sx']:.2f} × {b['z1']:.2f} m")
+    return out

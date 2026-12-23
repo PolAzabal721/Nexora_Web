@@ -480,6 +480,9 @@ def ejecutar(t):
     if CFG.get("armario_fondo_min", 0):   # «armarios» casi planos: suelen ser una puerta, una cortina o la pared
         objetos = [o for o in objetos if not (o["tipo"] == "armario" and min(o["caja"]["sx"], o["caja"]["sy"]) < CFG["armario_fondo_min"])]
     objetos = filtrar_sobrantes(objetos)
+    if CFG.get("segunda_mirada", 0.12):                                      # (23 dic noche) puertas, espejos y esquinas que el detector llama «armario»
+        import verificador
+        objetos = verificador.quitar_falsos(t, objetos, X, cams, med["alto"])
     if CFG.get("sanitarios", True): objetos = sanitarios(t, [i_ for i_ in inst if i_["tipo"] in SANITARIOS], objetos, sub, X, C, med, F_VOTO, cams)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
