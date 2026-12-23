@@ -134,3 +134,9 @@ def test_rejilla_de_azulejo():
     import cocina
     im = np.full((160, 720, 3), (100, 100, 104), np.uint8); im[::54] = 190; im[1::54] = 190; im[:, ::54] = 190; im[:, 1::54] = 190; r = cocina.rejilla(im, np.ones(im.shape[:2], bool), 360)
     assert r and r["ancho"] == pytest.approx(0.15, abs=0.006) and min(r["junta"]) > 150; ru = np.random.default_rng(0).normal(180, 4, (160, 720, 3)).clip(0, 255).astype(np.uint8); assert cocina.rejilla(ru, np.ones(ru.shape[:2], bool), 360) is None
+
+
+def test_la_puerta_negra_de_al_lado_no_es_del_mueble():
+    im = np.full((300, 400, 3), (190, 160, 120), np.uint8); im[:, 300:] = (35, 28, 22); H_ = [(.05, .73, .05, .35), (.05, .73, .36, .65), (.05, .73, .66, .95), (.76, 1.0, 0, 1)]
+    U0, U1, h = ed.sin_lo_del_lado(im, .02, 1.0, H_); assert len(h) == 3 and U1 == .73 and U0 == .02
+    im[:, 300:] = (170, 145, 110); assert len(ed.sin_lo_del_lado(im, .02, 1.0, H_)[2]) == 4

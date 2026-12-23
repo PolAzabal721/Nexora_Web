@@ -215,6 +215,20 @@ def hojas_de_cajas(D, W, H):
     return (tuple(M), hojas) if sum(ar(b) for b in hojas) > 0.45 * ar(M) else None
 
 
+def sin_lo_del_lado(img, U0, U1, hojas):
+    """(23 dic noche) una hoja del borde de color muy distinto a las demás, que son todas iguales, es lo que hay al lado (una puerta abierta, la nevera…): el mueble acaba antes"""
+    h, w = img.shape[:2]; col = lambda b: np.median(img[int((1 - b[3]) * h):int((1 - b[2]) * h) + 1, int(b[0] * w):int(b[1] * w) + 1].reshape(-1, 3), 0).astype(float)
+    if len(hojas) < 3: return U0, U1, hojas
+    C_ = [col(b) for b in hojas]
+    for lado in (0, 1):
+        k = min(range(len(hojas)), key=lambda i: hojas[i][0]) if lado == 0 else max(range(len(hojas)), key=lambda i: hojas[i][1]); otros = [i for i in range(len(hojas)) if i != k]
+        if any((hojas[i][0] < hojas[k][1] - 0.03) if lado == 0 else (hojas[i][1] > hojas[k][0] + 0.03) for i in otros): continue   # no está sola en su lado
+        m_ = np.median([C_[i] for i in otros], 0)
+        if max(np.abs(C_[i] - m_).mean() for i in otros) < 28 and np.abs(C_[k] - m_).mean() > 70:
+            q = [hojas[i] for i in otros]; return (min(b[0] for b in q), U1, q) if lado == 0 else (U0, max(b[1] for b in q), q)
+    return U0, U1, hojas
+
+
 _GD = {}
 
 
@@ -285,6 +299,7 @@ def frente_dino(img, W, H, viejos=None):
     R_ = hojas_de_cajas(D, W, H)
     if R_ is None: return None
     (U0, U1, V0, V1), hojas = R_
+    U0, U1, hojas = sin_lo_del_lado(img, U0, U1, hojas)
     if V0 < 0.12: V0 = 0.0
     if V1 > 0.93: V1 = 1.0
     out = []; bajo = min(b[2] for b in hojas)
