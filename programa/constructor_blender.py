@@ -613,6 +613,9 @@ sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = E["render"]
 for lk in (("AgX - Punchy", "Punchy") if CASA else ()) + ("AgX - Medium High Contrast", "Medium High Contrast"):
     try: sc.view_settings.look = lk; break
     except Exception: pass
+if CASA and E["render"].get("revelado", "neutro") == "neutro":   # el revelado neutro respeta los colores medidos (AgX vira la madera a rosa y lava los contrastes)
+    try: sc.view_settings.look = "None"; sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.exposure -= 0.3
+    except Exception: sc.view_settings.view_transform = "AgX"
 def elegir_vista_ficha(o, nombres, cams_):
     """De las fotos donde sale el mueble, la que lo enseña más entero (sin otro mueble delante en el modelo),
     centrado y grande. Antes se cogía la primera y a veces la mesa tapaba el mueble entero."""

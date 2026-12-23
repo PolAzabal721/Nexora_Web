@@ -142,11 +142,23 @@ def cama_pro(o, ex, ey, z0, z1):
         for y in (yf + 0.10, yc - 0.12): P.append(caja(nm + "_pata", sx * (W - 0.10) - 0.025, sx * (W - 0.10) + 0.025, y - 0.025, y + 0.025, 0, 0.10, BAS, bev=0.004))
     col_ = blando_pro(nm + "_colchon", -W + 0.015, W - 0.015, yf + 0.015, yc - 0.005, zc - gc, zc, SAB, 0.05, 0.004); P.append(col_)
     if hc: P.append(caja(nm + "_cabecero", -W - 0.02, W + 0.02, yc, L, 0.05, hc, BAS, bev=0.018))
+    BR = mat(nm + "_brazos", d.get("color_brazos", cb), rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_tile=0.25, pbr_normal=0.7)   # laterales altos (sofá cama, cama con piecero)
+    if d.get("piecero"): P.append(blando_pro(nm + "_piecero", -W, W, -L - 0.02, -L + 0.12, 0.06, d["piecero"], BR, 0.045, 0.003))
+    for k_, sg in (("costado_n", -1), ("costado_p", 1)):
+        if not d.get(k_): continue
+        q = d[k_]; sg = -sg; n_ = 24; vs = []; fs = []; ya, yb = yc, yc - 2 * L * min(0.97, q["hasta"])
+        for i in range(n_ + 1):                                              # perfil curvo: alto en la cabecera y cae hacia los pies
+            t_ = i / n_; h_ = q["fin"] + (q["alto"] - q["fin"]) * (0.5 + 0.5 * math.cos(math.pi * t_)) - (0.10 * max(0, (t_ - 0.88) / 0.12) ** 2); y = ya + (yb - ya) * t_
+            vs += [(sg * (W + 0.02), y, 0.06), (sg * (W + 0.02), y, h_), (sg * (W - 0.09), y, h_), (sg * (W - 0.09), y, 0.06)]
+        for i in range(n_): e_ = 4 * i; fs += [(e_ + r, e_ + 4 + r, e_ + 4 + (r + 1) % 4, e_ + (r + 1) % 4) for r in range(4)]
+        fs += [(0, 1, 2, 3), tuple(4 * n_ + r for r in (3, 2, 1, 0))]; ob = malla(nm + "_" + k_, vs, fs, [BR], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+        bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.035; bv.segments = 4; bv.limit_method = "ANGLE"; P.append(ob)
     choque = [(-W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc)]
     # la colcha cubre desde los pies hasta las almohadas y cuelga por los lados
     lado = min(0.30, zc - 0.06); r_ = d.get("uv", [0, 1, 0, 1]); uv = (lambda x, y: (((x + W) / (2 * W) - r_[0]) / (r_[1] - r_[0]), ((y + L) / (2 * L) - r_[2]) / (r_[3] - r_[2])))
     ytop = yc - 0.46
-    P.append(colcha(nm + "_colcha", -W - lado, W + lado, yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"]))
+    q0, q1 = (-W + 0.10 if d.get("costado_p") else -W - lado), (W - 0.10 if d.get("costado_n") else W + lado)   # con lateral, la colcha se mete por dentro
+    P.append(colcha(nm + "_colcha", q0, q1, yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"]))
     # embozo: la vuelta de la sábana sobre la colcha
     k = 2 if 2 * W > 1.3 else 1; an = min(0.72, (2 * W - 0.10) / k - 0.04)
     for j in range(k):
@@ -290,7 +302,24 @@ def taburete_pro(o, ex, ey, z0, z1):
     return P
 
 
-SILLAS = {"concha": lambda *a: silla_pro(*a), "madera": lambda *a: silla_madera(*a), "tapizada": lambda *a: silla_madera(*a), "oficina": lambda *a: silla_oficina(*a), "taburete": lambda *a: taburete_pro(*a)}
+def butaca_pro(o, ex, ey, z0, z1):
+    """butaca baja: respaldo envolvente que baja hacia delante, cojín de asiento y patas de madera"""
+    nm = f"obj{o['id']}"; TE = mat(nm + "_tela", o["color"], rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.3, pbr_normal=0.8); MA = mat("pata_butaca", (150, 104, 66), rough=0.4, coat=0.2, pbr="roble", pbr_color=True, pbr_tile=0.6, pbr_normal=0.4)
+    w, f = min(0.36, max(0.27, ex)), min(0.36, max(0.27, ey)); hs = z0 + 0.42; z1 = max(z1, z0 + 0.74); n_ = 36; vs = []; fs = []; g_ = 0.075; A = math.radians(118)
+    for i in range(n_ + 1):
+        a = -A + 2 * A * i / n_; q = abs(a) / A; alto = hs - 0.02 + (z1 - hs + 0.02) * (1 - max(0, (q - 0.42) / 0.58) ** 1.6 * 0.93); e = 0.72                      # superelipse: esquinas llenas
+        x, y = math.sin(a), math.cos(a); k = (abs(x) ** (2 / e) + abs(y) ** (2 / e)) ** (-e / 2); x, y = x * k, y * k; in_ = 0.05 * (1 - q)
+        vs += [(x * w, y * f, hs - 0.17), (x * (w + 0.015), y * f + 0.05 * (1 - q), alto), (x * (w - g_ + 0.015), y * (f - g_) + 0.05 * (1 - q), alto), (x * (w - g_), y * (f - g_), hs - 0.17)]
+    for i in range(n_): b = 4 * i; fs += [(b + r, b + 4 + r, b + 4 + (r + 1) % 4, b + (r + 1) % 4) for r in range(4)]
+    fs += [(0, 1, 2, 3), tuple(4 * n_ + r for r in (3, 2, 1, 0))]; ob = malla(nm + "_respaldo", vs, fs, [TE], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.028; bv.segments = 4; bv.limit_method = "ANGLE"
+    P = [ob, blando_pro(nm + "_base", -w + 0.02, w - 0.02, -f + 0.01, f - 0.05, hs - 0.20, hs - 0.06, TE, 0.03, 0.002), blando_pro(nm + "_cojin", -w + 0.05, w - 0.05, -f - 0.01, f - 0.08, hs - 0.07, hs + 0.05, TE, 0.045, 0.006)]
+    for sx in (-1, 1):
+        for sy in (-1, 1): P.append(cil(nm + "_pata", (sx * (w - 0.07), sy * (f - 0.08), hs - 0.18), (sx * (w - 0.03), sy * (f - 0.035), z0), 0.019, MA, r1=0.011))
+    return P
+
+
+SILLAS = {"concha": lambda *a: silla_pro(*a), "madera": lambda *a: silla_madera(*a), "tapizada": lambda *a: silla_madera(*a), "oficina": lambda *a: silla_oficina(*a), "taburete": lambda *a: taburete_pro(*a), "butaca": lambda *a: butaca_pro(*a)}
 
 
 def silla_segun(o, ex, ey, z0, z1):

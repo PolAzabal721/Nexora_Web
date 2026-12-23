@@ -276,7 +276,7 @@ def es_de_madera(c): c = [float(v) for v in c]; return c[0] > c[1] > c[2] and (c
 # ------------------------------------------------------------------ estilo por el recorte (CLIP)
 ESTILOS = {
     "silla": {"madera": ["a wooden dining chair", "a folding wooden chair"], "tapizada": ["an upholstered fabric dining chair", "a leather dining chair"], "oficina": ["an office swivel chair with wheels", "a gaming chair"],
-              "concha": ["a molded plastic shell chair with wooden legs"], "taburete": ["a stool without backrest", "a bar stool"]},
+              "concha": ["a molded plastic shell chair with wooden legs"], "butaca": ["a small upholstered slipper armchair", "a tub accent chair with fabric upholstery"], "taburete": ["a stool without backrest", "a bar stool"]},
     "mesa": {"redonda": ["a round table"], "escritorio": ["a desk with a computer"], "cristal": ["a glass table"], "patas": ["a rectangular dining table with four legs", "a kitchen table"]},
     "mesita": {"redonda": ["a round coffee table"], "cristal": ["a glass coffee table"], "patas": ["a rectangular coffee table", "a small side table"], "cajonera": ["a bedside table with drawers", "a chest of drawers"]},
     "electrodomestico": {"nevera": ["a refrigerator"], "lavadora": ["a washing machine"], "lavavajillas": ["a dishwasher"], "horno": ["a built-in oven"], "cocina": ["a kitchen stove with an oven", "a gas cooker"]},
@@ -305,6 +305,7 @@ def decidir_estilo(o, d, P=None):
     """CLIP propone y las medidas mandan"""
     b = o["caja"]; alto = b["z1"] - b["z0"]; larg, corto = max(b["sx"], b["sy"]), min(b["sx"], b["sy"]); d = dict(d or {})
     if o["tipo"] == "silla":
+        if b["z1"] > 0.90 or corto < 0.36: d["butaca"] = 0                    # las butacas son bajas y anchas
         if b["z1"] > 0.80: d["taburete"] = 0
         elif b["z1"] < 0.62 and not d: return "taburete"
         d.setdefault("madera", 0.01)
@@ -337,6 +338,17 @@ def detalle_cama(o, X, N, C, B):
     if al.sum() > 60: r["color_almohada"] = [int(v) for v in np.percentile(Q[al], 65, axis=0)]
     ba = (P[:, 2] < zc - 0.2) & (np.abs(Nz) < 0.4)
     if ba.sum() > 60: r["color_base"] = [int(v) for v in np.median(Q[ba], 0)]
+    v_ = (lx * ny - ly * nx)[m] / (ex if ny else ey)                          # a lo ancho: −1 y 1 son los costados
+    if "color_base" in r:                                                     # laterales y piecero: de la misma tela que la base (si no, es la pared o la ropa de cama)
+        cb_ = np.array(r["color_base"], float); igual = (np.abs(Q / np.maximum(1, Q.sum(1, keepdims=True)) - cb_ / max(1.0, cb_.sum())).max(1) < 0.09) & (P[:, 2] > zc + 0.05) & (P[:, 2] < max(b["z1"] + 0.12, zc + 0.3))
+        for nm_, q in (("piecero", u > 0.84), ("costado_n", v_ < -0.72), ("costado_p", v_ > 0.72)):
+            k_ = q & igual; a_ = (v_ if nm_ == "piecero" else u)[k_]
+            if k_.sum() < 100: continue
+            tr = np.floor(np.clip((a_ + 1) / 2, 0, 0.999) * 12).astype(int); n_ = np.bincount(tr, minlength=12); hay = np.where(n_ >= 8)[0]
+            if len(hay) < (8 if nm_ == "piecero" else 4): continue
+            r.setdefault("color_brazos", [int(v) for v in np.median(Q[k_], 0)]); alto = [float(np.percentile(P[k_, 2][tr == h], 85)) for h in hay]
+            if nm_ == "piecero": r[nm_] = float(np.median(alto))
+            elif hay[0] <= 3: r[nm_] = dict(hasta=float((hay[-1] + 1) / 12), alto=round(max(alto[:max(2, len(alto) // 2)]), 3), fin=round(min(alto[-2:]), 3))   # sale de la cabecera y va bajando
     cab = (u < -0.9) & (P[:, 2] > zc + 0.12); r["con_cabecero"] = bool(cab.sum() > 80)
     if cab.sum() > 80: r["alto_cabecero"] = float(np.clip(np.percentile(P[cab, 2], 90), zc + 0.2, zc + 0.62))
     return fr, r
@@ -582,6 +594,39 @@ def pintura(c):
     r_, g_, b_ = c; return tono(c, 0.45 if min(c) > 135 and max(c) > 185 else 0.58) if r_ >= g_ >= b_ else list(c)
 
 
+def maderas_a_juego(t, objs):
+    """los muebles de la misma madera salen cada uno con el tono de su foto: se agrupan por matiz y se quedan con el del grupo; dentro de un mueble, todas las hojas iguales"""
+    for o in objs:                                                            # dentro del mismo mueble las hojas son iguales: las oscuras están en sombra
+        H_ = [p for p in o.get("paneles") or [] if p.get("color") and p["tipo"] != "hueco"]
+        if len(H_) < 2: continue
+        C_ = np.array([p["color"] for p in H_], float); T_ = C_ / np.maximum(1, C_.sum(1, keepdims=True)); w_ = np.array([(p["u1"] - p["u0"]) * (p["v1"] - p["v0"]) for p in H_]); k = int(np.argmax(w_)); ig = (np.abs(T_ - T_[k]).max(1) < 0.055) & (C_.sum(1) > 0.4 * C_[k].sum()) & (C_.sum(1) < 1.6 * C_[k].sum())
+        if ig.sum() > 1:
+            c = [int(v) for v in np.percentile(C_[ig], 60, axis=0)]
+            for p, q in zip(H_, ig):
+                if q: p["color"] = list(c); p["madera"] = H_[k].get("madera")
+    M_ = []
+    for o in objs:
+        if o["tipo"] not in ("armario", "mueble_bajo", "estanteria", "mesa", "mesita", "silla"): continue
+        for p in o.get("paneles") or []:
+            if p.get("color") and p["tipo"] != "hueco" and (p.get("madera") or o.get("madera")): M_.append(((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]), o, p, "color"))
+        for q, w_ in (("color_tapa", 0.6), ("color_lados", 0.5), ("color_frente", 0.3), ("color_tablero", 0.6)):
+            if o.get(q): M_.append((w_, o, o, q))
+        if o["tipo"] in ("mesa", "mesita", "silla") and o.get("estilo") != "tapizada" and o.get("color"): M_.append((0.6, o, o, "color"))
+    ma = lambda c: max(c) > 75 and c[0] >= c[1] >= c[2] and 0.12 * max(c) < c[0] - c[2] and c[1] - c[2] >= 0.22 * (c[0] - c[2])
+    M_ = [x for x in M_ if ma(x[2][x[3]])]; grupos = []
+    for x in sorted(M_, key=lambda x: -x[0]):                                 # por matiz y claridad: roble claro con roble claro, nogal con nogal
+        c = np.array(x[2][x[3]], float); f = (c / c.sum() * 3, math.log(c.mean()))
+        g_ = next((g_ for g_ in grupos if np.abs(f[0] - g_["f"][0]).max() < 0.17 and abs(f[1] - g_["f"][1]) < 0.42), None)
+        if g_: g_["x"].append(x)
+        else: grupos.append(dict(f=f, x=[x]))
+    for g_ in grupos:
+        if len(g_["x"]) < 2: continue
+        C_ = np.array([x[2][x[3]] for x in g_["x"]], float); w_ = np.array([x[0] for x in g_["x"]]); sat = (C_.max(1) - C_.min(1)) / C_.max(1); i_ = np.argsort(-sat)[:max(1, len(C_) // 2)]
+        h_ = np.average(C_[i_] / C_[i_].sum(1, keepdims=True), axis=0, weights=w_[i_]); L_ = float(np.sort(C_.sum(1))[int(0.6 * (len(C_) - 1))]); c = [int(min(245, v)) for v in h_ * L_]   # el matiz, de los más limpios (la luz fría lava el color)
+        for x in g_["x"]: x[2][x[3]] = list(c)
+        t.log(f"madera a juego: {len(set(x[1]['id'] for x in g_['x']))} muebles → {c}")
+
+
 def cortinas_en_su_ventana(t, esc):
     """una cortina va en una ventana. Las que hay cerca de una se centran en ella; las que se «ampliaron» por una pared clara sin ventana se quitan"""
     V = []
@@ -644,7 +689,7 @@ def ejecutar(t, esc, cams, crudo):
             if cob > 0.6:   # la colcha lleva su dibujo real; la foto está en ejes de la caja y hay que girarla a los de la cama
                 k = {"y0": 0, "x0": 1, "y1": 2, "x1": 3}[o["frente"]]; im, v = np.rot90(im, k=k), np.rot90(g.ULTIMA_MASCARA, k=k); hh, ww = im.shape[:2]; q = (int(0.30 * hh), int(0.97 * hh), int(0.12 * ww), int(0.88 * ww)); im, v = im[q[0]:q[1], q[2]:q[3]], v[q[0]:q[1], q[2]:q[3]]; o["cama"]["uv"] = [0.12, 0.88, 0.03, 0.70]; q = im[v]; o["cama"]["color_colcha"] = [int(x) for x in np.median(q, 0)]
                 Image.fromarray(np.ascontiguousarray(im)).save(t.ruta("texturas", f"obj{o['id']}_colcha.jpg"), quality=92); o.setdefault("texturas", {})["colcha"] = f"obj{o['id']}_colcha.jpg"
-            for q in ("color_almohada", "color_base"):
+            for q in ("color_almohada", "color_base", "color_brazos"):
                 if q in o["cama"]: o["cama"][q] = [int(min(255, v * w)) for v, w in zip(o["cama"][q], o.get("_gan", (1, 1, 1)))]
             t.log(f"cama: pies hacia {o['frente']}, {o['cama']}"); continue
         o["frente"] = cara_frente(b, B)
@@ -688,6 +733,7 @@ def ejecutar(t, esc, cams, crudo):
         q = next((q for q in MA_ if q is not o and q.get("color_tapa") and _parecido(tono(q["color_lados"], 0), tono(o["color_lados"], 0)) < 45 and not es_de_madera(o["color_lados"]) and not es_de_madera(q["color_lados"])), None)
         if q: o["color_tapa"] = list(q["color_tapa"])
         else: o.pop("color_tapa", None)
+    maderas_a_juego(t, objs)
     # paredes
     zocalos = []; mesa_sin_cajonera(t, objs); ims, PX = {}, 160
     for w in esc["paredes"]:                                                  # cada pared enderezada y nítida
@@ -810,7 +856,7 @@ def ejecutar(t, esc, cams, crudo):
             for p in o.get("paneles") or []:
                 if p.get("color"): p["color"] = up_(p["color"])
             if o.get("colores"): o["colores"] = [up_(c) for c in o["colores"]]
-            for q in ("color_almohada", "color_base", "color_colcha"):
+            for q in ("color_almohada", "color_base", "color_colcha", "color_brazos"):
                 if (o.get("cama") or {}).get(q): o["cama"][q] = up_(o["cama"][q])
         t.log(f"blanco de la casa: × {f:.2f}")
     for o in objs:
