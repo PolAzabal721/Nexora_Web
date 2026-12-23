@@ -218,13 +218,13 @@ def hojas_de_cajas(D, W, H):
 _GD = {}
 
 
-def cajas_en_frente(f):
+def cajas_en_frente(f, textos=("cabinet door. drawer. open shelf.", "cabinet. sideboard. wardrobe.")):
     """lo que el detector señala en la foto enderezada de un mueble → [(etiqueta, voto, u0, u1, v0, v1)] (v desde abajo)"""
     import torch
     from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
     dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; w, h = f.size; D = []
     if not _GD: _GD.update(p=AutoProcessor.from_pretrained(G), m=AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval())
-    for tx in ("cabinet door. drawer. open shelf.", "cabinet. sideboard. wardrobe."):
+    for tx in textos:
         with torch.no_grad(): e = _GD["p"](images=f, text=tx, return_tensors="pt").to(dev); q = _GD["p"].post_process_grounded_object_detection(_GD["m"](**e), e.input_ids, threshold=0.25, text_threshold=0.2, target_sizes=[(h, w)])[0]
         D += [(str(l), float(v), max(0, b[0]) / w, min(w, b[2]) / w, 1 - min(h, b[3]) / h, 1 - max(0, b[1]) / h) for b, l, v in zip(q["boxes"].tolist(), q.get("text_labels", q.get("labels")), q["scores"].tolist())]
     return D
@@ -689,7 +689,7 @@ def maderas_a_juego(t, objs):
     for g_ in grupos:
         if len(g_["x"]) < 2: continue
         C_ = np.array([x[2][x[3]] for x in g_["x"]], float); w_ = np.array([x[0] for x in g_["x"]]); sat = (C_.max(1) - C_.min(1)) / C_.max(1); i_ = np.argsort(-sat)[:max(1, len(C_) // 2)]
-        h_ = np.average(C_[i_] / C_[i_].sum(1, keepdims=True), axis=0, weights=w_[i_]); L_ = float(np.sort(C_.sum(1))[int(0.6 * (len(C_) - 1))]); c = [int(min(245, v)) for v in h_ * L_]   # el matiz, de los más limpios (la luz fría lava el color)
+        h_ = 0.5 * np.average(C_[i_] / C_[i_].sum(1, keepdims=True), axis=0, weights=w_[i_]) + 0.5 * np.average(C_ / C_.sum(1, keepdims=True), axis=0, weights=w_); L_ = float(np.sort(C_.sum(1))[int(0.6 * (len(C_) - 1))]); c = [int(min(245, v)) for v in h_ * L_]   # el matiz, de los más limpios (la luz fría lava el color)
         for x in g_["x"]: x[2][x[3]] = list(c)
         t.log(f"madera a juego: {len(set(x[1]['id'] for x in g_['x']))} muebles → {c}")
 
@@ -748,6 +748,22 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("detalle_estilos", True):
         try: est = estilos_clip(t, objs)
         except Exception as e_: t.log(f"estilos: {e_}")
+    if CFG.get("cocina", True):
+        import cocina
+        try: cocina.aparatos(t, objs, cams, cajas_en_frente, cara_frente, B)
+        except Exception as e_: t.log(f"aparatos: {e_}")
+        FOTOFR = {id(o): dict(o["caja"]) for o in objs}                       # la foto del frente se saca donde se midió el mueble, no donde queda alineado
+        try: cocina.encimeras(t, esc, cams)
+        except Exception as e_:
+            import traceback; t.log("encimeras: " + traceback.format_exc())
+    else: FOTOFR = {}
+    coc = sorted((o for o in objs if o["tipo"] == "electrodomestico" and o["caja"]["z1"] < 1.4), key=lambda o: (o.get("estilo") not in ("horno", "cocina"), -max(est.get(o["id"], {}).get("cocina", 0), est.get(o["id"], {}).get("horno", 0)))); hay = 0
+    for o in coc:                                                             # en una cocina hay un horno; los demás aparatos bajos son lavadora, secadora o lavavajillas
+        if o.get("estilo") in ("horno", "cocina"): hay = 1; continue
+        d_ = est.get(o["id"])
+        if d_ and not o.get("estilo"):
+            if hay: est[o["id"]] = {k: v for k, v in d_.items() if k in ("lavadora", "lavavajillas")}
+            elif max(d_, key=d_.get) in ("horno", "cocina"): hay = 1
     for o in objs:
         b = o["caja"]; tp = o["tipo"]
         if tp == "cama":
@@ -759,12 +775,15 @@ def ejecutar(t, esc, cams, crudo):
             for q in ("color_almohada", "color_base", "color_brazos"):
                 if q in o["cama"]: o["cama"][q] = [int(min(255, v * w)) for v, w in zip(o["cama"][q], o.get("_gan", (1, 1, 1)))]
             t.log(f"cama: pies hacia {o['frente']}, {o['cama']}"); continue
-        o["frente"] = cara_frente(b, B)
+        if not o.get("bajo_encimera") and not o.get("encastrado"): o["frente"] = cara_frente(b, B)
+        if o.get("estilo") and tp == "electrodomestico": continue             # ya se sabe qué es por su foto
         if tp in ESTILOS:
             o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
             if o["estilo"] is None: o.pop("estilo")
         if CFG.get("detalle_paneles", True) and (tp in ("armario", "mueble_bajo", "estanteria") and not o.get("balda") or (tp == "mesita" and o.get("estilo") == "cajonera")):
-            fr = o["frente"]; an = b["sx"] if fr[0] == "y" else b["sy"]; al = b["z1"] - b["z0"]; c = g.cara(b, fr); img, cob = g.textura_nitida(cams, *c[:5], normal=c[5], px_m=400); P = None
+            fr = o["frente"]; an = b["sx"] if fr[0] == "y" else b["sy"]; al = b["z1"] - b["z0"]; bf = b
+            if o.get("bajo_encimera") and id(o) in FOTOFR: bf = dict(b); vi_ = FOTOFR[id(o)]; Q_ = np.array([esquina_mundo(vi_, sx * vi_["sx"] / 2, sy * vi_["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]); nf = np.array([math.sin(b["yaw"]), -math.cos(b["yaw"])]); dl = float((Q_ @ nf).max() - (np.array([b["cx"], b["cy"]]) @ nf + b["sy"] / 2)); bf["cx"] += float(nf[0] * np.clip(dl, -0.3, 0.3)); bf["cy"] += float(nf[1] * np.clip(dl, -0.3, 0.3))   # mismo ancho, en el plano donde se vio
+            c = g.cara(bf, fr); img, cob = g.textura_nitida(cams, *c[:5], normal=c[5], px_m=400); P = None
             if cob > 0.45:
                 nom = f"obj{o['id']}_frente.jpg"; Image.fromarray(img).save(t.ruta("texturas", nom), quality=93); o.setdefault("texturas", {})[fr] = nom; P, u0, u1 = frente_de_foto(img, an, al, sin_lo_de_delante(g.ULTIMA_MASCARA.copy(), o, objs, c))
                 if tp != "estanteria" and CFG.get("frente_dino", True):
@@ -773,7 +792,8 @@ def ejecutar(t, esc, cams, crudo):
                     if fd:
                         P, u0, u1 = fd["paneles"], fd["u0"], fd["u1"]; o["con_marco"] = True
                         if fd["tapa"]: o["color_tapa"] = fd["tapa"]
-                        if fd["v1"] < 0.9: b["z1"] = float(b["z0"] + al * fd["v1"])
+                        if 0.5 < fd["v1"] < 0.9 and not o.get("bajo_encimera") and b["z0"] < 0.8: b["z1"] = float(b["z0"] + al * fd["v1"])
+                if o.get("bajo_encimera"): u0, u1 = 0.0, 1.0                  # su ancho ya está decidido por los vecinos
                 if tp == "estanteria": u0, u1 = 0.0, 1.0
                 if tp == "estanteria" and CFG.get("frente_dino", True):
                     try: fe = estanteria_dino(img, an, al)
@@ -867,13 +887,13 @@ def ejecutar(t, esc, cams, crudo):
             im, vista, _ = ims[w["nombre"]]
             col, inf = pared_lisa(im, [q[:4] for q in tapa] + [(q["u0"] - 0.08, q["u1"] + 0.08, q["z0"] - 0.05, q["z1"] + 0.08) for q in ven + pue + cua + chi + h["cuadro"]], px=160, vista=vista); w["_lisa"] = col
             if col: rod, w["franja"] = franjas(im, vista, [q[:4] for q in tapa] + [(q["u0"] - 0.1, q["u1"] + 0.1, q["z0"] - 0.1, q["z1"] + 0.1) for q in ven + pue + cua], H, 160); zocalos += [rod] if rod else []
-            if CFG.get("baldosa_real", True) and any(o["tipo"] in ("inodoro", "lavabo", "banera", "electrodomestico") for o in objs):   # baño o cocina: azulejo
+            if CFG.get("baldosa_real", True) and any(o["tipo"] in ("inodoro", "lavabo", "banera", "electrodomestico") for o in objs) and not any(q["pared"] == w["nombre"] for q in esc.get("encimeras", [])):   # baño o cocina: azulejo
                 try:
                     import baldosas
                     i2, _c = g.textura_nitida(cams, np.array([*a, 0.0]), e3, up, L, H, normal=n3, px_m=360, max_cams=10); v2 = g.ULTIMA_MASCARA.copy() if _c else np.zeros(i2.shape[:2], bool); h2 = v2.shape[0]
                     for q in tapa: v2[max(0, int(h2 - q[3] * 360)):max(0, int(h2 - q[2] * 360)), int(q[0] * 360):int(q[1] * 360)] = False
                     for q in ven + pue + cua: v2[max(0, int(h2 - (q["z1"] + 0.05) * 360)):max(0, int(h2 - (q["z0"] - 0.05) * 360)), max(0, int((q["u0"] - 0.05) * 360)):int((q["u1"] + 0.05) * 360)] = False
-                    pz = baldosas.pieza(i2, v2, 360, dmin=0.05, dmax=0.7, minimo=0.5)
+                    pz = baldosas.pieza(i2, v2, 360, dmin=0.05, dmax=0.7, minimo=0.6)
                     if pz and not pz["giro"]: im_ = pz.pop("textura"); n_ = f"{w['nombre']}_pieza.png"; Image.fromarray(im_).save(t.ruta("texturas", n_)); w["pieza"] = dict(pz, img=n_); t.log(f"azulejo en {w['nombre']}: {pz}")
                 except Exception as e_: t.log(f"azulejo: {e_}")
             t.log(f"{w['nombre']}: {'pintada ' + str(col) if col else ('casi no se ve' if col == [] else 'con su textura')} ({inf})")
@@ -931,6 +951,7 @@ def ejecutar(t, esc, cams, crudo):
             if w.get("color_liso"): w["color_liso"] = up_(w["color_liso"])
             if w.get("franja"): w["franja"]["color"] = up_(w["franja"]["color"])
             for q in w.get("puertas", []): q["color"] = up_(q.get("color", (226, 224, 220)))
+        for q in esc.get("encimeras", []): q["color"] = up_(q["color"])
         if (esc.get("rodapie") or {}).get("color"): esc["rodapie"]["color"] = up_(esc["rodapie"]["color"])
         if esc["suelo"].get("color"): esc["suelo"]["color"] = up_(esc["suelo"]["color"])
         for o in objs:
@@ -946,6 +967,8 @@ def ejecutar(t, esc, cams, crudo):
         w = next((w for w in esc["paredes"] if w["nombre"] == o.get("pintada_como")), None)
         if w: o["color"] = list(w["color_liso"]); o["franja"] = w.get("franja")
         if o["tipo"] in ("silla", "sofa", "sillon") and o.get("color") and o["color"][2] > o["color"][0] and max(o["color"]) - min(o["color"]) < 0.2 * max(o["color"]): o["color"] = tono(o["color"], 0.35)   # gris azulado por la luz de la ventana
+    for o in objs:
+        if o["tipo"] == "electrodomestico" and o.get("color") and max(o["color"]) - min(o["color"]) < 0.45 * max(o["color"]): o["color"] = tono(o["color"], 0.25)
     for tp in ("silla", "sofa", "sillon"):                                    # dos iguales de tamaño y tono parecido son del mismo juego
         G_ = [o for o in objs if o["tipo"] == tp and o.get("color")]
         if len(G_) > 1:

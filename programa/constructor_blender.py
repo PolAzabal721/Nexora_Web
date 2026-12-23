@@ -243,6 +243,9 @@ for p in E["paredes"]:
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 60 * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
         ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo")), p["a"], p["b"])
+    for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
+        en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_), p["a"], p["b"])
+        if q.get("azulejo"): en_pared(azulejo_pro(f"azulejo_{p['nombre']}{k}", q, q["azulejo"]["img"], huecos), p["a"], p["b"])
     for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):
         eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_)

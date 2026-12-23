@@ -201,7 +201,7 @@ def frentes_pro(o, ex, ey, z0, z1):
     else:                                                                  # zócalo metido 4 cm
         zb = z0 + min(0.07, H_ * 0.1); P.append(caja(nm + "_zocalo", -W + 0.01, W - 0.01, -F + 0.045, F, z0, zb, CUE))
     zt = z1 - et; yb = F; yd = -F + g_                                      # yd: cara delantera del cuerpo
-    P.append(caja(nm + "_tapa", -W, W, -F - (0.0 if colgado else 0.006), yb, zt, z1, TAP, bev=0.0025))
+    if not o.get("bajo_encimera"): P.append(caja(nm + "_tapa", -W, W, -F - (0.0 if colgado else 0.006), yb, zt, z1, TAP, bev=0.0025))
     e = 0.018
     for sx in (-1, 1): P.append(caja(nm + "_lateral", *sorted((sx * W, sx * (W - e))), yd, yb, zb, zt, CUE, bev=0.0015))
     P += [caja(nm + "_fondo", -W + e, W - e, yb - 0.012, yb, zb, zt, CUE), caja(nm + "_base", -W + e, W - e, yd, yb - 0.012, zb, zb + e, CUE)]
@@ -413,6 +413,8 @@ def lavabo_pro(o, ex, ey, z0, z1):
     """encastrado en su mueble (o["sobre"] = True: solo el seno y el grifo) o con pedestal"""
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); W = max(0.2, min(W, 0.45)); F = max(0.18, min(F, 0.26))
     LO = mat("acero_fregadero", (200, 200, 200), metal=1.0, rough=0.28) if o.get("estilo") == "fregadero" else loza()
+    if o.get("encastrado"):                                                 # metido en el hueco de la encimera
+        W, F = medidas_frente(fr, ex, ey); P = [cuenco(nm + "_seno", W + 0.012, F + 0.012, z1 - 0.18, z1 + 0.004, LO, borde=0.026, e=7, fondo=0.012)]; return enmarcar(P + grifo(nm, F + 0.045, z1, CR, largo=0.20, alto=0.24), fr)
     zt = max(0.80, min(z1, 0.95)); P = [cuenco(nm + "_seno", W, F, zt - (0.05 if o.get("sobre") else 0.15), zt + (0.05 if o.get("sobre") else 0), LO, borde=0.022)]
     zt += 0.05 if o.get("sobre") else 0; P += grifo(nm, F - 0.03, zt - 0.002, CR)
     if not o.get("sobre"): P.append(loft(nm + "_pedestal", [(0, 0, F * 0.25, 0.10, 0.09, 3), (0.06, 0, F * 0.25, 0.085, 0.075, 3), (0.5, 0, F * 0.25, 0.075, 0.07, 3), (zt - 0.13, 0, F * 0.2, 0.11, 0.10, 3)], LO))
@@ -571,4 +573,29 @@ def ventana_foto(n, u0, u1, z0, z1, img):
     e.inputs["Strength"].default_value = 2.2; nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0]); BL = mat("carpinteria", (238, 237, 233), rough=0.3); y = 0.10; g = 0.05
     P = [malla(n + "_vista", [(u0, y, z0), (u1, y, z0), (u1, y, z1), (u0, y, z1)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]
     for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0, u1, z1 - g, z1)) + (((u0, u1, z0, z0 + g),) if z0 > 0.1 else ()): P.append(caja(n + "_cerco", a, b, -0.012, y + 0.02, c, d, BL, bev=0.004))
+    return P
+
+
+def encimera_pro(n, e, L):
+    """tablero corrido con el hueco del fregadero y un copete bajo; marco de pared: x a lo largo, −y hacia la habitación"""
+    c = e["color"]; g_ = 0.038; z = e["z"]; u0, u1, D = e["u0"], e["u1"], e["prof"] + 0.012
+    m = acabado(n + "_tablero", c, rough=0.3) if es_madera(c) else mat(n + "_tablero", alb(c), rough=0.22, coat=0.35, bump=0.03); P = []; x = u0
+    for a, b, d0, d1 in sorted(e.get("huecos", [])) + [(u1, u1, 0, 0)]:
+        if a - x > 0.005: P.append(caja(n + "_tablero", x, a, -D, 0.0, z - g_, z, m, bev=0.003))
+        if b > a: P += [caja(n + "_tablero", a, b, -d0, 0.0, z - g_, z, m), caja(n + "_tablero", a, b, -D, -d1, z - g_, z, m, bev=0.003)]
+        x = max(x, b)
+    return P
+
+
+def azulejo_pro(n, e, img, huecos=()):
+    """franja de azulejo entre la encimera y los muebles altos, sin tapar ventanas ni puertas"""
+    q = e["azulejo"]; m = mat(n + "_azulejo", img=img, uv=True, rough=0.12, coat=0.6, ext="REPEAT"); JU = mat(n + "_junta", tuple(q["junta"]), rough=0.5); u0, u1, z0, z1 = e["u0"], e["u1"], e["z"], q["z1"]; P = []
+    cor = sorted({u0, u1, *(min(u1, max(u0, x)) for h in huecos for x in h[:2])})
+    for a, b in zip(cor, cor[1:]):
+        if b - a < 0.004: continue
+        zs = [(h[2], h[3]) for h in huecos if h[0] < (a + b) / 2 < h[1]]; t0, t1 = z0, z1
+        for ha, hb in zs: t1 = min(t1, ha) if ha > t0 else t1; t0 = hb if ha <= z0 < hb else t0
+        if t1 - t0 < 0.01: continue
+        uv = lambda x, z: ((x - u0) / q["ancho"], (z - z0) / q["alto"]); P.append(malla(n + "_azulejo", [(a, -0.008, t0), (b, -0.008, t0), (b, -0.008, t1), (a, -0.008, t1)], [(0, 1, 2, 3)], [m], uvs=[uv(a, t0), uv(b, t0), uv(b, t1), uv(a, t1)]))
+        if t1 == z1: P.append(caja(n + "_canto", a, b, -0.010, 0.0, z1, z1 + 0.006, JU))
     return P

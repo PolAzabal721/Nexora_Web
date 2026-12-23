@@ -128,3 +128,9 @@ def test_pieza_de_baldosa():
     n = 72; y, x = np.mgrid[:n, :n]; T = np.where((np.abs(x - 36) + np.abs(y - 36) < 20)[..., None], np.array([40, 60, 120]), np.array([225, 222, 215])); T[0] = T[:, 0] = 90; im = np.tile(T, (8, 10, 1)).astype(np.uint8); v = np.ones(im.shape[:2], bool); v[:200, :200] = False
     r = baldosas.pieza(im, v, 360); assert r and r["ancho"] == pytest.approx(0.2, abs=0.004) and r["alto"] == pytest.approx(0.2, abs=0.004)
     assert baldosas.pieza(np.full((500, 500, 3), 200, np.uint8), np.ones((500, 500), bool), 360) is None
+
+
+def test_rejilla_de_azulejo():
+    import cocina
+    im = np.full((160, 720, 3), (100, 100, 104), np.uint8); im[::54] = 190; im[1::54] = 190; im[:, ::54] = 190; im[:, 1::54] = 190; r = cocina.rejilla(im, np.ones(im.shape[:2], bool), 360)
+    assert r and r["ancho"] == pytest.approx(0.15, abs=0.006) and min(r["junta"]) > 150; ru = np.random.default_rng(0).normal(180, 4, (160, 720, 3)).clip(0, 255).astype(np.uint8); assert cocina.rejilla(ru, np.ones(ru.shape[:2], bool), 360) is None
