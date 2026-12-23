@@ -149,7 +149,7 @@ def cama_pro(o, ex, ey, z0, z1):
         q = d[k_]; sg = -sg; n_ = 24; vs = []; fs = []; ya, yb = yc, yc - 2 * L * min(0.97, q["hasta"])
         for i in range(n_ + 1):                                              # perfil curvo: alto en la cabecera y cae hacia los pies
             t_ = i / n_; h_ = q["fin"] + (q["alto"] - q["fin"]) * (0.5 + 0.5 * math.cos(math.pi * t_)) - (0.10 * max(0, (t_ - 0.88) / 0.12) ** 2); y = ya + (yb - ya) * t_
-            vs += [(sg * (W + 0.02), y, 0.06), (sg * (W + 0.02), y, h_), (sg * (W - 0.09), y, h_), (sg * (W - 0.09), y, 0.06)]
+            f_ = 0.0 if q["hasta"] > 0.75 else 0.115; vs += [(sg * (W + 0.02 + f_), y, 0.06), (sg * (W + 0.02 + f_), y, h_), (sg * (W - 0.09 + f_), y, h_), (sg * (W - 0.09 + f_), y, 0.06)]   # si es corto, por fuera de la colcha que cuelga
         for i in range(n_): e_ = 4 * i; fs += [(e_ + r, e_ + 4 + r, e_ + 4 + (r + 1) % 4, e_ + (r + 1) % 4) for r in range(4)]
         fs += [(0, 1, 2, 3), tuple(4 * n_ + r for r in (3, 2, 1, 0))]; ob = malla(nm + "_" + k_, vs, fs, [BR], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
         bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.035; bv.segments = 4; bv.limit_method = "ANGLE"; P.append(ob)
@@ -157,7 +157,7 @@ def cama_pro(o, ex, ey, z0, z1):
     # la colcha cubre desde los pies hasta las almohadas y cuelga por los lados
     lado = min(0.30, zc - 0.06); r_ = d.get("uv", [0, 1, 0, 1]); uv = (lambda x, y: (((x + W) / (2 * W) - r_[0]) / (r_[1] - r_[0]), ((y + L) / (2 * L) - r_[2]) / (r_[3] - r_[2])))
     ytop = yc - 0.46
-    q0, q1 = (-W + 0.10 if d.get("costado_p") else -W - lado), (W - 0.10 if d.get("costado_n") else W + lado)   # con lateral, la colcha se mete por dentro
+    larga = lambda k: (d.get(k) or {}).get("hasta", 0) > 0.75; q0, q1 = (-W + 0.10 if larga("costado_p") else -W - lado), (W - 0.10 if larga("costado_n") else W + lado)   # con lateral, la colcha se mete por dentro
     P.append(colcha(nm + "_colcha", q0, q1, yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"]))
     # embozo: la vuelta de la sábana sobre la colcha
     k = 2 if 2 * W > 1.3 else 1; an = min(0.72, (2 * W - 0.10) / k - 0.04)
