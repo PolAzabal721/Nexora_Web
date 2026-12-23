@@ -140,3 +140,20 @@ def test_la_puerta_negra_de_al_lado_no_es_del_mueble():
     im = np.full((300, 400, 3), (190, 160, 120), np.uint8); im[:, 300:] = (35, 28, 22); H_ = [(.05, .73, .05, .35), (.05, .73, .36, .65), (.05, .73, .66, .95), (.76, 1.0, 0, 1)]
     U0, U1, h = ed.sin_lo_del_lado(im, .02, 1.0, H_); assert len(h) == 3 and U1 == .73 and U0 == .02
     im[:, 300:] = (170, 145, 110); assert len(ed.sin_lo_del_lado(im, .02, 1.0, H_)[2]) == 4
+
+
+def test_el_rodapie_delata_el_color_de_la_luz():
+    g_ = ed.tinte_de_la_luz([160, 147, 131]); r = np.array([160, 147, 131]) * g_; assert (r.max() - r.min()) / r.max() < .04 and g_[0] < 1 < g_[2]
+    assert ed.tinte_de_la_luz([150, 100, 60]) is None and ed.tinte_de_la_luz([200, 200, 199]) is None and ed.tinte_de_la_luz([140, 150, 165]) is None
+
+
+def test_quitar_la_bombilla_no_vuelve_nada_azul():
+    luz = np.array([.94, 1.01, 1.12])
+    for c in ([182, 186, 188], [190, 186, 180], [178, 172, 160], [150, 131, 108], [90, 100, 130]):
+        d = ed.sin_tono_de_bombilla(c, luz); assert d[2] <= d[0] + 1 or c[2] >= c[0] - 3
+    assert ed.sin_tono_de_bombilla([90, 100, 130], luz) == [90, 100, 130]
+
+
+def test_misma_pintura_iguala_paredes_y_respeta_la_de_acento():
+    P = [dict(color_liso=[132, 115, 95]), dict(color_liso=[127, 123, 116]), dict(color_liso=[123, 116, 100]), dict(color_liso=[60, 90, 130]), {}]
+    ed.misma_pintura(P); assert P[0]["color_liso"] == P[1]["color_liso"] == P[2]["color_liso"] and P[3]["color_liso"] == [60, 90, 130] and P[4] == {}

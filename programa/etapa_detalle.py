@@ -671,6 +671,35 @@ def tono(c, k):
     m = sum(c) / 3; return [int(min(255, max(0, m + (v - m) * k))) for v in c]
 
 
+def tinte_de_la_luz(c):
+    """el rodapié, que es blanco, delata de qué color es la luz de las fotos → ganancia por canal que lo deja neutro (sin cambiar la claridad), o None"""
+    c = np.array(c, float); k = (c.max() - c.min()) / max(1.0, c.max())
+    if not 0.05 < k < 0.30 or not c[0] >= c[1] - 2 >= c[2] - 4: return None   # solo luz cálida de bombilla; más color que eso ya no es blanco
+    g_ = (c.mean() / c) ** 0.9; return g_ / float(g_ @ [0.3, 0.59, 0.11])
+
+
+def misma_pintura(paredes):
+    """cada pared sale con la luz que le da: las que casi coinciden en tono y claridad son la misma pintura; la de otro color (la de acento) se queda como está"""
+    L = [w for w in paredes if w.get("color_liso")]
+    if len(L) < 2: return
+    C = np.array([w["color_liso"] for w in L], float); T = C / np.maximum(1, C.sum(1, keepdims=True)); m = np.median(C, 0); tm = np.median(T, 0)
+    ig = (np.abs(T - tm).max(1) < 0.045) & (C.sum(1) > m.sum() / 1.25) & (C.sum(1) < m.sum() * 1.25)
+    if ig.sum() < 2: return
+    c = [int(v) for v in np.median(C[ig], 0)]
+    for w, k in zip(L, ig):
+        if k: w["color_liso"] = list(c)
+
+
+def sin_tono_de_bombilla(c, luz):
+    """aplica la ganancia de la luz sin pasarse: lo que ya era neutro o azul se deja, y lo cálido como mucho llega a gris"""
+    c = np.array(c, float)
+    if c[2] >= c[0] - 3: return [float(v) for v in c]
+    d = c * np.array(luz)
+    if d[2] > d[0]: d = np.full(3, float(d @ [0.3, 0.59, 0.11]))              # se pasaba al azul: gris de la misma claridad
+    d[1] = float(np.clip(d[1], min(d[0], d[2]), max(d[0], d[2]))) if d[0] >= d[2] else d[1]   # ni verdoso ni rosado
+    return [float(v) for v in d]
+
+
 def pintura(c):
     """color de pintura visto con luz de casa: los tonos cálidos salen siempre más anaranjados de lo que son"""
     r_, g_, b_ = c; return tono(c, 0.45 if min(c) > 135 and max(c) > 185 else 0.58) if r_ >= g_ >= b_ else list(c)
@@ -792,7 +821,7 @@ def ejecutar(t, esc, cams, crudo):
             t.log(f"cama: pies hacia {o['frente']}, {o['cama']}"); continue
         if not o.get("bajo_encimera") and not o.get("encastrado"): o["frente"] = cara_frente(b, B)
         if o.get("estilo") and tp == "electrodomestico": continue             # ya se sabe qué es por su foto
-        if tp in ESTILOS:
+        if tp in ESTILOS and not o.get("sin_puntos"):                         # (la mesa sin puntos ya viene con su estilo: cristal)
             o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
             if o["estilo"] is None: o.pop("estilo")
         if CFG.get("detalle_paneles", True) and (tp in ("armario", "mueble_bajo", "estanteria") and not o.get("balda") or (tp == "mesita" and o.get("estilo") == "cajonera")):
@@ -916,19 +945,19 @@ def ejecutar(t, esc, cams, crudo):
     conocidas = [w["_lisa"] for w in esc["paredes"] if w.get("_lisa")]
     for w in esc["paredes"]:
         c = w.pop("_lisa", None)
-        if c: w["color_liso"] = pintura(c)
+        if c: w["color_liso"] = pintura(c); w["_crudo"] = list(c)
         elif c == [] and conocidas: w["color_liso"] = [int(v) for v in np.median(conocidas, 0)]
     if zocalos:
         esc["rodapie"] = dict(alto=float(np.median([r["alto"] for r in zocalos])), color=[int(v) for v in np.median([r["color"] for r in zocalos], 0)]); t.log(f"rodapié: {esc['rodapie']}")
         c = esc["rodapie"]["color"]; pd_ = [sum(w["color_liso"]) / 3 for w in esc["paredes"] if w.get("color_liso")]
-        if max(c) - min(c) < 0.24 * max(c) and pd_ and sum(c) / 3 > np.median(pd_) + 12: esc["rodapie"]["color"] = [222, 220, 215]   # gris claro junto a una pared más oscura: es blanco en sombra
+        if max(c) - min(c) < 0.24 * max(c) and pd_ and sum(c) / 3 > np.median(pd_) + 12: esc["_luz"] = tinte_de_la_luz(c); esc["rodapie"]["color"] = [222, 220, 215]   # gris claro junto a una pared más oscura: es blanco en sombra
     fr_ = [w["franja"] for w in esc["paredes"] if w.get("franja")]
     if len(fr_) >= 2: m_ = float(np.median([f["z"] for f in fr_])); fr_ = [f for f in fr_ if abs(f["z"] - m_) < 0.15]
     if len(fr_) < 2:
         for w in esc["paredes"]: w.pop("franja", None)
     else:                                                         # la franja alta da la vuelta a toda la habitación
         F = dict(z=float(np.median([f["z"] for f in fr_])), color=[int(v) for v in np.median([f["color"] for f in fr_], 0)]); t.log(f"pared a dos colores desde {F['z']:.2f} m: {F['color']}")
-        for w in esc["paredes"]: w["franja"] = dict(F, color=pintura(F["color"]))
+        for w in esc["paredes"]: w["franja"] = dict(F, color=pintura(F["color"]), _crudo=list(F["color"]))
     cortinas_en_su_ventana(t, esc); objs = esc["objetos"]
     for f in (suelo, techo):
         try: f(t, esc, cams)
@@ -960,14 +989,23 @@ def ejecutar(t, esc, cams, crudo):
             if np.abs(c - M).mean() < 55 and np.abs(k - M).max() < 24: w["color_liso"] = list(M)
     ref = [w["color_liso"] for w in lis if sum(w["color_liso"]) > 3 * 178] or ([esc["techo"].pop("_medido")] if esc["techo"].get("_medido") else [])
     oscura = bool(lis) and max(sum(w["color_liso"]) for w in lis) < 3 * 165   # paredes oscuras: se quedan oscuras
+    luz = esc.pop("_luz", None)
+    if luz is not None and CFG.get("balance_de_blancos", True):               # (23 dic noche) bombillas: se quita su tono a todo lo medido; la madera, a medias (es cálida de por sí)
+        for w in esc["paredes"]:
+            if w.get("color_liso") and w.get("_crudo"): w["color_liso"] = list(w["_crudo"])
+            if (w.get("franja") or {}).get("_crudo"): w["franja"]["color"] = tono(w["franja"]["_crudo"], 0.5)   # pintura clara junto al techo: recibe de lleno la bombilla
+        wb_ = lambda c: sin_tono_de_bombilla(c, luz ** 0.4 if es_de_madera(c) else luz); t.log(f"luz de las fotos: ganancia {np.round(luz, 2).tolist()}")
+    else: wb_ = lambda c: c
+    for w in esc["paredes"]: w.pop("_crudo", None); (w.get("franja") or {}).pop("_crudo", None)
+    if luz is not None and not ref: ref = [[226, 226, 226]]
     if ref:                                                                   # la pintura más clara (o el techo, si las paredes son oscuras) marca el blanco de la casa: todo sube o baja con ella
-        M = max(ref, key=sum); f = float(np.clip(226.0 / max(M), 0.85, 1.0 if oscura else 1.35)); up_ = lambda c: [int(min(248, v * f)) for v in c]
+        M = max(ref, key=sum); f = float(np.clip(226.0 / max(M), 0.85, 1.0 if oscura else 1.35)); up_ = lambda c: [int(min(248, v * f)) for v in wb_(c)]
         for w in esc["paredes"]:
             if w.get("color_liso"): w["color_liso"] = up_(w["color_liso"])
             if w.get("franja"): w["franja"]["color"] = up_(w["franja"]["color"])
             for q in w.get("puertas", []): q["color"] = up_(q.get("color", (226, 224, 220)))
         for q in esc.get("encimeras", []): q["color"] = up_(q["color"])
-        if (esc.get("rodapie") or {}).get("color"): esc["rodapie"]["color"] = up_(esc["rodapie"]["color"])
+        if (esc.get("rodapie") or {}).get("color"): esc["rodapie"]["color"] = [int(min(248, v * f)) for v in esc["rodapie"]["color"]]
         if esc["suelo"].get("color"): esc["suelo"]["color"] = up_(esc["suelo"]["color"])
         for o in objs:
             for q in ("color", "color_tablero", "color_patas", "color_huella", "color_lados", "color_tapa", "color_frente"):
@@ -978,6 +1016,7 @@ def ejecutar(t, esc, cams, crudo):
             for q in ("color_almohada", "color_base", "color_colcha", "color_brazos"):
                 if (o.get("cama") or {}).get(q): o["cama"][q] = up_(o["cama"][q])
         t.log(f"blanco de la casa: × {f:.2f}")
+    misma_pintura(esc["paredes"])
     for o in objs:
         w = next((w for w in esc["paredes"] if w["nombre"] == o.get("pintada_como")), None)
         if w: o["color"] = list(w["color_liso"]); o["franja"] = w.get("franja")

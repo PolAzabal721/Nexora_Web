@@ -144,6 +144,14 @@ def es_un(tipo, fotos):
     return float(p[:len(si)].sum())
 
 
+def elegir(fotos, opciones):
+    """cuál de las descripciones encaja mejor → (nombre, probabilidad)"""
+    import torch
+    M = _siglip(); ks = list(opciones); x = M["sp"](text=["This is a photo of " + opciones[k] + "." for k in ks], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+    with torch.no_grad(): p = M["sm"](input_ids=x, **M["sp"](images=[y for f in fotos for y in f], return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+    return ks[int(p.argmax())], float(p.max())
+
+
 def decidir(s, r, corte):
     """motivo por el que no es un mueble, o None"""
     if s >= corte: return None

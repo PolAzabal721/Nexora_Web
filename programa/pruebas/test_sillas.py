@@ -1,4 +1,4 @@
-import os, sys, types, numpy as np
+import os, sys, math, types, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import etapa_objetos as eo
 T = types.SimpleNamespace(log=lambda m: None); R = np.random.default_rng(0)
@@ -30,3 +30,9 @@ def _bano(n_banera, n_silla, con_inodoro):
 
 def test_una_banera_dudosa_no_se_come_una_silla():
     assert _bano(4, 9, False) == ["silla"]; assert "silla" in _bano(4, 9, True); assert _bano(12, 3, True) == ["banera", "inodoro"]
+
+
+def test_respaldo_por_los_puntos_de_arriba():
+    import etapa_escena as es
+    a = math.radians(140); u = np.array([math.cos(a), math.sin(a)]); P = np.c_[R.normal(1 + .24 * u[0], .06, 600), R.normal(2 + .24 * u[1], .06, 600), R.uniform(.5, .8, 600)]; v = es.respaldo(P, dict(cx=1, cy=2, sx=.6, sy=.55, yaw=.2, z1=.54), (0, 0)); assert v @ u > .97
+    v = es.respaldo(P[:10], dict(cx=1, cy=2, sx=.6, sy=.55, yaw=.2, z1=.54), (0, 0)); assert v @ np.array([1, 2]) / 5 ** .5 > .99      # sin puntos: de espaldas a la pared, mirando al centro

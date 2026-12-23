@@ -105,6 +105,15 @@ def ordenar_sillas(t, objs, mesas, B):
     return objs
 
 
+def respaldo(X, b, centro):
+    """hacia dónde cae el respaldo de una silla suelta (vector en planta): por los puntos entre 50 y 95 cm de alto; si no se ven, de espaldas a la pared más cercana al centro"""
+    c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; m = (np.abs(d @ [c, s_]) < b["sx"] / 2 + 0.12) & (np.abs(d @ [-s_, c]) < b["sy"] / 2 + 0.12) & (X[:, 2] > 0.5) & (X[:, 2] < 0.95)
+    if m.sum() >= 150:
+        v = np.median(d[m], 0); n = float(np.hypot(*v))
+        if n > 0.10: return v / n
+    v = np.array([b["cx"] - centro[0], b["cy"] - centro[1]]); n = float(np.hypot(*v)); return v / n if n > 0.3 and b["z1"] < 0.74 else None
+
+
 def un_solo_mueble(t, o, corte, L, med):
     """(23 dic noche) ¿hay una puerta o un cajón que cruza el corte (≥ 8 cm a cada lado)? Entonces es un mueble con cosas encima, no dos muebles"""
     try:
@@ -222,7 +231,7 @@ def ejecutar(t):
         n_ = unir_cortinas(objs)
         if n_: t.mensaje(f"Cortinas repetidas quitadas: {n_}")
     # sillas: el respaldo (lado +y local de la plantilla) mirando hacia fuera de la mesa más cercana
-    mesas = [o for o in objs if o["tipo"] in ("mesa", "mesita")]
+    mesas = [o for o in objs if o["tipo"] in ("mesa", "mesita") and o["caja"]["z1"] >= 0.6 and max(o["caja"]["sx"], o["caja"]["sy"]) >= 0.6]   # (23 dic) solo mesas donde uno se sienta: las butacas junto a un velador o una mesa de centro no se arriman
     for o in objs:
         if o["tipo"] != "silla" or not mesas: continue
         b = o["caja"]; p = np.array([b["cx"], b["cy"]])
@@ -278,13 +287,22 @@ def ejecutar(t):
             mb = min(mesas, key=lambda q: np.hypot(q["caja"]["cx"] - p[0], q["caja"]["cy"] - p[1]))["caja"]
             cm, sm = math.cos(mb["yaw"]), math.sin(mb["yaw"]); ax, ay = np.array([cm, sm]), np.array([-sm, cm])
             d = p - [mb["cx"], mb["cy"]]; lx, ly = d @ ax, d @ ay
-            fuera = ax * math.copysign(1, lx) if abs(lx) - mb["sx"] / 2 > abs(ly) - mb["sy"] / 2 else ay * math.copysign(1, ly)
+            if max(abs(lx) - mb["sx"] / 2, abs(ly) - mb["sy"] / 2) > 1.0: continue   # lejos de la mesa: se orienta sola, abajo
+            o["_en_mesa"] = True; fuera = ax * math.copysign(1, lx) if abs(lx) - mb["sx"] / 2 > abs(ly) - mb["sy"] / 2 else ay * math.copysign(1, ly)
             b["yaw"] = float(math.atan2(-fuera[0], fuera[1]))   # +y local (respaldo) = hacia fuera de la mesa
+    sueltas = [o for o in objs if o["tipo"] == "silla" and not o.pop("_en_mesa", None)]
+    if sueltas and CFG.get("respaldo_por_puntos", True):                      # (23 dic noche) butacas y sillas sueltas: el respaldo está donde hay puntos por encima del asiento
+        Xs = np.load(t.ruta("nube.npz"))["xyz"]
+        for o in sueltas:
+            v = respaldo(Xs, o["caja"], (0.5 * (X0 + X1), 0.5 * (Y0 + Y1)))
+            if v is not None:
+                b = o["caja"]; L = float(np.clip((b["sx"] + b["sy"]) / 2, 0.42, 0.75)); b["sx"] = b["sy"] = L; b["yaw"] = float(math.atan2(-v[0], v[1])); o["_resp"] = True
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])
         def dpared(q): return min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1])
         o["detras"] = 1 if dpared(p + uy * (b["sy"] / 2 + 0.05)) < dpared(p - uy * (b["sy"] / 2 + 0.05)) else -1
+        if o.pop("_resp", None): o["detras"] = 1
         ux = np.array([c, s_]); corto, med_ = (uy, b["sy"]) if b["sx"] >= b["sy"] else (ux, b["sx"])
         o["detras_corto"] = 1 if dpared(p + corto * (med_ / 2 + 0.05)) < dpared(p - corto * (med_ / 2 + 0.05)) else -1
     # escalera: la barandilla va en el lado que no toca pared

@@ -339,9 +339,14 @@ def mesa_segun(o, ex, ey, z0, z1):
         else: P += [cil(nm + "_pata", (math.cos(a) * r * 0.55, math.sin(a) * r * 0.55, z1 - 0.03), (math.cos(a) * r * 0.8, math.sin(a) * r * 0.8, 0), 0.017, MA, r1=0.011) for a in (0.5, 0.5 + 2.094, 0.5 + 4.189)]
         return P
     if e == "cristal":
-        V = mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.3); P = [caja(nm + "_tablero", -ex, ex, -ey, ey, z1 - 0.01, z1, V, bev=0.003)]
-        for sx in (-1, 1):
-            for sy in (-1, 1): P.append(caja(nm + "_pata", *sorted((sx * (ex - 0.03), sx * (ex - 0.07))), *sorted((sy * (ey - 0.03), sy * (ey - 0.07))), 0, z1 - 0.01, MET, bev=0.003))
+        V = mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.16)
+        if o.get("redonda"):                                                 # velador: tapa redonda con aro, columna y base de aro
+            r = (ex + ey) / 2; P = [torno(nm + "_tablero", [(0, 0), (r - 0.012, 0), (r - 0.012, 0.01), (0, 0.01)], V, c=(0, 0, z1 - 0.012), seg=96), torno(nm + "_aro", [(r - 0.013, 0), (r, 0), (r, 0.018), (r - 0.013, 0.018), (r - 0.013, 0)], MET, c=(0, 0, z1 - 0.018), seg=96)]
+            return P + [torno(nm + "_base", [(r * 0.74, 0), (r * 0.82, 0), (r * 0.82, 0.014), (r * 0.74, 0.014), (r * 0.74, 0)], MET, seg=96), caja(nm + "_brazo", -r * 0.8, r * 0.8, -0.012, 0.012, 0.002, 0.013, MET, bev=0.002), cil(nm + "_columna", (0, 0, 0.006), (0, 0, z1 - 0.014), 0.014, MET)]
+        g_ = 0.022; P = [caja(nm + "_tablero", -ex + g_ * 0.6, ex - g_ * 0.6, -ey + g_ * 0.6, ey - g_ * 0.6, z1 - 0.011, z1 - 0.001, V, bev=0.002)]   # vidrio dentro de un marco cromado
+        for q in ((-ex, ex, -ey, -ey + g_), (-ex, ex, ey - g_, ey), (-ex, -ex + g_, -ey + g_, ey - g_), (ex - g_, ex, -ey + g_, ey - g_)): P.append(caja(nm + "_marco", q[0], q[1], q[2], q[3], z1 - 0.024, z1, MET, bev=0.002))
+        for sx in (-1, 1):                                                   # patas en aspa a cada lado
+            for a_, b_ in ((-1, 1), (1, -1)): P.append(cil(nm + "_pata", (sx * (ex - 0.03), a_ * (ey - 0.03), z1 - 0.022), (sx * (ex - 0.03), b_ * (ey - 0.03), 0.0), 0.012, MET))
         return P
     if e == "escritorio":                                                    # tablero con dos costados y trasera
         T_ = acabado(nm + "_t", ct); fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey)

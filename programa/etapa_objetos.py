@@ -492,7 +492,7 @@ def ejecutar(t):
             import sin_puntos, verificador
             for q in sin_puntos.muebles_sin_puntos(t, objetos, cams, med, "mesa"):
                 f_ = verificador.recortes(cams, q, X, sin_puntos=True); p_ = verificador.es_un("mesa", f_) if f_ else 0.0; ok_ = p_ >= float(CFG.get("sin_puntos_mirada", 0.35)); t.log(f"  de cerca parece una mesa: {p_:.2f}" + ("" if ok_ else " → no se pone"))
-                if ok_: objetos.append(dict(q, id=max([o["id"] for o in objetos] + [-1]) + 1, nombre=NOMBRE_ES["mesa"], fuentes=["fotos"], votos_tipo={}, puntos=0, color=[200, 204, 204], estilo="cristal", mirada=dict(mesa=round(p_, 2))))
+                if ok_: objetos.append(dict(q, id=max([o["id"] for o in objetos] + [-1]) + 1, nombre=NOMBRE_ES["mesa"], fuentes=["fotos"], votos_tipo={}, puntos=0, color=[200, 204, 204], estilo="cristal", redonda=bool(max(q["caja"]["sx"], q["caja"]["sy"]) < 1.3 * min(q["caja"]["sx"], q["caja"]["sy"]) and verificador.elegir(f_, {"redonda": "a small round glass table", "cuadrada": "a rectangular glass table"})[0] == "redonda"), mirada=dict(mesa=round(p_, 2))))
             nombres_unicos(objetos)
         except Exception as e_: t.log(f"muebles sin puntos: {e_}")
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
