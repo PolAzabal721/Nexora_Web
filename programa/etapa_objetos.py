@@ -485,7 +485,14 @@ def ejecutar(t):
             import verificador
             objetos = verificador.quitar_falsos(t, objetos, X, cams, med["alto"])
         except Exception as e_: t.log(f"segunda mirada sin hacer: {e_}")      # (sin internet la primera vez no se puede bajar el modelo)
+    if any(o.get("era_silla") for o in objetos):                             # la «silla» que era un inodoro: se dibuja como inodoro si el detector no lo da ya por su cuenta
+        ino_ = [o for o in objetos if o.get("era_silla")]; objetos = [o for o in objetos if not o.get("era_silla")]
+    else: ino_ = []
     if CFG.get("sanitarios", True): objetos = sanitarios(t, [i_ for i_ in inst if i_["tipo"] in SANITARIOS], objetos, sub, X, C, med, F_VOTO, cams)
+    for o in ino_:
+        b_ = medida_sanitario("inodoro", o["caja"], med["caja"]); o.pop("era_silla")
+        if b_ is None or not CFG.get("sanitarios", True) or any(q["tipo"] == "inodoro" and np.hypot(q["caja"]["cx"] - b_["cx"], q["caja"]["cy"] - b_["cy"]) < 0.8 for q in objetos): continue
+        o.update(caja=b_, nombre=NOMBRE_ES["inodoro"]); objetos.append(o)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     if CFG.get("sin_puntos", True) and hay_propio:                           # (23 dic noche) mesas de cristal: se ven en las fotos pero no dejan puntos
         try:

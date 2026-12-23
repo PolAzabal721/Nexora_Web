@@ -158,6 +158,21 @@ def decidir(s, r, corte):
     q = max(r, key=r.get); return q if q in QUITAN else None
 
 
+# «sillas» que al mirarlas de cerca son un inodoro, una cama, una nevera o una puerta (63 casas: 9 inventadas fuera, ninguna buena; en las 34 no vistas la nota simulada sube 0,9)
+ASIENTO = ["a chair", "an office chair", "a stool", "an armchair", "a sofa", "a high chair for babies"]; CON_SILLAS = ["a dining table", "a coffee table", "a desk", "a kitchen island", "a rug on the floor"]   # junto a una mesa la foto enseña sobre todo la mesa: no es motivo
+NO_ASIENTO = {"a toilet": "inodoro", "a bed": "cama", "a refrigerator": "nevera", "a washing machine": "lavadora", "an oven": "horno", "a bathtub": "bañera", "a radiator": "radiador", "a television": "tele", "a pile of clothes": "ropa", "a cardboard box": "caja",
+              "a plant in a pot": "planta", "a shelf": "estante", "a fireplace": "chimenea", "a lamp": "lámpara", "a stair railing": "barandilla"}
+
+
+def es_asiento(fotos):
+    """→ (probabilidad de asiento, de la mesa que tiene al lado, qué parece si no, con cuánta probabilidad)"""
+    import torch
+    M = _siglip(); otros = MUEBLE + [y for v in OTRO.values() for y in v] + list(NO_ASIENTO); L = ASIENTO + CON_SILLAS + otros
+    if "stx_asiento" not in M: M["stx_asiento"] = M["sp"](text=["This is a photo of " + x + "." for x in L], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+    with torch.no_grad(): p = M["sm"](input_ids=M["stx_asiento"], **M["sp"](images=[x for f in fotos for x in f], return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+    a, m = len(ASIENTO), len(CON_SILLAS); k = int(np.argmax(p[a + m:])); return float(p[:a].sum()), float(p[a:a + m].sum()), otros[k], float(p[a + m + k])
+
+
 def hoja_de_puerta(P, alto):
     """plano vertical de una puerta abierta a partir de sus puntos → caja fina con su ángulo real, o None"""
     P = P[(P[:, 2] > 0.25) & (P[:, 2] < min(1.95, alto - 0.1))]
@@ -176,7 +191,17 @@ def hoja_de_puerta(P, alto):
 def quitar_falsos(t, objetos, X, cams, alto):
     corte = float(CFG.get("segunda_mirada", 0.12)); out = []
     if not corte: return objetos
+    cs = float(CFG.get("segunda_mirada_sillas", 0.05))
     for o in objetos:
+        if o["tipo"] in ("silla", "sillon") and cs:
+            f = recortes(cams, o, X)
+            if f:
+                s, m_, q, pq = es_asiento(f); o["mirada"] = dict(asiento=round(s, 3), mesa=round(m_, 2), otro=q, p=round(pq, 2))
+                if s < cs and m_ < 0.4:
+                    t.log(f"segunda mirada: {o.get('nombre', o['tipo'])} quitada, parece {NO_ASIENTO.get(q, q)} ({pq:.2f}; asiento {s:.2f})")
+                    if q == "a toilet" and pq > 0.6: out.append(dict(o, tipo="inodoro", era_silla=True))
+                    continue
+            out.append(o); continue
         if o["tipo"] not in ("armario", "mueble_bajo", "estanteria") or o.get("balda") or o.get("columna"): out.append(o); continue
         f = recortes(cams, o, X)
         if not f: out.append(o); continue

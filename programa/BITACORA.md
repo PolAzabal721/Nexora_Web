@@ -1295,7 +1295,10 @@ Pendiente (13 dic: se intenta en la nube, Colab y Lightning, en vez de en el PC)
 - **Bañeras y lavabos**: una bañera dudosa ya no quita una silla o una mesa; los sanitarios no emparejan con muebles de Apple en el examen.
 - **Dibujo**: butacas orientadas por su respaldo real (puntos a 50-95 cm), color de la luz deducido del rodapié blanco (`balance_de_blancos`),
   paredes de la misma pintura igualadas, chimeneas, lámparas, vista real por la ventana, encimeras, azulejos y aparatos por su foto.
-- **Medición** (`combis_val2.json`, 8 ajustes): 0 = nada nuevo · 1 = solo segunda mirada · 2 = solo sillas dobles · 3 = solo mesas de cristal ·
-  4 = todo · 5 = todo + visto_frac 0,5 · 6 = todo + nota mínima 0,40 · 7 = las dos cosas. Se activa lo que suba en los dos grupos de salas.
+- **Segunda mirada, comprobada en 34 salas no vistas** (simulado sobre los muebles de diciembre): 56,0 → 58,9; suben 16, no baja ninguna.
+  Con las sillas (`segunda_mirada_sillas` 0,05: «sillas» que son un inodoro, una cama o una nevera): 60,1; suben 18, no baja ninguna.
+- **Medición** (`combis_val2.json`, 9 ajustes): 0 = nada nuevo · 1 = segunda mirada solo a armarios · 2 = también a sillas · 3 = solo sillas
+  dobles · 4 = solo mesas de cristal · 5 = todo · 6 = todo + visto_frac 0,5 · 7 = todo + nota mínima 0,40 · 8 = las dos cosas.
+  Se activa lo que suba en los dos grupos de salas.
 - **Cola de GitHub**: con 80 casas en cola la web de Nexora estuvo 25 minutos sin publicarse. Máximo 2 casas a la vez por pasada (`max-parallel`),
   y si se cancela una pasada ya no se guardan resultados vacíos.
