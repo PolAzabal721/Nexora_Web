@@ -4,9 +4,8 @@
 #   python banco/nube_mesas.py <modelo.pth> <carpeta_salida> [primera] [ultima]     (posiciones de lista.json)
 import sys, os, json, subprocess, shutil
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI)
-# 7.ª ronda (14 dic): fase 2, separar y colocar (con la 5.ª y sillas_repetidas ya por defecto)
-COMBIS = [{}, {"paredes_suelo_fuera": 0.01}, {"union_solape": 0.45}, {"union_solape": 0.2}, {"min_puntos": 250},
-          {"mesa_trozos_altos": False}, {"voto_max": 3}, {"ruido_confianza": 0.45}, {"armario_z0_max": 1.4}]
+# (23 dic) los mismos ajustes que en las salas no vistas (combis_val2.json); la 7.ª ronda está en resultados_mesas del 14 dic y en la bitácora
+COMBIS = json.load(open(os.path.join(AQUI, "combis_val2.json")))
 
 
 def resumen(salida):
