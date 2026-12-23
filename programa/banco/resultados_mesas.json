@@ -1,9 +1,26 @@
 {
  "combinaciones": [
   {
-   "paredes_por_techo": false
+   "segunda_mirada": 0,
+   "sin_puntos": false,
+   "sillas_dobles": false
   },
-  {}
+  {
+   "sin_puntos": false,
+   "sillas_dobles": false
+  },
+  {
+   "segunda_mirada": 0,
+   "sin_puntos": false
+  },
+  {
+   "segunda_mirada": 0,
+   "sillas_dobles": false
+  },
+  {},
+  {
+   "visto_frac": 0.5
+  }
  ],
  "medias": [],
  "casas": {}
