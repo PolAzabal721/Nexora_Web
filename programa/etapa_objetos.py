@@ -1,5 +1,5 @@
 # Etapa 4: separar los muebles de la nube (lo que no es pared/suelo/techo), medirlos y saber qué son (CLIP)
-import os, json
+import math, os, json
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -177,7 +177,7 @@ def _grupos(t, cache, firma, elegidas, P, fn):
             # quedarse con lo más cercano (lo de detrás de la máscara es otra cosa)
             zz = z[idx]; lim = np.percentile(zz, 15) * 1.35 + 0.15 / c.d.get("escala", 1)
             idx = idx[zz < lim]
-            if len(idx) >= 150: grupos.append(dict(tipo=tipo, idx=set(idx.tolist()), nota=sc_))
+            if len(idx) >= 150: grupos.append(dict(tipo=tipo, idx=set(idx.tolist()), nota=sc_, foto=c.nombre))
         c.libre()
     pickle.dump(dict(firma=firma, grupos=grupos), open(cache, "wb"))
     return grupos
@@ -344,6 +344,7 @@ def ejecutar(t):
     cache = t.ruta("detecciones.pkl")
     firma = "|".join(f"{k}={v}" for k, v in PROMPT.items()) + f"|margen={M_}|pasadas={PASADAS}"   # los índices dependen de los puntos candidatos
     # (ronda PC 2) y de la habitación: si cambian las paredes cambian los puntos candidatos (dormitorio 42899139: «index out of bounds»)
+    firma += "|con_foto"
     firma += "|caja=" + ",".join(f"{cj_[k]:.3f}" for k in ("x0", "x1", "y0", "y1")) + f"|n={len(cand)}"
     # (9 dic) detector: «gdino» (GroundingDINO, el de siempre), «owlv2» (OWLv2 de Google, Apache 2.0) o «ambos» (se suman
     # las detecciones de los dos; un mueble que ven los dos sale con más votos). Cada uno guarda su caché aparte.
@@ -449,6 +450,7 @@ def ejecutar(t):
     # completar cada mueble: crecer por los vóxeles ocupados vecinos (sin invadir otros muebles)
     objetos = crecer_y_unir(objetos, X, C, cand, sub, med, np.concatenate(basura) if basura else None)
     objetos = quitar_ruido(t, objetos)
+    if CFG.get("sillas_dobles", True): objetos = sillas_dobles(t, objetos, X, grupos, sub)
     objetos = visto_y_no_detectado(t, objetos, X, elegidas)
     t.mensaje(f"Encontrados {len(objetos)} muebles: " + ", ".join(o["nombre"] for o in objetos))
     # (11 dic, salón de Pol) la lámpara de pie solo la encuentra GroundingDINO… llamándola «armario» (luego la regla de la
@@ -1223,6 +1225,42 @@ def quitar_ruido(t, objetos):
 
 GRUPOS = [{"sofa", "sillon", "cama"}, {"mueble_bajo", "armario", "estanteria", "mesa", "electrodomestico"}, {"tele"}, {"silla"},
           {"escalera"}, {"radiador"}, {"cortina"}, {"lampara_techo"}, {"lampara_pie"}, {"planta"}, {"alfombra"}]
+
+
+def sillas_dobles(t, objetos, X, grupos, sub):
+    """(23 dic, aviso de Pol: «a veces duplica sillas») En 75 salas, la mitad de las sillas inventadas estaban a menos de 90 cm de una buena.
+    1) «silla» que es solo una lámina a la altura de una mesa: es lo que hay encima (teclado, mantel), no una silla.
+    2) dos trozos que juntos miden lo que UNA silla: son la misma (el respaldo por un lado y el asiento por otro).
+    3) dos trozos que el detector coge a la vez con una sola máscara y nunca vio por separado en la misma foto: la misma."""
+    es = lambda o: o["tipo"] in ("silla", "sillon") and o.get("idx") is not None and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.0; fuera = []
+    for o in objetos:
+        if not es(o) or o["tipo"] != "silla": continue
+        z = X[np.array(o["idx"])][:, 2]; a, m, b = np.percentile(z, [8, 50, 95])
+        if a > 0.58 and b - a < 0.24 and b < 1.15: fuera.append(o); t.log(f"{o.get('nombre', 'silla')} quitada: solo es una capa de {100 * (b - a):.0f} cm a {m:.2f} m de alto (cosas sobre una mesa)")
+    objetos = [o for o in objetos if not any(o is f for f in fuera)]
+    L = [o for o in objetos if es(o)]; pos = {int(v): k for k, v in enumerate(sub)}; loc = {id(o): {pos[i] for i in o["idx"] if i in pos} for o in L}
+    G = [g_ for g_ in grupos if g_["tipo"] in ("silla", "sillon", "taburete", "sofa")]
+    seguir = True
+    while seguir:
+        seguir = False
+        for i, a in enumerate(L):
+            for b in L[i + 1:]:
+                ca, cb = a["caja"], b["caja"]
+                if math.hypot(ca["cx"] - cb["cx"], ca["cy"] - cb["cy"]) > 0.95: continue
+                P = X[np.array(a["idx"] + b["idx"])]; lo, hi = np.percentile(P[:, :2], 2, axis=0), np.percentile(P[:, :2], 98, axis=0); u = obb_xy(P[(P[:, :2] >= lo).all(1) & (P[:, :2] <= hi).all(1)]); cabe = max(u["sx"], u["sy"]) < 0.72 and min(u["sx"], u["sy"]) < 0.68
+                A, B = loc[id(a)], loc[id(b)]; una, por = 0, {}
+                for g_ in G:
+                    qa, qb = len(g_["idx"] & A) / max(1, len(A)), len(g_["idx"] & B) / max(1, len(B))
+                    if qa > 0.25 and qb > 0.25: una += 1
+                    elif (qa > 0.2 and qb < 0.05) or (qb > 0.2 and qa < 0.05): por.setdefault(g_.get("foto"), set()).add("a" if qa > qb else "b")
+                sep = sum(len(v) == 2 for k, v in por.items() if k)          # fotos con dos sillas señaladas a la vez, una en cada trozo: son dos de verdad
+                if not (cabe and sep < 2 or una >= 2 and sep == 0): continue
+                g_, c_ = (a, b) if (a.get("detecciones", 0), len(a["idx"])) >= (b.get("detecciones", 0), len(b["idx"])) else (b, a)
+                g_["idx"] = sorted(set(g_["idx"]) | set(c_["idx"])); g_["caja"] = obb_xy(X[np.array(g_["idx"])]); g_["puntos"] = len(g_["idx"]); loc[id(g_)] = A | B
+                t.log(f"dos trozos de la misma silla unidos (a {100 * math.hypot(ca['cx'] - cb['cx'], ca['cy'] - cb['cy']):.0f} cm; {una} fotos con una sola máscara, {sep} con dos)")
+                objetos = [o for o in objetos if o is not c_]; L = [o for o in L if o is not c_]; seguir = True; break
+            if seguir: break
+    return objetos
 
 
 def mismo_grupo(a, b):
