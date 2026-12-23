@@ -481,10 +481,20 @@ def ejecutar(t):
         objetos = [o for o in objetos if not (o["tipo"] == "armario" and min(o["caja"]["sx"], o["caja"]["sy"]) < CFG["armario_fondo_min"])]
     objetos = filtrar_sobrantes(objetos)
     if CFG.get("segunda_mirada", 0.12):                                      # (23 dic noche) puertas, espejos y esquinas que el detector llama «armario»
-        import verificador
-        objetos = verificador.quitar_falsos(t, objetos, X, cams, med["alto"])
+        try:
+            import verificador
+            objetos = verificador.quitar_falsos(t, objetos, X, cams, med["alto"])
+        except Exception as e_: t.log(f"segunda mirada sin hacer: {e_}")      # (sin internet la primera vez no se puede bajar el modelo)
     if CFG.get("sanitarios", True): objetos = sanitarios(t, [i_ for i_ in inst if i_["tipo"] in SANITARIOS], objetos, sub, X, C, med, F_VOTO, cams)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
+    if CFG.get("sin_puntos", True) and hay_propio:                           # (23 dic noche) mesas de cristal: se ven en las fotos pero no dejan puntos
+        try:
+            import sin_puntos, verificador
+            for q in sin_puntos.muebles_sin_puntos(t, objetos, cams, med, "mesa"):
+                f_ = verificador.recortes(cams, q, X, sin_puntos=True); p_ = verificador.es_un("mesa", f_) if f_ else 0.0; ok_ = p_ >= float(CFG.get("sin_puntos_mirada", 0.35)); t.log(f"  de cerca parece una mesa: {p_:.2f}" + ("" if ok_ else " → no se pone"))
+                if ok_: objetos.append(dict(q, id=max([o["id"] for o in objetos] + [-1]) + 1, nombre=NOMBRE_ES["mesa"], fuentes=["fotos"], votos_tipo={}, puntos=0, color=[200, 204, 204], estilo="cristal", mirada=dict(mesa=round(p_, 2))))
+            nombres_unicos(objetos)
+        except Exception as e_: t.log(f"muebles sin puntos: {e_}")
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
     # la pared detrás de estas cajas igual que detrás de los muebles
     est_ = list(_QUITADOS)

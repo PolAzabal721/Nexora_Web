@@ -33,12 +33,7 @@ def main(vid, fold, salida, modelo):
                 etapa_objetos.ejecutar(Trabajo(tid)); inf = evaluar.ejecutar(tid, H); notas.append(inf.get("nota"))
             detalle.append(dict(faltan=inf.get("faltan"), sobran=inf.get("sobran"), fuera=inf.get("apple_fuera_hab"),
                                 mal=[[m["apple"], m["programa"]] for m in inf.get("muebles", []) if not m["tipo_bien"]]))
-            detalle[-1].update(cajas_apple=inf.get("cajas_apple"), cajas_programa=inf.get("cajas_programa"), habitacion=inf.get("habitacion"), mirada=None)
-            if len(detalle) == len(COMBIS):   # con el último ajuste, la segunda mirada a cada mueble (solo números) para decidir después qué sobra
-                try:
-                    import verificador; t_ = Trabajo(tid); t2 = time.time()
-                    detalle[-1]["mirada"] = verificador.mirar(t_, [o for o in t_.leer("objetos.json") if o["tipo"] not in evaluar.NO_PUNTUAN]); print("segunda mirada", round(time.time() - t2), "s", flush=True)
-                except Exception: traceback.print_exc()
+            detalle[-1].update(cajas_apple=inf.get("cajas_apple"), cajas_programa=inf.get("cajas_programa"), habitacion=inf.get("habitacion"))
             print(json.dumps(c), "->", notas[-1], round(time.time() - t1), "s", flush=True)
         r["notas"] = notas; r["detalle"] = detalle   # qué falta / sobra / sale con otro tipo en cada combinación
     except Exception as e:

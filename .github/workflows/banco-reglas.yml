@@ -45,7 +45,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: hf-gdino-sam-clip-v1
+          key: hf-gdino-sam-siglip-v2
+          restore-keys: hf-gdino-sam-clip-v1
       - uses: actions/cache@v4   # ver las fotos es lo caro: las detecciones se guardan y las siguientes rondas van en minutos
         with:
           path: programa/trabajos/arkit-${{ matrix.casa.video_id }}/*.pkl

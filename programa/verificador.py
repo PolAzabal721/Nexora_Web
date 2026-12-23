@@ -43,11 +43,12 @@ def superficie(b, n=9):
     return np.c_[b["cx"] + c * x - s * y, b["cy"] + s * x + c * y, z]
 
 
-def mejores(cams, b, X, n=3):
+def mejores(cams, b, X, n=3, sin_puntos=False):
     """las fotos donde la caja sale más entera, grande y despejada, separadas entre sí"""
     S = superficie(b); d = X - [b["cx"], b["cy"], 0]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
     m = (np.abs(d[:, 0] * c + d[:, 1] * s) < b["sx"] / 2 + 0.03) & (np.abs(-d[:, 0] * s + d[:, 1] * c) < b["sy"] / 2 + 0.03) & (X[:, 2] > b["z0"] - 0.02) & (X[:, 2] < b["z1"] + 0.02); P = X[m]
-    if len(P) < 30: return []
+    if len(P) < 30 and not sin_puntos: return []
+    if len(P) < 30 or sin_puntos: P = S                                       # cristal: no hay puntos propios; valen las caras de la caja
     P = P[np.random.default_rng(0).choice(len(P), min(600, len(P)), replace=False)]; L = []
     for i, c_ in enumerate(cams):
         R, t = np.asarray(c_.R), np.asarray(c_.t); q = S @ R.T + t; f = q[:, 2] > 0.15
@@ -111,10 +112,10 @@ def _siglip():
     return _M
 
 
-def recortes(cams, o, X, n=3):
+def recortes(cams, o, X, n=3, sin_puntos=False):
     """las n mejores fotos del mueble, derechas: [(ceñido, con su alrededor)]"""
     out = []
-    for _, i, q, _ok in mejores(cams, o["caja"], X, n):
+    for _, i, q, _ok in mejores(cams, o["caja"], X, n, sin_puntos):
         c = cams[i]; k = giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); q = girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]; m = max(q[2] - q[0], q[3] - q[1])
         r = [[int(max(0, q[0] - f * m)), int(max(0, q[1] - f * m)), int(min(W, q[2] + f * m)), int(min(H, q[3] + f * m))] for f in (0.06, 0.4)]
         if min(r[0][2] - r[0][0], r[0][3] - r[0][1]) >= 20: out.append([Image.fromarray(im[a[1]:a[3], a[0]:a[2]].copy()) for a in r])
@@ -129,6 +130,18 @@ def parece(fotos):
     k = len(MUEBLE); r = {}
     for nm, v in OTRO.items(): r[nm] = float(p[k:k + len(v)].sum()); k += len(v)
     return float(p[:len(MUEBLE)].sum()), r
+
+
+ES = {"mesa": (["a coffee table", "a glass table", "a dining table", "a side table", "a desk"], ["a chair", "a sofa", "a cabinet", "a door", "a plain wall", "the floor of a room", "a rug", "a bed", "a radiator", "a lamp", "a window", "a plant in a pot", "a cardboard box", "a bookcase", "a kitchen counter", "a staircase"])}
+
+
+def es_un(tipo, fotos):
+    """probabilidad de que lo recortado sea un mueble de ese tipo"""
+    import torch
+    M = _siglip(); si, no = ES[tipo]; k = "stx_" + tipo
+    if k not in M: M[k] = M["sp"](text=["This is a photo of " + x + "." for x in si + no], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+    with torch.no_grad(): p = M["sm"](input_ids=M[k], **M["sp"](images=[x for f in fotos for x in f], return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+    return float(p[:len(si)].sum())
 
 
 def decidir(s, r, corte):
