@@ -193,6 +193,28 @@ def calidad(P, C):
     b = ob > 0.5; q = dict(medio=en / max(0.1, per), grabado=float((d & b).sum() / max(1, b.sum())), camara=float(np.mean([dentro(P, c[0], c[1]) for c in C])), apoyo=float(vista / max(0.1, per)), oscuro=float((d & (ob < 0.05)).sum() / max(1, d.sum())), area=float(d.sum() * D * D)); q["nota"] = q["grabado"] + q["camara"] + 0.9 * q["apoyo"] - 1.1 * q["oscuro"] - 0.9 * q["medio"] - (1.0 if q["area"] < 1.5 else 0.0); return q
 
 
+def tras_la_pared(X, N, b, C, H=2.6, margen=0.12, lleno=0.6):
+    """(24 dic) la caja de un mueble bajo que atraviesa la pared que se ve por encima de él (la chaise longue de 1,1 m medida de 2,1, un metro dentro de la pared: y la pared se apartaba) → la caja cortada por ahí, o None
+    si no hace falta. La pared es un plano a lo largo de casi todo el mueble, a varias alturas, y que sigue igual a sus dos lados: si no, es el armario de encima, una balda o lo que haya apoyado. C: dónde estaban las cámaras"""
+    if b["z1"] > 1.75 or N is None: return None
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); E = np.array([[c, s], [-s, c]]); ce = np.array([b["cx"], b["cy"]]); z0 = max(b["z1"] + 0.12, 0.7); me = [b["sx"] / 2, b["sy"] / 2]; q = np.abs(X[:, :2] - ce).max(1) < max(me) * 1.5 + 1.0; q &= (X[:, 2] > z0) & (X[:, 2] < H - 0.12); P = X[q]; n = np.asarray(N, float)[q]; n = n / np.maximum(1e-6, np.linalg.norm(n, axis=1, keepdims=True)); D = (P[:, :2] - ce) @ E.T; n = n[:, :2] @ E.T; G = (np.asarray(C, float)[:, :2] - ce) @ E.T; out = dict(b); toca = False
+    if len(P) < 80: return None
+    for i in (0, 1):
+        k = 1 - i; pl = np.abs(n[:, i]) > 0.85; m = pl & (np.abs(D[:, i]) < me[i] + 0.02) & (np.abs(D[:, k]) < me[k])
+        if m.sum() < 80: continue
+        x, y, z = D[m, i], D[m, k], P[m, 2]; h, e = np.histogram(x, bins=np.arange(-me[i] - 0.04, me[i] + 0.09, 0.04)); h = np.convolve(h, [1, 1, 1], "same"); L = []
+        for j in np.argsort(-h)[:6]:
+            p = float(e[j] + 0.02); o = np.abs(x - p) < 0.05
+            if o.sum() < 80: break
+            p = float(np.median(x[o])); an = len(np.unique(np.floor(y[o] / 0.1))) / max(1.0, 2 * me[k] / 0.1); al = len(np.unique(np.floor(z[o] / 0.15))); r = pl & (np.abs(D[:, i] - p) < 0.05); lados = [len(np.unique(np.floor(D[r & (D[:, k] * l > me[k] + 0.05) & (D[:, k] * l < me[k] + 0.55), k] / 0.1))) for l in (-1, 1)]
+            if an >= lleno and al >= 3 and min(lados) >= 3: L.append(p)
+        for p in L:
+            d = 1 if (G[:, i] > p).mean() > 0.5 else -1; fuera = (p + me[i]) if d > 0 else (me[i] - p); queda = 2 * me[i] - fuera
+            if (np.sign(G[:, i] - p) == d).mean() < 0.85 or fuera < margen or queda < 0.3: continue      # con cámaras a los dos lados es un tabique, no el borde de la habitación
+            a_, b_ = (p, me[i]) if d > 0 else (-me[i], p); v = E[i] * (a_ + b_) / 2; out["cx"], out["cy"] = out["cx"] + float(v[0]), out["cy"] + float(v[1]); out["sx" if i == 0 else "sy"] = float(b_ - a_); toca = True; break
+    return out if toca else None
+
+
 def planta(X, N, cams, caja, H, muebles=(), **kw):
     """primero la habitación sola; luego, otra vez con los muebles que la tocan (un armario hasta el techo parece la pared: tiene que quedar dentro)"""
     C = np.array([c.C for c in cams]); P = G_ = None; mejor = -9.0; rf = None

@@ -199,6 +199,11 @@ def ejecutar(t):
         try:
             import habitacion as hb
             z_ = np.load(t.ruta("nube.npz"))
+            if CFG.get("cortar_por_la_pared", True):                          # (24 dic) sofás, camas y mesas medidos de más, que atraviesan la pared que se ve por encima de ellos: 7 de 7 quedan más cerca de lo que midió Apple. Con los armarios no: el plano de encima es el armario alto
+                for o in objs:
+                    if o["tipo"] not in ("sofa", "sillon", "cama", "mesa", "mesita"): continue
+                    q_ = hb.tras_la_pared(z_["xyz"].astype(float), z_["n"] if "n" in z_.files else None, o["caja"], [c.C for c in cams], H)
+                    if q_: t.log(f"{o.get('nombre')}: atravesaba la pared, {o['caja']['sx']:.2f} × {o['caja']['sy']:.2f} → {q_['sx']:.2f} × {q_['sy']:.2f} m"); o["caja"].update(q_)
             if CFG.get("rincones", True):
                 import cocina
                 RI_ = cocina.rincones(objs, z_["xyz"], z_["n"])

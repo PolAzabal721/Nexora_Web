@@ -266,6 +266,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_camas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_alfombras.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_mesas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aparatos.py"), encoding="utf8").read())      # (24 dic) cafeteras, tostadora, microondas, altavoz, impresora
+exec(open(os.path.join(AQUI_PROG, "modelos_chimeneas.py"), encoding="utf8").read())      # (24 dic) la chimenea de obra, con su viga y su estufa
 exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
@@ -292,7 +293,7 @@ for p in E["paredes"]:
     elif p.get("color_liso") and CASA:   # pared lisa: pintura limpia con el color medido (la foto proyectada salía a parches)
         m_ = con_aguas(mat("m_" + p["nombre"], tuple(p["color_liso"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35), p.get("aguas"))
     else: m_ = mat("m_" + p["nombre"], img=p["textura"], uv=True, rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
-    huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("vanos", []) if CASA else [])]
+    huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("vanos", []) if CASA else [])] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("chimeneas", []) if CASA else []) if q.get("hueco")]
     pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
     if not CASA: continue
     for k, v in enumerate(vent):
@@ -313,7 +314,7 @@ for p in E["paredes"]:
                 for ob_ in z_: ob_.matrix_world = Matrix.Translation((0, -q["delante"], 0)) @ ob_.matrix_world
             en_pared(z_, p["a"], p["b"])
         except Exception as e_: print("fallo en detalle de pared", q.get("que"), e_)
-    for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
+    for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_obra(f"chimenea_{p['nombre']}{k}", q, m_) if q.get("hueco") else chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):
         eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_); a_ = (p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"])
         if "marco_ancho" in c or c.get("lienzo") or c.get("espejo"):          # (24 dic) lámina y marco por separado

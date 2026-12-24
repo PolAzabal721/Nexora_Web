@@ -2014,6 +2014,13 @@ def ejecutar(t, esc, cams, crudo):
             try:
                 q["losa"] = losa_de_chimenea(cams, a, eu, nor, q, X, N); lo_ = q["losa"]; t.log(f"  losa de {lo_['fondo']:.2f} m, {lo_['alto'] * 100:.0f} cm de alto, color {lo_['color']}" if lo_ else "  sin losa delante")
             except Exception as e_: t.log(f"  losa: {e_}")
+            if CFG.get("chimenea_obra", True):                                # (24 dic) la de obra es un hueco con su viga y su estufa, no un mueble con una foto
+                try:
+                    import chimeneas
+                    im_, vi_, px_ = ims[w["nombre"]]; f_ = np.arange(im_.shape[0])[:, None] < im_.shape[0] - (q["z1"] + 0.15) * px_; pa_ = np.median(im_[vi_ & f_], 0) if (vi_ & f_).sum() > 400 else np.array([205, 200, 190])
+                    chimeneas.mirar(t, q, im, im_, vi_, px_, pa_, X, a, eu, nor, cajas_en_frente)
+                    if q.get("ladrillo"): L_, an_, al_ = chimeneas.dibujar_ladrillo(q["color_dentro"]); n_ = f"{w['nombre']}_ladrillo.png"; Image.fromarray(L_).save(t.ruta("texturas", n_)); q["ladrillo_img"] = dict(img=n_, ancho=an_, alto=al_)
+                except Exception as e_: t.log(f"  chimenea de obra: {e_}")
         w["chimeneas"] = chi
         cua = bien; vas = []; pisa_ = lambda a_, b_: min(a_["u1"], b_["u1"]) - max(a_["u0"], b_["u0"])
         for k, q in enumerate(w.get("vanos") or []):                          # (24 dic) paso abierto a otra habitación: hueco con lo que se ve detrás; si ahí hay una cristalera, es la ventana
