@@ -53,16 +53,30 @@ def elegir(trozos, px, tipos, sin=(), color=None):
     return sorted(c, key=lambda q: -q[1])
 
 
+_CAIDA = {"n": 0}
+
+
 def _acg(id_, res="2K"):
     """material de ambientCG (zip con sus mapas) → dict con rutas"""
     d = os.path.join(biblioteca.CARPETA, "tex", id_); h = os.path.join(d, "mapas.json")
     if os.path.exists(h): return json.load(open(h))
-    b = urllib.request.urlopen(urllib.request.Request(f"https://ambientcg.com/get?file={id_}_{res}-JPG.zip", headers={"User-Agent": "salon3d"}), timeout=300).read(); os.makedirs(d, exist_ok=True); out = {}; z = zipfile.ZipFile(io.BytesIO(b))
+    if _CAIDA["n"] >= 2: raise OSError("ambientCG no responde")               # (24 dic) desde GitHub hay ratos en que no contesta: dos minutos de espera por material y el suelo entero se quedaba sin hacer
+    try: b = urllib.request.urlopen(urllib.request.Request(f"https://ambientcg.com/get?file={id_}_{res}-JPG.zip", headers={"User-Agent": "salon3d"}), timeout=30).read(); _CAIDA["n"] = 0
+    except Exception: _CAIDA["n"] += 1; raise
+    os.makedirs(d, exist_ok=True); out = {}; z = zipfile.ZipFile(io.BytesIO(b))
     for n in z.namelist():
         k = next((k for k, s in (("color", "_Color.jpg"), ("normal", "_NormalGL.jpg"), ("rugosidad", "_Roughness.jpg")) if n.endswith(s)), None)
         if k: out[k] = os.path.join(d, k + ".jpg"); open(out[k], "wb").write(z.read(n))
     if "color" in out: out["media"] = [int(v) for v in np.asarray(Image.open(out["color"]).convert("RGB").resize((64, 64))).reshape(-1, 3).mean(0)]
     json.dump(out, open(h, "w")); return out
+
+
+def primero(c, n=6):
+    """de una lista [(id, parecido)], el primero que se puede tener ahora: si la web de uno no responde, vale el siguiente que más se parece (si está ya bajado o es de la otra web) → (id, material) o None"""
+    for i, v in c[:n] + [q for q in c[n:] if lista()[q[0]]["fuente"] == "ph" or os.path.exists(os.path.join(biblioteca.CARPETA, "tex", q[0], "mapas.json"))][:3]:
+        try: return i, material(i)
+        except Exception as e_: print(f"material {i}: {e_}")
+    return None
 
 
 def material(id_, vertical=False):

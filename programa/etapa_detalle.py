@@ -1024,12 +1024,13 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
     S.pop("pieza", None); S.update(tipo=tipo, color=col or [170, 160, 145]); inf = ""
     if tipo in ("baldosa", "marmol", "terrazo"):
         c = catalogo.elegir(T, px, ("marmol", "piedra", "cemento", "terrazo") if tipo == "baldosa" else (tipo,)) if T else []; gr = float(np.median([ma.grano(z, px)[0] for z in T])) if T else 0.0; di = None
-        if c and (gr > 5 or tipo != "baldosa"): di = np.asarray(Image.open(catalogo.material(c[0][0])["color"]).convert("RGB").resize((int(catalogo.lista()[c[0][0]]["m"] * 420),) * 2)); inf = c[0][0]
+        fz = 1.0; m_ = catalogo.primero(c) if c and (gr > 1.6 or tipo != "baldosa") else None
+        if m_: di = np.asarray(Image.open(m_[1]["color"]).convert("RGB").resize((int(catalogo.lista()[m_[0]]["m"] * 420),) * 2)); inf = m_[0]; fz = 1.0 if tipo != "baldosa" or gr > 5 else float(np.clip(gr / max(1.0, catalogo.lista()[m_[0]].get("grano", gr)), 0.2, 1.0)); inf += "" if fz >= 1 else f" (se nota × {fz:.2f}; grano {gr:.1f})"
         an, al = (r["ancho"], r["alto"]) if r else (0.6, 0.6); ju = r["junta"] if r else [int(x * 0.94) for x in S["color"]]      # (24 dic) si no se le han visto las juntas es que casi no se notan: ni pequeñas ni marcadas
-        S["baldosa"] = dict(an=float(an), al=float(al), junta=ju, dibujo=c[0][0] if di is not None else None); pintar_suelo(t, S, suf); inf += f" {100 * an:.0f} × {100 * al:.0f} cm" + ("" if r else " (medida supuesta)")
+        S["baldosa"] = dict(an=float(an), al=float(al), junta=ju, dibujo=m_[0] if di is not None else None, fuerza=fz); pintar_suelo(t, S, suf); inf += f" {100 * an:.0f} × {100 * al:.0f} cm" + ("" if r else " (medida supuesta)")
     else:
         tp = {"tarima": ("tarima",), "espiga": ("espiga",), "moqueta": ("moqueta",), "vinilo": ("vinilo", "piedra"), "cemento": ("cemento",)}[tipo]; c = catalogo.elegir(T, px, tp, sin=("Carpet013", "Carpet015"), color=S["color"] if tipo in ("tarima", "espiga") else None) if T else []
-        k = c[0][0] if c else {"tarima": "laminate_floor_02", "espiga": "herringbone_parquet", "moqueta": "Carpet012", "vinilo": "Terrazzo019M", "cemento": "Concrete042A"}[tipo]; M_ = catalogo.material(k); inf = k + (f" ({c[0][1]:.2f})" if c else "")
+        k = c[0][0] if c else {"tarima": "laminate_floor_02", "espiga": "herringbone_parquet", "moqueta": "Carpet012", "vinilo": "Terrazzo019M", "cemento": "Concrete042A"}[tipo]; m_ = catalogo.primero(c or [(k, 0.0)]); k, M_ = m_ if m_ else (k, {}); inf = k + (f" ({dict(c)[k]:.2f})" if c and k in dict(c) else "") + ("" if m_ else " (sin poder bajarlo)")
         if M_.get("color"):
             S["material"] = dict(M_, id=k); S["giro"] = 0.0
             if tipo == "tarima": a_, cl = su.direccion(im, li, px); a_ = a_ if cl > 1.6 else 0.0; a_ = 90 * round(a_ / 90) if abs(a_ - 90 * round(a_ / 90)) < 12 else a_; S["giro"] = float(a_ - (90 if catalogo.lista()[k]["veta"] == "v" else 0)); inf += f", tablas a {a_:.0f}°"
@@ -1073,7 +1074,7 @@ def pintar_suelo(t, S, suf=""):
     """la textura de baldosa, con los colores que tengan en este momento (se repite al final, cuando ya está igualada la luz)"""
     import suelos as su, catalogo
     q = S["baldosa"]; di = np.asarray(Image.open(catalogo.material(q["dibujo"])["color"]).convert("RGB").resize((int(catalogo.lista()[q["dibujo"]]["m"] * 420),) * 2)) if q.get("dibujo") else None
-    A, wa, ha = su.pintar_baldosa(q["an"], q["al"], S["color"], q["junta"], di); Image.fromarray(A).save(t.ruta("texturas", f"suelo_baldosa{suf}.png")); S.update(tipo="pieza", pieza=dict(img=f"suelo_baldosa{suf}.png", ancho=wa, alto=ha, giro=0.0))
+    A, wa, ha = su.pintar_baldosa(q["an"], q["al"], S["color"], q["junta"], di, fuerza=q.get("fuerza", 1.0)); Image.fromarray(A).save(t.ruta("texturas", f"suelo_baldosa{suf}.png")); S.update(tipo="pieza", pieza=dict(img=f"suelo_baldosa{suf}.png", ancho=wa, alto=ha, giro=0.0))
 
 
 def chapas(t, esc):

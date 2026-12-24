@@ -410,7 +410,8 @@ def encimeras(t, esc, cams, cajas=None):
             try:
                 import catalogo, materiales as ma
                 TR = [z for z in TR if np.abs(np.median(z.reshape(-1, 3), 0) - col).max() < 45] or TR; gr = float(np.median([ma.grano(z, 400)[0] for z in TR])); c_ = catalogo.elegir(TR[:8], 400, ("piedra", "vinilo", "marmol", "terrazo", "cemento"))
-                if c_ and gr > 3.0: k_ = c_[0][0]; m_ = catalogo.material(k_); [e.update(material=dict(m_, id=k_)) for e in E_]; t.log(f"  encimera de {k_} ({c_[0][1]:.2f}; grano {gr:.1f}), color {col}")
+                p_ = catalogo.primero(c_) if c_ and gr > 3.0 else None
+                if p_: [e.update(material=dict(p_[1], id=p_[0])) for e in E_]; t.log(f"  encimera de {p_[0]} ({dict(c_).get(p_[0], 0):.2f}; grano {gr:.1f}), color {col}")
             except Exception as e__: t.log(f"  encimera: {e__}")
         for e in E_: e["color"] = list(col)
     if E_ and X_ is not None and CFG.get("placa_en_fotos", True):

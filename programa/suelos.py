@@ -57,14 +57,14 @@ def direccion(im, libre, px):
     t = (np.degrees(np.arctan2(gy[m], gx[m])) + 90) % 180; w = np.minimum(f[m], np.percentile(f[m], 95)); h = np.bincount((t / 3).astype(int) % 60, weights=w, minlength=60); h = (h + np.roll(h, 1) + np.roll(h, -1)) / 3; k = int(h.argmax()); return float((180 - (k * 3 + 1.5)) % 180), float(h[k] / max(1e-6, np.median(h)))
 
 
-def pintar_baldosa(an, al, color, junta, dibujo=None, px=420, nx=3, ny=3, semilla=0):
+def pintar_baldosa(an, al, color, junta, dibujo=None, px=420, nx=3, ny=3, semilla=0, fuerza=1.0):
     """nx × ny baldosas con su junta, cada una de un tono un pelo distinto, y si hay dibujo (mármol, piedra) un trozo distinto en cada una"""
     r = np.random.default_rng(semilla); w, h = int(an * px), int(al * px); T = np.zeros((h * ny, w * nx, 3), np.float32); e = max(1, int(round(0.0022 * px)))
     for j in range(ny):
         for i in range(nx):
             z = np.zeros((h, w, 3), np.float32) + color
             if dibujo is not None:
-                q = dibujo; y, x = r.integers(max(1, q.shape[0] - h + 1)), r.integers(max(1, q.shape[1] - w + 1)); q = q[y:y + h, x:x + w].astype(np.float32); q = q if q.shape[:2] == (h, w) else np.asarray(Image.fromarray(dibujo).resize((w, h))).astype(np.float32); z *= q / np.maximum(8, q.reshape(-1, 3).mean(0))
+                q = dibujo; y, x = r.integers(max(1, q.shape[0] - h + 1)), r.integers(max(1, q.shape[1] - w + 1)); q = q[y:y + h, x:x + w].astype(np.float32); q = q if q.shape[:2] == (h, w) else np.asarray(Image.fromarray(dibujo).resize((w, h))).astype(np.float32); z *= (np.maximum(q, 2) / np.maximum(8, q.reshape(-1, 3).mean(0))) ** fuerza      # (24 dic) fuerza: cuánto se nota el dibujo (una caliza apenas jaspeada quedaba como plástico, sin nada)
             z *= 1 + r.normal(0, 0.012); z[:e] = z[-e:] = junta; z[:, :e] = z[:, -e:] = junta; T[j * h:(j + 1) * h, i * w:(i + 1) * w] = z
     return np.clip(T, 0, 255).astype(np.uint8), w * nx / px, h * ny / px
 
