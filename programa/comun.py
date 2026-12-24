@@ -21,6 +21,40 @@ def cargar_config():
 CFG = cargar_config()
 
 
+# ------------------------------------------------------------------ modelos de mirar fotos sin tarjeta gráfica
+def _amx():
+    """¿el procesador sabe multiplicar en media precisión de golpe (AMX)? Solo entonces compensa"""
+    try:
+        import torch
+        if hasattr(torch.cpu, "_is_amx_tile_supported"): return bool(torch.cpu._is_amx_tile_supported())
+        return "amx_bf16" in open("/proc/cpuinfo").read()
+    except Exception: return False
+
+
+def _entera(r):
+    """lo que devuelve el modelo, otra vez en precisión normal"""
+    import torch
+    if torch.is_tensor(r): return r.float() if r.dtype == torch.bfloat16 else r
+    if isinstance(r, dict):
+        for k in list(r.keys()):
+            v = r[k]; n = _entera(v)
+            if n is not v: r[k] = n
+        return r
+    return type(r)(_entera(v) for v in r) if type(r) in (tuple, list) else r
+
+
+def acelera(m):
+    """(24 dic) sin gráfica y con un procesador que lo permita, GroundingDINO y SAM van más del doble de rápido en media precisión y ven lo mismo (las notas cambian menos de una centésima; al RT-DETR no le compensa)"""
+    import torch
+    if torch.cuda.is_available() or not CFG.get("media_precision", True) or not _amx(): return m
+    f = m.forward
+
+    def g(*a, **k):
+        with torch.autocast("cpu", dtype=torch.bfloat16): r = f(*a, **k)
+        return _entera(r)
+    m.forward = g; return m
+
+
 class Trabajo:
     """Carpeta de un trabajo: videos/, fotos/, colmap/, medidas.json, objetos.json, escena.json, resultado/ y estado.json"""
 

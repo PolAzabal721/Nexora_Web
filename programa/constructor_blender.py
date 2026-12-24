@@ -284,7 +284,7 @@ for p in E["paredes"]:
         en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
         ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
-    for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo")), p["a"], p["b"])
+    for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo"), q.get("manilla")), p["a"], p["b"])
     for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, tuple(q["cerco"]) if q.get("cerco") else next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233))), p["a"], p["b"])
     for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
         en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_), p["a"], p["b"])
@@ -305,6 +305,7 @@ for p in E["paredes"]:
     if not p.get("pieza"):                                                    # (24 dic) molduras a media pared, de colgar cuadros y escayola del techo (molduras.py)
         for k_, q_ in enumerate(E.get("molduras") or []):
             if p.get("franja") and abs(p["franja"]["z"] - q_["z"]) < 0.12: continue
+            if q_.get("liston"): en_pared(moldura_pared(f"liston_{p['nombre']}_{k_}", L_, huecos, q_["z"], q_["alto"], mat("liston_" + "_".join(str(v_ // 20) for v_ in q_["liston"]), tuple(q_["liston"]), rough=0.25, coat=0.4), "lisa", H), p["a"], p["b"]); continue
             en_pared(moldura_pared(f"moldura_{p['nombre']}_{k_}", L_, huecos, q_["z"], q_["alto"], acabado("moldura_mad", q_["madera"]) if q_.get("madera") else RODAPIE, q_["tipo"], H), p["a"], p["b"])
     if p.get("franja"):   # pared a dos colores, con su moldura
         fz = p["franja"]["z"]; mf = mat("franja", tuple(p["franja"]["color"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)

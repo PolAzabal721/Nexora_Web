@@ -3,7 +3,7 @@ import math, os, json, re
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-from comun import CFG
+from comun import CFG, acelera
 import geometria as g
 
 ETIQUETAS = {
@@ -105,8 +105,8 @@ def detectar(fotos, umbral=0.32):
     from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection, SamModel, SamProcessor
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     gp = AutoProcessor.from_pretrained("IDEA-Research/grounding-dino-base")
-    gm = AutoModelForZeroShotObjectDetection.from_pretrained("IDEA-Research/grounding-dino-base").to(dev).eval()
-    sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()
+    gm = acelera(AutoModelForZeroShotObjectDetection.from_pretrained("IDEA-Research/grounding-dino-base").to(dev).eval())
+    sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = acelera(SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
     if CFG.get("gdino_lado"): gp.image_processor.size = dict(shortest_edge=int(CFG["gdino_lado"]), longest_edge=int(CFG["gdino_lado"] * 1.667))   # sin gráfica: fotos más pequeñas
     out = []
     for ruta in fotos:
@@ -203,7 +203,7 @@ def detectar_owl(fotos, umbral=None):
     if "owl" not in _MODELOS:   # cargar una vez por proceso (el banco pasa muchas casas seguidas)
         _MODELOS["owl"] = (Owlv2Processor.from_pretrained("google/owlv2-base-patch16-ensemble"),
                            Owlv2ForObjectDetection.from_pretrained("google/owlv2-base-patch16-ensemble").to(dev).eval(),
-                           SamProcessor.from_pretrained("facebook/sam-vit-base"), SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
+                           SamProcessor.from_pretrained("facebook/sam-vit-base"), acelera(SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()))
     op, om, sp, sm = _MODELOS["owl"]
     claves = list(PROMPT); textos = [["a photo of a " + PROMPT[k] for k in claves]]
     out = []
@@ -249,7 +249,7 @@ def detectar_rtdetr(fotos, u):
     if "rtdetr" not in _MODELOS:
         ruta = CFG["modelo_propio"]
         _MODELOS["rtdetr"] = (RTDetrImageProcessor.from_pretrained(ruta), RTDetrV2ForObjectDetection.from_pretrained(ruta).to(dev).eval(),
-                              SamProcessor.from_pretrained("facebook/sam-vit-base"), SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
+                              SamProcessor.from_pretrained("facebook/sam-vit-base"), acelera(SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()))
     pr, m, sp, sm = _MODELOS["rtdetr"]
     out = []
     for ruta in fotos:
@@ -292,7 +292,7 @@ def detectar_propio(fotos, umbral=None):
         m = fasterrcnn_resnet50_fpn_v2(weights=None, weights_backbone=None, min_size=480, max_size=640)
         m.roi_heads.box_predictor = FastRCNNPredictor(m.roi_heads.box_predictor.cls_score.in_features, len(CLASES_APPLE) + 1)
         m.load_state_dict(torch.load(CFG["modelo_propio"], map_location="cpu")); m.to(dev).eval()
-        _MODELOS["propio"] = (m, SamProcessor.from_pretrained("facebook/sam-vit-base"), SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
+        _MODELOS["propio"] = (m, SamProcessor.from_pretrained("facebook/sam-vit-base"), acelera(SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval()))
     m, sp, sm = _MODELOS["propio"]
     out = []
     for ruta in fotos:

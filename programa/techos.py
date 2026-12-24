@@ -129,6 +129,7 @@ def poner(t, esc, cams, detectar):
         en = [q for q in Q if not q["corta"]] or Q; T = [float(max(0.3, (p - q["c"]) @ q["d"])) for q in en]; an = float(np.median([q["an"] * t_ for q, t_ in zip(en, T)])); al = float(np.median([max(0.03, (q["al"] * t_ - an * abs(q["d"][2])) / max(0.25, math.sqrt(1 - q["d"][2] ** 2))) for q, t_ in zip(en, T)])); v = max(q["voto"] for q in Q)
         if not 0.06 < an < 1.7 or len(Q) < 2 and v < 0.5 or sum(q["voto"] for q in Q) < 0.75: continue
         if any(math.hypot(o["caja"]["cx"] - p[0], o["caja"]["cy"] - p[1]) < max(0.45, 0.5 * an + 0.25) and (o["tipo"] == "lampara_techo" or p[2] - al / 2 < o["caja"]["z1"] + 0.15) for o in ya): continue
+        if an < 0.17 and H - p[2] > 0.25: continue                             # un foquito a medio metro del techo es un reflejo
         z0, z1 = p[2] - al / 2, p[2] + al / 2
         if all(q["corta"] for q in Q):                                        # cortada por arriba: se sabe hasta dónde baja, y lo alto se supone
             z0 = float(np.median([q["c"][2] + q["db"][2] * np.hypot(*(p - q["c"])[:2]) / max(0.05, np.hypot(*q["db"][:2])) for q in Q])); z1 = max(z0 + 0.12, min(H, z0 + float(np.clip(0.75 * an, 0.15, 0.7))))

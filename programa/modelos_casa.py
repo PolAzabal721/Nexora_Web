@@ -669,18 +669,26 @@ def ventana_pro(n, u0, u1, z0, z1, H, hojas=None):
     return P
 
 
-def puerta_pro(n, u0, u1, zt, color, estilo=None):
-    """hoja con marco y tapetas, manilla y su sombra bajo la hoja"""
+def puerta_pro(n, u0, u1, zt, color, estilo=None, man=None):
+    """hoja con marco y tapetas, manilla y su sombra bajo la hoja. (24 dic) lisa, de plafones, con cristales arriba («media») o toda de cristal, y la manilla en su lado"""
     c = color; M = acabado(n + "_hoja", c); CR = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); OS = mat("junta", (28, 26, 24), rough=0.9); t = 0.07; P = []
     for q in ((u0 - t, u0 + 0.002, 0, zt), (u1 - 0.002, u1 + t, 0, zt), (u0 - t, u1 + t, zt - 0.002, zt + t)): P.append(caja(n + "_tapeta", q[0], q[1], -0.014, 0.0, q[2], q[3], M, bev=0.003))
     P.append(caja(n + "_hueco", u0 - 0.05, u1 + 0.05, 0.05, 0.055, -0.02, zt + 0.05, OS))
     for q in ((u0 - 0.03, u0 + 0.0005, 0, zt), (u1 - 0.0005, u1 + 0.03, 0, zt), (u0 - 0.03, u1 + 0.03, zt - 0.0005, zt + 0.03)): P.append(caja(n + "_cerco", q[0], q[1], 0.0005, 0.052, q[2], q[3], M))
-    x0, x1, z0, z1 = u0 + 0.003, u1 - 0.003, 0.008, zt - 0.003; P.append(caja(n + "_hoja", x0, x1, 0.004, 0.044, z0, z1, M, bev=0.0015))
-    if estilo != "lisa":                                                     # dos plafones con moldura
-        for a, b in ((0.10, 0.42), (0.50, 0.94)):
-            q = (x0 + 0.12, x1 - 0.12, z0 + (z1 - z0) * a, z0 + (z1 - z0) * b); g = 0.02
-            for r in ((q[0], q[1], q[2], q[2] + g), (q[0], q[1], q[3] - g, q[3]), (q[0], q[0] + g, q[2] + g, q[3] - g), (q[1] - g, q[1], q[2] + g, q[3] - g)): P.append(caja(n + "_moldura", r[0], r[1], -0.004, 0.006, r[2], r[3], M, bev=0.004))
-    xm = x1 - 0.07; P += [cil(n + "_roseta", (xm, 0.004, 1.02), (xm, -0.006, 1.02), 0.026, CR, seg=32), cil(n + "_manilla", (xm, -0.004, 1.02), (xm, -0.05, 1.02), 0.009, CR), cil(n + "_manilla", (xm + 0.006, -0.048, 1.02), (xm - 0.12, -0.048, 1.02), 0.009, CR)]
+    x0, x1, z0, z1 = u0 + 0.003, u1 - 0.003, 0.008, zt - 0.003; al = z1 - z0; g = 0.02; m_ = 0.11
+    def moldura(q):
+        for r in ((q[0], q[1], q[2], q[2] + g), (q[0], q[1], q[3] - g, q[3]), (q[0], q[0] + g, q[2] + g, q[3] - g), (q[1] - g, q[1], q[2] + g, q[3] - g)): P.append(caja(n + "_moldura", r[0], r[1], -0.004, 0.006, r[2], r[3], M, bev=0.004))
+    if estilo in ("media", "cristalera"):                                     # bastidor alrededor de los cristales
+        VI = mat("cristal_puerta", (222, 230, 230), rough=0.38, transm=0.55, emit=0.35); zc = z0 + (0.46 * al if estilo == "media" else 0.10); xm_ = (x0 + x1) / 2; HU = [(x0 + m_, xm_ - 0.035), (xm_ + 0.035, x1 - m_)] if estilo == "media" and x1 - x0 > 0.62 else [(x0 + m_, x1 - m_)]
+        for q in [(x0, x1, z0, zc), (x0, x1, z1 - m_, z1), (x0, x0 + m_, zc, z1 - m_), (x1 - m_, x1, zc, z1 - m_)] + ([(xm_ - 0.035, xm_ + 0.035, zc, z1 - m_)] if len(HU) == 2 else []): P.append(caja(n + "_hoja", q[0], q[1], 0.004, 0.044, q[2], q[3], M, bev=0.0015))
+        for a, b in HU: P.append(caja(n + "_vidrio", a, b, 0.020, 0.026, zc, z1 - m_, VI)); moldura((a - 0.004, b + 0.004, zc - 0.004, z1 - m_ + 0.004))
+        if estilo == "media": [moldura((a, b, z0 + 0.13, zc - 0.12)) for a, b in HU]
+    else:
+        P.append(caja(n + "_hoja", x0, x1, 0.004, 0.044, z0, z1, M, bev=0.0015))
+        if estilo != "lisa": [moldura((x0 + 0.12, x1 - 0.12, z0 + al * a, z0 + al * b)) for a, b in ((0.10, 0.42), (0.50, 0.94))]      # dos plafones con moldura
+    man = man or {}; dr = man.get("lado", 1); zm = min(1.15, max(0.9, man.get("z", 1.02))); xm = x1 - 0.07 if dr else x0 + 0.07; s = -1 if dr else 1; P.append(cil(n + "_roseta", (xm, 0.004, zm), (xm, -0.006, zm), 0.026, CR, seg=32))
+    if man.get("tipo") == "pomo": q = torno(n + "_pomo", [(0, 0), (0.012, 0), (0.012, 0.022), (0.026, 0.034), (0.029, 0.048), (0.020, 0.060), (0, 0.063)], CR, seg=32); q.rotation_euler = (math.pi / 2, 0, 0); q.location = (xm, 0.0, zm); P.append(q)
+    else: P += [cil(n + "_manilla", (xm, -0.004, zm), (xm, -0.05, zm), 0.009, CR), cil(n + "_manilla", (xm - s * 0.006, -0.048, zm), (xm + s * 0.12, -0.048, zm), 0.009, CR)]
     return P
 
 
@@ -708,6 +716,7 @@ def rodapie_alto(n, L, huecos, z0, H, m, mol):
 def moldura_pared(n, L, huecos, z, alto, m, tipo="alta", H=2.6):
     """(24 dic) listón con su perfil a una altura de la pared (cortado en puertas y ventanas), o la escayola en curva del rincón con el techo"""
     if tipo == "techo": h = min(0.16, max(0.05, H - z + alto / 2)); PF = [(0, -h), (-0.010, -h), (-0.014, -0.90 * h)] + [(-0.014 - (0.86 * h - 0.014) * (1 - math.cos(a)), -0.90 * h + (0.90 * h - 0.012) * math.sin(a)) for a in [math.pi / 2 * i / 7 for i in range(1, 8)]] + [(-h, -0.010), (-h, 0), (0, 0)]; z = H - 0.0005
+    elif tipo == "lisa": a = alto / 2; PF = [(0, -a), (-0.003, -a), (-0.0045, -a + 0.0015), (-0.0045, a - 0.0015), (-0.003, a), (0, a)]
     else: a = alto / 2; PF = [(0, -a), (-0.008, -a), (-0.011, -0.55 * a), (-0.017, -0.35 * a), (-0.024, 0.10 * a), (-0.024, 0.42 * a), (-0.018, 0.70 * a), (-0.010, a), (0, a)]
     P = []; x = 0.0
     for u0, u1 in sorted((max(0, h_[0] - 0.05), min(L, h_[1] + 0.05)) for h_ in huecos if h_[2] - 0.04 < (z if tipo != "techo" else H - 0.05) < h_[3] + 0.04) + [(L, L)]:
@@ -800,6 +809,9 @@ def lampara_techo_segun(o, ex, ey, z0, z1, H):
     c = o.get("color", (240, 236, 228)); claro = sum(c) > 450; ME = mat("metal_lampara", (190, 184, 174), metal=1.0, rough=0.25); OP = mat(f"{nm}_pantalla", c if claro else (244, 240, 232), emit=2.2, rough=0.6); R = min(0.60, max(0.12, (max(ex, ey) + min(ex, ey)) / 2)); z0 = min(z0, H - 0.08); P = []
     flo = lambda x=0, y=0, r=0.05: torno(nm + "_floron", [(0, 0), (r * 0.5, -0.03), (r, -0.012), (r, 0), (0, 0)], ME, c=(x, y, H - 0.001), seg=32)
     if e == "plafon": h = min(0.14, max(0.07, H - z0)); R = min(R, 0.32); P = [torno(nm + "_aro", [(R, 0), (R + 0.008, 0), (R + 0.008, -0.022), (R, -0.022), (R, 0)], ME, c=(0, 0, H), seg=64), torno(nm + "_opal", [(R, -0.004), (R, -h * 0.55), (R * 0.86, -h * 0.85), (R * 0.45, -h), (0.001, -h)], OP, c=(0, 0, H), seg=64), _luz(nm, 0, 0, H - h - 0.05, 55, (1.0, 0.94, 0.85), 0.12)]
+    elif e == "panel":                                                        # (24 dic) panel led cuadrado con su marco fino
+        x, y = min(0.62, max(0.14, ex)), min(0.62, max(0.14, ey)); P = [caja(nm + "_led", -x + 0.012, x - 0.012, -y + 0.012, y - 0.012, H - 0.012, H - 0.004, mat("led_panel", (255, 250, 240), emit=4.0, rough=0.5)), _luz(nm, 0, 0, H - 0.09, 70, (1.0, 0.96, 0.90), 0.25)]; AR = mat("aro_foco", (236, 235, 232), rough=0.35)
+        for a, b, c_, d in ((-x, x, -y, -y + 0.012), (-x, x, y - 0.012, y), (-x, -x + 0.012, -y, y), (x - 0.012, x, -y, y)): P.append(caja(nm + "_marco", a, b, c_, d, H - 0.016, H, AR, bev=0.002))
     elif e == "cesta":                                                        # (24 dic) cuenco de cuentas de cristal con la luz dentro, colgado de su aro
         R = min(0.55, max(0.14, R)); zr = min(H - 0.16, z0 + 0.62 * R); h = zr - z0; VI = mat("cristal_lampara", (236, 242, 242), rough=0.02, transm=1.0); LU = mat(nm + "_brillo", (255, 206, 128), emit=3.2, rough=0.6); zt = min(H - 0.05, zr + 0.75 * R); G = []; n_ = max(7, int(1.45 * R / 0.024))
         for j in range(n_ + 1):

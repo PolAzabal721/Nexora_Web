@@ -1,0 +1,3 @@
+# casas para dibujar enteras en GitHub (resultado cifrado). Una pasada nueva cada vez que cambia este archivo.
+# 24 dic, 1.ª pasada: casas que el detector no ha visto
+41125696 42898862 42899714 44358498 45260856 45662970 47331972 48458456 42445991 47333456 47430483 47895783

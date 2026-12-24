@@ -4,7 +4,7 @@ mirar(t, objetos) → {id: {"dino": {etiqueta: nota × solape}, "clip": {etiquet
 import os, math, numpy as np
 from PIL import Image
 import geometria as g
-from comun import CFG
+from comun import CFG, acelera
 
 DINO = ["door", "window", "wardrobe", "cabinet", "shelf", "refrigerator", "curtain", "radiator", "chair", "table", "sofa", "bed", "television", "stool", "washing machine", "oven", "mirror", "picture"]
 CLIP = {"puerta": "a closed door", "puerta_abierta": "an open doorway", "ventana": "a window", "pared": "a plain wall", "armario": "a wardrobe or closet", "colgado": "kitchen wall cabinets", "bajo": "a low cabinet or sideboard",
@@ -19,7 +19,7 @@ def _modelos():
     from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection, CLIPModel, CLIPProcessor
     if not _M:
         dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; n = CFG.get("clip_modelo", "openai/clip-vit-base-patch32")
-        _M.update(dev=dev, gp=AutoProcessor.from_pretrained(G), gm=AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval(), cp=CLIPProcessor.from_pretrained(n), cm=CLIPModel.from_pretrained(n).to(dev).eval())
+        _M.update(dev=dev, gp=AutoProcessor.from_pretrained(G), gm=acelera(AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval()), cp=CLIPProcessor.from_pretrained(n), cm=CLIPModel.from_pretrained(n).to(dev).eval())
     return _M
 
 

@@ -7,7 +7,7 @@ from PIL import Image
 from scipy import ndimage
 import geometria as g
 import materiales as ma
-from comun import CFG
+from comun import CFG, acelera
 
 _SAM = {}
 
@@ -17,7 +17,7 @@ def silueta(im, caja):
     import torch
     from transformers import SamModel, SamProcessor
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    if not _SAM: n = CFG.get("sam_modelo", "facebook/sam-vit-base"); _SAM.update(p=SamProcessor.from_pretrained(n), m=SamModel.from_pretrained(n).to(dev).eval())
+    if not _SAM: n = CFG.get("sam_modelo", "facebook/sam-vit-base"); _SAM.update(p=SamProcessor.from_pretrained(n), m=acelera(SamModel.from_pretrained(n).to(dev).eval()))
     with torch.no_grad():
         e = _SAM["p"](Image.fromarray(im), input_boxes=[[[float(v) for v in caja]]], return_tensors="pt").to(dev); s = _SAM["m"](**{k: (v.float() if v.is_floating_point() else v) for k, v in e.items()})
         M = _SAM["p"].image_processor.post_process_masks(s.pred_masks.cpu(), e["original_sizes"].cpu(), e["reshaped_input_sizes"].cpu())[0][0]

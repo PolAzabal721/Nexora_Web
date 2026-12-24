@@ -55,7 +55,7 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 **Reconocimiento: el revisor** (`revisor.py`, `revisor_modelo.json`; apagado hasta acabar de medirlo)
 - Muchos muebles que «faltan» sí los ve el detector: se perdían al montarlos en 3D. El revisor junta los recuadros de todas las fotos, busca la caja que mejor cae sobre ellos y, con lo aprendido
   en casas con los muebles apuntados, elige. Simulado con validación cruzada en 70 casas: no vistas 56,2 → 64,5; de siempre 62,7 → 69,4.
-- Medición oficial en GitHub (`banco-revisor.yml` y `banco-aprender.yml`, runs 51505133973 y 51507173272). A las 07:00: 25 casas de 62,3 a 70,2 (suben 17, bajan 5) y 13 casas nuevas de 69,4 a 75,4 (7 y 1).
+- Medición oficial en GitHub (`banco-revisor.yml` y `banco-aprender.yml`, runs 51505133973 y 51507173272). A las 10:15 van 109 casas con nota: 64,2 → 71,8 (suben 68, bajan 20).
 - `lista_val3.json`: 103 casas de validación solo para ENSEÑAR al revisor. El examen (`lista_val.json`) no se toca.
 - Al acabar: bajar los datos, volver a aprender con todas, medir en las no vistas y encenderlo solo si sube en los dos grupos.
 - Muebles en diagonal (`revisor_giros`) y unir los trozos de un mueble largo (`revisor_uniones`): probados, no suben; apagados.
@@ -79,6 +79,14 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - Telas: el fondo de cada trozo se deja de un solo tono (`tono_igual`) antes de coserlo: media butaca salía naranja y media gris. Dos butacas iguales llevan la tela que mejor se vio.
 - Paredes: manda la pared bien iluminada del grupo (`pintura_clara`), y «oscura» se decide comparando con el techo blanco. Al comparar con las fotos, ni el suelo ni las paredes se oscurecen más de un poco (`SUELO_MIN`, `PARED_MIN`).
 - `geometria.rellenar`: en imágenes alargadas, lo que no se había visto salía negro. Arreglado.
+- `de_pie.py` (`de_pie`): lámparas de pie, plantas grandes, cestas, papeleras y cuadros apoyados en el suelo, buscados por el borde de la habitación. Lámpara de trípode.
+- `molduras.py` (`molduras`): molduras a media pared, de colgar cuadros, escayola del techo, listones negros entre azulejos y altura del rodapié: rayas finas que se repiten a la misma altura en varias paredes.
+- `puertas.py` (`puerta_real`): lisa, de plafones, con cristales arriba o de cristal; de qué lado y cómo es la manilla. Una puerta cortada por arriba (no se vio más) sigue siendo una puerta.
+- Asientos de piel (`piel_o_tela`) con su brillo y sus arrugas; silla de oficina con brazos y reposacabezas; el estilo de cada mueble se decide con tres vistas (`estilo_vistas`).
+- El tablero de una mesa llena de cosas se mira desde arriba (`tablero_visto`); los cuadros se llevan a la luz de su pared (`cuadros_luz`); un pilar que sobresale menos de 12 cm es la propia pared.
+- `comun.acelera`: sin gráfica y con un procesador con AMX, GroundingDINO y SAM van más del doble de rápido (`media_precision`).
+- `banco/dibujar.py` + `.github/workflows/dibujar-casas.yml` (se lanza con `banco/lanzar_dibujos.txt`): el programa entero en casas no vistas, para mirar qué falla. El resultado va cifrado
+  (`dibujos_publica.pem`): las fotos de Apple no se publican. Se abre con la clave privada, que solo está en la máquina de esta sesión.
 - Probado y descartado: muebles en diagonal y unir trozos en el revisor (67,0 frente a 67,5); rasgos de contexto (sin mejora con 72 casas).
 - Casas de prueba: 45662987 (salón, a tamaño real), 48018361 (dormitorio), 42899486 (cocina), 47895739 (baño) y 44358518 (salón, no vista por el detector).
 

@@ -23,7 +23,9 @@ def de_pared(im, lib, px, minimo=0.42):
     for q in Q:
         al = (q[-1] - q[0]) / px; mx = max(f[i] for i in q)
         if mx < 0.6 and (len(q) < 2 or al < 0.02): continue
-        r = (q[0] + q[-1]) / 2; k = lib[q[0]:q[-1] + 1]; c = np.asarray(im)[q[0]:q[-1] + 1][k]; out.append(dict(z=(h - r) / px, arriba=(h - q[0]) / px, alto=al if al >= 0.02 else None, largo=float(max(f[i] * n[i] for i in q) / px), color=[int(v) for v in np.percentile(c, 60, axis=0)] if len(c) else None))
+        r = (q[0] + q[-1]) / 2; k = lib[q[0]:q[-1] + 1]; c = np.asarray(im)[q[0]:q[-1] + 1][k]; me = int(r); fo = [np.asarray(im)[a:b][lib[a:b]] for a, b in ((max(0, q[0] - int(.09 * px)), max(1, q[0] - int(.04 * px))), (min(h - 1, q[-1] + int(.04 * px)), min(h, q[-1] + int(.09 * px))))]; fo = [f_ for f_ in fo if len(f_) > 30]
+        ce = np.asarray(im)[me - 1:me + 2][lib[me - 1:me + 2]]; os_ = bool(fo and len(ce) > 20 and np.median(ce.mean(1)) < 0.58 * min(np.median(f_.mean(1)) for f_ in fo)); c = ce if os_ else c      # (24 dic) una tira oscura (un listón negro entre azulejos) no es una moldura pintada de blanco
+        out.append(dict(oscura=os_, z=(h - r) / px, arriba=(h - q[0]) / px, alto=al if al >= 0.02 else None, largo=float(max(f[i] * n[i] for i in q) / px), color=[int(v) for v in np.percentile(c, 60, axis=0)] if len(c) else None))
     return out
 
 
@@ -44,5 +46,6 @@ def poner(t, esc, PA, H):
         if not ok: continue
         if z < 0.36: ro = ro or dict(alto=round(float(np.average([q["arriba"] for q in L], weights=w_)), 3), largo=la); continue
         if z < 0.45 or any(abs(m["z"] - z) < 0.2 for m in M): continue
-        M.append(dict(z=round(z, 3), alto=round(float(np.clip((np.median(al) if al else 0.045) + 0.01, 0.035, 0.12)), 3), color=[int(v) for v in np.median(c, 0)] if c else None, tipo="media" if z < 1.35 else "alta" if z < H - 0.13 else "techo"))
+        os_ = sum(q["largo"] for q in L if q.get("oscura")) > 0.5 * la; c = [q["color"] for q in L if q["color"] and q.get("oscura")] if os_ else c
+        M.append(dict(oscura=os_, z=round(z, 3), alto=round(float(np.clip((np.median(al) if al else 0.045) + 0.01, 0.035, 0.12)), 3), color=[int(v) for v in np.median(c, 0)] if c else None, tipo="media" if z < 1.35 else "alta" if z < H - 0.13 else "techo"))
     esc["molduras"] = sorted(M, key=lambda m: m["z"]); return esc["molduras"], ro

@@ -9,7 +9,7 @@ import os, math, json
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-from comun import CFG
+from comun import CFG, acelera
 import geometria as g
 import cuadros
 import frentes
@@ -245,7 +245,7 @@ def cajas_en_frente(f, textos=("cabinet door. drawer. open shelf.", "cabinet. si
     import torch
     from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
     dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; w, h = f.size; D = []
-    if not _GD: _GD.update(p=AutoProcessor.from_pretrained(G), m=AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval())
+    if not _GD: _GD.update(p=AutoProcessor.from_pretrained(G), m=acelera(AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval()))
     for tx in textos:
         with torch.no_grad(): e = _GD["p"](images=f, text=tx, return_tensors="pt").to(dev); q = _GD["p"].post_process_grounded_object_detection(_GD["m"](**e), e.input_ids, threshold=0.25, text_threshold=0.2, target_sizes=[(h, w)])[0]
         D += [(str(l), float(v), max(0, b[0]) / w, min(w, b[2]) / w, 1 - min(h, b[3]) / h, 1 - max(0, b[1]) / h) for b, l, v in zip(q["boxes"].tolist(), q.get("text_labels", q.get("labels")), q["scores"].tolist())]
@@ -561,7 +561,7 @@ def detectar_en_paredes(t, ims):
     ims: {nombre: (imagen, vista, px por metro)} → {nombre: {tipo: [rectángulos]}}"""
     import torch
     from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
-    dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; gp, gm = AutoProcessor.from_pretrained(G), AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval()
+    dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; gp, gm = AutoProcessor.from_pretrained(G), acelera(AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval())
     textos = ("window. door. picture frame. poster. painting. mirror. tv. monitor. fireplace.", "window. glass door. french doors. curtain."); out = {}
     for n, (im, vista, px) in ims.items():
         out[n] = {k: [] for k in HUECOS}
@@ -579,11 +579,11 @@ def detectar_en_paredes(t, ims):
             grande = (x1 - x0) * (y1 - y0) > 0.8 * W_ * H_
             if k is None or grande and not (k == "ventana" and W_ < 2.4 * px and y1 - y0 < 0.95 * H_): continue   # (en un mirador la ventana ocupa la pared entera)
             if any(k == q["_k"] and abs(x0 / px - q["u0"]) < 0.06 and abs(x1 / px - q["u1"]) < 0.06 and abs((H_ - y1) / px - q["z0"]) < 0.08 and abs((H_ - y0) / px - q["z1"]) < 0.08 for q in out[n][k]): continue
-            q = vista[int(y0):int(y1) + 1, int(x0):int(x1) + 1]
+            q = vista[int(y0):int(y1) + 1, int(x0):int(x1) + 1]; ar_ = vista[max(0, int(y0 - 0.22 * px)):max(1, int(y0 - 0.02 * px)), int(x0 + 0.15 * (x1 - x0)):int(x1 - 0.15 * (x1 - x0)) + 1]; sigue = k == "puerta" and ar_.size > 0 and float(ar_.mean()) < 0.35      # (24 dic) por encima no se vio nada: la puerta acaba donde acaba la foto, no ahí
             if i_ == 1 and k == "ventana" and "door" in lb:                   # una puerta blanca maciza también la llama «glass door»: una cristalera deja pasar la luz
                 z_ = im[int(y0):int(y1) + 1, int(x0):int(x1) + 1].mean(2)[q] if q.any() else np.zeros(1); fu_ = vista.copy(); fu_[int(y0):int(y1) + 1, int(x0):int(x1) + 1] = False
                 if q.mean() < 0.7 or np.percentile(z_, 70) < 1.25 * (np.median(im.mean(2)[fu_]) if fu_.sum() > 500 else 120): continue
-            out[n][k].append(dict(_k=k, u0=x0 / px, u1=x1 / px, z0=(H_ - y1) / px, z1=(H_ - y0) / px, lleno=float(q.mean()) if q.size else 0.0, voto=float(sc)))
+            out[n][k].append(dict(_k=k, u0=x0 / px, u1=x1 / px, z0=(H_ - y1) / px, z1=(H_ - y0) / px, lleno=float(q.mean()) if q.size else 0.0, voto=float(sc), **(dict(sigue=True) if sigue else {})))
     return out
 
 
@@ -639,8 +639,10 @@ def elegir_huecos(h, L, H, objs_u):
         if v["u1"] - v["u0"] >= (0.28 if L < 0.9 and (v["u0"] < 0.08 or v["u1"] > L - 0.08) else 0.45) and v["z1"] - v["z0"] >= 0.6 and v["lleno"] > 0.55 and v["z1"] > 1.4 and v["z0"] < H - 0.6: ven.append(dict(v, z1=min(v["z1"], H - 0.06), z0=0.0 if v["z0"] < 0.25 else v["z0"], u0=max(0.05, v["u0"]), u1=min(L - 0.05, v["u1"])))
     for q in sorted(h["puerta"], key=lambda v: -v["voto"]):
         an, al = q["u1"] - q["u0"], q["z1"] - q["z0"]
-        if 0.5 <= an <= 1.25 and q["z1"] > 1.75 and al > 1.2 and q["lleno"] > 0.5 and not any(pisa(q, v) > 0.3 for v in ven + pue):
-            m = (q["u0"] + q["u1"]) / 2; an = min(max(an - 0.1, 0.65), 0.95); zt = float(np.clip(q["z1"] - 0.05, 1.95, min(2.15, H - 0.12)))
+        si_ = q.get("sigue") and q["voto"] > 0.4 and q["z1"] > 1.2
+        if si_: ven = [v for v in ven if not (pisa(v, q) > 0.8 and v["z0"] > 0.5)]                                             # los cristales de una puerta no son una ventana
+        if 0.5 <= an <= 1.25 and (q["z1"] > 1.75 or si_) and al > 1.1 and q["lleno"] > 0.5 and not any(pisa(q, v) > 0.3 for v in ven + pue):
+            m = (q["u0"] + q["u1"]) / 2; an = min(max(an - 0.1, 0.65), 0.95); zt = float(np.clip(max(q["z1"] - 0.05, 2.02 if si_ else 0), 1.95, min(2.15, H - 0.12)))
             if m - an / 2 > 0.03 and m + an / 2 < L - 0.03: pue.append(dict(u0=m - an / 2, u1=m + an / 2, z0=0.0, z1=zt, voto=q["voto"]))
     for c in sorted(h["cuadro"], key=lambda v: -v["voto"]):
         an, al = c["u1"] - c["u0"], c["z1"] - c["z0"]
@@ -763,7 +765,7 @@ def suelo(t, esc, cams):
     B = esc["medidas"]["caja"]; W, D = B["x1"] - B["x0"], B["y1"] - B["y0"]; px = 160; ex, ey, up = np.eye(3); objs = esc["objetos"]
     ES_ = g.estorban(objs) if CFG.get("tapan_muebles", True) else None; im, cob = g.textura_nitida(cams, np.array([B["x0"], B["y0"], 0.0]), ex, ey, W, D, normal=up, px_m=px, max_cams=14, tapan=ES_)
     if cob < 0.05: return
-    vista = g.ULTIMA_MASCARA; h, w = vista.shape; dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; gp, gm = AutoProcessor.from_pretrained(G), AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval()
+    vista = g.ULTIMA_MASCARA; h, w = vista.shape; dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; gp, gm = AutoProcessor.from_pretrained(G), acelera(AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval())
     a = im.copy(); a[~vista] = np.median(im[vista], 0); alf = []
     try:
         import materiales as ma_, alfombras
@@ -1005,7 +1007,7 @@ def lamparas(t, esc):
     if L: t.log(f"lámparas: {sum(o['tipo'] == 'lampara_techo' for o in objs)} de techo, {sum(o['tipo'] == 'lampara_pie' for o in objs)} de pie o de mesa" + (f" ({len(fuera)} repetidas)" if fuera else ""))
 
 
-LAMPARAS = {"plafon": ["a flush mount ceiling light"], "pantalla": ["a pendant lamp with a fabric shade", "a pendant lamp with a metal shade"], "globo": ["a glass globe pendant lamp"], "farol": ["a paper lantern lamp"], "arana": ["a crystal chandelier with candle arms"], "cesta": ["a round crystal bead basket chandelier", "a glowing crystal bowl ceiling lamp"],
+LAMPARAS = {"plafon": ["a flush mount ceiling light"], "panel": ["a flat square LED ceiling panel light"], "pantalla": ["a pendant lamp with a fabric shade", "a pendant lamp with a metal shade"], "globo": ["a glass globe pendant lamp"], "farol": ["a paper lantern lamp"], "arana": ["a crystal chandelier with candle arms"], "cesta": ["a round crystal bead basket chandelier", "a glowing crystal bowl ceiling lamp"],
             "brazos": ["a chandelier with several arms and small lampshades"], "ventilador": ["a ceiling fan with lights"], "focos": ["a bar of ceiling spotlights"], "tulipas": ["a ceiling lamp with several glass shades on a bar"]}
 CUERPOS = {"tripode": ["a tripod floor lamp with three legs"], "cristal": ["a lamp with a crystal glass stem"], "metal": ["a lamp with a thin metal pole"], "madera": ["a lamp with a wooden base"], "ceramica": ["a lamp with a ceramic base"]}
 PANTALLAS = {"recta": ["a lamp with a cylindrical drum shade"], "conica": ["a lamp with a conical shade"]}
@@ -1591,6 +1593,18 @@ def ejecutar(t, esc, cams, crudo):
         for q in pue:
             im, v = recorte(dict(q, u0=q["u0"] + 0.1, u1=q["u1"] - 0.1, z0=0.3), px=150)
             if v > 0.3: q["color"] = [int(x) for x in np.median(im.reshape(-1, 3), 0)]
+            if CFG.get("puerta_real", True):
+                try:
+                    import puertas
+                    im, v = recorte(q, px=220); vi_ = g.ULTIMA_MASCARA.copy() if v > 0 else np.zeros(im.shape[:2], bool)
+                    fi_ = np.where(vi_.mean(1) > 0.5)[0]
+                    if v > 0.4 and len(fi_) > 0.45 * len(vi_):
+                        z_ = im[fi_[0]:fi_[-1] + 1]; q["estilo"], s_ = puertas.estilo(np.ascontiguousarray(z_)); q["estilo"] = q["estilo"] if s_ > 0.45 else "plafones"; h_ = puertas.manilla(np.ascontiguousarray(im), q["u1"] - q["u0"], q["z1"], cajas_en_frente)
+                        c_ = puertas.color(im, vi_, q["estilo"])
+                        if h_: q["manilla"] = h_
+                        if c_: q["color"] = c_
+                        t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, " + (f"{h_['tipo']} a la {'derecha' if h_['lado'] else 'izquierda'} a {h_['z']:.2f} m" if h_ else "sin manilla a la vista"))
+                except Exception as e_: t.log(f"puerta: {e_}")
         for k, c in enumerate(cua):
             if c["voto"] < float(CFG.get("cuadro_voto", 0.3)): continue
             im, v = recorte(c, 0.07); r_ = im; vi_ = g.ULTIMA_MASCARA.copy(); r = cuadros.separar(im, 500, 0.07, vi_) if v > 0.6 else None   # (24 dic) borde exacto, enderezado, y el marco separado de la lámina
@@ -1671,7 +1685,8 @@ def ejecutar(t, esc, cams, crudo):
         c = w.pop("_lisa", None)
         if c: w["color_liso"] = pintura(c); w["_crudo"] = list(c)
         elif c == [] and conocidas: w["color_liso"] = [int(v) for v in np.median(conocidas, 0)]
-    if CFG.get("repartir_pinturas", True): repartir_pinturas(esc["paredes"], lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]))
+    ENC_ = {q["pared"] for q in esc.get("encimeras", [])}                    # (24 dic) en la pared de la encimera apenas asoma pintura (azulejo, un panel oscuro, sombra de los muebles): cuenta menos
+    if CFG.get("repartir_pinturas", True): repartir_pinturas(esc["paredes"], lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]) * (0.3 if w["nombre"] in ENC_ else 1.0))
     if zocalos:                                                               # (24 dic) casi todos son blancos o de madera: uno negruzco visto en un palmo de pared es la sombra de abajo
         cl_ = [r for r in zocalos if sum(r["color"]) > 3 * 105 or es_de_madera(r["color"])]; os_ = [r for r in zocalos if not any(r is q for q in cl_)]
         if os_ and sum(r["largo"] for r in os_) < max(1.6, 1.5 * sum(r["largo"] for r in cl_)): t.log(f"rodapié oscuro visto en {sum(r['largo'] for r in os_):.1f} m: es sombra, no cuenta"); zocalos = cl_
@@ -1686,6 +1701,7 @@ def ejecutar(t, esc, cams, crudo):
             M_, ro_ = molduras.poner(t, esc, PAREDES, H)
             for m_ in M_:                                                     # casi siempre van pintadas como el rodapié; si son de madera, de madera
                 c_ = m_.pop("color", None)
+                if m_.pop("oscura", False) and c_: m_["liston"] = [int(v_) for v_ in c_]; continue      # tira negra o de color, lisa
                 if c_ and es_de_madera(c_) and max(c_) - min(c_) > 0.42 * max(c_): m_["madera"] = c_
             if ro_ and ro_["largo"] > 1.2:                                    # el canto del rodapié, visto como una raya seguida
                 if not esc.get("rodapie"): esc["rodapie"] = dict(alto=ro_["alto"], color=[236, 235, 231]); t.log(f"rodapié de {100 * ro_['alto']:.0f} cm")
@@ -1765,7 +1781,9 @@ def ejecutar(t, esc, cams, crudo):
             if w.get("franja"): w["franja"]["color"] = up_(w["franja"]["color"])
             for q in w.get("galerias", []) + (w.get("paneles") or []): q["color"] = up_(q["color"])
             for q in w.get("puertas", []): q["color"] = up_(q.get("color", (226, 224, 220)))
-        for q in esc.get("encimeras", []): q["color"] = up_(q["color"])
+        for q in esc.get("encimeras", []):
+            q["color"] = up_(q["color"])
+            if max(q["color"]) - min(q["color"]) < 0.24 * max(q["color"]) and max(q["color"]) < 150: q["color"] = tono(q["color"], 0.3)      # (24 dic) una encimera gris o negra con luz de bombilla sale verdosa
         for q in esc.get("cosas") or []:
             for k_ in ("color", "maceta"):
                 if q.get(k_): q[k_] = up_(q[k_])
