@@ -2,6 +2,7 @@
 import math, os, numpy as np
 from PIL import Image
 import geometria as g
+import muretes
 import verificador as ve
 from cojines import desgirar
 from techos import _rayo
@@ -61,13 +62,14 @@ def poner(t, esc, cams, X, detectar):
         b = o["caja"]; c = np.array([b["cx"], b["cy"]]); al = np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]) if b["sx"] >= b["sy"] else np.array([-math.sin(b["yaw"]), math.cos(b["yaw"])]); me = None
         for w in esc["paredes"]:
             a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"], float) - a))); eu = (np.array(w["b"], float) - a) / max(L, 1e-6); nor = np.array([eu[1], -eu[0]]); d, u = float((c - a) @ nor), float((c - a) @ eu)
-            if -0.15 < d < 0.35 and -0.1 < u < L + 0.1 and abs(al @ eu) > 0.95 and (me is None or abs(d) < abs(me[0])): me = (d, (a, eu, nor, L))
+            if -0.15 < d - muretes.delante(w, u) < 0.35 and -0.1 < u < L + 0.1 and abs(al @ eu) > 0.95 and (me is None or abs(d) < abs(me[0])): me = (d, (a, eu, nor, L)); ALTO_ = next((q["alto"] for q in w.get("muretes") or [] if q["u0"] < u < q["u1"]), None)
         if me:
             r = medir(o, cams, me[1], detectar, tapan=g.estorban(esc["objetos"], menos=(o,)))
             if r:
                 a, eu, nor, L = me[1]; an, viejo = r[1] - r[0], 2 * max(b["sx"], b["sy"]) / 2; z0, z1 = float(np.clip(r[2], 0.03, 0.45)), float(np.clip(r[3], 0.3, 2.0))
                 if (an < 0.82 * viejo or an > 1.18 * viejo) and z1 - z0 > 0.2:
                     p = a + eu * (r[0] + r[1]) / 2 + nor * max(me[0], 0.05); b["cx"], b["cy"] = float(p[0]), float(p[1]); b["sx" if b["sx"] >= b["sy"] else "sy"] = float(an); b["z0"], b["z1"] = z0, z1; t.log(f"{o.get('nombre')}: {viejo:.2f} → {an:.2f} m de largo, de {z0:.2f} a {z1:.2f} m de alto ({r[4]} fotos)")
+            if ALTO_ and b["z1"] > ALTO_ - 0.05: k_ = b["z1"] - (ALTO_ - 0.06); b["z1"] = float(b["z1"] - k_); b["z0"] = float(max(0.08, b["z0"] - k_))      # debajo de la repisa
         try:
             import plantas
             F = [f[0] for f in ve.recortes(cams, o, X, n=3)]

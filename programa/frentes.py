@@ -275,3 +275,25 @@ def crecer(t, o, cams, fr, H, objs, detectar, X=None):
     if TO and top + 0.02 < max(TO) < top + 0.22 and top > b["z1"] + 0.06: top = max(TO)                        # la cornisa
     if top < b["z1"] + 0.12: return ha
     t.log(f"{o.get('nombre')}: sigue por arriba hasta {top:.2f} m (antes {b['z1']:.2f})"); b["z1"] = float(min(H - 0.01, top + 0.02)); return True
+
+
+def junta(img, v, u0, u1, H, banda=0.035):
+    """(24 dic) ¿hay una raya recta, fina y oscura a esa altura del frente? → parte del ancho en que se ve, toda a la misma altura. Las juntas de verdad dan 0,5-1; el borde de un reflejo en una puerta con brillo, 0,1-0,3"""
+    a = np.asarray(img).astype(np.float32).mean(2); h, w = a.shape; pm = h / H; r = int(round((1 - v) * h)); b = max(3, int(banda * pm)); c0, c1 = int(u0 * w) + 2, int(u1 * w) - 2
+    if c1 - c0 < 8 or r - b < 4 or r + b > h - 4: return 1.0
+    z = ndimage.uniform_filter1d(a[r - b - 4:r + b + 5, c0:c1], 3, axis=1); d = ndimage.uniform_filter1d(z, max(5, int(0.05 * pm)), axis=0) - z; k, m = d.argmax(0), d.max(0); ok = m > max(2.5, 0.05 * float(np.median(a[max(0, r - 4 * b):r + 4 * b, c0:c1])))
+    if ok.sum() < 4: return 0.0
+    f = np.convolve(np.bincount(k[ok], minlength=len(z)), [1, 1, 1], "same"); return float(f.max() / z.shape[1])
+
+
+def columna(img, P, W, H, minimo=0.4):
+    """una columna de cocina (nevera, horno en alto, despensa) son una, dos o tres puertas del ancho entero, una encima de otra: solo cuentan las juntas que se ven de lado a lado. Con brillo, el detector veía cajones en los reflejos"""
+    if not P or W > 0.85 or H < 1.5: return P
+    V = sorted({round(p[q], 3) for p in P for q in ("v0", "v1") if 0.07 < p[q] < 0.97}); B = [0.0]
+    for v in V:
+        if junta(img, v, 0.0, 1.0, H) >= minimo and (v - B[-1]) * H > 0.12: B.append(v)
+    if (1.0 - B[-1]) * H < 0.12 and len(B) > 1: B.pop()
+    B.append(1.0); Q = []
+    for a, b in zip(B, B[1:]):
+        d = [p for p in P if min(p["v1"], b) - max(p["v0"], a) > 0.5 * (p["v1"] - p["v0"])] or P; q = dict(max(d, key=lambda p: (p["u1"] - p["u0"]) * (p["v1"] - p["v0"]))); q.update(u0=0.0, u1=1.0, v0=float(a), v1=float(b), tipo="puerta" if (b - a) * H > 0.42 else "cajon"); Q.append(q)
+    return Q

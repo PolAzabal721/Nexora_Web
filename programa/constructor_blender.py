@@ -303,8 +303,13 @@ for p in E["paredes"]:
         en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_), p["a"], p["b"])
         if q.get("azulejo"): en_pared(azulejo_pro(f"azulejo_{p['nombre']}{k}", q, q["azulejo"]["img"], huecos), p["a"], p["b"])
         elif q.get("frente_liso") and max(abs(x - y) for x, y in zip(q["frente_liso"]["color"], p.get("color_liso") or (0, 0, 0))) > 22: en_pared(azulejo_pro(f"frente_{p['nombre']}{k}", q, None, huecos), p["a"], p["b"])      # (24 dic) panel liso de otro color que la pared
+    for k, q in enumerate(p.get("muretes") or []): en_pared(murete_pro(f"murete_{p['nombre']}{k}", q, m_, RODAPIE, E.get("rodapie", {}).get("alto", 0.08) if E.get("rodapie", {}).get("poner", True) else 0), p["a"], p["b"])
     for k, q in enumerate(p.get("detalles") or []):                           # (24 dic) apliques, interruptores, enchufes…
-        try: en_pared(detalle_pared(f"detalle_{p['nombre']}{k}", q), p["a"], p["b"])
+        try:
+            z_ = detalle_pared(f"detalle_{p['nombre']}{k}", q)
+            if q.get("delante"):                                              # en el murete de debajo de la ventana, no en la pared
+                for ob_ in z_: ob_.matrix_world = Matrix.Translation((0, -q["delante"], 0)) @ ob_.matrix_world
+            en_pared(z_, p["a"], p["b"])
         except Exception as e_: print("fallo en detalle de pared", q.get("que"), e_)
     for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):

@@ -463,7 +463,7 @@ ACABADO = {"brillo": ["high gloss kitchen cabinets", "glossy lacquered kitchen c
 
 def decidir_estilo(ac, ti, vistos, hojas):
     """ac, ti: lo que dicen las fotos del acabado y de los tiradores; vistos: tiradores encontrados en las hojas → (acabado o None, ¿sin tiradores?)"""
-    k = max(ac, key=ac.get); k = k if ac[k] > 0.55 else None; q = vistos / max(1, hojas); return k, bool(ti["sin"] > 0.45 and q < 0.35 or ti["sin"] > 0.70 and q < 0.6)
+    k = max(ac, key=ac.get); k = k if ac[k] > 0.55 else None; q = vistos / max(1, hojas); return k, bool(ti["sin"] > 0.45 and q < (0.5 if k == "brillo" else 0.35) or ti["sin"] > 0.70 and q < 0.6)      # con brillo, muchos «tiradores» son reflejos de las lámparas
 
 
 def estilo(t, esc, cams, X, fotos=14):

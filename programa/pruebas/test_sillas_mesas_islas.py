@@ -70,7 +70,7 @@ def test_la_campana_va_encima_de_la_placa(monkeypatch):
     import campanas, plantas, verificador
     e = dict(medidas=dict(alto=2.5), paredes=[dict(nombre="pared_n", a=[0, 3], b=[4, 3])], objetos=[dict(id=1, tipo="mueble_bajo", caja=caja(2, 2.7, 3.0, 0.6, 0, 0.88))], encimeras=[dict(pared="pared_n", u0=0.5, u1=3.5, z=0.92, prof=0.62, color=[70, 70, 70], placas=[dict(u0=1.7, u1=2.3, d0=0.05, d1=0.55)])])
     monkeypatch.setattr(verificador, "_siglip", lambda: None); monkeypatch.setattr(verificador, "recortes", lambda *a, **k: [[np.zeros((40, 40, 3), np.uint8)]]); monkeypatch.setattr(campanas, "medir", lambda *a, **k: (1.68, 2.32, 1.58, 2.4, 0.6))
-    monkeypatch.setattr(plantas, "_notas", lambda M, I, D, *a: {k: (0.8 if k in ("piramide", "gas") else 0.2 / (len(D) - 1)) for k in D}); campanas.poner(T(), e, None, None, None)
+    monkeypatch.setattr(plantas, "_notas", lambda M, I, D, *a: {k: (0.8 if k in ("piramide", "gas") else 0.2 / (len(D) - 1)) for k in D}); monkeypatch.setattr(plantas, "_por_foto", lambda M, I, D, *a: np.array([[(0.8 if k in ("gas", "placa") else 0.2 / (len(D) - 1)) for k in D] for _ in I])); campanas.poner(T(), e, None, None, None)
     o = next(o for o in e["objetos"] if o.get("campana")); b = o["caja"]; assert o["campana"] == "piramide" and abs(b["cx"] - 2.0) < 0.05 and abs(b["cy"] - 2.76) < 0.02 and abs(b["z0"] - 1.58) < 0.02 and b["z1"] > 2.4 and e["encimeras"][0]["placas"][0]["clase"] == "gas"
 
 
@@ -131,6 +131,6 @@ def test_sillas_en_circulo_alrededor_de_una_mesa_redonda():
 
 def test_radiador_visto_en_las_fotos():
     import detalles_pared as dp
-    esc = dict(paredes=[dict(nombre="pared_n", a=[0, 3], b=[4, 3])], objetos=[]); q = dict(pared="pared_n", que="radiador", u=1.5, z=.45, an=1.2, al=.55, voto=.5, mirada=.9)
+    esc = dict(paredes=[dict(nombre="pared_n", a=[0, 3], b=[4, 3])], objetos=[]); q = dict(pared="pared_n", que="radiador", u=1.5, z=.45, an=1.2, al=.55, voto=.5, mirada=.9, delante=0.0)
     o = dp.radiador(T(), esc, [q, dict(q, u=1.6)]); b = o["caja"]; assert len(esc["objetos"]) == 1 and abs(b["cx"] - 1.55) < .01 and 2.9 < b["cy"] < 3 and abs(b["z0"] - .175) < .01
-    assert dp.radiador(T(), esc, [q, q]) is None and dp.radiador(T(), dict(esc, objetos=[]), [dict(q, voto=.36)]) is None      # ya está; visto una vez y sin seguridad
+    assert dp.radiador(T(), esc, [q, q]) is None and dp.radiador(T(), dict(esc, objetos=[]), [dict(q, voto=.36)]) is None and dp.radiador(T(), dict(esc, objetos=[]), [dict(q, voto=.38, mirada=.99)])      # ya está; visto una vez y sin seguridad

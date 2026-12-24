@@ -43,7 +43,8 @@ def poner(t, esc, cams, X, detectar):
     for e, q, w, u in Z:                                                      # la placa: de gas o de cristal
         z = e["z"]; I_ = [f[0] for f in verificador.recortes(cams, dict(caja=dict(_caja(w, u, q["u1"] - q["u0"] + 0.1, e["prof"], z - 0.02, z + 0.08))), X, n=3)]
         if I_:
-            d = plantas._notas(M, I_, PLACA); k = max(d, key=d.get); t.log(f"placa en {w['nombre']}: {k} ({d[k]:.2f})")
+            import cocina
+            R = plantas._por_foto(M, I_, PLACA); p = np.maximum(1e-3, plantas._por_foto(M, I_, cocina.ENCIMA)[:, list(cocina.ENCIMA).index("placa")]) * R.max(1) ** 2; d = dict(zip(PLACA, (R * p[:, None]).sum(0) / p.sum())); k = max(d, key=d.get); t.log(f"placa en {w['nombre']}: {k} ({d[k]:.2f}; cada foto: " + " | ".join(f"{list(PLACA)[int(r.argmax())]} {r.max():.2f}" for r in R) + ")")      # manda la foto en la que se ve claro
             if k != "vitro" and d["gas"] + d["gas_negra"] > 0.6: q["clase"] = k if d[k] > 0.5 else "gas"
             else: q["clase"] = "vitro"
     for e, q, w, u in Z:

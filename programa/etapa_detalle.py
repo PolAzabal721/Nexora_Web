@@ -1726,6 +1726,9 @@ def ejecutar(t, esc, cams, crudo):
                     if CFG.get("dar_al_vecino", True) and not o.get("bajo_encimera"): rehacer += [q for q in frentes.dar_al_vecino(o, viejo_, objs, t) if id(q) in hechos_]
                 a_ = img.astype(np.float32); o["color_frente"] = [int(v) for v in np.median(a_.reshape(-1, 3), 0)]
             if o.get("sin_puntos") and o.get("bajo_encimera") and an < 0.45 and P: P = [dict(P[0], u0=0.0, u1=1.0, v0=0.0, v1=1.0, tipo="puerta")]      # (24 dic) el remate de un rincón es una pieza: tan de lado, el detector ve seis puertas
+            if P and cob > 0.45 and CFG.get("columna_entera", True) and (o.get("saliente") or o.get("de_cocina")) and not any(p["tipo"] in ("hueco", "espejo") for p in P):
+                n_ = len(P); P = frentes.columna(img, P, b["sx"] if fr[0] == "y" else b["sy"], al)
+                if len(P) != n_: t.log(f"  columna: {n_} → {len(P)} puerta(s), por las juntas que se ven de lado a lado")
             if P and cob > 0.45 and CFG.get("tiradores_foto", True) and any(p["tipo"] in ("puerta", "cajon", "cristal") for p in P):   # (24 dic) los tiradores, donde están y con su forma
                 try:
                     an_ = b["sx"] if fr[0] == "y" else b["sy"]; TI_ = tiradores_dino(img, an_, al)
@@ -1974,6 +1977,11 @@ def ejecutar(t, esc, cams, crudo):
                 li_[:, :int(0.06 * 160)] = False; li_[:, -int(0.06 * 160):] = False; AGUAS[w["nombre"]] = (im, li_, 160)
             t.log(f"{w['nombre']}: {'pintada ' + str(col) if col else ('casi no se ve' if col == [] else 'con su textura')} ({inf})")
         t.log(f"{w['nombre']}: {len(ven)} ventana(s), {len(pue)} puerta(s), {len(cua)} cuadro(s)"); TAPAS[w["nombre"]] = [tuple(float(k) for k in q[:4]) for q in tapa] + [(q["u0"], q["u1"], q.get("z0", 0.0), q["z1"]) for q in ven + pue + cua + pasos]
+    if CFG.get("muretes", True):                                              # (24 dic) la pared adelantada con su repisa de debajo de una ventana
+        try:
+            import muretes
+            nb_ = np.load(t.ruta("nube.npz")); muretes.poner(t, esc, nb_["xyz"], nb_["n"])
+        except Exception as e_: t.log(f"muretes: {e_}")
     if CFG.get("detalles_pared", True):                                       # (24 dic) apliques, interruptores, enchufes, termostato, reloj
         try:
             import detalles_pared

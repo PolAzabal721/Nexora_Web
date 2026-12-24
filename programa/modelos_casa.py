@@ -964,6 +964,13 @@ def ventana_foto(n, u0, u1, z0, z1, img, cerco=None):
     return P
 
 
+def murete_pro(n, q, m_pared, m_rodapie, h_rod=0.08):
+    """(24 dic) el murete de debajo de la ventana: la pared adelantada, su repisa y su rodapié (muretes.py)"""
+    f, z = q["fondo"], q["alto"]; BL = mat("carpinteria", (238, 237, 233), rough=0.3); P = [caja(n + "_murete", q["u0"], q["u1"], -f, 0.0, 0.0, z - 0.022, m_pared), caja(n + "_repisa", q["u0"], q["u1"], -f - 0.028, 0.03, z - 0.022, z + 0.004, BL, bev=0.004)]
+    if h_rod: P.append(caja(n + "_rodapie", q["u0"], q["u1"], -f - 0.013, -f, 0.0, h_rod, m_rodapie, bev=0.003))
+    return P
+
+
 def vano_pro(n, u0, u1, z1, img, m_pared, color=(238, 237, 233), e=0.12):
     """paso abierto: grueso del tabique, cerco si es de puerta, y al fondo lo que se ve de la otra habitación"""
     m = bpy.data.materials.new(n + "_fondo"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); nt.links.new(em.outputs[0], o.inputs[0]); em.inputs["Strength"].default_value = 1.0

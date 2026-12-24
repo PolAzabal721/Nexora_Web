@@ -45,20 +45,23 @@ def mirar(c, paredes, H, detectar):
     for et, s, u0, u1, v0, v1 in detectar(Image.fromarray(im), (TEXTO,)):
         x0, x1, y0, y1 = u0 * w, u1 * w, (1 - v1) * h, (1 - v0) * h; an, al = x1 - x0, y1 - y0
         ra = "radiator" in str(et)
-        if s < (0.34 if ra else 0.27) or min(an, al) < 7 or an > (0.95 if ra else 0.4) * w or al > (0.75 if ra else 0.5) * h or x0 < 3 or y0 < 3 or x1 > w - 3 or y1 > h - 3: continue
+        if s < (0.34 if ra else 0.27) or min(an, al) < 7 or an > (0.95 if ra else 0.4) * w or al > (0.75 if ra else 0.5) * h or y0 < 3 or y1 > h - 3 or (x0 < 3 and x1 > w - 3 if ra else x0 < 3 or x1 > w - 3): continue      # de un radiador, que es largo, casi siempre se ve solo un trozo
         q = desgirar(((x0 + x1) / 2, (y0 + y1) / 2), c.w, c.h, k); d = _rayo(c, q); C = np.asarray(c.C, float); me = None
         for p in paredes:
             a, e, n, L = _marco(p); den = float(d[:2] @ n)
             if den > -0.25: continue                                          # de espaldas o demasiado de lado
             t_ = float((a - C[:2]) @ n) / den
             if t_ < 0.4 or me and t_ > me[0]: continue
-            g_ = C + d * t_; u = float((g_[:2] - a) @ e)
-            if 0 < u < L and 0.02 < g_[2] < H - 0.02: me = (t_, p, u, float(g_[2]), -den)
+            g_ = C + d * t_; u = float((g_[:2] - a) @ e); fo = 0.0
+            for m_ in p.get("muretes") or []:                                 # el murete de debajo de la ventana está más adelante que la pared
+                t2 = float((a + n * m_["fondo"] - C[:2]) @ n) / den; g2 = C + d * t2; u2 = float((g2[:2] - a) @ e)
+                if t2 > 0.3 and m_["u0"] < u2 < m_["u1"] and 0.0 < g2[2] < m_["alto"]: t_, g_, u, fo = t2, g2, u2, m_["fondo"]
+            if 0 < u < L and 0.02 < g_[2] < H - 0.02: me = (t_, p, u, float(g_[2]), -den, fo)
         if me is None or me[0] > 5: continue
         if D is not None:                                                     # si lo medido está bastante más cerca, no está en la pared
             x, y = int(np.clip(q[0] * D.shape[1] / c.w, 0, D.shape[1] - 1)), int(np.clip(q[1] * D.shape[0] / c.h, 0, D.shape[0] - 1)); z_ = D[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
             if (z_ > 0).any() and float(np.median(z_[z_ > 0])) / max(0.2, float((np.asarray(c.R) @ d)[2])) < 0.80 * me[0] - 0.12: continue
-        m = 0.45 * max(an, al) + 4; z = im[int(max(0, y0 - m)):int(min(h, y1 + m)), int(max(0, x0 - m)):int(min(w, x1 + m))]; zz = me[0] * float((np.asarray(c.R) @ d)[2]); R.append(dict(pared=me[1]["nombre"], u=me[2], z=me[3], an=float(an * zz / c.fx / max(0.5, me[4])), al=float(al * zz / c.fy), voto=float(s), foto=z, dentro=im[int(y0):int(y1) + 1, int(x0):int(x1) + 1], lado=min(an, al), radiador=ra, luce=_luce(im, x0, x1, y0, y1)))
+        m = 0.45 * max(an, al) + 4; z = im[int(max(0, y0 - m)):int(min(h, y1 + m)), int(max(0, x0 - m)):int(min(w, x1 + m))]; zz = me[0] * float((np.asarray(c.R) @ d)[2]); R.append(dict(pared=me[1]["nombre"], u=me[2], z=me[3], an=float(an * zz / c.fx / max(0.5, me[4])), al=float(al * zz / c.fy), voto=float(s), foto=z, dentro=im[int(y0):int(y1) + 1, int(x0):int(x1) + 1], lado=min(an, al), radiador=ra, delante=me[5], luce=_luce(im, x0, x1, y0, y1)))
     c.libre(); return R
 
 
@@ -83,13 +86,13 @@ def juntar(T, radio=0.28):
 
 def radiador(t, esc, G):
     """(24 dic) un radiador que se ve en las fotos y no salió con los muebles (blanco sobre pared blanca, la nube no lo separa): se pone en su pared; sus extremos los afina luego radiadores.py. → el objeto o None"""
-    q = G[0]; w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"]); a, e, n, L = _marco(w); f = lambda k: float(np.median([z[k] for z in G])); u, z, an, al = f("u"), f("z"), min(f("an"), L), f("al")
-    if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > 0.5): return None
+    q = G[0]; w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"]); a, e, n, L = _marco(w); f = lambda k: float(np.median([z[k] for z in G])); z, al = f("z"), f("al"); a0, a1 = max(0.0, min(q_["u"] - q_["an"] / 2 for q_ in G)), min(L, max(q_["u"] + q_["an"] / 2 for q_ in G)); a1 = min(a1, a0 + 2.6); u, an = (a0 + a1) / 2, a1 - a0      # de punta a punta, juntando los trozos de cada foto
+    if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > 0.5 or q["mirada"] > 0.94 and q["voto"] > 0.34): return None      # (buscando siete cosas a la vez el detector da votos más bajos; la mirada de cerca es la que decide)
     for o in esc["objetos"]:                                                  # ya estaba, o es parte de otro mueble pegado a esa pared
         c = np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a
         if o["tipo"] == "radiador" and abs(c @ n) < 0.5 and abs(c @ e - u) < 0.5 * (an + max(o["caja"]["sx"], o["caja"]["sy"])): return None
         if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and abs(c @ n) < 0.6 and abs(c @ e - u) < 0.4 * max(o["caja"]["sx"], o["caja"]["sy"]) and o["caja"]["z0"] < 0.5: return None
-    c = a + e * float(np.clip(u, an / 2, L - an / 2)) + n * 0.055; o = dict(id=max([o["id"] for o in esc["objetos"]] + [-1]) + 1, tipo="radiador", nombre="radiador", confianza=round(q["voto"], 2), detecciones=len(G), puntos=0, sin_puntos=True, desde_fotos=True, color=[238, 237, 233], texturas={}, caja=dict(cx=float(c[0]), cy=float(c[1]), sx=float(an), sy=0.10, yaw=float(math.atan2(e[1], e[0])), z0=float(max(0.06, z - al / 2)), z1=float(z + al / 2)))
+    c = a + e * float(np.clip(u, an / 2, L - an / 2)) + n * (0.055 + f("delante")); o = dict(id=max([o["id"] for o in esc["objetos"]] + [-1]) + 1, tipo="radiador", nombre="radiador", confianza=round(q["voto"], 2), detecciones=len(G), puntos=0, sin_puntos=True, desde_fotos=True, color=[238, 237, 233], texturas={}, caja=dict(cx=float(c[0]), cy=float(c[1]), sx=float(an), sy=0.10, yaw=float(math.atan2(e[1], e[0])), z0=float(max(0.06, z - al / 2)), z1=float(z + al / 2)))
     esc["objetos"].append(o); t.log(f"radiador visto en las fotos en {w['nombre']}: {an:.2f} × {al:.2f} m, a {o['caja']['z0']:.2f} m del suelo ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})"); return o
 
 
@@ -108,7 +111,7 @@ def poner(t, esc, cams, tapas, detectar):
     for G in juntar(T):
         q = G[0]
         if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > (0.36 if q["que"] in ("aplique", "reloj", "rejilla") else 0.30)): continue
-        me = max(G, key=lambda z: z["lado"]); f = lambda k: float(np.median([z[k] for z in G])); o = dict(que=q["que"], u=round(f("u"), 3), z=round(f("z"), 3), an=round(f("an"), 3), al=round(f("al"), 3), color=[int(x) for x in np.median(me["dentro"].reshape(-1, 3), 0)]); w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"])
+        me = max(G, key=lambda z: z["lado"]); f = lambda k: float(np.median([z[k] for z in G])); o = dict(que=q["que"], u=round(f("u"), 3), z=round(f("z"), 3), an=round(f("an"), 3), al=round(f("al"), 3), color=[int(x) for x in np.median(me["dentro"].reshape(-1, 3), 0)], **(dict(delante=round(f("delante"), 3)) if f("delante") > 0.02 else {})); w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"])
         if q["que"] == "aplique": d = plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z["foto"])) for z in G], LUZ); o["clase"] = max(d, key=d.get); o.update(dict(an=0.09, al=0.18) if o["clase"] == "cilindro" else {}); o["encendido"] = sum(z["luce"] for z in G) * 2 >= len(G)
         if q["que"] == "reloj": o["img"] = f"{w['nombre']}_reloj{len(w.get('detalles') or [])}.jpg"; Image.fromarray(np.ascontiguousarray(me["dentro"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", o["img"]), quality=93)
         w.setdefault("detalles", []).append(o); TX.append(f"{q['que']}{' ' + o['clase'] if 'clase' in o else ''} en {w['nombre']} a {o['z']:.2f} m ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})")
