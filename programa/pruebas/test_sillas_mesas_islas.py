@@ -114,3 +114,8 @@ def test_las_fotos_de_pared_son_las_que_la_miran_de_frente():
         def __init__(s, x, y, ang): s.C = np.array([x, y, 1.5]); c, k = np.cos(ang), np.sin(ang); s.R = np.array([[k, -c, 0], [0, 0, -1.0], [c, k, 0]])
         def proyectar(s, P): q = (np.asarray(P) - s.C) @ s.R.T; z = np.where(np.abs(q[:, 2]) < 1e-6, 1e-6, q[:, 2]); return 500 * q[:, 0] / z + 320, 500 * q[:, 1] / z + 240, q[:, 2]
     W = [dict(nombre="pared_n", a=[0, 3], b=[4, 3])]; I = dp.fotos_de_paredes([C(2, 1, np.pi / 2), C(2, 1, -np.pi / 2), C(2, 1, 0.0), C(1, 1, np.pi / 2), C(3, 1, np.pi / 2)], W, 2.5, tope=3); assert I and 1 not in I and 2 not in I
+
+
+def test_el_respaldo_del_sofa_no_es_un_cojin():
+    import cojines
+    assert cojines.del_sofa([89, 89, 90], [97, 96, 95]) and cojines.del_sofa([80, 84, 90], [97, 99, 104]) and not cojines.del_sofa([216, 208, 195], [97, 96, 95]) and not cojines.del_sofa([90, 60, 40], [97, 96, 95])

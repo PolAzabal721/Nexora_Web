@@ -118,3 +118,23 @@ def silla_concha(o, ex, ey, z0, z1):
 
 
 SILLAS.update(alta=silla_alta, patin=silla_patin, moderna=silla_moderna, palillos=silla_palillos, chapa=silla_chapa, concha=silla_concha)
+
+
+def silla_barra(o, ex, ey, z0, z1):
+    """(24 dic) taburete de barra con respaldo: asiento acolchado sobre una columna cromada con su reposapiés y base redonda, o con cuatro patas altas (o["barra"] = "patas")"""
+    nm = f"obj{o['id']}"; TE = tejido(o, nm, o["color"]); CR = metal_silla(o, nm); w, f = min(0.235, max(0.19, ex)), min(0.235, max(0.19, ey)); hs = z0 + min(0.80, max(0.62, o.get("z_asiento", 0.68))); z1 = min(hs + 0.46, max(z1, hs + 0.26)); al = z1 - hs; P = []
+    P += cojin_cosido(nm + "_asiento", -w, w, -f, f - 0.02, hs - 0.075, hs - 0.008, TE, 0.045, 0.016, 0.008, None, 0.002, o["id"])
+    def cara(u, v): k = abs(u); return Vector((u * w * (0.97 - 0.05 * v), f - 0.055 + 0.075 * v - 0.030 * k ** 2.2, hs - 0.03 + (al + 0.03) * v - 0.020 * k ** 6 * v ** 6))
+    P.append(lamina(nm + "_respaldo", cara, 14, 10, 0.050, TE, fino=0.30, sub=2))
+    if o.get("barra") == "patas":
+        MA = acabado(nm + "_patas", o["color_patas"]) if o.get("color_patas") and es_madera(o["color_patas"]) else CR if o.get("patas_que") == "metal" else metal_silla({**o, "patas_que": o.get("patas_que") or "negras"}, nm); r = 0.016 if MA.name.endswith("_mad") else 0.0115
+        for sx in (-1, 1):
+            for sy in (-1, 1): P.append(cil(nm + "_pata", (sx * (w - 0.045), sy * (f - 0.045), hs - 0.07), (sx * (w + 0.012), sy * (f + 0.012), z0), r, MA, r1=0.8 * r, seg=18))
+        k = 0.30; q = lambda a: a + 0.012 - (0.057) * k; z = z0 + k * (hs - 0.07 - z0)
+        for a, b in (((-q(w), -q(f)), (q(w), -q(f))), ((-q(w), q(f)), (q(w), q(f))), ((-q(w), -q(f)), (-q(w), q(f))), ((q(w), -q(f)), (q(w), q(f)))): P.append(cil(nm + "_trav", (*a, z), (*b, z), 0.7 * r, MA, seg=14))
+        return P
+    P += [torno(nm + "_base", [(0, 0), (0.205, 0), (0.205, 0.006), (0.196, 0.011), (0.06, 0.020), (0.032, 0.040), (0.0, 0.040)], CR, c=(0, 0, z0), seg=72), cil(nm + "_columna", (0, 0, z0 + 0.03), (0, 0, z0 + 0.42), 0.027, CR, seg=36), cil(nm + "_piston", (0, 0, z0 + 0.42), (0, 0, hs - 0.085), 0.019, CR, seg=32), torno(nm + "_campana", [(0, 0), (0.028, 0), (0.090, 0.028), (0.090, 0.034), (0, 0.034)], CR, c=(0, 0, hs - 0.112), seg=40)]
+    aro = [(0.155 * math.cos(a), -0.055 + 0.125 * math.sin(a), z0 + 0.30) for a in [math.radians(200 + 140 * k / 20) for k in range(21)]]; P.append(_tubo(nm + "_reposapies", [(-0.024, 0.0, z0 + 0.30)] + aro + [(0.024, 0.0, z0 + 0.30)], 0.0095, CR, cerrado=False, seg=14)); P.append(cil(nm + "_palanca", (0.03, 0, hs - 0.095), (w + 0.01, -0.02, hs - 0.10), 0.005, CR, seg=12)); return P
+
+
+SILLAS.update(barra=silla_barra)

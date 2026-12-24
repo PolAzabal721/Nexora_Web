@@ -136,6 +136,16 @@ def espejos(D, W, H):
     return sorted(q[:4] for q in E)
 
 
+ESPEJO = {"espejo": ["a mirrored wardrobe door reflecting the room", "a large mirror reflecting a room"], "liso": ["a plain white cabinet door", "a glossy white kitchen cabinet with a light reflection", "a wooden wardrobe door", "a grey cupboard door", "a plain wall"], "cristal": ["a glass cabinet door with objects inside", "a window"]}
+
+
+def es_espejo(im, E):
+    """(24 dic) una puerta blanca de brillo también refleja algo, y se dibujaba como un espejo: se mira cada hoja de cerca → probabilidad media"""
+    from PIL import Image
+    import plantas, verificador
+    h, w = im.shape[:2]; F = [Image.fromarray(np.ascontiguousarray(im[int((1 - v1) * h):int((1 - v0) * h), int(u0 * w):int(u1 * w)])) for u0, u1, v0, v1 in E]; return float(np.mean([plantas._notas(verificador._siglip(), [f], ESPEJO)["espejo"] for f in F if min(f.size) > 20] or [0.0]))
+
+
 def dar_al_vecino(o, viejo, objs, t=None):
     """o se ha estrechado porque su recuadro cogía un trozo del mueble de al lado: ese trozo es del vecino pegado a él → los vecinos que han crecido"""
     import math

@@ -258,6 +258,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_sofas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_sillas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_cocina.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_fijos.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_camas.py"), encoding="utf8").read())
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
 
@@ -536,7 +537,7 @@ def plantilla(o):
         ob["objeto"] = o["id"]; return [ob]
     PRO = {"silla": lambda: silla_pro(o, ex, ey, z0, z1), "mesa": lambda: mesa_pro(o, ex, ey, z0, z1), "mesita": lambda: mesa_pro(o, ex, ey, z0, z1),
            "sofa": lambda: sofa_pro(o, ex, ey, z0, z1), "sillon": lambda: sofa_pro(o, ex, ey, z0, z1),
-           "escalera": lambda: escalera_pro(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_segun(o, ex, ey, z0, z1),
+           "escalera": lambda: escalera_segun(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_segun(o, ex, ey, z0, z1),
            "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, H), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
            "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
     if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35:   # balda colgada: tabla fina, no un bloque

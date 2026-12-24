@@ -12,10 +12,11 @@ QUE = {
     "patin": ["a cantilever dining chair with a chrome frame", "a leather dining chair on a bent chrome tube base", "a modern high back leather dining chair with a chrome metal foot"],
     "moderna": ["a modern fabric chair with a curved back and thin metal legs", "a velvet dining chair with black metal legs"], "concha": ["a molded plastic shell chair with wooden legs", "an Eames style plastic chair"],
     "chapa": ["an industrial metal chair", "a Tolix chair"], "oficina": ["an office swivel chair on wheels", "a desk chair with a five-star base and casters"],
-    "butaca": ["an upholstered armchair", "a slipper chair or accent chair"], "taburete": ["a bar stool", "a stool without a backrest"], "mimbre": ["a wicker or rattan chair"]}
+    "butaca": ["an upholstered armchair", "a slipper chair or accent chair"], "taburete": ["a backless wooden stool", "a round stool without a backrest"],
+    "barra": ["an upholstered bar stool with a backrest on a chrome pedestal", "a swivel bar stool with a round metal base"], "barra_patas": ["a tall bar chair with four legs and a backrest", "a high kitchen counter chair with a footrest"], "mimbre": ["a wicker or rattan chair"]}
 ACOLCHADA = {"lisa": ["a chair with a smooth hard plastic shell"], "capitone": ["a chair with a tufted padded shell", "a chair with diamond quilted upholstery"]}
 RUEDAS = {"ruedas": ["an office chair with a five-star base on wheels", "a swivel chair with a gas lift and casters"], "patas": ["a chair with four legs in front of a desk", "a folding chair next to a desk", "a dining chair standing at a desk"]}      # al lado de un escritorio cualquier silla parece de oficina: se mira el pie
-ACOLCHADAS = ("butaca", "tapizada", "oficina", "alta", "patin", "moderna")      # las que van forradas: de piel o de tela
+ACOLCHADAS = ("butaca", "tapizada", "oficina", "alta", "patin", "moderna", "barra")      # las que van forradas: de piel o de tela
 IGUAL = {"mimbre": "madera"}                                                   # las que no tienen modelo propio se dibujan con el más parecido
 RARAS = {"chapa": 0.45, "mimbre": 0.7}                                        # hay pocas en las casas: hace falta verlas más claras
 
@@ -25,6 +26,8 @@ def por_medidas(o, d):
     b = o["caja"]; corto = min(b["sx"], b["sy"]); d = dict(d); z = b["z1"]
     if z > (0.92 if corto < 0.54 else 1.02) or corto < 0.40: d["butaca"] = d["butaca"] * 0.05
     if z > 0.80 and not (b["z0"] > 0.3): d["taburete"] = d["taburete"] * 0.1
+    if z < 0.84:                                                              # un taburete de barra con respaldo pasa de 85 cm
+        for k in ("barra", "barra_patas"): d[k] = d.get(k, 0) * 0.15
     if z > 0.97:
         for k in ("concha", "moderna", "chapa"): d[k] = d[k] * 0.3
     if z < 0.70: d["alta"] = d["alta"] * 0.2; d["patin"] = d["patin"] * 0.4
@@ -34,7 +37,7 @@ def por_medidas(o, d):
 
 def grupos(objs):
     """las sillas de cada mesa: [[silla…]…]; las sueltas, cada una en su grupo"""
-    S = [o for o in objs if o["tipo"] == "silla"]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6]; G = {}
+    S = [o for o in objs if o["tipo"] == "silla"]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6 or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
     for s in S:
         me = None
         for m in M:
@@ -83,6 +86,7 @@ def poner(t, objs, cams, X):
             if d and len(g) > 1:                                              # una distinta de las demás solo si se ve clarísimo
                 q = max(d, key=d.get)
                 if q != k and d[q] > 0.80 and d[k] < 0.05: e = q
+            if e in ("barra", "barra_patas"): o["barra"] = "patas" if e == "barra_patas" else "columna"; o["caja"]["z1"] = float(max(o["caja"]["z1"], 0.92)); e = "barra"
             o["estilo"] = IGUAL.get(e, e); o["_silla"] = True; o["_juego"] = G[0]["id"] if e == k and len(G) > 1 else None
             if e == "concha" and o["id"] in R: o["tapizada"] = bool(np.mean([R[p["id"]][1]["capitone"] for p in g]) > 0.6)
         t.log(f"sillas {', '.join(str(o.get('nombre', o['id'])) for o in G)}: {k} ({J[k]:.2f}; cada una: " + " | ".join(", ".join(f"{a} {b:.2f}" for a, b in sorted(D[o['id']].items(), key=lambda z: -z[1])[:3]) for o in g) + ")")

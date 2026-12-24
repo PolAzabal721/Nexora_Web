@@ -82,3 +82,32 @@ def detalle_pared(n, d):
             y = -0.035 - (w if k != "placa" else 0.0); P += [caja(n + "_base", u - 0.03, u + 0.03, -0.035, 0.0, z - 0.03, z + 0.03, ME, bev=0.003)] + [torno(n + "_luz", [(0, 0), (w * 0.85, 0), (w * 0.85, 0.002), (0, 0.002)], LU, c=(u, y, z + s * (h - 0.012)), seg=32) for s in (-1, 1)] + ([_luz(f"{n}_{s}", u, y - 0.01, z + s * (h + 0.05), 3.0, r=0.03) for s in (-1, 1)] if si else []); return P
         if si: P.append(_luz(n, u, -0.13, z + 0.03, 4.0, r=0.05))
     return P
+
+
+def escalera_segun(o, ex, ey, z0, z1, H):
+    """(24 dic) según lo que se ve: abierta (peldaños sin tabica entre dos zancas), de madera, enmoquetada o de piedra (la de siempre), con su barandilla de balaustres, lamas, barras o cristal"""
+    k = o.get("clase"); bar = o.get("baranda")
+    if k in (None, "piedra") and bar in (None, "balaustres"): return escalera_pro(o, ex, ey, z0, z1, H)
+    nm = f"obj{o['id']}"; col = o.get("color_huella") or o["color"]; larg_x = ex >= ey; Lp = 2 * max(ex, ey); an = min(ex, ey); sube = o.get("sube", 1); n = max(3, round((z1 - z0) / 0.180)); T_ = (z1 - z0) / n; HU = Lp / n; P = []
+    MA = mat(nm + "_moqueta", col, rough=1.0, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=1.0) if k == "moqueta" else mat(nm + "_piedra", col, rough=0.25, coat=0.3) if k == "piedra" else acabado(nm + "_mad", col, madera=True); YE = mat("yeso_escalera", (230, 227, 220), rough=0.8, pbr="yeso", pbr_tile=0.8, pbr_normal=0.3); XY = lambda a, b: ((-a if sube < 0 else a), b) if larg_x else (b, (-a if sube < 0 else a))
+    def B(q, a0, a1, b0, b1, za, zb, m, bev=0.0): (x0, y0), (x1, y1) = XY(a0, b0), XY(a1, b1); return caja(q, min(x0, x1), max(x0, x1), min(y0, y1), max(y0, y1), za, zb, m, bev=bev)
+    def liston(q, p0, p1, b, alto, grueso, m):                                # tabla inclinada entre dos puntos (a, z), de canto
+        (a0, h0), (a1, h1) = p0, p1; vs = [(*XY(a, b + s * grueso / 2), z + d) for s in (-1, 1) for a, z in ((a0, h0), (a1, h1)) for d in (-alto / 2, alto / 2)]; ob = malla(q, vs, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (1, 5, 7, 3), (0, 2, 6, 4)], [m], suave=False); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); return ob
+    for j in range(n):
+        a, z = -Lp / 2 + HU * j, z0 + T_ * (j + 1)
+        if k == "abierta": P.append(B(f"{nm}_huella{j}", a - 0.03, a + HU + 0.02, -an + 0.045, an - 0.045, z - 0.042, z, MA, bev=0.006))
+        else: P += [B(f"{nm}_masa{j}", a + 0.02 if j else a, min(Lp / 2, a + HU + 0.02), -an, an, z0, z - 0.03, YE), B(f"{nm}_huella{j}", a - (0.028 if k == "moqueta" else 0.022), a + HU + 0.02, -an, an + 0.01, z - 0.032, z, MA, bev=0.012 if k == "moqueta" else 0.006), B(f"{nm}_tabica{j}", a, a + 0.02, -an, an, z - T_, z - 0.03, MA if k == "moqueta" else (YE if o.get("tabica_clara") else MA))]
+    lin = lambda a: z0 + T_ * (a + Lp / 2) / HU + T_
+    if k == "abierta":
+        for s in (-1, 1): P.append(liston(nm + "_zanca", (-Lp / 2, z0 + 0.09), (Lp / 2, z1 - 0.06), s * (an - 0.024), 0.27, 0.046, MA))
+    la = o.get("barandilla")
+    if la:
+        b = la * (an - (0.024 if k == "abierta" else 0.05)); a0, a1 = -Lp / 2 + 0.05, Lp / 2 - 0.05; MB = MA if k == "abierta" or bar == "lamas" else mat("barandilla", (236, 232, 220), rough=0.35); top = lambda a: min(lin(a) + 0.92, H - 0.04); a1 = min(a1, a0 + max(0.5, (H - 0.04 - 0.92 - lin(a0)) / (T_ / HU)))
+        P.append(B(nm + "_poste", a0 - 0.045, a0 + 0.045, b - 0.045, b + 0.045, z0, top(a0) + 0.08, MB, bev=0.006)); P.append(B(nm + "_poste2", a1 - 0.04, a1 + 0.04, b - 0.04, b + 0.04, max(z0, lin(a1) - 0.25), top(a1) + 0.06, MB, bev=0.006))
+        P.append(liston(nm + "_pasamanos", (a0, top(a0)), (a1, top(a1)), b, 0.055, 0.070, MB))
+        if bar == "cristal": V_ = mat("vidrio_baranda", (228, 238, 238), rough=0.02, transm=1.0); P.append(liston(nm + "_cristal", (a0 + 0.06, lin(a0) + 0.48), (a1 - 0.06, lin(a1) + 0.48), b, 0.74, 0.010, V_))
+        elif bar == "lamas" or k == "abierta": P += [liston(f"{nm}_lama{i}", (a0, lin(a0) + h), (a1, lin(a1) + h), b, 0.095, 0.022, MB) for i, h in enumerate((0.18, 0.40, 0.62))]
+        else:
+            ME = mat("metal_baranda", (30, 30, 32), rough=0.4, coat=0.2) if bar == "barras" else MB; a = a0 + 0.12
+            while a < a1 - 0.05: P.append(cil(nm + "_barrote", (*XY(a, b), lin(a) + 0.02), (*XY(a, b), top(a) - 0.02), 0.007 if bar == "barras" else 0.015, ME, seg=12)); a += 0.115
+    return P

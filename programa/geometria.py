@@ -160,12 +160,21 @@ def cortado(C, X, cajas, encoge=0.03):
     return m
 
 
+def cajas_de(o):
+    """(24 dic) las cajas que ocupa de verdad un mueble: un sofá con chaise longue son dos (en el hueco de la L hay suelo, o la alfombra)"""
+    P = o.get("partes") or []; b = o["caja"]
+    if len(P) != 2: return [b]
+    p, q = P; r = [min(p[0], q[0]), max(p[1], q[1]), p[2], p[3]]; c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); f = lambda x0, x1, y0, y1: dict(b, cx=float(b["cx"] + c * (x0 + x1) / 2 - s * (y0 + y1) / 2), cy=float(b["cy"] + s * (x0 + x1) / 2 + c * (y0 + y1) / 2), sx=float(x1 - x0), sy=float(y1 - y0)); return [f(*r), f(*q)]
+
+
 def estorban(objs, menos=(), alto=0.12):
     """las cajas de los muebles que tapan de verdad (de una mesa, solo el tablero; las sillas, el asiento y el respaldo son casi todo aire: no cuentan)"""
     S = []
     for o in objs:
         if any(o is q for q in menos) or o["tipo"] in ("silla", "lampara_techo", "lampara_pie", "alfombra", "cuadro", "puerta", "cortina", "planta", "radiador", "escalera", "otro") or o["caja"]["z1"] < alto: continue
-        b = o["caja"]; S.append(dict(b, z0=max(b["z0"], b["z1"] - 0.10)) if o["tipo"] in ("mesa", "mesita") else dict(b, z0=0.0 if b["z0"] < 0.35 else b["z0"]))
+        for k, b in enumerate(cajas_de(o)):
+            if k and o["tipo"] in ("sofa", "sillon"): b = dict(b, z1=min(b["z1"], 0.50))      # la chaise no tiene respaldo
+            S.append(dict(b, z0=max(b["z0"], b["z1"] - 0.10)) if o["tipo"] in ("mesa", "mesita") else dict(b, z0=0.0 if b["z0"] < 0.35 else b["z0"]))
     return S
 
 

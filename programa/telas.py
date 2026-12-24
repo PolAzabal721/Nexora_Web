@@ -108,6 +108,16 @@ def repartido(z, px):
     return float(np.percentile(e, 25) / max(1e-6, max(e)))
 
 
+DIBUJO = {"estampada": ["a {} with a patterned fabric", "a {} with striped or checked upholstery", "a {} with a floral print"], "lisa": ["a plain single colour {}", "a plain suede {} with creases", "a {} with plain textured fabric", "a {} with a blanket on it"]}
+
+
+def estampada(o, cams, X):
+    """(24 dic) ¿la tela lleva dibujo de verdad? Los brillos del ante y las arrugas también son «dibujo»: un sofá marrón liso salió atigrado → probabilidad"""
+    import plantas, verificador
+    n = "sofa" if o["tipo"] == "sofa" or max(o["caja"]["sx"], o["caja"]["sy"]) > 1.3 else "armchair" if o["tipo"] == "sillon" else "chair"; F = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]) if o["tipo"] == "silla" else o, X, n=3)]
+    return plantas._notas(verificador._siglip(), F, {k: [x.format(n) for x in v] for k, v in DIBUJO.items()})["estampada"] if F else 1.0
+
+
 def poner(t, objs, cams, X, IX, detectar, px=500):
     """a los asientos con dibujo en la tela: o["tela"] = dict(img, m, color)"""
     for o in objs:
@@ -119,6 +129,9 @@ def poner(t, objs, cams, X, IX, detectar, px=500):
             if q: V.append((*q, c.fx / z, np.array(getattr(c, "gan", np.ones(3)), float)))
         T = trozos(V, px); E = [z for z in T if repartido(z, px) > 0.25 and dibujo([z], px) > 0.045]; d = dibujo(E or T, px); G = None
         if E and len(E) >= 0.34 * len(T): G, c_, ni_ = tejida(E, px)
+        if G is not None and d > 0.06:
+            v_ = estampada(o, cams, X)
+            if v_ < 0.35: t.log(f"{o.get('nombre')}: lo que parece dibujo son brillos y arrugas ({v_:.2f}): tela lisa"); G = None
         t.log(f"{o.get('nombre')}: {len(V)} siluetas, {len(T)} trozos de tela, dibujo {100 * d:.1f} %" + (" → tejida" if G is not None else ""))
         if G is not None: G, c_ = a_su_color(G, c_, (o.get("colores") or [o["color"]])[0]); n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=0.5, color=c_, nitidez=round(ni_, 4))
     for o in objs:                                                            # dos sillas iguales: la misma tela (la que se vio mejor)

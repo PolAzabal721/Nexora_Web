@@ -147,8 +147,10 @@ def cama_pro(o, ex, ey, z0, z1):
     COL = mat(nm + "_colcha", col, img=foto, uv=True, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.35, ext="MIRROR") if foto else \
         mat(nm + "_colcha", col, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.35)
     yf, yc = -L, L - ec; gc = min(0.24, zc * 0.5)
-    P = [caja(nm + "_somier", -W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc - gc, BAS, bev=0.012)]
-    for sx in (-1, 1):
+    ARM = cama_armazon(o, W, L, zc, d, nm) if d.get("clase") in ("metal", "madera", "barrotes") else None      # (24 dic) de forja o de madera: con su armazón (modelos_camas.py)
+    if ARM: hc = 0; d = {k: v for k, v in d.items() if k not in ("piecero", "costado_n", "costado_p")}
+    P = ARM or [caja(nm + "_somier", -W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc - gc, BAS, bev=0.012)]
+    for sx in (-1, 1) if not ARM else ():
         for y in (yf + 0.10, yc - 0.12): P.append(caja(nm + "_pata", sx * (W - 0.10) - 0.025, sx * (W - 0.10) + 0.025, y - 0.025, y + 0.025, 0, 0.10, BAS, bev=0.004))
     col_ = blando_pro(nm + "_colchon", -W + 0.015, W - 0.015, yf + 0.015, yc - 0.005, zc - gc, zc, SAB, 0.05, 0.004); P.append(col_)
     BR = mat(nm + "_brazos", d.get("color_brazos", cb), rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_tile=0.25, pbr_normal=0.7)   # laterales altos (sofá cama, cama con piecero)
@@ -170,7 +172,7 @@ def cama_pro(o, ex, ey, z0, z1):
     if cm: uv = lambda x, y: ((x + W - cm[0]) / cm[2], (y + L - cm[1]) / cm[3])                                          # el trozo limpio, en su sitio y a su tamaño; lo demás, en espejo
     ytop = yc - 0.46 if reales is None else yc - 0.02 if not reales else yc - min(0.62, max(0.42, max((q["u"] + 1) * L for q in reales) + 0.16))   # sin almohadas, la colcha llega arriba
     larga = lambda k: (d.get(k) or {}).get("hasta", 0) > 0.75; q0, q1 = (-W + 0.10 if larga("costado_p") else -W - lado), (W - 0.10 if larga("costado_n") else W + lado)   # con lateral, la colcha se mete por dentro
-    P.append(colcha(nm + "_colcha", q0, q1, yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"]))
+    P.append(colcha(nm + "_colcha", q0, q1, yf + 0.012 if ARM and d.get("con_piecero") else yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"]))
     if reales is not None:                                                    # las que hay, donde están; las de delante, de pie y apoyadas en las de atrás
         for j, q in enumerate(reales):
             an = min(0.75, max(0.38, q["w"])); M_ = mat(f"{nm}_almohada_{j}", q["color"], rough=0.92, sheen=0.35, pbr="lino", pbr_tile=0.22, pbr_normal=0.3); de = max(0.0, (q["u"] + 1) * L - 0.36); pie = an < 0.56 and (de > 0 or sum(abs(z["v"] - q["v"]) < 0.3 and z["u"] < q["u"] - 0.05 for z in reales))

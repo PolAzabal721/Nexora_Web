@@ -74,6 +74,11 @@ def desgirar(p, w, h, k):
     return x, y
 
 
+def del_sofa(c, s):
+    """¿es del mismo color que el sofá? (mismo tono y casi la misma claridad)"""
+    c, s = np.array(c[:3], float) + 6, np.array(s[:3], float) + 6; return bool(np.abs(c / c.sum() - s / s.sum()).max() < 0.022 and 0.62 < c.sum() / s.sum() < 1.45)
+
+
 def poner(t, objs, cams, X, detectar):
     for o in objs:
         if o["tipo"] not in ("sofa", "sillon") or len(o.get("partes") or []) > 1 and not o.get("sofa_estilo"): continue
@@ -81,6 +86,7 @@ def poner(t, objs, cams, X, detectar):
         C = buscar(t, sofas.cuerpo(o), cams, X, detectar)                     # (24 dic) con chaise longue, los cojines siguen estando en el respaldo
         if C is None: continue
         if o.get("material") == "piel": C = [q for q in C if q["voto"] > 0.6 or max(abs(a - b) for a, b in zip(q["color"], o["color"])) > 36 or abs((q["color"][0] - q["color"][2]) - (o["color"][0] - o["color"][2])) > 18]      # (24 dic) en un sofá de piel, el «cojín» de su mismo color es su propio respaldo
+        else: C = [q for q in C if q["voto"] > 0.6 or not del_sofa(q["color"], (o.get("colores") or [o["color"]])[0])]      # (de tela, lo mismo: tres «cojines» grises en un sofá gris eran sus tres respaldos)
         o["cojines"] = []
         for k, q in enumerate(C):
             d = dict(u=round(q["u"], 3), w=round(q["w"], 3), color=q["color"])
