@@ -130,6 +130,24 @@ def fundir(S, minimo=0.35, junta=0.30):
     return sorted(T, key=lambda q: -q["peso"])
 
 
+def _gorda(b, g): return (b[0], b[1], b[2] + (g if b[2] < b[3] else 0), b[3] + (g if b[3] <= b[2] else 0), b[4], b[5], b[6])
+
+
+def teles(S, gordo=0.35, junta=0.30, minimo=0.35):
+    """(24 dic) las teles son tan finas que, vistas un palmo más allá, ya no se pisan y la misma salía como cinco distintas: para saber si son la misma se engordan; la medida es la de la caja sin engordar. 23 teles de 35 casas
+    contra Apple: a 6 cm de su sitio (antes 15), con su ancho y su alto a ±5 cm (antes hasta +55)"""
+    import revisor as rv
+    I = [i for i, q in enumerate(S) if q["l"] == rv.TV and q["p"] >= minimo]
+    if not I: return []
+    B = [S[i]["caja"] for i in I]; E = [_gorda(b, gordo) for b in B]; w = np.array([S[i]["s"] * S[i]["p"] ** 2 for i in I]); U = np.array([[pisan(a, b)[0] if a is not b else 1.0 for b in E] for a in E]); libre = np.ones(len(I), bool); T = []
+    while libre.any():
+        ap = ((U * np.where(U > junta, 1, 0) * w) @ libre) * libre; a = int(ap.argmax())
+        if ap[a] <= 0: break
+        q = np.where(libre & (U[a] > junta))[0]; m = media([B[j] for j in q], w[q] * U[a][q]); otra = np.where(libre)[0]; u2 = np.array([pisan(_gorda(m, gordo), E[j])[0] for j in otra]); q = np.union1d(otra[u2 > junta], [a]); m = media([B[j] for j in q], w[q])
+        T.append(dict(b=m, n=len({S[I[j]]["f"] for j in q}), peso=float(w[q].sum()), acuerdo=float(np.average([pisan(_gorda(m, gordo), E[j])[0] for j in q], weights=w[q])), s=float(max(S[I[j]]["s"] for j in q)))); libre[q] = False
+    return sorted(T, key=lambda q: -q["peso"])
+
+
 def mas_fotos(S, F, rec, V, por_mueble=5, tope=40):
     """(24 dic) los muebles que salen en pocas de las fotos miradas (la lavadora del rincón, un alto de cocina): en qué otras fotos los ha visto el detector → esas fotos, las que más muebles flojos enseñan primero"""
     import revisor as rv

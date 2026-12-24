@@ -186,6 +186,30 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **24 dic, 21:50 — teles en su sitio y a su medida (`levantar.teles`, `teles.levantadas`).** Una pantalla es tan fina que la misma tele, levantada desde dos fotos con un palmo de diferencia, no se pisaba consigo misma y salía cinco veces. Para saber si son la misma se
+  engordan 35 cm; la medida es la de la caja sin engordar. 23 teles de Apple en 35 casas: bien puestas 19 → 22, a 13 → 6 cm de su sitio, ancho con hasta 55 cm de más → ±6 cm. Las que no están en el programa se añaden si salen en tres fotos (40776204: la pantalla de detrás
+  del sillón, que Apple ni apunta). Una tele levantada ya no se vuelve a medir en la pared (allí quedaba a 17 cm de su sitio, medido en 12 casas dibujadas).
+  - **`cocina.mismo_tirador` fallaba siempre** («'tuple' object does not support item assignment»): los tiradores recién medidos vienen en tuplas; la prueba usaba listas. Arreglado y con prueba de tuplas.
+  - Revisor con las cajas levantadas, 30 casas por turnos: como hasta ahora 71,0; + lo que dicen las levantadas 71,6; + ellas mismas como candidatas 74,7; y con tres preguntas (¿está?, ¿se pisa un cuarto?, ¿la mitad?) 75,2. Techo eligiendo perfecto: 92,5 → 98,1.
+    No ayuda: decirle qué parte de la caja cae dentro de la planta (74,5), que cada casa pese lo mismo (74,6), árboles al azar (75,2) ni mezclarlos (74,6). Se activa cuando estén las 183 casas.
+- **24 dic, 21:30 — ronda 1 del dibujo mirada (seis casas nuevas) y arreglos.** La lista de fallos está en `banco/reparto.json`. Lo gordo:
+  - **El suelo grande no se veía** (`geometria.textura_nitida`): se descartaba toda foto que no enseñara el 12 % del plano, y en un salón de 25 m² no hay ninguna. Ahora, en planos de más de 7 m², se eligen una a una las fotos que más mejoran lo ya
+    cubierto. 42447258: 0 % → 56 % visto, moqueta beis; 47430800: 0 % → 49 %, parqué en espiga. Las dos salían a parches. `cortado` solo mira los puntos que se ven (de 165 s a 20 s).
+  - **Un error cortaba el detalle en las casas sin cocina** (una línea de la encimera dentro del bucle de los muebles; `color_de_encimera`): se quedaban sin suelo, sin blanco de la casa y sin choques. Desde el commit c18f4f6.
+  - **`comprobar.py`: ¿está de verdad?** Escaleras, alfombras, lámparas de techo, radiadores, cortinas, molduras, espejos, ventanas y paredes con dibujo se buscan en las fotos donde tendrían que verse enteras y sin nada delante, y SigLIP dice qué hay.
+    En 12 casas quita la escalera de delante de la chimenea (0,00), la cortina que era un árbol de Navidad (0,02), el radiador de la ventana, las molduras que no hay, y no quita nada que esté. La ventana que era un espejo, un espejo.
+  - `blancos.salto_en`: la pared a dos colores se comprueba en fotos sueltas (era la costura entre dos fotos: 6 de 13 casas con una raya blanca inventada). `blancos.color_en_fotos`: color de una pared sin ningún trozo limpio. `encimera_sin_reflejos`.
+    El rodapié se mide en una rejilla sobre la pared, no en los puntos de la nube; si no se le ve el borde, 11-12 cm (salía de 37).
+  - `suelos.partir`: con tres y cuatro colores si con dos no basta; y dos zonas del mismo tipo son el mismo suelo con otra luz.
+  - Apliques en su pared (`comprobar.lamparas_de_pared`, clase «candelabro»), reposapiés sin respaldo y butacas que venían como sillas (`sillas.bajas_y_anchas`), papelera de acero (`plantas.que_papelera`), isla hasta 10 cm más baja que la cocina, ventanas sin manchas.
+- **`orientacion.py` — hacia dónde mira cada mueble (Orient Anything, CC-BY 4.0, modelo pequeño, 91 MB).** De un recorte dice por qué lado se ve el objeto; con la cámara sale el rumbo de verdad y se suman varias fotos. Sillas y sofás, con el fondo borrado y sin
+  borrar; armarios, solo con su fondo. Contra Apple: sillas 81 % solo (90 % mirando a la mesa, 95 % las dos cosas), armarios 83 → 88 % junto con la pared, sofás 25 de 25 junto con lo alto. El modelo mediano no mejora. Las sillas bien medidas que
+  están apartadas de la mesa se dejan donde están (`sillas_de_verdad`); las demás se siguen ordenando como pidió Pol.
+- Probado otra vez y descartado: ajustar la fuerza de cada ventana y lámpara separando lo que alumbra cada una (pasadas de luz de Cycles, 24.000 puntos): 0,355 → 0,354; en fotos no usadas, 0,330 → 0,330. No es la mezcla de luces.
+- `banco/parecido.py` (nota del dibujo, DINOv2) y `banco/repaso.py` (contra las cajas de Apple) salen en el informe de cada casa. Punto de partida, 11 casas de antes: puestos 121 de 177, miran bien 72 %, alto bien 75 %, planta bien 67 %, 2,5 choques por casa.
+  Ronda 1 (código viejo): puestos 45 de 67.
+- **FALTA:** ronda 2 (seis casas nuevas, lanzada con todo esto); enseñar al revisor con las cajas levantadas en cuanto haya 30-40 casas (`datos`, van llegando); puertas, chimeneas con estufa, azulejo del baño, fundas y cortinas.
+
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 

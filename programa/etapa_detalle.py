@@ -1899,7 +1899,7 @@ def ejecutar(t, esc, cams, crudo):
             m_, z_ = (c["u0"] + c["u1"]) / 2, c["z0"] + 0.04
             if any(q[0] < m_ < q[1] and q[2] < z_ < q[3] and q[4] < 0.45 and q[5] not in ("cortina", "lampara_pie", "planta", "silla", "radiador") for q in tapa): c["lleno"] = 0      # (24 dic) una lámpara o una planta delante no lo sujetan
         for o in objs:                                                        # la tele mide lo que mide en la pared enderezada (el detector solo coge un trozo y la mancha oscura coge de más)
-            if o["tipo"] != "tele": continue
+            if o["tipo"] != "tele" or o.get("tele_levantada"): continue        # la levantada ya viene medida foto a foto: a 6 cm de su sitio; en la pared, a 17
             bx = o["caja"]; p = np.array([bx["cx"], bx["cy"]]); d, u = (p - a) @ nor, (p - a) @ eu; r = max(bx["sx"], bx["sy"]) / 2
             q = [q for q in h.get("tele", []) if d < 0.6 and q["u0"] - 0.1 < u + r and q["u1"] + 0.1 > u - r and 0.35 < q["u1"] - q["u0"] < 2.3 and 1.2 < (q["u1"] - q["u0"]) / max(0.05, q["z1"] - q["z0"]) < 2.7]
             if q:

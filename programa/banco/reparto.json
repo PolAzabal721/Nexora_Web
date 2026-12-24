@@ -52,6 +52,35 @@
      "41069076",
      "42447258"
     ],
+    "estado": "mirada y gastada (código c18f4f6)",
+    "fallos": [
+     "Suelo: en 4 de 6 casas no se reconocía (se quedaba a parches o salía otro). Causa: en un suelo grande ninguna foto ve ni el 12 % y se descartaban todas. Arreglado en geometria.textura_nitida (elige las fotos que entre todas lo cubren): de 0 % a 50-60 % visto.",
+     "El detalle se cortaba a medias en 3 de 6 (casas sin cocina): una línea de la encimera estaba dentro del bucle de los muebles. Sin suelo, sin blanco de la casa y sin choques. Arreglado.",
+     "Cosas inventadas: una escalera delante de una chimenea (era la del recibidor), otra en un dormitorio, un radiador en una ventana, una cortina que era un árbol de Navidad, molduras que eran la cenefa del azulejo, rayas blancas a media pared, una alfombra donde daba la luz. Arreglado con comprobar.py (se mira en las fotos si está) y blancos.salto_en.",
+     "Rodapiés de 37 cm: el límite de lo que se buscaba. Arreglado: si no se le ve el borde, 11-12 cm.",
+     "Apliques de pared dibujados como lámparas de techo colgadas de un hilo. Arreglado (comprobar.lamparas_de_pared).",
+     "Sillas y sofás: 10 de 29 sillas y 5 de 11 sofás miraban a otro lado en las casas de antes. Arreglado con orientacion.py.",
+     "Reposapiés con respaldo y mecedoras como sillas de comedor. Arreglado (sillas.bajas_y_anchas).",
+     "Ventanas con manchas rosas y a cuadros. Arreglado (lo quemado sigue blanco; lo no visto, difuminado).",
+     "Pared morada que salía blanca por no tener ni un trozo limpio. Arreglado (blancos.color_en_fotos).",
+     "SIN ARREGLAR: puertas (de cristal, abiertas), chimenea con estufa, espejo redondo, pantallas de lámpara azules que salen blancas, piano, vitrina partida en dos alturas, azulejo del baño, sofá con funda estampada, dos cortinas distintas en la misma ventana."
+    ],
+    "medida": {
+     "puestos": "45 de 67, el 67 % (cinco casas; en el baño Apple no apunta muebles)",
+     "nota": "se ha repasado con repaso.py contra las cajas de Apple"
+    }
+   },
+   {
+    "ronda": 2,
+    "fecha": "2026-12-24",
+    "casas": [
+     "47670150",
+     "48018838",
+     "44358112",
+     "47430236",
+     "41159465",
+     "47334395"
+    ],
     "estado": "dibujándose",
     "fallos": []
    }
@@ -117,6 +146,51 @@
    ],
    "comprobada_en": [],
    "resultado": "falta: ronda 1"
+  },
+  "rumbos": {
+   "hecha_con": [
+    "40776204",
+    "41254555",
+    "42898752",
+    "42899139",
+    "42899486",
+    "44358397",
+    "47429788",
+    "47670315"
+   ],
+   "comprobada_en": [],
+   "resultado": "sillas 81 % solo con fotos, 95 % con la mesa; armarios 83 → 88 % (dejando fuera la casa que se mide); sofás 25 de 25. Falta: ronda 2"
+  },
+  "comprobar": {
+   "hecha_con": [
+    "44358693",
+    "48018399",
+    "42898212",
+    "41069076",
+    "42447258",
+    "47430800",
+    "44358518",
+    "45662987",
+    "47895739",
+    "48018361",
+    "42899714",
+    "44358498"
+   ],
+   "comprobada_en": [],
+   "resultado": "quita lo inventado que se había visto y no quita nada de lo que está. Falta: ronda 2"
+  },
+  "suelo_grande": {
+   "hecha_con": [
+    "42447258",
+    "47430800"
+   ],
+   "comprobada_en": [
+    "44358693",
+    "42898212",
+    "41069076",
+    "44358498"
+   ],
+   "resultado": "moqueta, espiga, tarima, moqueta, baldosa y tarima con baldosa: los seis bien"
   }
  },
  "examen_quitadas": {

@@ -147,6 +147,8 @@ def test_toda_la_cocina_lleva_el_mismo_tirador():
     p = lambda tp, lg, hor=False: dict(tipo=tp, tiradores=[[.9, .85, hor, lg]]); O = [dict(tirador="arco", _tir_vistos=6, paneles=[p("puerta", .10), p("puerta", .11), p("cajon", .12, True)]), dict(tirador="pomo", _tir_vistos=3, paneles=[p("puerta", .05), p("cajon", .05)]), dict(paneles=[p("puerta", .10)])]
     assert cocina.mismo_tirador(O, dict(sin=.29, arco=.35, barra=.28, pomo=.05)) == "arco" and all(o["tirador"] == "arco" for o in O) and O[1]["paneles"][0]["tiradores"][0][3] >= .09 and O[1]["paneles"][1]["tiradores"][0][2] is True
     assert cocina.mismo_tirador([dict(tirador="arco", _tir_vistos=1, paneles=[])], dict(arco=.3)) is None      # uno solo visto no dice cómo son todos
+    O = [dict(tirador="barra", _tir_vistos=4, paneles=[dict(tipo="puerta", tiradores=[(.1, .5, False, .16)])]), dict(tirador="pomo", _tir_vistos=1, paneles=[dict(tipo="cajon", tiradores=((.3, .1, False, .03),))])]
+    assert cocina.mismo_tirador(O, dict(sin=.1, arco=.2, barra=.6, pomo=.05)) == "barra" and O[1]["paneles"][0]["tiradores"][0][2] is True and O[1]["paneles"][0]["tiradores"][0][3] > .1      # como salen de medirlos: en tuplas
 
 
 def test_apliques_por_sus_haces():

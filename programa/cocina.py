@@ -508,6 +508,7 @@ def mismo_tirador(O, ti):
         if o.get("sin_tirador"): continue
         otro = o.get("tirador") not in (None, k); o["tirador"] = k
         for p in o.get("paneles") or []:
+            if p.get("tiradores"): p["tiradores"] = [list(q) for q in p["tiradores"]]      # recién medidos vienen en tuplas, que no se pueden cambiar
             for q in p.get("tiradores") or []:
                 if k == "pomo" or otro or not 0.7 * la < q[3] < 1.6 * la: q[3] = round(la, 3)
                 if otro and k != "pomo" and p["tipo"] in ("puerta", "cajon"): q[2] = p["tipo"] == "cajon"      # el arco va tumbado en los cajones y de pie en las puertas

@@ -23,3 +23,27 @@ def test_con_pocas_fotos_no_se_toca():
 def test_el_horno_y_su_mueble_caben_juntos():
     G = np.array([[1, 1, 0, 0], [0, 0, 1, 1.0]]); O = np.array([[0, 1.0], [1.0, 0]]); p = np.array([.9, .8])
     assert rv.elegir(dict(G=G, O=O, gr=["cabinet", "electro"]), p) == [0, 1] and rv.elegir(dict(G=G, O=O, gr=["cabinet", "table"]), p) == [0]
+
+
+class Tr:
+    def __init__(s): s.L = []
+    def log(s, m): s.L.append(m)
+
+
+def fotos(b, n, f0=0, s=.8):
+    """la misma tele levantada en n fotos, cada una con su error de fondo: 0, 9, 18 cm… (finas: así ya no se pisan)"""
+    return [dict(l=rv.TV, s=s, p=.8, f=f0 + i, b=None, caja=(b[0] + .01 * (i % 3), b[1] + .09 * (i % 3 - 1), b[2] + .02 * (i % 2), b[3], b[4], b[5], b[6])) for i in range(n)]
+
+
+def test_la_misma_tele_vista_en_varias_fotos_es_una():
+    import levantar as lv
+    b = (.2, .5, 1.0, .06, 0.0, .9, 1.48); T = lv.teles(fotos(b, 6)); assert len(T) == 1 and T[0]["n"] == 6 and abs(T[0]["b"][1] - .5) < .03 and abs(T[0]["b"][2] - 1.0) < .04
+    assert len(lv.teles(fotos(b, 6) + fotos((1.6, .5, .6, .06, 0.0, .9, 1.25), 4, 10))) == 2 and lv.teles([]) == []
+
+
+def test_teles_levantadas_medida_sitio_y_la_que_faltaba():
+    b = (.2, .5, 1.0, .06, 0.0, .9, 1.48); t = Tr(); objs = [dict(id=0, tipo="tele", nombre="tele", caja=dict(cx=.45, cy=.45, sx=1.9, sy=.4, yaw=0.0, z0=.7, z1=1.7)), dict(id=1, tipo="electrodomestico", caja=dict(cx=3.0, cy=.5, sx=.6, sy=.6, yaw=0.0, z0=.7, z1=1.4))]
+    S = fotos(b, 6) + fotos((-2.0, .5, .6, .06, 0.0, .5, .85), 5, 10) + fotos((3.0, .3, .55, .06, 0.0, .8, 1.3), 5, 20) + fotos((-4.0, .5, .6, .06, 0.0, .5, .85), 1, 30)
+    assert teles.levantadas(t, objs, S) == 2 and len(objs) == 3; c = objs[0]["caja"]; assert abs(c["cx"] - .2) < .03 and abs(c["sx"] - 1.0) < .04 and .04 <= c["sy"] <= .08 and abs(c["z1"] - 1.48) < .02 and objs[0]["tele_levantada"] == 6
+    assert objs[2]["tipo"] == "tele" and abs(objs[2]["caja"]["cx"] + 2.0) < .03      # la del horno no es una tele, y la vista en una sola foto no basta
+    assert teles.medir(t, objs, V, [(f, l, s, q) for f, l, s, q, _ in vistos(b, 15)], None) == 0      # las levantadas ya no se vuelven a medir

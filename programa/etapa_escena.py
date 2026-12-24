@@ -261,7 +261,7 @@ def ejecutar(t):
     # la tele: pantalla negra = sin puntos 3D. Se busca como rectángulo oscuro en la foto de la pared encima de cada mueble bajo
     for o in objs:   # (11 dic) la tele que sí sale del detector suele salir estrecha (solo el marco tiene puntos): se mide en la pared
         if o["tipo"] == "tele" and not o.get("desde_fotos") and CFG.get("refinar_tele", True):
-            if not refinar_tele(t, o, paredes, H) and CFG.get("limpiar_tele", True): limpiar_tele_pared(t, o, paredes, H)
+            if (o.get("tele_levantada") or not refinar_tele(t, o, paredes, H)) and CFG.get("limpiar_tele", True): limpiar_tele_pared(t, o, paredes, H)
     if not any(o["tipo"] == "tele" for o in objs):
         teles = buscar_teles(t, objs, paredes, H)
         for tv in teles:

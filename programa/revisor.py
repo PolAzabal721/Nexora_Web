@@ -582,6 +582,9 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
             if o.get("levantado"): continue
             if o["tipo"] in ("mesa", "mesita", "mueble_bajo") or o["tipo"] in ("armario", "estanteria") and o["caja"]["z1"] < 1.35: afinar_tapa(o["caja"], X, N)
     if CFG.get("unir_mesas", True): unir_mesas(t, out)
+    if LE and CFG.get("teles_levantadas", True):
+        try: import teles; teles.levantadas(t, out, LE)
+        except Exception as e_: t.log(f"teles levantadas: {e_}")
     if CFG.get("teles_medidas", True):
         try: import teles; teles.medir(t, out, Vistas(todas), rec, med["caja"])
         except Exception as e_: t.log(f"midiendo la tele: {e_}")

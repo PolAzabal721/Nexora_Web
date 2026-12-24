@@ -5,10 +5,35 @@ import numpy as np
 import revisor as rv
 
 
+def levantadas(t, objs, S, flojo=0.5, fuerte=1.8):
+    """(24 dic) cada tele, con la caja que le dan las fotos en las que se ha levantado (levantar.teles): su sitio, su ancho y su alto de verdad. Y las que el programa no había visto (la pantalla de detrás del sillón), si salen en tres fotos o más → cuántas"""
+    import levantar as lv
+    from comun import CFG
+    L = [e for e in lv.teles(S) if e["n"] >= 2 and e["peso"] >= flojo and 0.28 < max(e["b"][2:4]) < 2.3 and 0.16 < e["b"][6] - e["b"][5] < 1.4]; T = [o for o in objs if o["tipo"] == "tele"]; n = 0
+    lejos = lambda c, b: math.hypot(c["cx"] - b[0], c["cy"] - b[1]) if min(c["z1"], b[6]) - max(c["z0"], b[5]) > 0.3 * min(c["z1"] - c["z0"], b[6] - b[5]) else 9.0
+
+    def poner(c, e):
+        x, y, a, f, yaw, z0, z1 = e["b"]
+        if a < f: a, f, yaw = f, a, yaw + math.pi / 2
+        c.update(cx=float(x), cy=float(y), sx=float(a), sy=float(min(0.08, max(0.04, f))), yaw=float(math.remainder(yaw, 2 * math.pi)), z0=float(z0), z1=float(z1))
+    P = sorted((lejos(o["caja"], e["b"]) / (0.3 + e["peso"]), i, j) for i, o in enumerate(T) for j, e in enumerate(L) if lejos(o["caja"], e["b"]) < 0.7); ui, uj = set(), set()
+    for _, i, j in P:
+        if i in ui or j in uj: continue
+        ui.add(i); uj.add(j); b = T[i]["caja"]; v = (max(b["sx"], b["sy"]), b["z1"] - b["z0"], b["z0"]); poner(b, L[j]); T[i]["tele_levantada"] = L[j]["n"]; n += 1
+        t.log(f"{T[i].get('nombre', 'tele')}: {v[0]:.2f} × {v[1]:.2f} m a {v[2]:.2f} del suelo → {b['sx']:.2f} × {b['z1'] - b['z0']:.2f} a {b['z0']:.2f} (levantada en {L[j]['n']} fotos, acuerdo {L[j]['acuerdo']:.2f})")
+    for j, e in enumerate(L) if CFG.get("teles_nuevas", True) else []:
+        if j in uj or e["n"] < 3 or e["peso"] < fuerte or e["s"] < 0.55: continue
+        c = {}; poner(c, e)
+        if any(o["tipo"] == "tele" and lejos(o["caja"], e["b"]) < 0.5 or o["tipo"] == "electrodomestico" and rv.pisar(rv.bx(c), rv.bx(o["caja"]))[1] > 0.3 for o in objs): continue
+        o = dict(id=max([o["id"] for o in objs] + [-1]) + 1, tipo="tele", nombre="tele", fuentes=["levantada"], confianza=round(e["s"], 2), detecciones=e["n"], puntos=0, caja=c, color=[15, 15, 16], tele_levantada=e["n"]); objs.append(o); n += 1
+        t.log(f"tele que faltaba: {c['sx']:.2f} × {c['z1'] - c['z0']:.2f} m a {c['z0']:.2f} del suelo (en {e['n']} fotos)")
+    return n
+
+
 def medir(t, objs, V, rec, B):
     """las teles de la casa, a su sitio y a su medida → cuántas se han corregido"""
     import votar
-    T = [o for o in objs if o["tipo"] == "tele"]
+    T = [o for o in objs if o["tipo"] == "tele" and not o.get("tele_levantada")]
     if not T: return 0
     D = [(f, l, s, np.asarray(b, float), None) for f, l, s, b in rec if l == rv.TV]; E = votar.votar(V, D, B, "tv", minimo=3.0) if len(D) > 5 else []; n = 0
     for o, d in zip(T, reparto(V, [o["caja"] for o in T], D)):

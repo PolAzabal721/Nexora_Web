@@ -76,6 +76,10 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 > /dev/null
           pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet "transformers>=4.48" numpy scipy pillow
+      - name: Modelos pequeños (BoxerNet y Orient Anything)
+        working-directory: programa
+        run: |      # si Hugging Face está lleno, se espera y se repite
+          for i in 1 2 3 4; do python -c "import levantar, orientacion; from huggingface_hub import hf_hub_download as b; levantar.traer(); b(orientacion.REPO, orientacion.PESOS, revision=orientacion.VERSION)" && break || sleep $((i * 45)); done
       - name: Casa ${{ matrix.casa.video_id }}
         working-directory: programa
         run: python -u banco/dibujar.py ${{ matrix.casa.video_id }} ${{ matrix.casa.fold }} "$RUNNER_TEMP/resultado" "$RUNNER_TEMP/rtdetr_u15" "$GITHUB_WORKSPACE/blender/blender" 2>&1 | grep -v "Loading weights" | tail -60
