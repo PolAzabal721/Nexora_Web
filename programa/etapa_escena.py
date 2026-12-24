@@ -199,10 +199,10 @@ def ejecutar(t):
                 if RI_: t.log("rincones de cocina: " + ", ".join(f"{q['sx']:.2f} × {q['sy']:.2f} m (encimera vista {q['visto']:.0%})" for q in RI_))
             PL = hb.planta(z_["xyz"], z_["n"], cams, B, H, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO] + RI_)
             if PL and PL["calidad"]["area"] > 1.5 and PL["calidad"]["camara"] > 0.3:
-                W_ = hb.muros(PL); MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, W_, H); xs, ys = [w["a"][0] for w in W_], [w["a"][1] for w in W_]; vieja = dict(B)
+                W_ = hb.muros(PL); MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, W_, H); por_ = hb.por_donde_entra(VA, W_, cams, H) if CFG.get("puerta_por_camara", True) else 0; xs, ys = [w["a"][0] for w in W_], [w["a"][1] for w in W_]; vieja = dict(B)
                 B = dict(x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), muros=MU); med = dict(med, caja=B, caja_deteccion=vieja, planta=[w["a"] for w in W_], ancho=B["x1"] - B["x0"], fondo=B["y1"] - B["y0"], area=PL["calidad"]["area"])
                 fuera = [o for o in objs if hb._toca(PL, o["caja"], 0.15) < 0.35]; objs = [o for o in objs if not any(o is q for q in fuera)]
-                t.mensaje(f"Planta real: {med['area']:.1f} m², {len(W_)} paredes, {sum(len(v) for v in VA.values())} pasos abiertos" + (f"; {len(fuera)} mueble(s) de otra habitación" if fuera else ""))
+                t.mensaje(f"Planta real: {med['area']:.1f} m², {len(W_)} paredes, {sum(len(v) for v in VA.values())} pasos abiertos" + (f" ({por_} por donde entra la cámara)" if por_ else "") + (f"; {len(fuera)} mueble(s) de otra habitación" if fuera else ""))
         except Exception as e_:
             import traceback; MU = None; B = med["caja"]; t.log("planta: " + traceback.format_exc())
     X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]; dpared = (lambda q: hb.distancia(q, MU)) if MU else (lambda q: min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1]))

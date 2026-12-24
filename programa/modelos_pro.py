@@ -142,7 +142,8 @@ def sofa_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"
     cols = o.get("colores") or [o["color"]]
     tela = cols[0]
-    TELA = mat(f"{nm}_tela", tela, rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8) if "tela_sofa" in BIB else \
+    te_ = o.get("tela"); TELA = mat(f"{nm}_tela", tela, img=te_["img"], tile=(te_["m"], te_["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(tela, te_["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te_ else \
+        mat(f"{nm}_tela", tela, rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8) if "tela_sofa" in BIB else \
         mat(f"{nm}_tela", tela, img=tex("tela_sofa.jpg"), tile=(0.30, 0.30), rough=0.9, sheen=0.6, bump=0.25, tint=tinte(tela, (177, 171, 158)))
     COJ = [mat(f"{nm}_cojin{k}", c, rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8) for k, c in enumerate(cols[1:4] or [tela])]
     sgn = o.get("respaldo", 1)
@@ -182,6 +183,12 @@ def sofa_pro(o, ex, ey, z0, z1):
         y0, y1 = Y(0.02, abs(pr[3] - pr[2]))
         P.append(blando_pro(f"{nm}_brazo", a0, a1, y0, y1, z0 + 0.05, za + 0.14, TELA, 0.07, 0.004))
     # cojines apoyados en el respaldo, con los colores de los cojines reales
+    if "cojines" in o:                                                        # (24 dic) los de las fotos, cada uno en su sitio (y si no hay, ninguno)
+        for k, q_ in enumerate(o["cojines"]):
+            w = q_["w"]; im_ = q_.get("img"); m = mat(f"{nm}_cojin_real{k}", q_["color"], img=im_, uv=True, rough=0.95, sheen=0.4) if im_ else mat(f"{nm}_cojin_real{k}", q_["color"], rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8)
+            x = max(xa + w / 2 + 0.05, min(xb - w / 2 - 0.05, q_["u"])); yc = Y(prof_r + 0.04 + 0.05 * (k % 2), prof_r + 0.20 + 0.05 * (k % 2)); cj = blando_pro(f"{nm}_cojin{k}", x - w / 2, x + w / 2, yc[0], yc[1], za - 0.01, za + 0.94 * w, m, 0.06, 0.014, 0.45); g = rnd.uniform(-7, 7)
+            cj.rotation_mode = "XYZ"; cj.rotation_euler = (math.radians(-rnd.uniform(10, 18) * sgn), math.radians(g * 0.4), math.radians(g)); cj["lado"] = w; P.append(cj)
+        return P
     x = xa + 0.30
     k = 0
     while x < xb - 0.3:

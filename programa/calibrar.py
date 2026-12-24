@@ -116,9 +116,9 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         for i, (c, M, H, P, ok) in enumerate(F):
             R = _casillas(_dibujar_desde(c, M, ancho, os.path.join(T, f"calibrar{i}.exr")), *H.shape); q = ok & (R.min(-1) > 1e-4); M_ += list(H[q]); R_.append(R[q]); P_.append(P[q]); I_ += [i] * int(q.sum())
         M_, R_, P_, I_ = np.array(M_), np.concatenate(R_), np.concatenate(P_), np.array(I_); usa = np.array([m in base for m in M_]); lr, lp = np.log(R_), np.log(P_)
-        if v == 0:                                                            # el tono de la luz de las fotos: lo que tienen de color las cosas blancas (a medias: un poco de luz cálida es lo natural)
+        if v == 0:                                                            # el tono de la luz de las fotos: lo que tienen de color las cosas blancas (a medias: si se quita entero, la madera sale gris y no se parece a la foto)
             bl = np.array([any(m.startswith(b) for b in BLANCO) for m in M_])
-            if bl.sum() > 40: x = P_[bl] / (P_[bl] @ lum)[:, None]; tinte = np.clip(np.median(x, 0), 0.6, 1.6) ** 0.7
+            if bl.sum() > 40: x = P_[bl] / (P_[bl] @ lum)[:, None]; tinte = np.clip(np.median(x, 0), 0.6, 1.6) ** float(E.get("quita_tono", 0.42))
             print(f"calibrar: {len(sel)} fotos, {len(M_)} puntos, tono de la luz {np.round(tinte, 2).tolist()} ({int(bl.sum())} puntos blancos), {time.time() - t0:.0f} s")
         lp = lp - np.log(tinte); ex = np.zeros(len(F)); a = lp @ lum - contraste * (lr @ lum)
         for i in range(len(F)):

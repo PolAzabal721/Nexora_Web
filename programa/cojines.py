@@ -1,0 +1,87 @@
+# (24 dic) Los cojines de verdad: se buscan en las mejores fotos de cada sofá y se ponen donde están, con su tamaño, su color y su estampado (antes se ponían tres inventados con colores de la tela).
+import math, os
+import numpy as np
+from PIL import Image
+import geometria as g
+import verificador as ve
+from comun import CFG
+
+PROF = 0.30                                                                   # a qué distancia del fondo del sofá está, más o menos, la cara de los cojines
+
+
+def ejes(o):
+    """en planta: centro, eje a lo largo, eje hacia delante (de donde se sienta uno hacia la habitación), medio largo y medio fondo"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); sg = o.get("respaldo", 1); return np.array([b["cx"], b["cy"]]), np.array([c, s]), np.array([s, -c]) * sg, b["sx"] / 2, b["sy"] / 2
+
+
+def mejores_vistas(cams, o, X, n=3):
+    """fotos donde el respaldo del sofá sale de frente, grande y despejado"""
+    c0, ex, ad, L, F = ejes(o); b = o["caja"]; zc = b["z0"] + 0.72 * (b["z1"] - b["z0"]); pl = c0 - ad * (F - PROF); Q = np.array([[*(pl + ex * u), z] for u in np.linspace(-0.85 * L, 0.85 * L, 9) for z in (zc - 0.14, zc, zc + 0.12)]); V = []
+    for i, c in enumerate(cams):
+        d = c.C[:2] - pl; r = float(np.hypot(*d))
+        if not 0.7 < r < 5.0 or d @ ad / r < 0.35: continue
+        u, v, z = c.proyectar(Q); k = (z > 0) & (u > 4) & (v > 4) & (u < c.w - 4) & (v < c.h - 4)
+        if k.mean() < 0.45: continue
+        V.append((float(k.mean()) * (d @ ad / r) * min(1.0, 1.8 / r), i))
+    out = []
+    for s, i in sorted(V, reverse=True)[:24]:
+        ok = g.visibles(cams[i], Q, margen=0.25, tol=0.12)[0].mean(); cams[i].libre()
+        if ok > 0.35 and all(abs(i - j) > max(4, len(cams) // 30) for _, j in out): out.append((s * ok, i))
+        if len(out) == n: break
+    return [i for _, i in sorted(out, reverse=True)]
+
+
+def al_plano(c, px, pl, ad):
+    """el punto de la foto (px) llevado al plano vertical de los cojines → punto 3D, o None"""
+    A = np.linalg.inv(np.asarray(c.R)); d = A @ np.array([(px[0] - c.cx) / c.fx, (px[1] - c.cy) / c.fy, 1.0]); k = d[:2] @ ad
+    if abs(k) < 1e-6: return None
+    t = ((pl - c.C[:2]) @ ad) / k; return c.C + d * t if t > 0 else None
+
+
+def buscar(t, o, cams, X, detectar):
+    """→ lista de cojines [dict(u, z, w, h, voto, color, foto=imagen)] u a lo largo del sofá desde su centro, o None si no se ha podido mirar"""
+    I = mejores_vistas(cams, o, X)
+    if not I: return None
+    c0, ex, ad, L, F = ejes(o); b = o["caja"]; pl = c0 - ad * (F - PROF); alto = b["z1"] - b["z0"]; T = []; vistos = np.zeros(20)
+    for orden, i in enumerate(I):
+        c = cams[i]; E = ve.superficie(dict(b, z1=b["z1"] + 0.15)); u, v, z = c.proyectar(E); q = z > 0.1; k = ve.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); H, W = im.shape[:2]
+        r = ve.girar_caja((max(0, u[q].min()), max(0, v[q].min()), min(c.w, u[q].max()), min(c.h, v[q].max())), c.w, c.h, k); m = 0.06 * max(r[2] - r[0], r[3] - r[1]); r = [int(max(0, r[0] - m)), int(max(0, r[1] - m)), int(min(W, r[2] + m)), int(min(H, r[3] + m))]
+        if min(r[2] - r[0], r[3] - r[1]) < 60: continue
+        f = Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy()); w_, h_ = f.size; f2 = f.resize((w_ * 2, h_ * 2), Image.BICUBIC) if max(w_, h_) < 500 else f; D = []
+        for et, s, u0, u1, v0, v1 in sorted(detectar(f2, ("cushion. throw pillow.", "pillow. cushion on a sofa.")), key=lambda q: -q[1]):
+            if "cushion" not in et and "pillow" not in et: continue
+            a = (r[0] + u0 * w_, r[1] + (1 - v1) * h_, r[0] + u1 * w_, r[1] + (1 - v0) * h_); P = [al_plano(c, desgirar(px, c.w, c.h, k), pl, ad) for px in (((a[0] + a[2]) / 2, (a[1] + a[3]) / 2), (a[0], (a[1] + a[3]) / 2), (a[2], (a[1] + a[3]) / 2))]
+            if any(p is None for p in P): continue
+            uc, zc = float((P[0][:2] - c0) @ ex), float(P[0][2]); an = float(np.hypot(*(P[1][:2] - P[2][:2])))
+            if not 0.18 < an < 0.80 or abs(uc) > L + 0.12 or not b["z0"] + 0.45 * alto < zc < b["z1"] + 0.22: continue   # (los del asiento quedan más abajo, y el sofá entero es más ancho)
+            if any(max(0, min(a[2], z_[2]) - max(a[0], z_[0])) * max(0, min(a[3], z_[3]) - max(a[1], z_[1])) > 0.62 * min((a[2] - a[0]) * (a[3] - a[1]), (z_[2] - z_[0]) * (z_[3] - z_[1])) for z_, *_ in D): continue
+            D.append((a, s, uc, zc, an))
+        for a, s, uc, zc, an in D:
+            z_ = im[int(a[1] + 0.2 * (a[3] - a[1])):int(a[3] - 0.2 * (a[3] - a[1])), int(a[0] + 0.2 * (a[2] - a[0])):int(a[2] - 0.2 * (a[2] - a[0]))]
+            if z_.shape[0] < 12 or z_.shape[1] < 12: continue
+            gan = np.array(getattr(c, "gan", np.ones(3)), float); T.append(dict(u=float(np.clip(uc, -L + 0.12, L - 0.12)), z=zc, w=float(np.clip(0.88 * an, 0.34, 0.52)), voto=float(s), vista=orden, color=[int(v_) for v_ in np.clip(np.median(z_.reshape(-1, 3), 0) * gan, 0, 255)], foto=z_, lado=min(z_.shape[:2])))
+    C = []
+    for q in sorted(T, key=lambda q: -(q["voto"] * (1.0 if q["vista"] == 0 else 0.8) * min(1.0, q["lado"] / 60))):   # el mismo cojín en varias fotos: la mejor
+        if not any(abs(q["u"] - z["u"]) < 0.42 * min(q["w"], z["w"]) + (0.10 if q["vista"] != z["vista"] else 0.0) for z in C): C.append(q)
+    if len(I) > 1: C = [q for q in C if q["voto"] > 0.36 or any(z is not q and z["vista"] != q["vista"] and abs(z["u"] - q["u"]) < 0.25 for z in T)]
+    return sorted(C, key=lambda q: q["u"])[:9]
+
+
+def desgirar(p, w, h, k):
+    """de la foto puesta derecha (np.rot90 k veces) al píxel de la foto original w × h"""
+    x, y = p; W, H = (w, h) if k % 2 == 0 else (h, w)
+    for _ in range(k): x, y = H - y, x; W, H = H, W                           # deshace un np.rot90 cada vez
+    return x, y
+
+
+def poner(t, objs, cams, X, detectar):
+    for o in objs:
+        if o["tipo"] not in ("sofa", "sillon") or o.get("partes") and len(o["partes"]) > 1: continue
+        C = buscar(t, o, cams, X, detectar)
+        if C is None: continue
+        o["cojines"] = []
+        for k, q in enumerate(C):
+            d = dict(u=round(q["u"], 3), w=round(q["w"], 3), color=q["color"])
+            if q["lado"] >= 28 and CFG.get("cojin_con_foto", True): d["img"] = f"obj{o['id']}_cojin{k}.jpg"; Image.fromarray(np.ascontiguousarray(q["foto"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", d["img"]), quality=93)
+            o["cojines"].append(d)
+        t.log(f"{o.get('nombre')}: {len(C)} cojines de verdad " + ", ".join(f"{q['u']:+.2f} m {q['color']} ({q['voto']:.2f})" for q in C))

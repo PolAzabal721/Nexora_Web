@@ -147,7 +147,29 @@ def _detalle(img):
     a = img.astype(np.float32).mean(2)[::2, ::2]; return float((a[1:-1, 1:-1] * 4 - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:]).var())
 
 
-def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03):
+def cortado(C, X, cajas, encoge=0.03):
+    """(24 dic) ¿entre la cámara (C) y cada punto (X) hay alguna de estas cajas de mueble? La profundidad de la cámara es basta y se le escapan los cantos: por ahí se colaba el frente de un armario pintado en el suelo"""
+    m = np.zeros(len(X), bool); C = np.asarray(C, float); X = np.asarray(X, float)
+    for b in cajas:
+        c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); f = lambda P: np.stack([(P[..., 0] - b["cx"]) * c + (P[..., 1] - b["cy"]) * s, -(P[..., 0] - b["cx"]) * s + (P[..., 1] - b["cy"]) * c, P[..., 2]], -1)
+        lo = np.array([-b["sx"] / 2 + encoge, -b["sy"] / 2 + encoge, b["z0"]]); hi = np.array([b["sx"] / 2 - encoge, b["sy"] / 2 - encoge, b["z1"] - encoge])
+        if (hi <= lo).any(): continue
+        a, d = f(C), f(X) - f(C)
+        if ((a > lo) & (a < hi)).all(): continue                              # la cámara está dentro de la caja: la caja está mal
+        d = np.where(np.abs(d) < 1e-9, 1e-9, d); t0, t1 = (lo - a) / d, (hi - a) / d; en, sa = np.minimum(t0, t1).max(-1), np.maximum(t0, t1).min(-1); m |= (en < sa) & (en > 0) & (en < 0.985)
+    return m
+
+
+def estorban(objs, menos=(), alto=0.12):
+    """las cajas de los muebles que tapan de verdad (de una mesa, solo el tablero; las sillas, el asiento y el respaldo son casi todo aire: no cuentan)"""
+    S = []
+    for o in objs:
+        if any(o is q for q in menos) or o["tipo"] in ("silla", "lampara_techo", "lampara_pie", "alfombra", "cuadro", "puerta", "cortina", "planta", "radiador", "escalera", "otro") or o["caja"]["z1"] < alto: continue
+        b = o["caja"]; S.append(dict(b, z0=max(b["z0"], b["z1"] - 0.10)) if o["tipo"] in ("mesa", "mesita") else dict(b, z0=0.0 if b["z0"] < 0.35 else b["z0"]))
+    return S
+
+
+def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03, tapan=None):
     """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
     centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color."""
     W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
@@ -157,6 +179,7 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
         d = cen - c.C; dist = np.linalg.norm(d); fr = abs(d @ normal) / dist
         if fr < 0.3: continue
         ok, u, v, z = visibles(c, Xs, margen); c._prof = None
+        if tapan: ok = ok & ~cortado(c.C, Xs, tapan)
         if ok.mean() < 0.12: continue
         pun.append([fr ** 1.5 * ok.mean() ** 1.5 / (0.6 + dist), c])
     if not pun: return np.zeros((H, W, 3), np.uint8), 0.0
@@ -166,6 +189,7 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
     from scipy import ndimage
     for _, c in pun[:max_cams]:
         ok, u, v, z = visibles(c, X, margen)
+        if tapan: ok = ok & ~cortado(c.C, X, tapan)
         if ok.mean() < 0.02: c.libre(); continue
         col = np.zeros((len(X), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()
         com = ok & (pes > 0.5)

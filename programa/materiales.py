@@ -30,17 +30,23 @@ def parejo(z, px, c=0.05):
 def nitidez(z): a = _luz(np.asarray(z).astype(np.float32)); return float(np.abs(a - ndimage.gaussian_filter(a, 1.5)).mean() / max(20.0, a.mean()))
 
 
-def mejores_trozos(im, libre, px, lados=(0.5, 0.35, 0.25), n=6, tope=0.075):
-    """im: superficie enderezada; libre: donde se ve sin nada delante. → los n trozos más nítidos del material que más se repite, y cuántos había"""
-    h, w = libre.shape; S = np.pad(libre.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0))); T = []
-    for lado in lados:
-        k = int(lado * px)
-        for y in range(0, h - k, max(1, k // 3)):
-            for x in range(0, w - k, max(1, k // 3)):
-                if S[y + k, x + k] - S[y, x + k] - S[y + k, x] + S[y, x] > 0.985 * k * k: T.append((y, x, k))
-        T = T[:: max(1, len(T) // 160)]; Q = [(im[y:y + k, x:x + k], y, x, k) for y, x, k in T]; Q = [q for q in Q if parejo(q[0], px) < tope]
-        if len(Q) >= 3: break
-        T = [] if lado != lados[-1] else T
+def mejores_trozos(im, libre, px, lados=(0.5, 0.35, 0.25), n=6, tope=0.075, manda=False):
+    """im: superficie enderezada; libre: donde se ve sin nada delante. → los n trozos más nítidos del material que más se repite, y cuántos había.
+    manda: el material tiene que ser el que más sitio ocupa (si no, se admite más variación dentro del trozo: el parqué tiene tablas de varios tonos)"""
+    h, w = libre.shape; S = np.pad(libre.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0))); T = []; gen = None
+    if manda and libre.sum() > 400: q = np.asarray(im)[libre][:: max(1, int(libre.sum()) // 20000)].astype(float); gen = _comun(q)
+    for tope_ in ((tope, 0.13, 0.2) if manda else (tope,)):
+        T = []
+        for lado in lados:
+            k = int(lado * px)
+            for y in range(0, h - k, max(1, k // 3)):
+                for x in range(0, w - k, max(1, k // 3)):
+                    if S[y + k, x + k] - S[y, x + k] - S[y + k, x] + S[y, x] > 0.985 * k * k: T.append((y, x, k))
+            T = T[:: max(1, len(T) // 160)]; Q = [(im[y:y + k, x:x + k], y, x, k) for y, x, k in T]; Q = [q for q in Q if parejo(q[0], px) < tope_]
+            if gen is not None: Q = [q for q in Q if _iguales(np.median(q[0].reshape(-1, 3), 0), gen)]
+            if len(Q) >= 3: break
+            T = [] if lado != lados[-1] else T
+        if Q: break
     if not Q: return [], 0
     M = np.array([np.median(q[0].reshape(-1, 3), 0) for q in Q], float); F = np.c_[np.log(M.mean(1) + 8), 12 * M / np.maximum(M.sum(1, keepdims=True), 1)]; V = np.abs(F[:, None] - F[None]).max(2) < 0.38; k = int(V.sum(1).argmax()); I = sorted(np.where(V[k])[0], key=lambda i: -nitidez(Q[i][0])); E = []
     for i in I:                                                               # separados entre sí
@@ -48,6 +54,17 @@ def mejores_trozos(im, libre, px, lados=(0.5, 0.35, 0.25), n=6, tope=0.075):
         if all(abs(q[1] - e[1]) >= 0.8 * q[3] or abs(q[2] - e[2]) >= 0.8 * q[3] for e in E): E.append(q)
         if len(E) == n: break
     return [q[0] for q in E], len(I)
+
+
+def _rasgo(m): m = np.asarray(m, float); return np.r_[np.log(m.mean() + 8), 12 * m / max(1.0, m.sum())]
+
+
+def _iguales(a, b): d = np.abs(_rasgo(a) - _rasgo(b)); return d[0] < 0.6 and d[1:].max() < 0.55
+
+
+def _comun(P):
+    """el color que más se repite (no la media): el punto con más vecinos parecidos"""
+    F = np.c_[np.log(P.mean(1) + 8), 12 * P / np.maximum(P.sum(1, keepdims=True), 1)]; k = np.random.default_rng(0).choice(len(F), min(300, len(F)), replace=False); V = np.array([(np.abs(F - F[i]) < [0.45, 0.45, 0.45, 0.45]).all(1).sum() for i in k]); i = k[int(V.argmax())]; return np.median(P[(np.abs(F - F[i]) < [0.45, 0.45, 0.45, 0.45]).all(1)], 0)
 
 
 def suelo_libre(X, B, vista, px, alto=1.2):
@@ -58,6 +75,19 @@ def suelo_libre(X, B, vista, px, alto=1.2):
     z = X[:, 2]; en = ndimage.binary_dilation(rej((z > 0.12) & (z < alto), 0.05) > 2, iterations=1); hay = ndimage.binary_closing(np.pad(rej(np.abs(z) < 0.04, 0.1) >= 2, 2), iterations=2)[2:-2, 2:-2]
     y, x = (h - 1 - np.arange(h)) / px, np.arange(w) / px; a = lambda G, c: G[np.clip((y / c).astype(int), 0, G.shape[0] - 1)][:, np.clip((x / c).astype(int), 0, G.shape[1] - 1)]
     return vista & a(hay, 0.1) & ~a(en, 0.05)
+
+
+def como_la_nube(im, X, C, B, px, c=0.1):
+    """(24 dic) donde la planta enderezada tiene el color que la nube da al suelo de ese sitio. Lo demás es el frente de un mueble que se coló en la foto aplastado contra el suelo"""
+    h, w = im.shape[:2]; m = np.abs(X[:, 2]) < 0.03; q, k = X[m], C[m].astype(np.float32); W, D = B["x1"] - B["x0"], B["y1"] - B["y0"]; nx, ny = int(W / c) + 1, int(D / c) + 1; i, j = ((q[:, 0] - B["x0"]) / c).astype(int), ((q[:, 1] - B["y0"]) / c).astype(int); ok = (i >= 0) & (i < nx) & (j >= 0) & (j < ny); G = np.ones((ny, nx), bool)
+    if ok.sum() < 50: return np.ones((h, w), bool)
+    o = np.lexsort((j[ok] * nx + i[ok],)); cl = (j[ok] * nx + i[ok])[o]; K = k[ok][o]; u, ini = np.unique(cl, return_index=True); fin = np.r_[ini[1:], len(cl)]
+    for a, s0, s1 in zip(u, ini, fin):
+        if s1 - s0 < 3: continue
+        y, x = divmod(int(a), nx); r0, r1, c0, c1 = max(0, int(h - (y + 1) * c * px)), max(0, int(h - y * c * px)), int(x * c * px), int((x + 1) * c * px); z = im[r0:r1, c0:c1]
+        if z.size < 30: continue
+        p, r = np.median(K[s0:s1], 0) + 4, np.median(z.reshape(-1, 3), 0) + 4; G[y, x] = np.abs(p / p.sum() - r / r.sum()).max() < 0.075 and 0.4 < r.sum() / p.sum() < 2.5
+    y, x = np.clip(((h - 1 - np.arange(h)) / px / c).astype(int), 0, ny - 1), np.clip((np.arange(w) / px / c).astype(int), 0, nx - 1); return G[y][:, x]
 
 
 def _corte(e):

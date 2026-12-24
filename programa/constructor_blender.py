@@ -234,6 +234,7 @@ except NameError:
     AQUI_PROG = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("-P") + 1]))
 exec(open(os.path.join(AQUI_PROG, "modelos_pro.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_casa.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_cosas.py"), encoding="utf8").read())
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
 
@@ -272,9 +273,14 @@ for p in E["paredes"]:
         if q.get("azulejo"): en_pared(azulejo_pro(f"azulejo_{p['nombre']}{k}", q, q["azulejo"]["img"], huecos), p["a"], p["b"])
     for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):
-        eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_)
-        cuadro_pared(f"cuadro_{p['nombre']}{k}", ((p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"]), eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
+        eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_); a_ = (p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"])
+        if "marco_ancho" in c or c.get("lienzo") or c.get("espejo"):          # (24 dic) lámina y marco por separado
+            mm_ = None if not c.get("marco") else mat(f"marco_{p['nombre']}{k}", tuple(c["marco"]), metal=0.8, rough=0.34) if c.get("marco_metal") else acabado(f"marco_{p['nombre']}{k}", c["marco"])
+            en_pared(cuadro_enmarcado(f"cuadro_{p['nombre']}{k}", c["u1"] - c["u0"], c["z0"], c["z1"], m_espejo() if c.get("espejo") else mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.7 if c.get("lienzo") else 0.22, coat=0.0 if c.get("lienzo") else 0.6),
+                                      mm_ or (mat("marco_espejo", (176, 170, 158), metal=0.85, rough=0.25) if c.get("espejo") else None), an=c.get("marco_ancho", 0.03), lienzo=bool(c.get("lienzo")) and not c.get("espejo")), a_, p["b"]); continue
+        cuadro_pared(f"cuadro_{p['nombre']}{k}", (a_, eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
                      acabado(f"marco_{p['nombre']}{k}", c.get("marco", (40, 38, 36))), mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.25, coat=0.5))
+    for k, q in enumerate(p.get("espejos") or []): en_pared(puertas_espejo(f"espejo_{p['nombre']}{k}", q["u0"], q["u1"], min(H - 0.02, q["z1"]), q.get("hojas", 1)), p["a"], p["b"])
     if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos, RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
     for k_, q_ in enumerate(p.get("galerias") or []): en_pared([ob_ for ob_ in galeria_tela(f"galeria_{p['nombre']}_{k_}", q_["u1"] - q_["u0"], q_["z0"], q_["z1"], tuple(q_["color"]))], [p["a"][0] + (p["b"][0] - p["a"][0]) / L_ * q_["u0"], p["a"][1] + (p["b"][1] - p["a"][1]) / L_ * q_["u0"]], p["b"])
     for k_, q_ in enumerate(p.get("paneles") or []): en_pared([caja(f"panel_{p['nombre']}_{k_}", q_["u0"], q_["u1"], -0.012, 0, q_["z0"], q_["z1"], mat(f"panel_{p['nombre']}_{k_}", tuple(q_["color"]), rough=0.12, coat=0.6), bev=0.002)], p["a"], p["b"])
@@ -476,7 +482,7 @@ def plantilla(o):
     if CASA:   # (23 dic) modelos_casa.py
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
         fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
-        PRO.update(lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
+        PRO.update(lampara_techo=lambda: lampara_techo_segun(o, ex, ey, z0, z1, H), lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_pro))
         if o.get("opaca") and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
@@ -633,6 +639,7 @@ for o in E["objetos"]:
         plantilla(o)
     except Exception as ex_:
         print("FALLO plantilla", o["id"], o["tipo"], ex_)
+if CASA: poner_cosas()
 
 # ------------------------------------------------------------------ corrección de color mueble a mueble (la calculan las fichas comparando con la foto)
 def corregir_color(ob, corr):

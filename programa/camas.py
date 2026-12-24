@@ -1,0 +1,97 @@
+"""(24 dic) La cama, como está: cuántas almohadas y cojines tiene, dónde y de qué color (o ninguna, si la colcha la tapa entera), y si de verdad lleva cabecero, piecero o laterales.
+Antes se ponían siempre dos almohadas y un cabecero en cuanto había algo alto detrás, aunque fuera la cómoda de al lado."""
+import math, os
+import numpy as np
+from PIL import Image
+import geometria as g
+import verificador as ve
+from cojines import desgirar
+
+
+def ejes(o):
+    """centro en planta, eje de los pies (de la cabecera a los pies), eje a lo ancho, medio largo y medio ancho"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); n = {"x0": (-1, 0), "x1": (1, 0), "y0": (0, -1), "y1": (0, 1)}[o["frente"]]; p = np.array([c * n[0] - s * n[1], s * n[0] + c * n[1]]); L, A = (b["sx"] / 2, b["sy"] / 2) if n[0] else (b["sy"] / 2, b["sx"] / 2)
+    return np.array([b["cx"], b["cy"]]), p, np.array([-p[1], p[0]]), L, A
+
+
+def mejores_vistas(cams, o, zc, n=4):
+    """fotos donde la parte de arriba de la cama sale entera, grande y despejada"""
+    c0, p, q, L, A = ejes(o); Q = np.array([[*(c0 + p * L * u + q * A * v), zc + 0.04] for u in np.linspace(-0.9, 0.9, 7) for v in np.linspace(-0.85, 0.85, 5)]); V = []
+    for i, c in enumerate(cams):
+        d = float(np.hypot(*(c.C[:2] - c0))); al = c.C[2] - zc
+        if al < 0.35 or d > 5.5: continue
+        u, v, z = c.proyectar(Q); k = (z > 0.2) & (u > 3) & (v > 3) & (u < c.w - 3) & (v < c.h - 3)
+        if k.mean() < 0.4: continue
+        V.append((float(k.mean()) * min(1.0, al / max(0.3, d) * 1.6) * min(1.0, 2.2 / max(0.5, d)), i))
+    out = []
+    for s, i in sorted(V, reverse=True)[:30]:
+        ok = g.visibles(cams[i], Q, margen=0.25, tol=0.15)[0].mean(); cams[i].libre()
+        if ok > 0.3 and all(abs(i - j) > max(4, len(cams) // 30) for _, j in out): out.append((s * ok, i))
+        if len(out) == n: break
+    return [i for _, i in sorted(out, reverse=True)]
+
+
+def en_plano(c, px, z):
+    """el punto de la foto llevado al plano horizontal de altura z"""
+    d = np.linalg.inv(np.asarray(c.R)) @ np.array([(px[0] - c.cx) / c.fx, (px[1] - c.cy) / c.fy, 1.0])
+    if abs(d[2]) < 1e-6: return None
+    t = (z - c.C[2]) / d[2]; return c.C + d * t if t > 0 else None
+
+
+def almohadas(o, cams, detectar, zc):
+    """→ lista [dict(u, v, w, voto, color, foto, lado)] (u: de −1 cabecera a 1 pies; v: a lo ancho en metros desde el centro) o None si no se ha podido mirar"""
+    I = mejores_vistas(cams, o, zc)
+    if not I: return None
+    c0, p, q, L, A = ejes(o); b = o["caja"]; T = []; z_ = zc + 0.09
+    for orden, i in enumerate(I):
+        c = cams[i]; E = ve.superficie(dict(b, z1=max(b["z1"], zc + 0.35))); u, v, z = c.proyectar(E); k_ = z > 0.1; k = ve.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); H, W = im.shape[:2]
+        r = ve.girar_caja((max(0, u[k_].min()), max(0, v[k_].min()), min(c.w, u[k_].max()), min(c.h, v[k_].max())), c.w, c.h, k); m = 0.05 * max(r[2] - r[0], r[3] - r[1]); r = [int(max(0, r[0] - m)), int(max(0, r[1] - m)), int(min(W, r[2] + m)), int(min(H, r[3] + m))]
+        if min(r[2] - r[0], r[3] - r[1]) < 70: continue
+        f = Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy()); w_, h_ = f.size; f2 = f.resize((w_ * 2, h_ * 2), Image.BICUBIC) if max(w_, h_) < 500 else f; D = []
+        for et, s, u0, u1, v0, v1 in sorted(detectar(f2, ("pillow. bed.", "cushion. pillow on a bed.")), key=lambda q: -q[1]):
+            if "pillow" not in et and "cushion" not in et or "bed" in et and "pillow" not in et: continue
+            a = (r[0] + u0 * w_, r[1] + (1 - v1) * h_, r[0] + u1 * w_, r[1] + (1 - v0) * h_); P = [en_plano(c, desgirar(px, c.w, c.h, k), z_) for px in (((a[0] + a[2]) / 2, (a[1] + a[3]) / 2), (a[0], (a[1] + a[3]) / 2), (a[2], (a[1] + a[3]) / 2))]
+            if any(x is None for x in P): continue
+            uc, vc, an = float((P[0][:2] - c0) @ p) / L, float((P[0][:2] - c0) @ q), float(np.hypot(*(P[1][:2] - P[2][:2])))
+            if not 0.22 < an < 1.05 or abs(uc) > 1.12 or abs(vc) > A + 0.15: continue
+            if any(max(0, min(a[2], z[2]) - max(a[0], z[0])) * max(0, min(a[3], z[3]) - max(a[1], z[1])) > 0.6 * min((a[2] - a[0]) * (a[3] - a[1]), (z[2] - z[0]) * (z[3] - z[1])) for z, *_ in D): continue
+            D.append((a, s, uc, vc, an))
+        for a, s, uc, vc, an in D:
+            t = im[int(a[1] + 0.22 * (a[3] - a[1])):int(a[3] - 0.22 * (a[3] - a[1])), int(a[0] + 0.22 * (a[2] - a[0])):int(a[2] - 0.22 * (a[2] - a[0]))]
+            if min(t.shape[:2]) < 8: continue
+            ga = np.array(getattr(c, "gan", np.ones(3)), float); T.append(dict(u=float(np.clip(uc, -1, 1)), v=float(np.clip(vc, -A + 0.2, A - 0.2)), w=an, voto=float(s), vista=orden, foto=t, lado=min(t.shape[:2]), color=[int(x) for x in np.clip(np.median(t.reshape(-1, 3), 0) * ga, 0, 255)]))
+    C = []
+    for q_ in sorted(T, key=lambda q: -(q["voto"] * (1.0 if q["vista"] == 0 else 0.85))):
+        if not any(abs(q_["v"] - z["v"]) < 0.36 and abs(q_["u"] - z["u"]) * L < 0.40 for z in C): C.append(q_)
+    d = o["cama"]; viva = lambda c: max(c) - min(c) > 0.4 * max(c); hue = lambda c: math.degrees(math.atan2(math.sqrt(3) * (c[1] - c[2]), 2 * c[0] - c[1] - c[2]))
+    for k in ("color_brazos", "color_base"):                                  # del rojo de los brazos: es el brazo, no una almohada
+        c = d.get(k)
+        if c and viva(c): C = [q_ for q_ in C if not viva(q_["color"]) or abs((hue(q_["color"]) - hue(c) + 180) % 360 - 180) > 22]
+    if len(I) > 1: C = [q_ for q_ in C if q_["voto"] > 0.60 or q_["voto"] > 0.30 and sum(z["vista"] != q_["vista"] and abs(z["v"] - q_["v"]) < 0.35 and abs(z["u"] - q_["u"]) * L < 0.45 for z in T) >= 1]
+    return C
+
+
+def poner(t, o, cams, P, C, detectar):
+    """P, C: los puntos de la propia cama (no los de alrededor) y su color. Completa o["cama"]"""
+    d = o["cama"]; zc = d.get("alto_colchon", 0.5); R = almohadas(o, cams, detectar, zc)
+    if R is None: t.log("cama: no hay fotos buenas para ver las almohadas"); return
+    if R and not (d.get("costado_n") or d.get("costado_p")) and (len(R) > 1 or not d.get("con_cabecero")) and np.mean([q["u"] for q in R]) > 0.25 and sum(q["voto"] for q in R if q["u"] > 0.3) > 1.5 * sum(q["voto"] for q in R if q["u"] < -0.3):      # las almohadas están en la otra punta: la cabecera es esa
+        o["frente"] = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}[o["frente"]]; t.log(f"cama: las almohadas están al otro lado; pies hacia {o['frente']}")
+        for q in R: q["u"], q["v"] = -q["u"], -q["v"]
+        a, b = d.pop("costado_n", None), d.pop("costado_p", None); d.pop("piecero", None); d["con_cabecero"] = False
+        if a: d["costado_p"] = a
+        if b: d["costado_n"] = b
+    c0, p, q_, L, A = ejes(o); lista = [q for q in R if q["u"] < 0.2]
+    d["almohadas"] = [dict(v=round(q["v"], 3), u=round(q["u"], 3), w=round(float(np.clip(q["w"], 0.38, 0.75)), 3), color=q["color"]) for q in sorted(lista, key=lambda q: (q["u"], q["v"]))][:6]
+    if len(P) > 200:                                                          # cabecero y piecero: con los puntos de la cama, y a todo lo ancho
+        u, v = ((P[:, :2] - c0) @ p) / L, (P[:, :2] - c0) @ q_
+        for nm, k in (("cabecero", u < -0.86), ("piecero", u > 0.86)):
+            m = k & (P[:, 2] > zc + 0.13) & (P[:, 2] < zc + 1.1); tr = np.bincount(np.clip(((v[m] / A + 1) / 2 * 10).astype(int), 0, 9), minlength=10) >= 4 if m.sum() else np.zeros(10, bool)
+            if tr.mean() >= 0.6: alto = float(np.percentile(P[m][:, 2], 92))
+            else: alto = 0.0
+            if nm == "cabecero":
+                d["con_cabecero"] = bool(alto) or bool(d.get("con_cabecero") and tr.mean() >= 0.4)
+                if alto: d["alto_cabecero"] = float(np.clip(alto, zc + 0.15, zc + 0.85)); d["color_cabecero"] = [int(x) for x in np.median(C[m], 0)]
+            elif not alto: d.pop("piecero", None)
+            else: d["piecero"] = float(np.clip(alto, zc + 0.10, zc + 0.6)); d.setdefault("color_brazos", [int(x) for x in np.median(C[m], 0)])
+    t.log(f"cama: {len(d['almohadas'])} almohadas a la vista " + ", ".join(f"({q['u']:+.2f}, {q['v']:+.2f} m) {q['color']}" for q in d["almohadas"]) + f"; cabecero {'de ' + format(d.get('alto_cabecero', 0), '.2f') + ' m' if d.get('con_cabecero') else 'no'}, piecero {format(d['piecero'], '.2f') + ' m' if d.get('piecero') else 'no'}")

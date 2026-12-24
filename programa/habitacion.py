@@ -281,3 +281,22 @@ def vanos(P, W, H):
             alto = [int(np.argmax(ocu[i, 17:])) + 17 for i in I if ocu[i, 17:].any()]; z1 = float(np.clip(np.median(alto) * 0.1, 1.95, H)) if len(alto) > 0.4 * len(I) else (H if u1 - u0 > 1.3 else 2.05)
             out.setdefault(w["nombre"], []).append(dict(u0=round(u0, 3), u1=round(u1, 3), z1=round(z1, 3)))
     return out
+
+
+def por_donde_entra(VA, W, cams, H, ancho=0.82):
+    """(24 dic) si quien graba atraviesa una pared, ahí hay una puerta, aunque la hoja abierta la tape en la nube. Añade a VA los pasos que falten → cuántos"""
+    C = np.array([np.asarray(c.C, float)[:2] for c in cams]); n_ = 0
+    for w in W:
+        a, L = np.array(w["a"], float), w["L"]; e = (np.array(w["b"], float) - a) / L; d, u = (C - a) @ np.array([e[1], -e[0]]), (C - a) @ e; X = []
+        if L < 0.6: continue
+        for i in range(len(C) - 1):
+            if (d[i] >= 0) == (d[i + 1] >= 0): continue
+            k = d[i] / (d[i] - d[i + 1]); uc = float(u[i] + k * (u[i + 1] - u[i]))
+            if not -0.05 < uc < L + 0.05 or np.hypot(*(C[i + 1] - C[i])) > 1.0: continue
+            f = d[max(0, i - 14):i + 1] if d[i] < 0 else d[i + 1:i + 16]; de = d[i + 1:i + 16] if d[i] < 0 else d[max(0, i - 14):i + 1]
+            if f.min() < -0.35 and de.max() > 0.35: X.append(uc)              # de verdad va al otro lado, no es que roce la pared
+        if not X: continue
+        uc = float(np.median(X))
+        if any(q["u0"] - 0.15 < uc < q["u1"] + 0.15 for q in VA.get(w["nombre"], [])): continue
+        an = min(ancho, L - 0.06); u0 = float(np.clip(uc - an / 2, 0.03, L - an - 0.03)); VA.setdefault(w["nombre"], []).append(dict(u0=round(u0, 3), u1=round(u0 + an, 3), z1=round(min(2.05, H - 0.1), 3), camara=True)); n_ += 1
+    return n_

@@ -1,0 +1,109 @@
+"""(24 dic) Los cuadros, como son: se busca su borde exacto en la foto (aunque salga algo torcido), se endereza, y se separa el marco de la lámina.
+El marco se dibuja de verdad, con su ancho y su color (dorado, negro, madera…); antes la foto llevaba ya su marco y encima se le ponía otro.
+Y si es un espejo (lo dice el detector y lo que se ve dentro cambia al moverse la cámara), se pone un espejo."""
+import math, numpy as np
+from PIL import Image
+from scipy import ndimage
+from alfombras import _lab
+
+
+def _linea(G, F, lado, busca, tramo, n=48):
+    """el borde del cuadro por ese lado: por fuera es pared (F = 0) y por dentro ya no (F = 1); G = cuánto cambia el color justo ahí, para afinar. lado: «izq», «der», «arr», «aba»;
+    busca: (desde, hasta) contando desde el borde de la imagen hacia dentro; tramo: (a, b) a lo largo → (posición al principio del tramo, al final, nota) o None"""
+    gira = lambda M: {"izq": M, "der": M[:, ::-1], "arr": M.T, "aba": M[::-1].T}[lado]; G, F = gira(G), gira(F); h, w = G.shape; a, b = tramo; y = np.linspace(a, b, n).astype(int).clip(0, h - 1); lo, hi = max(2, busca[0]), min(w - 6, busca[1]); inc = max(2, int(0.07 * (b - a)))
+    if hi - lo < 3 or b - a < 12: return None
+    f = F[y].astype(np.float32); g = G[y]; g = g / max(2.0, float(np.percentile(g, 98))); C = np.hstack([np.zeros((n, 1), np.float32), f.cumsum(1)])                       # medias rápidas por filas
+    x0 = np.arange(lo, hi); D = np.unique(np.r_[np.arange(-inc, inc + 1, max(1, inc // 9)), 0]); P = np.clip(np.round(x0[:, None, None] + D[None, :, None] * np.linspace(0, 1, n)[None, None]).astype(int), 2, w - 6); I = np.arange(n)[None, None]
+    fuera = (C[I, P - 1] - C[I, np.maximum(0, P - 9)]) / np.maximum(1, P - 1 - np.maximum(0, P - 9)); den = (C[I, P + 5] - C[I, P + 1]) / 4                          # tira de fuera (8 puntos) y de dentro (4)
+    s = np.minimum(den - fuera, 0.9).mean(2) + 0.35 * np.minimum(np.maximum(g[I, P], np.maximum(g[I, P - 1], g[I, P + 1])), 1).mean(2) - 0.004 * np.abs(D)[None] / inc * 5; i, j = np.unravel_index(int(s.argmax()), s.shape)
+    return (float(x0[i]), float(x0[i] + D[j]), float(s[i, j])) if (den - fuera)[i, j].mean() > 0.38 else None
+
+
+def esquinas(im, px, m, vista=None):
+    """im: trozo de pared enderezado con el cuadro y m metros de margen. → las cuatro esquinas del marco (arriba izq, arriba der, abajo der, abajo izq) en puntos, o None"""
+    H, W = im.shape[:2]; k = int(m * px); L = _lab(im); a = ndimage.gaussian_filter(L, (1.4, 1.4, 0)); gx, gy = np.abs(ndimage.convolve1d(a, [1, 1, 0, -1, -1], axis=1)).max(2) / 2, np.abs(ndimage.convolve1d(a, [1, 1, 0, -1, -1], axis=0)).max(2) / 2; an, al = W - 2 * k, H - 2 * k
+    if min(an, al) < 24: return None
+    ani = np.ones((H, W), bool); ani[k:H - k, k:W - k] = False
+    if vista is not None: ani &= vista
+    if ani.sum() < 200: return None
+    q = L[ani]; c = np.median(q, 0)
+    for _ in range(4): d = np.abs(q - c) @ [0.6, 1.0, 1.0]; c = np.median(q[d <= max(6, np.percentile(d, 55))], 0)      # el color de la pared: el que más se repite alrededor
+    dif = np.sqrt((0.55 * (a[..., 0] - c[0])) ** 2 + (a[..., 1] - c[1]) ** 2 + (a[..., 2] - c[2]) ** 2); ru = float(np.percentile(dif[ani], 50)); F = np.clip((dif - max(3.0, 1.5 * ru)) / 7.0, 0, 1)
+    bh, bv = (0, k + int(0.16 * an)), (0, k + int(0.16 * al)); ty, tx = (k + int(0.10 * al), H - k - int(0.10 * al)), (k + int(0.10 * an), W - k - int(0.10 * an))
+    I, D_, A, B = _linea(gx, F, "izq", bh, ty), _linea(gx, F, "der", bh, ty), _linea(gy, F, "arr", bv, tx), _linea(gy, F, "aba", bv, tx)
+    if any(q is None for q in (I, D_, A, B)): return None
+    vert = lambda q, der: ((W - 1 - q[0], ty[0]), (W - 1 - q[1], ty[1])) if der else ((q[0], ty[0]), (q[1], ty[1])); hori = lambda q, aba: ((tx[0], H - 1 - q[0]), (tx[1], H - 1 - q[1])) if aba else ((tx[0], q[0]), (tx[1], q[1]))
+
+    def corte(p, q):
+        (x1, y1), (x2, y2), (x3, y3), (x4, y4) = *p, *q; d = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4); a_, b_ = x1 * y2 - y1 * x2, x3 * y4 - y3 * x4; return ((a_ * (x3 - x4) - (x1 - x2) * b_) / d, (a_ * (y3 - y4) - (y1 - y2) * b_) / d) if abs(d) > 1e-6 else (1e9, 1e9)
+    i, d, ar, ab = vert(I, False), vert(D_, True), hori(A, False), hori(B, True); E = np.array([corte(i, ar), corte(d, ar), corte(d, ab), corte(i, ab)])
+    if (E < -3).any() or (E[:, 0] > W + 3).any() or (E[:, 1] > H + 3).any(): return None
+    l = [np.hypot(*(E[(j + 1) % 4] - E[j])) for j in range(4)]
+    if min(l) < 20 or not 0.88 < l[0] / l[2] < 1.14 or not 0.88 < l[1] / l[3] < 1.14 or not 0.72 < (l[0] + l[2]) / 2 / an < 1.3 or not 0.72 < (l[1] + l[3]) / 2 / al < 1.3: return None
+    return E
+
+
+def enderezar(im, E):
+    w, h = int(round((np.hypot(*(E[1] - E[0])) + np.hypot(*(E[2] - E[3]))) / 2)), int(round((np.hypot(*(E[3] - E[0])) + np.hypot(*(E[2] - E[1]))) / 2)); O = np.array([(0, 0), (w, 0), (w, h), (0, h)], float); A, b = [], []
+    for (x, y), (u, v) in zip(O, E): A += [[x, y, 1, 0, 0, 0, -u * x, -u * y], [0, 0, 0, x, y, 1, -v * x, -v * y]]; b += [u, v]
+    c = np.linalg.solve(np.array(A), np.array(b)); return np.asarray(Image.fromarray(im).transform((w, h), Image.PERSPECTIVE, tuple(c), Image.BICUBIC))
+
+
+def marco(im, px):
+    """im: el cuadro ya enderezado y justo por su borde. → dict(ancho (m), color, metal, relieve) del marco, o None si no lleva (un lienzo)"""
+    h, w = im.shape[:2]; L = _lab(im); T = min(int(0.13 * px), int(0.24 * min(h, w)))
+    if T < 6: return None
+    def lados(d): m_ = d + 2; return L[m_:h - m_, d], L[m_:h - m_, w - 1 - d], L[d, m_:w - m_], L[h - 1 - d, m_:w - m_]
+    P = np.array([[np.median(q, 0) for q in lados(d)] for d in range(T)]); V = np.array([[np.median(np.abs(q - np.median(q, 0)).max(1)) for q in lados(d)] for d in range(T)]); R = np.median(P, 1)          # color de cada anillo, y cuánto cambia a lo largo
+    e = max(2, int(0.004 * px)); f0 = np.median(R[e:max(e + 2, int(0.010 * px))], 0); cr = float(np.hypot(*f0[1:])); esc_ = None
+    S = np.zeros((T, 4))
+    for d in range(3, T - 3): S[d] = np.abs(P[d + 2] - P[d - 2]).max(1)       # salto de color al pasar por ahí, en cada lado
+    S = ndimage.maximum_filter1d(S, 5, axis=0); s = np.sort(S, 1)[:, 1]; tope = max(7.0, 0.32 * s.max())
+    for d in range(max(3, int(0.005 * px)), T - 4):
+        if s[d] < tope or s[d] < s[max(0, d - 2):d + 3].max(): continue
+        den = np.median(R[d + 3:d + 3 + max(4, int(0.012 * px))], 0) if d + 5 < T else R[-1]; c2 = float(np.hypot(*den[1:]))
+        if cr > 17: otro = c2 < 0.55 * cr or float(f0[1:] @ den[1:]) / max(1e-3, cr * c2) < 0.8          # dorado o madera: mientras siga el mismo tono (claro u oscuro), son molduras del marco
+        else: otro = abs(den[0] - f0[0]) > 16 or np.abs(den[1:] - f0[1:]).max() > 9
+        if otro: esc_ = d; break
+    if esc_ is None or np.median(V[e:max(e + 1, esc_ - 1)]) > 13: return None                                # sin raya común en los cuatro lados, o cada punto de un color: es la propia lámina
+    q = np.concatenate([np.concatenate([im[2:h - 2, d], im[2:h - 2, w - 1 - d], im[d, 2:w - 2], im[h - 1 - d, 2:w - 2]]) for d in range(e, max(e + 1, esc_ - 2))]).astype(float); l = q.mean(1); col = np.median(q[(l >= np.percentile(l, 40)) & (l <= np.percentile(l, 90))], 0); la = _lab(col[None, None])[0, 0]
+    oro = la[1] > -3 and la[2] > 24 and 35 < la[0] < 85 and float(np.percentile(R[e:esc_, 0], 90) - np.percentile(R[e:esc_, 0], 10)) > 7   # amarillo y con brillos: metal
+    return dict(ancho=float(np.clip(esc_ / px, 0.008, 0.13)), color=[int(v) for v in col], metal=bool(oro), relieve=float(np.percentile(R[e:max(e + 2, esc_), 0], 90) - np.percentile(R[e:max(e + 2, esc_), 0], 10)))
+
+
+def separar(im, px, m, vista=None):
+    """→ dict(lamina (imagen), esquinas, marco, du0, du1, dz0, dz1) o None. Los d… dicen cuánto se mueve cada lado respecto a la caja del detector (metros)"""
+    E = esquinas(im, px, m, vista)
+    if E is None: return None
+    R = enderezar(im, E); H, W = im.shape[:2]; k = m * px; x0, x1, y0, y1 = (E[0, 0] + E[3, 0]) / 2, (E[1, 0] + E[2, 0]) / 2, (E[0, 1] + E[1, 1]) / 2, (E[2, 1] + E[3, 1]) / 2; M = marco(R, px)
+    d = int(round(M["ancho"] * px)) + 1 if M else 1; d = min(d, R.shape[0] // 3, R.shape[1] // 3)
+    return dict(lamina=np.ascontiguousarray(R[d:-d, d:-d]), entero=R, marco=M, du0=(x0 - k) / px, du1=(x1 - (W - k)) / px, dz0=((H - k) - y1) / px, dz1=(k - y0) / px)
+
+
+def como_la_pared(color, im, vista, px, m):
+    """¿el «marco» es del color de la pared de alrededor?"""
+    k = int(m * px * 0.6); a = np.ones(im.shape[:2], bool); a[k:-k, k:-k] = False; a &= vista
+    if a.sum() < 100: return False
+    c, w = _lab(np.array(color, float)[None, None])[0, 0], np.median(_lab(im)[a], 0); return float(np.abs(c - w) @ [0.5, 1.0, 1.0]) < 13
+
+
+def a_juego(L):
+    """dos cuadros parecidos de tamaño y con el marco del mismo tono (dorado con dorado) llevan el mismo marco: el del que se vio con más brillo"""
+    F = [c for c in L if c.get("marco") and c.get("marco_ancho", 0) >= 0.025]; t = lambda c: np.array(c["marco"], float) / max(1.0, sum(c["marco"]))
+    for c in F:
+        q = max((q for q in F if q is not c and abs(q["marco_ancho"] - c["marco_ancho"]) < 0.02 and np.abs(t(q) - t(c)).max() < 0.05 and abs((q["z1"] - q["z0"]) - (c["z1"] - c["z0"])) < 0.12 and abs((q["u1"] - q["u0"]) - (c["u1"] - c["u0"])) < 0.12), key=lambda q: (bool(q.get("marco_metal")), max(q["marco"]) - min(q["marco"])), default=None)
+        if q and (q.get("marco_metal") and not c.get("marco_metal") or bool(q.get("marco_metal")) == bool(c.get("marco_metal")) and max(q["marco"]) - min(q["marco"]) > max(c["marco"]) - min(c["marco"])): c["marco"] = list(q["marco"]); c["marco_metal"] = q.get("marco_metal"); c["marco_ancho"] = q["marco_ancho"]
+
+
+def cambia(cams, origen, eu, up, an, al, normal, px=90):
+    """¿lo de dentro cambia de una foto a otra? Parecido medio entre fotos hechas desde sitios distintos: un cuadro da casi 1; un espejo, poco o nada. → (parecido, fotos)"""
+    import geometria as g
+    I = []; C = np.array(origen) + np.array(eu) * an / 2 + np.array(up) * al / 2
+    for c in sorted(cams, key=lambda c: np.linalg.norm(c.C - C) + 3 * (abs((c.C - C) @ normal) / max(1e-6, np.linalg.norm(c.C - C)) < 0.45)):
+        if (c.C - C) @ normal < 0.25 or any(np.linalg.norm(c.C - d.C) < 0.35 for d, _ in I): continue
+        im, cob = g.textura_nitida([c], np.array(origen), eu, up, an, al, normal=normal, px_m=px, max_cams=1); v = g.ULTIMA_MASCARA
+        if cob < 0.85: continue
+        I.append((c, ndimage.gaussian_filter(np.asarray(im).astype(np.float32).mean(2), 1.5)))
+        if len(I) == 5: break
+    N = [np.corrcoef(I[a][1].ravel(), I[b][1].ravel())[0, 1] for a in range(len(I)) for b in range(a) if I[a][1].std() > 2 and I[b][1].std() > 2]
+    return (float(np.median(N)) if N else None), len(I)
