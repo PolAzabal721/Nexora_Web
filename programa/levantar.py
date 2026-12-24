@@ -130,6 +130,28 @@ def fundir(S, minimo=0.35, junta=0.30):
     return sorted(T, key=lambda q: -q["peso"])
 
 
+def mas_fotos(S, F, rec, V, por_mueble=5, tope=40):
+    """(24 dic) los muebles que salen en pocas de las fotos miradas (la lavadora del rincón, un alto de cocina): en qué otras fotos los ha visto el detector → esas fotos, las que más muebles flojos enseñan primero"""
+    import revisor as rv
+    F = set(F); G = {}
+    for i, (f, l, s, b) in enumerate(rec):
+        if f not in F and s >= 0.25: G.setdefault(f, []).append((l, s, np.asarray(b, float)))
+    if not G: return []
+    K = [q for q in fundir(S) if q["n"] < por_mueble and q["peso"] > 0.2]; fs = sorted(G); M = np.zeros((len(K), len(fs)))
+    for a, q in enumerate(K):
+        r, fr, ok = rv.recuadros(V, q["b"])
+        for j, f in enumerate(fs):
+            if ok[f] and fr[f] > 0.45: M[a, j] = max([s * float(rv.iou(r[f], b)) for l, s, b in G[f] if rv.vale(q["gr"], l) >= 1] + [0])
+    M[M < 0.2] = 0; le = np.array([max(1, por_mueble - q["n"]) for q in K], float); out = []
+    while len(out) < tope and len(K):
+        g = (np.minimum(M, 1) * (le > 0)[:, None]).sum(0)
+        for j in out: g[max(0, j - 1):j + 2] = 0                              # de seguido enseñan lo mismo
+        j = int(g.argmax())
+        if g[j] < 0.25: break
+        out.append(j); le -= M[:, j] > 0
+    return sorted(fs[j] for j in out)
+
+
 # ------------------------------------------------------------------ qué dicen las cajas levantadas de cada candidata del revisor
 RASGOS = ["lv_es", "lv_fotos", "lv_peso", "lv_u1", "lv_u3", "lv_um", "lv_frac", "lv_p", "lv_otro", "lv_trozos", "lv_es_trozo", "lv_largo", "lv_ancho", "lv_alto", "lv_suelo", "lv_giro", "lv_miradas"]
 

@@ -54,3 +54,11 @@ def test_el_detector_lento_solo_mira_lo_que_se_usa():
         CFG["gdino_tipos"] = ["planta", "cortina"]; CFG["gdino_armario_lampara"] = True; u = eo.lo_que_usa_gdino(); assert u == {"planta", "cortina", "armario"} and [i for i, p in enumerate(eo.PASADAS) if u & set(p)] == [1, 2]
     finally:
         for k, v in a.items(): CFG.pop(k, None) if v is None else CFG.__setitem__(k, v)
+
+
+def test_mas_fotos_busca_las_que_ensenan_lo_poco_visto():
+    import revisor as rv
+    class C:
+        def __init__(s, x): s.R = np.array([[1, 0, 0], [0, 0, -1.0], [0, 1, 0]]); s.C = np.array([x, -3.0, 1.2]); s.t = -s.R @ s.C; s.fx = s.fy = 500.0; s.cx, s.cy = 320.0, 240.0; s.k1 = s.k2 = s.p1 = s.p2 = 0.0; s.w, s.h = 640, 480; s.d = {}
+    V = rv.Vistas([C(0.1 * i) for i in range(12)]); b = (0.4, 0.0, 0.6, 0.6, 0.0, 0.0, 0.9); r = rv.recuadros(V, b)[0]; S = [dict(f=0, l=0, s=0.8, p=0.8, b=[0, 0, 1, 1], caja=b)]; rec = [(f, 0, 0.8, r[f]) for f in range(12)]
+    F = lv.mas_fotos(S, [0, 6], rec, V); assert F and not {0, 6} & set(F) and len(F) <= 5 and lv.mas_fotos([dict(S[0], f=i) for i in range(6)], range(6), rec, V) == []
