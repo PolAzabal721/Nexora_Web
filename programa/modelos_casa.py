@@ -265,7 +265,7 @@ def frentes_pro(o, ex, ey, z0, z1):
                                uvs=[(p["u0"], (a0 + e - z0) / H_), (p["u1"], (a0 + e - z0) / H_), (p["u1"], (a1 - e - z0) / H_), (p["u0"], (a1 - e - z0) / H_)]))
             continue
         sy_ = -F + 0.0035 if o.get("con_marco") else yd; P.append(caja(nm + "_sombra", x0, x1, sy_ - 0.001, sy_ + 0.001, a0, a1, OSC))   # la junta se ve oscura
-        nf_ = f"{nm}_f{int(c[0]) // 12}_{int(c[1]) // 12}_{int(c[2]) // 12}"; FM = mat(nf_ + "_brillo", alb(c), rough=0.07, coat=1.0) if o.get("acabado") == "brillo" and not p.get("madera") else acabado(nf_, c, madera=p.get("madera"))      # (24 dic) lacado de brillo: refleja la habitación
+        nf_ = f"{nm}_f{int(c[0]) // 12}_{int(c[1]) // 12}_{int(c[2]) // 12}"; FM = mat(nf_ + "_brillo", alb(c), rough=0.07, coat=0.25) if o.get("acabado") == "brillo" and not p.get("madera") else acabado(nf_, c, madera=p.get("madera"))      # (24 dic) lacado de brillo: refleja la habitación
         if p["tipo"] == "cristal": FM = mat(nm + "_cristal", (40, 44, 46), rough=0.05, coat=1.0)
         if p["tipo"] == "espejo": FM = mat("espejo", (235, 238, 238), metal=1.0, rough=0.02)
         fc = -F - (0.006 if o.get("con_marco") else 0.0)
@@ -478,7 +478,7 @@ def mesa_segun(o, ex, ey, z0, z1):
         return P
     if e == "tv_cristal": return mueble_tv_cristal(o, ex, ey, z0, z1)
     if e == "cristal":
-        ah_ = o.get("vidrio") == "ahumado"; V = mat("vidrio_ahumado", (74, 74, 76), rough=0.02, transm=1.0) if ah_ else mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.16)
+        ah_ = o.get("vidrio") == "ahumado"; V = mat("vidrio_ahumado", (170, 171, 174), rough=0.02, transm=1.0) if ah_ else mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.16)
         if o.get("patas_que") in ("negras", "blancas", "madera"): MET = pata_de(nm, o, ct)
         if o.get("redonda") and z1 > 0.62 and ex + ey > 0.7:                 # (24 dic) de comedor: tapa redonda de canto pulido sobre tubos cruzados
             r = (ex + ey) / 2; T_ = torno(nm + "_tablero", [(0, 0), (r - 0.004, 0), (r, 0.003), (r, 0.009), (r - 0.004, 0.012), (0, 0.012)], V, c=(0, 0, z1 - 0.012), seg=128); T_.scale = (ex / r, ey / r, 1); P = [T_]

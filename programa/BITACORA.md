@@ -121,6 +121,26 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   de encima en las mismas columnas (`rodapie_pintado`): el reflejo del suelo lo teñía y salía de roble. Una franja pegada al techo es el propio techo.
 - Cortinas: se miran de cerca (`cortina_mirada`): el derrame de una ventana salía como una cortina turquesa. Focos del techo de menos de 15 cm, siempre empotrados (`techos.py`).
 - `detalles_pared.py` (`detalles_pared`): apliques (encendidos o no), interruptores, enchufes, termostato, reloj y rejillas, buscados en las fotos que enseñan las paredes de frente.
+- `modelos_camas.py` + `camas.clase` (`cama_clase`): cama de forja, de barrotes, de madera o tapizada, mirada en las fotos (una de forja salía como una caja tapizada). Taburetes de barra y sillas altas (`modelos_sillas.barra`).
+- `escaleras.py` (`escalera_clase`): escalera abierta (peldaños al aire, zanca de metal) o cerrada.
+- Un frente brillante no es un espejo (`espejo_mirado`): nevera y lacados se miran otra vez de cerca. `telas.estampada`: una tela lisa no lleva «dibujo» sacado de las sombras (salía atigrada).
+- Baldosa hidráulica: si la pieza ya tiene dibujo, no se vuelve a pintar encima. `etapa_detalle.las_que_cuelgan`: una lámpara que empieza por encima de 1,5 m y no está en la pared cuelga del techo.
+- `sillas.en_redondo` (`sillas_en_redondo`): alrededor de una mesa redonda, en círculo y cada una hacia donde se vio (antes, en los cuatro lados de la caja de la mesa).
+- Encimera: tapa todos los muebles de verdad de su tramo (uno en el rincón se quedaba abierto por arriba), se mira de qué es (`encimera_mirada`: madera, lisa o piedra) y qué aparato lleva debajo (de él depende la placa).
+- Colores con luz de bombilla: un color oscuro se tiñe más que uno claro; lacados, encimeras lisas y baldosas claras se corrigen más que la madera. La piel de una silla va tensa, casi sin arrugas.
+- `banco/dibujar.py` puede aprovechar lo ya detectado en otra pasada (cachés `dib24dic-` y `rev24dic-`), pero de las pasadas del revisor (51505133973 y 51507173272) NO quedó nada guardado: la ruta estaba mal en ese momento.
+- **Telas y pieles oscuras, fallo de fondo**: la pelusa de las telas reflejaba blanco (y cada tela, un 4 % de blanco más): un sofá azul oscuro o una alfombra granate salían grisáceos aunque la calibración los oscureciera. Ahora la pelusa
+  coge el color de la tela y casi no refleja. El tope de la calibración para los muebles pasa de −0,38 a −0,70 y se cuenta lo pedido en total (45662987: se aparta de las fotos 0,32 → 0,27; en fotos no usadas, 0,31 → 0,26).
+- El cristal deja pasar la luz (`mat`, rayos de sombra): debajo de una mesa de cristal estaba oscuro. El ahumado se ve a través.
+- `salientes.py` (`salientes_mueble`): una columna de cocina o un armario empotrado que llega casi al techo parecía pared y se dibujaba como un pilar. Cada saliente se mira de frente: si es un mueble, la pared pasa por detrás.
+  En 42899714 salen los dos que apunta Apple (y una chimenea de 45662987 se queda como pared, 0,08).
+- `modelos_alfombras.py` + `alfombras.clase` (`alfombra_clase`): de pelo largo (con hebras de verdad), de pelo corto, yute, persa con flecos, piel de oveja, y redondas.
+- `cocina.buscar_placa` (`placa_en_fotos`): los fuegos se buscan en las fotos a lo largo de la encimera cuando no salen en la vista desde arriba; debajo va el horno. La encimera acaba en el costado de la columna.
+- Radiadores que el detector no dio: `detalles_pared.radiador` los busca en las fotos de las paredes. Dos suelos: si solo cambia la luz (el suelo y las paredes amarillean a la vez), es el mismo (`solo_es_la_luz`).
+- `plantas._notas`: las frases se calculan una vez; el mismo resultado en menos tiempo.
+- **Medición del revisor terminada** (15:00): 174 casas con nota, 64,0 → 72,0; suben 109 y bajan 33. Eligiendo perfecto entre las cajas que ya se proponen: 89,8. Lo que más pesa: muebles sin ninguna caja (179), cajas tapadas por otra (134) y
+  armarios de más (164 de 316 sobrantes).
+- `banco/datos.py` + `banco-datos.yml` (se lanza con `banco/lanzar_datos.txt`): recoge de cada casa cámaras, recuadros, nube reducida, candidatas con sus huellas y fotos pequeñas, todo cifrado, para mejorar el reconocimiento sin volver a mirar los vídeos.
 - FALTA: medir si algo de esto cambia la nota del banco (no debería: es dibujo), y ver las doce casas de `lanzar_dibujos.txt` con el código nuevo.
 - En la máquina de esta sesión (8 GB) no caben a la vez la escena de una casa y otro proceso con GroundingDINO: el sistema los mata. Ir de uno en uno.
 

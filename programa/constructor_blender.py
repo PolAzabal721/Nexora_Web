@@ -77,7 +77,8 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
     o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0], o.inputs[0])
     b.inputs["Base Color"].default_value = srgb(color); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
-    if sheen: b.inputs["Sheen Weight"].default_value = sheen
+    if sheen:                                                                 # (24 dic) tela: la pelusa coge el color de la tela, no blanco, y casi no refleja. Con el brillo blanco de antes, un sofá azul oscuro o una alfombra granate salían grisáceos por mucho que se oscurecieran
+        b.inputs["Sheen Weight"].default_value = 0.35 * sheen; b.inputs["Sheen Tint"].default_value = (*[0.75 * v + 0.25 * v ** 0.5 for v in srgb(color)[:3]], 1.0); b.inputs["Specular IOR Level"].default_value = 0.14
     if coat: b.inputs["Coat Weight"].default_value = coat
     if transm: b.inputs["Transmission Weight"].default_value = transm
     if alpha < 1: b.inputs["Alpha"].default_value = alpha
@@ -109,8 +110,11 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
         L(nz.outputs[0], bp.inputs["Height"]); L(bp.outputs[0], b.inputs["Normal"])
     if pbr and pbr in BIB:
         relieve_pbr(nt, b, BIB[pbr], rough, pbr_tile, pbr_normal)
-    elif not emit and not metal and alpha >= 1:
+    elif not emit and not metal and alpha >= 1 and transm < 0.9:
         microdetalle(nt, b, rough)
+    if transm >= 0.9 and not n.startswith("vidrio_ventana"):                  # (24 dic) el cristal deja pasar la luz: antes daba sombra como si fuera de madera, y debajo de una mesa de cristal estaba oscuro
+        t_ = nt.nodes.new("ShaderNodeBsdfTransparent"); t_.inputs[0].default_value = (*[max(0.02, v) ** 0.5 for v in srgb(color)[:3]], 1.0); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMath"); mx.operation = "MAXIMUM"; L(lp.outputs["Is Shadow Ray"], mx.inputs[0]); L(lp.outputs["Is Diffuse Ray"], mx.inputs[1])
+        q = nt.nodes.new("ShaderNodeMixShader"); L(mx.outputs[0], q.inputs[0]); L(b.outputs[0], q.inputs[1]); L(t_.outputs[0], q.inputs[2]); L(q.outputs[0], o.inputs[0])
     _M[k] = m; return m
 
 
@@ -259,6 +263,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_sillas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_cocina.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_fijos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_camas.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_alfombras.py"), encoding="utf8").read())
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
 
@@ -546,7 +551,7 @@ def plantilla(o):
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
         fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
         PRO.update(lampara_techo=lambda: lampara_techo_segun(o, ex, ey, z0, z1, H), lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
-                   electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_pro))
+                   electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_segun if o.get("clase") else alfombra_pro))
         if o.get("opaca") and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
     if tipo in PRO:

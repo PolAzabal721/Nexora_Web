@@ -9,13 +9,30 @@ ESPECIE = {"yuca": ["a yucca plant with a woody trunk", "a dracaena plant with l
 RECIPIENTE = {"ceramica": ["a plant in a ceramic pot", "a plant in a plastic pot"], "barro": ["a plant in a terracotta pot"], "cesta": ["a plant in a wicker basket"], "cristal": ["flowers in a clear glass vase"]}
 
 
-def _notas(M, imgs, D, plantilla="This is a photo of {}."):
+def _frases(M, L):
+    """lo que significa cada frase, para compararla con las fotos: se calcula una sola vez (con cada pregunta se repetía, y costaba más que mirar la foto)"""
     import torch
-    K = list(D); x = M["sp"](text=[plantilla.format(q) for k in K for q in D[k]], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
-    with torch.no_grad(): z = M["sm"](input_ids=x, **M["sp"](images=imgs, return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
-    i = 0; r = {}
-    for k in K: r[k] = float(z[i:i + len(D[k])].sum()); i += len(D[k])
-    return r
+    G = M.setdefault("_frases", {}); F = [f for f in dict.fromkeys(L) if f not in G]
+    for i in range(0, len(F), 32):
+        x = M["sp"](text=F[i:i + 32], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+        with torch.no_grad(): e = M["sm"].text_model(input_ids=x).pooler_output
+        for f, v in zip(F[i:i + 32], e / e.norm(dim=-1, keepdim=True)): G[f] = v
+    return torch.stack([G[f] for f in L])
+
+
+def _por_foto(M, imgs, D, plantilla="This is a photo of {}.", lote=16):
+    """→ (fotos, clases de D): la probabilidad de cada clase en cada foto"""
+    import torch
+    K = list(D); T = _frases(M, [plantilla.format(q) for k in K for q in D[k]]); P = []
+    for i in range(0, len(imgs), lote):
+        with torch.no_grad(): v = M["sm"].vision_model(**{k: x for k, x in M["sp"](images=imgs[i:i + lote], return_tensors="pt").to(M["sdev"]).items()}).pooler_output; v = v / v.norm(dim=-1, keepdim=True); P.append(((v @ T.to(v.dtype).T) * M["sm"].logit_scale.exp() + M["sm"].logit_bias).softmax(-1).float().cpu().numpy())
+    P = np.concatenate(P); i = 0; R = np.zeros((len(P), len(K)))
+    for j, k in enumerate(K): R[:, j] = P[:, i:i + len(D[k])].sum(1); i += len(D[k])
+    return R
+
+
+def _notas(M, imgs, D, plantilla="This is a photo of {}."):
+    return dict(zip(D, (float(x) for x in _por_foto(M, imgs, D, plantilla).mean(0))))
 
 
 def color_hojas(im):

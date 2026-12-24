@@ -1,0 +1,2 @@
+# recoge los datos de todas las casas de enseñar y de medir (nunca las del examen). Una pasada nueva cada vez que cambia este archivo. Para unas pocas: una línea «solo 42899714» por casa.
+# 24 dic, 1.ª pasada: todas

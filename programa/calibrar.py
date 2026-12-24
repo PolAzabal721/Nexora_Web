@@ -89,6 +89,7 @@ def _matiz(x, c):
 
 SUELO_MIN = -0.25                                                             # el color del suelo ya se midió en trozos despejados: por ropa o trastos sin dibujar no se oscurece más que esto
 PARED_MIN = -0.14                                                             # lo mismo con la pintura de las paredes: el azulejo, un panel o un mueble sin dibujar delante la volvían parda
+MUEBLE_MIN, MUEBLE_MAX = -0.70, 0.60                                          # un mueble, con su color ya medido, tampoco se va lejos
 BRILLO = 0.02                                                                 # lo que refleja cualquier superficie aunque sea negra: en la piel oscura es media claridad, y bajar solo el color no bastaba
 BLANCO = ("carpinteria", "rodapie", "m_techo")                                # lo que en una casa casi siempre es blanco: dice de qué color es la luz de las fotos
 
@@ -132,7 +133,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
     for m in bpy.data.materials:
         if m.users and _calibrable(m): c, k = _color_base(m); base[m.name] = c; gru[m.name] = k
     gru = _juntar_claves(gru)
-    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; EE = []; tinte = np.ones(3)
+    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; EE = []; tinte = np.ones(3)
     for v in range(vueltas + (1 if prueba else 0)):
         M_, R_, P_, I_ = [], [], [], []
         for i, (c, M, H, P, ok) in enumerate(F):
@@ -147,6 +148,10 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             q = (I_ == i) & usa; ex[i] = np.median(a[q]) if q.sum() > 15 else np.median(a[usa])
         r = lp - ex[I_][:, None] - contraste * lr - (1 - contraste) * (lr - (lr @ lum)[:, None]); nf = np.arange(len(F)) < (len(F) - prueba); ap = usa & nf[I_]; med = lambda q: (float(np.median(np.abs(r[q] @ lum))), float(np.median(np.abs(r[q] - (r[q] @ lum)[:, None]).mean(1))))
         EE.append((med(ap), med(usa & ~nf[I_]) if prueba and (usa & ~nf[I_]).any() else None)); print(f"  vuelta {v}: se aparta de las fotos {EE[-1][0][0]:.2f} en claridad y {EE[-1][0][1]:.2f} en color" + (f"; en {prueba} fotos no usadas {EE[-1][1][0]:.2f} y {EE[-1][1][1]:.2f}" if EE[-1][1] else "") + f" ({time.time() - t0:.0f} s)")
+        if prueba:
+            for k in sorted(set(gru.values()), key=lambda k: -np.isin(M_, [m for m in gru if gru[m] == k]).sum())[:40]:
+                L_ = [m for m in gru if gru[m] == k]; q = usa & np.isin(M_, L_)
+                if q.sum() > 25: print(f"    {L_[0]:28s} {int(q.sum()):5d} puntos: {np.median(r[q] @ lum):+.2f} (±{np.median(np.abs(r[q] @ lum - np.median(r[q] @ lum))):.2f}); ya × {float(np.mean(S.get(k, np.ones(3)))):.2f}")
         if v == vueltas: break
         G = {}
         for m, k in gru.items(): G.setdefault(k, []).append(m)
@@ -154,8 +159,10 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             q = ap & np.isin(M_, L)
             if q.sum() < 12: continue
             d_ = r[q] @ lum; ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
-            l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; l_ = l_ if mi_ is None else max(l_, mi_ - math.log(max(1e-3, float(np.mean(S.get(k, np.ones(3))))))); ya_ = math.log(max(1e-3, float(np.mean(S.get(k, np.ones(3)))))); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) else float(np.clip(l_, -0.38 - ya_, 0.60 - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel ya se midió sin brillos (en la foto refleja la ventana: aclararla la dejaba gris); los muebles, con su color medido, tampoco se van lejos
+            l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel ya se midió sin brillos (en la foto refleja la ventana: aclararla la dejaba gris); los muebles, con su color medido, tampoco se van lejos
+            YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
             x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))); s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = np.clip(s, 0.3 if b.mean() > 0.06 else 0.2, 3.2); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
+            if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f}; matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda
     fa = {m: [round(float(v), 4) for v in S[k]] for m, k in gru.items() if k in S}; json.dump(dict(escena=fi, factores=fa), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))

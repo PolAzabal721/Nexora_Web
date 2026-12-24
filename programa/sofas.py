@@ -91,6 +91,7 @@ def medir(t, o, cams, px=300):
     if br: d["brazo"] = round(br, 3)
     if zs: d["z_asiento"] = round(zs, 3)
     if zb: d["z_faldon"] = round(zb, 3)
+    if o["tipo"] == "sillon" and L < 1.15 and d.get("plazas", 1) > 1: d["plazas"] = 1; d["juntas"] = []      # (24 dic) en un sillón de un metro no caben dos: era una arruga o el canto del brazo
     if not d: return None
     o["sofa"] = d; t.log(f"{o.get('nombre')}: " + (f"{d['plazas']} cojines de asiento" if "plazas" in d else "juntas no claras") + (f", faldón de {zb or 0.06:.2f} a {zs:.2f} m" if zs else "") + (f", brazos de {100 * br:.0f} cm" if br else ""))
     return d

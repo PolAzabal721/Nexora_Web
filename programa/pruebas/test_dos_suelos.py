@@ -18,3 +18,11 @@ def test_la_misma_madera_un_poco_mas_oscura_no_se_parte(): assert suelos.partir(
 
 def test_en_zona():
     assert ed.en_zona((3, 1), (2, None, None, None)) and not ed.en_zona((1, 1), (2, None, None, None)) and not ed.en_zona((3, 1), (2, None, 1.5, None)) and ed.en_zona((3, 2), (2, None, 1.5, None))
+
+
+def test_otra_luz_no_es_otro_suelo():
+    import etapa_detalle as ed
+    piedra = np.array([205, 190, 165.]); bombilla = lambda c: np.array(c) * [1.0, 0.86, 0.62]; pared = np.array([215, 211, 205.])
+    assert ed.solo_es_la_luz(piedra, bombilla(piedra), pared, bombilla(pared))            # la cocina con bombilla cálida: suelo y paredes amarillean a la vez
+    assert not ed.solo_es_la_luz([222, 220, 216], [150, 105, 70], pared, pared)            # baldosa blanca y madera, con las mismas paredes blancas
+    assert not ed.solo_es_la_luz([200, 200, 200], [120, 140, 150], pared, pared) and not ed.solo_es_la_luz([200, 190, 180], [180, 205, 178])

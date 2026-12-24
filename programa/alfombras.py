@@ -77,7 +77,40 @@ def ajustar(im, libre, caja, px, dentro=None):
         i, o, vi, vo = R[q_in].ravel(), R[q_out].ravel(), Vr[q_in].ravel(), Vr[q_out].ravel(); ok = vi & vo; B.append(None if ok.sum() < max(3, 0.12 * len(ok)) else float(((i[ok] > 0.05) & (o[ok] < -0.05)).mean()))
     th = math.radians(a); cy, cx = (f0 + f1) / 2 - R.shape[0] / 2, (c0 + c1) / 2 - R.shape[1] / 2                # de la imagen girada a la derecha (ndimage gira en sentido contrario al reloj con la fila hacia abajo)
     X, Y = cx * math.cos(th) - cy * math.sin(th) + W / 2, cx * math.sin(th) + cy * math.cos(th) + H / 2
-    return dict(cx=X * n, cy=Y * n, an=(c1 - c0) * n, al=(f1 - f0) * n, giro=-float(a), dentro=float(de[den].mean()), visto=float(den.mean()), bordes=B, contraste=float(np.median(lejos)))
+    return dict(cx=X * n, cy=Y * n, an=(c1 - c0) * n, al=(f1 - f0) * n, giro=-float(a), dentro=float(de[den].mean()), visto=float(den.mean()), bordes=B, contraste=float(np.median(lejos)), redonda=es_redonda(de, den))
+
+
+def es_redonda(de, den):
+    """(24 dic) una alfombra redonda (u ovalada) dentro de su rectángulo: alfombra en el óvalo y suelo en las esquinas. de: +1 alfombra, −1 suelo; den: dónde se ve"""
+    h, w = de.shape
+    if min(h, w) < 8 or max(h, w) > 1.8 * min(h, w): return False
+    y, x = np.mgrid[0:h, 0:w]; r = np.hypot((x + .5) / w * 2 - 1, (y + .5) / h * 2 - 1); E = [(r > 1.08) & den & (x < w / 2 if i % 2 else x >= w / 2) & (y < h / 2 if i // 2 else y >= h / 2) for i in range(4)]; V = [float(de[e].mean()) for e in E if e.sum() >= max(3, 0.012 * h * w)]; d = (r < 0.95) & den
+    return len(V) >= 2 and max(V) < -0.05 and float(np.mean(V)) < -0.25 and d.sum() > 0.15 * h * w and float(de[d].mean()) > 0.45
+
+
+CLASES = {"peluda": ["a thick shaggy rug with long pile", "a fluffy shag carpet rug"], "lisa": ["a plain solid-colour short pile rug", "a plain flat rug of one colour"], "dibujo": ["a rug with a geometric pattern", "a striped rug", "a rug with an abstract pattern"],
+          "persa": ["a persian oriental rug", "a traditional rug with a medallion and borders"], "yute": ["a jute rug", "a woven sisal or seagrass rug"], "oveja": ["a sheepskin rug", "a white faux fur sheepskin on the floor"]}
+
+
+def clase(t, o, cams, X):
+    """(24 dic) de qué es la alfombra, mirándola en sus fotos: de pelo largo, de pelo corto, con dibujo, persa, de yute o de piel de oveja → o["clase"], y si es de un solo color no se le pega la foto (llevaba pintados los reflejos y las sombras)"""
+    import plantas, verificador
+    b = o["caja"]; F = [f[0] for f in verificador.recortes(cams, dict(caja=dict(b, z0=0.0, z1=0.03)), X, n=4)]
+    if not F: return None
+    return _con(t, o, plantas._notas(verificador._siglip(), F, CLASES))
+
+
+def _con(t, o, d):
+    """de las notas de cada clase a la clase, con lo que se sabe de la alfombra (color, tamaño y si en la foto enderezada es irregular)"""
+    b = o["caja"]; d = dict(d); c0 = o.get("color") or (150, 150, 150); area = b["sx"] * b["sy"]
+    if max(b["sx"], b["sy"]) > 1.9 or max(c0) < 120: d["peluda"] = d.get("peluda", 0) + (d.pop("oveja", 0) if max(c0) >= 120 else 0 * d.pop("oveja", 0))      # una piel de oveja ni es negra ni mide dos metros
+    k = max(d, key=d.get)
+    if k in ("lisa", "peluda") and d.get("dibujo", 0) + d.get("persa", 0) < 0.35: k = "peluda" if d.get("peluda", 0) > (0.55 if o.get("irregular") else 1.0) * d.get("lisa", 0) and not (area < 0.6 and d.get("peluda", 0) < 0.5) else "lisa"      # de un solo color pero desigual de cerca: es el pelo
+    o["clase"] = k; c = o.get("color")
+    if k in ("peluda", "lisa", "yute", "oveja"): (o.get("texturas") or {}).pop("arriba", None)
+    if k == "oveja" and c and max(c) - min(c) > 0.2 * max(c): m = sum(c) / 3; o["color"] = [int(m + (v - m) * 0.4) for v in c]
+    if k == "peluda": o["caja"]["z1"] = 0.035
+    t.log(f"{o.get('nombre', 'alfombra')}: {k}{', redonda' if o.get('forma') == 'redonda' else ''} (" + ", ".join(f"{a_} {x:.2f}" for a_, x in sorted(d.items(), key=lambda q: -q[1])[:3]) + ")"); return k
 
 
 def buena(q, px, area):

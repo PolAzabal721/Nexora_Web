@@ -86,7 +86,7 @@ def leer(car):
 
 if __name__ == "__main__":
     R = leer(sys.argv[1]); print(len(R), "casas,", sum(len(r["K"]) for r in R.values()), "cajas"); hay = all(r.get("S") is not None for r in R.values()); sal = {}
-    val = set(c["video_id"] for f in ("lista_val2.json",) for c in json.load(open(os.path.join(PROG, "banco", f))))
+    val = set(c["video_id"] for f in ("lista_val2.json", "lista_val3.json") for c in json.load(open(os.path.join(PROG, "banco", f))))
     for mir in ((False, True) if hay else (False,)):
         P = cruzado(R, mir); mejor = max(((np.mean(list(medir(R, P, corte=c, repetir=l, pisado=p).values())), c, l, p) for c in (0.35, 0.4, 0.45, 0.5, 0.55) for l in (0.6, 0.9) for p in (0.25, 0.35)))
         # se guarda el centro de la zona buena, no el pico: con pocas casas el pico es suerte

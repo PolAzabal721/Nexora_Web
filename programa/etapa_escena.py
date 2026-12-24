@@ -200,9 +200,17 @@ def ejecutar(t):
                 if RI_: t.log("rincones de cocina: " + ", ".join(f"{q['sx']:.2f} × {q['sy']:.2f} m (encimera vista {q['visto']:.0%})" for q in RI_))
             PL = hb.planta(z_["xyz"], z_["n"], cams, B, H, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO] + RI_)
             if PL and PL["calidad"]["area"] > 1.5 and PL["calidad"]["camara"] > 0.3:
-                W_ = hb.muros(PL); MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, W_, H); por_ = hb.por_donde_entra(VA, W_, cams, H) if CFG.get("puerta_por_camara", True) else 0; xs, ys = [w["a"][0] for w in W_], [w["a"][1] for w in W_]; vieja = dict(B)
+                W_ = hb.muros(PL); NU_ = []
+                if CFG.get("salientes_mueble", True):                         # (24 dic) una columna de cocina o un armario empotrado no son un pilar
+                    try:
+                        import salientes, etapa_detalle
+                        W_, NU_ = salientes.tratar(t, W_, objs, cams, z_["xyz"], H, etapa_detalle.cajas_en_frente)
+                    except Exception as e_:
+                        import traceback; t.log("salientes: " + traceback.format_exc())
+                MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, W_, H); por_ = hb.por_donde_entra(VA, W_, cams, H) if CFG.get("puerta_por_camara", True) else 0; xs, ys = [w["a"][0] for w in W_], [w["a"][1] for w in W_]; vieja = dict(B)
                 B = dict(x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), muros=MU); med = dict(med, caja=B, caja_deteccion=vieja, planta=[w["a"] for w in W_], ancho=B["x1"] - B["x0"], fondo=B["y1"] - B["y0"], area=PL["calidad"]["area"])
                 fuera = [o for o in objs if hb._toca(PL, o["caja"], 0.15) < 0.35]; objs = [o for o in objs if not any(o is q for q in fuera)]
+                fuera = [o for o in fuera if not any(o is q for q in NU_)]; objs += [o for o in NU_ if not any(o is q for q in objs)]
                 t.mensaje(f"Planta real: {med['area']:.1f} m², {len(W_)} paredes, {sum(len(v) for v in VA.values())} pasos abiertos" + (f" ({por_} por donde entra la cámara)" if por_ else "") + (f"; {len(fuera)} mueble(s) de otra habitación" if fuera else ""))
         except Exception as e_:
             import traceback; MU = None; B = med["caja"]; t.log("planta: " + traceback.format_exc())

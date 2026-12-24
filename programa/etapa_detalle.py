@@ -887,6 +887,12 @@ def suelo(t, esc, cams):
             if c_ > 0.55 and float(np.percentile(np.abs(ti.astype(float) - col).mean(2), 80)) > 14: n_ = f"obj{o['id']}_arriba.jpg"; Image.fromarray(ti).save(t.ruta("texturas", n_), quality=92); o["texturas"]["arriba"] = n_   # con dibujo; si es lisa, mejor limpia
             objs.append(o)
         t.log(f"alfombras: {len(viejas)} → {len(alf)}")
+        if CFG.get("alfombra_clase", True):
+            import alfombras
+            for o in objs:
+                if o["tipo"] == "alfombra":
+                    try: alfombras.clase(t, o, cams, np.load(t.ruta("nube.npz"))["xyz"])
+                    except Exception as e_: t.log(f"clase de alfombra: {e_}")
     if CFG.get("suelo_foto", True):                                           # (24 dic) el tipo, por la foto entera; la textura, del catálogo; el color, el medido
         try: suelo_de_verdad(t, esc, cams)
         except Exception as e_:
@@ -908,13 +914,39 @@ def alfombra_buena(t, q, B, cams, li, px, id_, tapan=None):
     i, j = (li.shape[0] - (M[..., 1] - B["y0"]) * px).astype(int), ((M[..., 0] - B["x0"]) * px).astype(int); de = (i >= 0) & (j >= 0) & (i < li.shape[0]) & (j < li.shape[1]); ok = v & de; ok[de] &= li[i[de], j[de]]; ok = ndimage.binary_erosion(ok, iterations=4); bd = max(2, int(0.01 * p_)); ok[:bd] = ok[-bd:] = False; ok[:, :bd] = ok[:, -bd:] = False
     o = dict(id=id_, tipo="alfombra", confianza=0.6, detecciones=1, puntos=0, color=[int(x) for x in (np.median(ti[ok], 0) if ok.sum() > 100 else (150, 140, 130))], texturas={}, desde_fotos=True, caja=dict(cx=float(C[0]), cy=float(C[1]), sx=float(q["an"]), sy=float(q["al"]), yaw=float(g_), z0=0.0, z1=0.012)); I = None
     if c_ and ok.sum() > 100: I, que = alfombras.rellenar(ti, ok, p_)
-    if I is not None: n_ = f"obj{id_}_arriba.jpg"; Image.fromarray(np.ascontiguousarray(I)).save(t.ruta("texturas", n_), quality=92); o["texturas"]["arriba"] = n_; t.log(f"alfombra {que}: {o['color']}")
+    if I is not None: n_ = f"obj{id_}_arriba.jpg"; Image.fromarray(np.ascontiguousarray(I)).save(t.ruta("texturas", n_), quality=92); o["texturas"]["arriba"] = n_; o["irregular"] = que == "con dibujo"; t.log(f"alfombra {que}: {o['color']}")
+    if q.get("redonda"): o["forma"] = "redonda"
     return o
 
 
 def en_zona(p, r):
     """¿cae el punto (x, y) en la zona? r = (x0, x1, y0, y1) con None donde no hay tope"""
     return all(k is None or (p[j] >= k if i % 2 == 0 else p[j] <= k) for i, (j, k) in enumerate(((0, r[0]), (0, r[1]), (1, r[2]), (1, r[3]))))
+
+
+def color_medio(q):
+    """el color de un suelo: el que más se repite, sin lo más oscuro (sombras) ni los brillos, y sin pasarse de vivo"""
+    q = np.asarray(q, float); l_ = q.mean(1); col = np.median(q[(l_ >= np.percentile(l_, 35)) & (l_ <= np.percentile(l_, 90))], 0); m_ = col.mean(); return [int(x) for x in m_ + (col - m_) * min(1.0, 0.62 * m_ / max(1.0, col.max() - col.min()))]
+
+
+def solo_es_la_luz(c1, c2, p1=None, p2=None):
+    """(24 dic) ¿el mismo suelo con dos luces? La bombilla de la cocina quita azul y algo de verde; un suelo distinto cambia de otra manera, o las paredes de esa zona no cambian con él. c1, c2: color del suelo en cada zona; p1, p2: el de sus paredes (o None)"""
+    li = lambda c: (np.maximum(np.array(c, float), 4) / 255) ** 2.2; r = np.log(li(c1) / li(c2)); luz = float(r @ [.3, .6, .1]); r = r - r.mean(); s_ = 1 if r[0] >= r[2] else -1
+    if abs(luz) > 0.75 or not (s_ * (r[0] - r[1]) > -0.06 and s_ * (r[1] - r[2]) > -0.06) or r.max() - r.min() > 1.5: return False
+    if p1 is None or p2 is None: return True
+    w = np.log(li(p1) / li(p2)); w = w - w.mean(); return s_ * (w[0] - w[2]) > 0.35 * s_ * (r[0] - r[2])
+
+
+def paredes_de_zona(t, esc, z):
+    """color de las paredes (de 1,1 a 2,2 m, donde menos muebles hay) junto a la zona z y en el resto → (color o None, color o None)"""
+    C = [[], []]
+    for w in esc["paredes"]:
+        f = t.ruta("texturas", w.get("textura") or "nada")
+        if w.get("cobertura", 0) < 0.25 or not os.path.exists(f): continue
+        im = np.asarray(Image.open(f).convert("RGB")); H = esc["medidas"]["caja"].get("alto") or esc["medidas"].get("alto") or 2.6; h, n = im.shape[:2]; q = im[int(h * max(0, 1 - 2.2 / H)):max(1, int(h * (1 - 1.1 / H)))]; a, b = np.array(w["a"], float), np.array(w["b"], float)
+        for i in range(0, n, max(4, n // 12)):
+            c = np.median(q[:, i:i + max(4, n // 12)].reshape(-1, 3), 0); C[0 if en_zona(a + (b - a) * (i + 2) / n, z) else 1].append(c)
+    return tuple(np.median(np.array(L), 0) if len(L) >= 3 else None for L in C)
 
 
 def suelos_por_zonas(t, esc, cams):
@@ -933,9 +965,19 @@ def suelos_por_zonas(t, esc, cams):
     r = su.partir(im, li, px)
     if not r: return
     q = r["rect"]; z = tuple(None if k is None else round(float(k + B[o_]), 3) for k, o_ in zip(q, ("x0", "x0", "y0", "y0"))); t.log(f"dos suelos: el otro ocupa {z} (acierta {100 * r['acierto']:.0f} % de {r['trozos']} trozos; cambia {r['distancia']}, junto a la línea {r['salto']})"); S2 = dict(tipo=esc["suelo"].get("tipo"), color=esc["suelo"].get("color")); copia = dict(esc["suelo"])
+    yy, xx = np.mgrid[0:h, 0:w]
+    en = np.ones((h, w), bool); X_, Y_ = B["x0"] + (xx + .5) / px, B["y0"] + (h - yy - .5) / px
+    for k, A_, sg in ((z[0], X_, 1), (z[1], X_, -1), (z[2], Y_, 1), (z[3], Y_, -1)): en &= True if k is None else sg * (A_ - k) > 0
+    for m_, S_ in ((li & en, S2), (li & ~en, esc["suelo"])):                   # el color de cada zona, de todos sus trozos libres: si luego no hay ninguno grande para mirar de cerca, vale este (antes las dos zonas salían con el mismo)
+        if m_.sum() > 0.15 * px * px: S_["color"] = color_medio(im[m_])
     suelo_de_verdad(t, esc, cams, zona=(z, True), S=S2, suf="2"); suelo_de_verdad(t, esc, cams, zona=(z, False))
     c1, c2 = np.array(esc["suelo"]["color"], float), np.array(S2["color"], float)
     if esc["suelo"]["tipo"] == S2["tipo"] and np.abs(c1 - c2).max() < 26: esc["suelo"].clear(); esc["suelo"].update(copia); t.log("  mirados de cerca son el mismo suelo"); return
+    if esc["suelo"]["tipo"] == S2["tipo"]:
+        p2, p1 = paredes_de_zona(t, esc, z); lz = solo_es_la_luz(c1, c2, p1, p2); t.log(f"  suelo {c1.astype(int).tolist()} y {c2.astype(int).tolist()}; paredes {None if p1 is None else p1.astype(int).tolist()} y {None if p2 is None else p2.astype(int).tolist()}: " + ("el mismo suelo con otra luz" if lz else "son dos"))
+        if lz:                                                                # manda la zona con la luz más blanca
+            if c2[2] / max(1, c2[0]) > c1[2] / max(1, c1[0]): su_ = dict(S2); esc["suelo"].clear(); esc["suelo"].update(su_)
+            return
     esc["suelo"]["zonas"] = [dict(S2, rect=list(z))]
 
 
@@ -969,7 +1011,7 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
     if AL_: P["moqueta"] *= 0.5                                              # una alfombra con su borde encima: debajo casi nunca hay moqueta, y es la alfombra lo que el modelo está viendo
     tipo = max(P, key=P.get)
     if T:                                                                     # el color, del material que más se repite (sin lo más oscuro, que es sombra)
-        q = np.concatenate([z.reshape(-1, 3) for z in T]).astype(float); l_ = q.mean(1); col = np.median(q[(l_ >= np.percentile(l_, 35)) & (l_ <= np.percentile(l_, 90))], 0); m_ = col.mean(); col = [int(x) for x in m_ + (col - m_) * min(1.0, 0.62 * m_ / max(1.0, col.max() - col.min()))]
+        col = color_medio(np.concatenate([z.reshape(-1, 3) for z in T]))
     r = cocina.rejilla(im, li, px, dmin=0.14, dmax=0.75) if li.mean() > 0.05 else None
     if r and r["claridad"] > 0.62 and tipo in ("moqueta", "vinilo", "cemento", "marmol", "terrazo"): t.log(f"suelo: parecía {tipo}, pero tiene juntas cada {r['ancho']:.2f} × {r['alto']:.2f} m: baldosa"); tipo = "baldosa"
     S.pop("pieza", None); S.update(tipo=tipo, color=col or [170, 160, 145]); inf = ""
@@ -1322,7 +1364,7 @@ def aparatos_colgados(t, esc):
 def cocina_a_juego(t, esc):
     """(24 dic) los muebles de una misma cocina llevan el mismo frente: el de abajo está en sombra y con luz de bombilla y salía naranja al lado del de arriba"""
     if not esc.get("encimeras"): return
-    O = [o for o in esc["objetos"] if o["tipo"] in ("armario", "mueble_bajo") and (o.get("bajo_encimera") or o.get("isla") or o["caja"]["z0"] > 0.9) and o.get("paneles")]; P = [(o, p) for o in O for p in o["paneles"] if p.get("color") and p["tipo"] in ("puerta", "cajon")]
+    O = [o for o in esc["objetos"] if o["tipo"] in ("armario", "mueble_bajo") and (o.get("bajo_encimera") or o.get("isla") or o.get("de_cocina") or o["caja"]["z0"] > 0.9) and o.get("paneles")]; P = [(o, p) for o in O for p in o["paneles"] if p.get("color") and p["tipo"] in ("puerta", "cajon")]
     if len(O) < 2 or len(P) < 3: return
     C = np.array([p["color"] for _, p in P], float); T = C / np.maximum(1, C.sum(1, keepdims=True)); A = np.array([(p["u1"] - p["u0"]) * (p["v1"] - p["v0"]) * max(o["caja"]["sx"], o["caja"]["sy"]) * (o["caja"]["z1"] - o["caja"]["z0"]) for o, p in P]); mad = np.array([es_de_madera(c) for c in C]); quedan = np.ones(len(P), bool)
     ig_ = np.array([[np.abs(T[a] - T[b]).max() < 0.03 and 0.8 < C[a].sum() / max(1.0, C[b].sum()) < 1.25 or es_la_misma_pintura(C[a], C[b], 2.8) for b in range(len(P))] for a in range(len(P))])
@@ -1348,7 +1390,7 @@ def cocina_a_juego(t, esc):
         for k in k_: P[k][1]["color"] = list(c); P[k][1]["madera"] = es_m
         o["color_frente"] = list(c); o["madera"] = es_m; o["color_lados"] = list(c) if not o.get("casco") else o.get("color_lados"); t.log(f"  {o.get('nombre')}: se ve de otro color ({[int(v) for v in c0]}), pero es de la misma cocina")
     for o in esc["objetos"]:                                                  # y los que no tienen frente a la vista, igual que los demás
-        if o["tipo"] not in ("armario", "mueble_bajo") or not (o.get("bajo_encimera") or o.get("isla") or o["caja"]["z0"] > 0.9) or any(p.get("color") for p in o.get("paneles") or [] if p["tipo"] in ("puerta", "cajon")): continue
+        if o["tipo"] not in ("armario", "mueble_bajo") or not (o.get("bajo_encimera") or o.get("isla") or o.get("de_cocina") or o["caja"]["z0"] > 0.9) or any(p.get("color") for p in o.get("paneles") or [] if p["tipo"] in ("puerta", "cajon")): continue
         for p in o.get("paneles") or []: p["color"] = list(GR_[0][0]); p["madera"] = GR_[0][1]
         o["color"], o["color_frente"], o["madera"] = list(GR_[0][0]), list(GR_[0][0]), GR_[0][1]
 
@@ -1762,7 +1804,7 @@ def ejecutar(t, esc, cams, crudo):
         try: cocina.estilo(t, esc, cams, X)
         except Exception as e_: t.log(f"estilo de la cocina: {e_}")
     fo_ = [o["tirador"] for o in objs if o.get("tirador")]                    # los muebles de una misma cocina llevan el mismo tirador
-    if fo_ and sum(bool(o.get("bajo_encimera")) for o in objs) > 1: k_ = max(set(fo_), key=fo_.count); [o.update(tirador=k_) for o in objs if not o.get("sin_tirador") and (o.get("tirador") or o.get("bajo_encimera") or (o["tipo"] == "armario" and o["caja"]["z0"] > 0.9))]
+    if fo_ and sum(bool(o.get("bajo_encimera")) for o in objs) > 1: k_ = max(set(fo_), key=fo_.count); [o.update(tirador=k_) for o in objs if not o.get("sin_tirador") and (o.get("tirador") or o.get("bajo_encimera") or o.get("de_cocina") or (o["tipo"] == "armario" and o["caja"]["z0"] > 0.9))]
     if CFG.get("muebles_claros", True):
         try:
             import blancos

@@ -37,7 +37,7 @@ def radiador_segun(o, ex, ey, z0, z1):
 
 def mueble_tv_cristal(o, ex, ey, z0, z1):
     """(24 dic) el mueble de la tele de cristal: tres baldas de canto curvo y cuatro postes cromados"""
-    nm = f"obj{o['id']}"; V = mat("vidrio_negro_tv", (10, 10, 12), rough=0.04, coat=1.0) if o.get("vidrio") == "ahumado" else mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); W, F, g_ = (ex, ey, False) if ex >= ey else (ey, ex, True); n_ = 24; P = []; sg = -1 if o.get("detras_corto", o.get("detras", 1)) > 0 else 1
+    nm = f"obj{o['id']}"; V = mat("vidrio_negro_tv", (96, 97, 100), rough=0.03, transm=1.0) if o.get("vidrio") == "ahumado" else mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); W, F, g_ = (ex, ey, False) if ex >= ey else (ey, ex, True); n_ = 24; P = []; sg = -1 if o.get("detras_corto", o.get("detras", 1)) > 0 else 1
     for k, z in enumerate((z1 - 0.012, z0 + 0.52 * (z1 - z0), z0 + 0.09)):   # la de arriba, la de en medio y la de abajo
         w, f = W * (1.0 if k == 0 else 0.96), F * (1.0 if k == 0 else 0.95); Q = [(-w, -sg * f), (w, -sg * f)] + [(w - 2 * w * i / n_, sg * (f * 0.62 + 0.38 * f * math.sin(math.pi * i / n_) ** 0.7)) for i in range(n_ + 1)]
         vs = [(x, y, zz) for zz in (z, z + 0.010) for x, y in Q]; m = len(Q); fs = [tuple(range(m))[::-1], tuple(range(m, 2 * m))] + [(i, (i + 1) % m, m + (i + 1) % m, m + i) for i in range(m)]; ob = malla(f"{nm}_balda{k}", vs, fs, [V], suave=False); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); P.append(ob)

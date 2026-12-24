@@ -8,11 +8,11 @@ from cojines import desgirar
 from techos import _rayo
 from comun import CFG
 
-TEXTO = "wall lamp. light switch. electrical outlet. thermostat. wall clock. air vent."
+TEXTO = "wall lamp. light switch. electrical outlet. thermostat. wall clock. air vent. radiator."
 QUE = {"aplique": ["a wall lamp mounted on a wall", "a wall sconce light"], "interruptor": ["a light switch on a wall"], "enchufe": ["an electrical wall socket", "a power outlet on a wall"], "termostato": ["a thermostat on a wall", "an intercom panel on a wall"],
-       "reloj": ["a round wall clock"], "rejilla": ["an air vent grille on a wall"], "nada": ["a plain painted wall", "a stain or shadow on a wall", "a door handle", "a picture frame corner", "a curtain", "a piece of furniture", "a towel", "the edge of a window"]}
+       "reloj": ["a round wall clock"], "rejilla": ["an air vent grille on a wall"], "radiador": ["a radiator on a wall", "a flat white panel radiator"], "nada": ["a plain painted wall", "a stain or shadow on a wall", "a door handle", "a picture frame corner", "a curtain", "a piece of furniture", "a towel", "the edge of a window"]}
 LUZ = {"cilindro": ["an up and down cylinder wall light"], "pantalla": ["a wall lamp with a fabric lampshade"], "globo": ["a wall lamp with a round glass globe"], "brazo": ["a wall lamp with a swing arm"], "placa": ["a flat rectangular modern wall light"]}
-MEDIDA = {"interruptor": (0.05, 0.24, 0.05, 0.17, 0.75, 1.75), "enchufe": (0.05, 0.40, 0.05, 0.17, 0.08, 1.5), "termostato": (0.06, 0.28, 0.06, 0.30, 0.9, 1.95), "aplique": (0.05, 0.60, 0.07, 0.75, 1.25, 2.6), "reloj": (0.15, 0.70, 0.15, 0.70, 1.2, 2.6), "rejilla": (0.09, 0.60, 0.08, 0.45, 0.0, 3.2)}      # ancho, alto y altura a la que puede estar (m)
+MEDIDA = {"interruptor": (0.05, 0.24, 0.05, 0.17, 0.75, 1.75), "enchufe": (0.05, 0.40, 0.05, 0.17, 0.08, 1.5), "termostato": (0.06, 0.28, 0.06, 0.30, 0.9, 1.95), "aplique": (0.05, 0.60, 0.07, 0.75, 1.25, 2.6), "reloj": (0.15, 0.70, 0.15, 0.70, 1.2, 2.6), "rejilla": (0.09, 0.60, 0.08, 0.45, 0.0, 3.2), "radiador": (0.38, 2.7, 0.25, 1.2, 0.15, 1.1)}      # ancho, alto y altura a la que puede estar (m)
 
 
 def _marco(w): a, b = np.array(w["a"], float), np.array(w["b"], float); L = float(np.hypot(*(b - a))); e = (b - a) / max(L, 1e-6); return a, e, np.array([e[1], -e[0]]), L
@@ -44,7 +44,8 @@ def mirar(c, paredes, H, detectar):
     k = ve.giro(c); im = np.ascontiguousarray(np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k)); h, w = im.shape[:2]; D = c.profundidad(); R = []
     for et, s, u0, u1, v0, v1 in detectar(Image.fromarray(im), (TEXTO,)):
         x0, x1, y0, y1 = u0 * w, u1 * w, (1 - v1) * h, (1 - v0) * h; an, al = x1 - x0, y1 - y0
-        if s < 0.27 or min(an, al) < 7 or an > 0.4 * w or al > 0.5 * h or x0 < 3 or y0 < 3 or x1 > w - 3 or y1 > h - 3: continue
+        ra = "radiator" in str(et)
+        if s < (0.34 if ra else 0.27) or min(an, al) < 7 or an > (0.95 if ra else 0.4) * w or al > (0.75 if ra else 0.5) * h or x0 < 3 or y0 < 3 or x1 > w - 3 or y1 > h - 3: continue
         q = desgirar(((x0 + x1) / 2, (y0 + y1) / 2), c.w, c.h, k); d = _rayo(c, q); C = np.asarray(c.C, float); me = None
         for p in paredes:
             a, e, n, L = _marco(p); den = float(d[:2] @ n)
@@ -57,7 +58,7 @@ def mirar(c, paredes, H, detectar):
         if D is not None:                                                     # si lo medido está bastante más cerca, no está en la pared
             x, y = int(np.clip(q[0] * D.shape[1] / c.w, 0, D.shape[1] - 1)), int(np.clip(q[1] * D.shape[0] / c.h, 0, D.shape[0] - 1)); z_ = D[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
             if (z_ > 0).any() and float(np.median(z_[z_ > 0])) / max(0.2, float((np.asarray(c.R) @ d)[2])) < 0.80 * me[0] - 0.12: continue
-        m = 0.45 * max(an, al) + 4; z = im[int(max(0, y0 - m)):int(min(h, y1 + m)), int(max(0, x0 - m)):int(min(w, x1 + m))]; zz = me[0] * float((np.asarray(c.R) @ d)[2]); R.append(dict(pared=me[1]["nombre"], u=me[2], z=me[3], an=float(an * zz / c.fx / max(0.5, me[4])), al=float(al * zz / c.fy), voto=float(s), foto=z, dentro=im[int(y0):int(y1) + 1, int(x0):int(x1) + 1], lado=min(an, al), luce=_luce(im, x0, x1, y0, y1)))
+        m = 0.45 * max(an, al) + 4; z = im[int(max(0, y0 - m)):int(min(h, y1 + m)), int(max(0, x0 - m)):int(min(w, x1 + m))]; zz = me[0] * float((np.asarray(c.R) @ d)[2]); R.append(dict(pared=me[1]["nombre"], u=me[2], z=me[3], an=float(an * zz / c.fx / max(0.5, me[4])), al=float(al * zz / c.fy), voto=float(s), foto=z, dentro=im[int(y0):int(y1) + 1, int(x0):int(x1) + 1], lado=min(an, al), radiador=ra, luce=_luce(im, x0, x1, y0, y1)))
     c.libre(); return R
 
 
@@ -80,15 +81,30 @@ def juntar(T, radio=0.28):
     return G
 
 
+def radiador(t, esc, G):
+    """(24 dic) un radiador que se ve en las fotos y no salió con los muebles (blanco sobre pared blanca, la nube no lo separa): se pone en su pared; sus extremos los afina luego radiadores.py. → el objeto o None"""
+    q = G[0]; w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"]); a, e, n, L = _marco(w); f = lambda k: float(np.median([z[k] for z in G])); u, z, an, al = f("u"), f("z"), min(f("an"), L), f("al")
+    if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > 0.5): return None
+    for o in esc["objetos"]:                                                  # ya estaba, o es parte de otro mueble pegado a esa pared
+        c = np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a
+        if o["tipo"] == "radiador" and abs(c @ n) < 0.5 and abs(c @ e - u) < 0.5 * (an + max(o["caja"]["sx"], o["caja"]["sy"])): return None
+        if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and abs(c @ n) < 0.6 and abs(c @ e - u) < 0.4 * max(o["caja"]["sx"], o["caja"]["sy"]) and o["caja"]["z0"] < 0.5: return None
+    c = a + e * float(np.clip(u, an / 2, L - an / 2)) + n * 0.055; o = dict(id=max([o["id"] for o in esc["objetos"]] + [-1]) + 1, tipo="radiador", nombre="radiador", confianza=round(q["voto"], 2), detecciones=len(G), puntos=0, sin_puntos=True, desde_fotos=True, color=[238, 237, 233], texturas={}, caja=dict(cx=float(c[0]), cy=float(c[1]), sx=float(an), sy=0.10, yaw=float(math.atan2(e[1], e[0])), z0=float(max(0.06, z - al / 2)), z1=float(z + al / 2)))
+    esc["objetos"].append(o); t.log(f"radiador visto en las fotos en {w['nombre']}: {an:.2f} × {al:.2f} m, a {o['caja']['z0']:.2f} m del suelo ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})"); return o
+
+
 def poner(t, esc, cams, tapas, detectar):
     """w["detalles"] = [dict(que, u, z, an, al, color, clase, img)]; tapas: {pared: rectángulos de muebles, ventanas y cuadros}"""
     import plantas, verificador
     H = float(esc["medidas"]["alto"]); I = fotos_de_paredes(cams, esc["paredes"], H, int(CFG.get("fotos_detalles", 12))); T = []; M = verificador._siglip(); TX = []
     for n, i in enumerate(I):
         for q in mirar(cams[i], esc["paredes"], H, detectar):
-            if any(a - 0.02 < q["u"] < b + 0.02 and c - 0.02 < q["z"] < d + 0.02 for a, b, c, d in tapas.get(q["pared"], [])): continue
+            if not q["radiador"] and any(a - 0.02 < q["u"] < b + 0.02 and c - 0.02 < q["z"] < d + 0.02 for a, b, c, d in tapas.get(q["pared"], [])): continue
             Z = Image.fromarray(np.ascontiguousarray(q["foto"])); k = max(1.0, 200 / max(Z.size)); d = plantas._notas(M, [Z.resize((int(Z.width * k), int(Z.height * k)), Image.BICUBIC)], QUE); e = max(d, key=d.get); a0, a1, b0, b1, l0, l1 = MEDIDA.get(e, (9, 9, 9, 9, 9, 9))
+            if (e == "radiador") != q["radiador"]: continue
             if e != "nada" and d[e] > 0.40 and a0 < q["an"] < a1 and b0 < q["al"] < b1 and l0 < q["z"] < l1: T.append(dict(q, que=e, mirada=float(d[e]), n=n))
+    RA = [q for q in T if q["que"] == "radiador"]; T = [q for q in T if q["que"] != "radiador"]
+    for G in juntar(RA, 0.75): radiador(t, esc, G)
     for G in juntar(T):
         q = G[0]
         if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > (0.36 if q["que"] in ("aplique", "reloj", "rejilla") else 0.30)): continue

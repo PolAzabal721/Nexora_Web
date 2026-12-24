@@ -55,7 +55,7 @@ jobs:
           restore-keys: hf-gdino-sam-clip-v1
       - uses: actions/cache@v4
         with:
-          path: trabajos/arkit-${{ matrix.casa.video_id }}/*.pkl   # lo ya detectado en la medición del revisor (solo cajas y siluetas): mirar las fotos otra vez son 50 minutos
+          path: trabajos/arkit-${{ matrix.casa.video_id }}/*.pkl   # lo ya detectado en otra pasada (solo cajas y siluetas): mirar las fotos otra vez son 50 minutos
           key: dib24dic-${{ matrix.casa.video_id }}-${{ github.run_id }}
           restore-keys: |
             dib24dic-${{ matrix.casa.video_id }}-

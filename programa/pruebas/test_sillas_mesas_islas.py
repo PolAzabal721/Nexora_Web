@@ -127,3 +127,10 @@ def test_sillas_en_circulo_alrededor_de_una_mesa_redonda():
     for i, g in enumerate((15, 137, -55, -125)): x, y = 0.55 * math.cos(math.radians(g)), 0.55 * math.sin(math.radians(g)); o = silla(i, 1.0 if x > 0 else -1.0, 0.0); o["caja_vista"] = caja(x, y, 0.4, 0.4, 0, 0.9); S.append(o)
     assert sillas.en_redondo(T(), [m] + S) == 4; A = sorted(math.atan2(o["caja"]["cy"], o["caja"]["cx"]) for o in S); assert all(abs(b - a - math.pi / 2) < 0.02 for a, b in zip(A, A[1:])) and all(0.6 < math.hypot(o["caja"]["cx"], o["caja"]["cy"]) < 0.95 for o in S)
     o = S[0]; fuera = np.array([o["caja"]["cx"], o["caja"]["cy"]]); fuera /= np.hypot(*fuera); y = o["caja"]["yaw"]; assert np.dot([-math.sin(y), math.cos(y)], fuera) > 0.99      # el respaldo, hacia fuera
+
+
+def test_radiador_visto_en_las_fotos():
+    import detalles_pared as dp
+    esc = dict(paredes=[dict(nombre="pared_n", a=[0, 3], b=[4, 3])], objetos=[]); q = dict(pared="pared_n", que="radiador", u=1.5, z=.45, an=1.2, al=.55, voto=.5, mirada=.9)
+    o = dp.radiador(T(), esc, [q, dict(q, u=1.6)]); b = o["caja"]; assert len(esc["objetos"]) == 1 and abs(b["cx"] - 1.55) < .01 and 2.9 < b["cy"] < 3 and abs(b["z0"] - .175) < .01
+    assert dp.radiador(T(), esc, [q, q]) is None and dp.radiador(T(), dict(esc, objetos=[]), [dict(q, voto=.36)]) is None      # ya está; visto una vez y sin seguridad
