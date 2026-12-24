@@ -200,6 +200,28 @@ def que_hay(z):
 FRENTE = {"azulejo": ["a kitchen wall with ceramic tiles and grout lines", "a tiled kitchen splashback", "small square kitchen tiles"], "liso": ["a plain painted wall behind a kitchen counter", "a smooth glass splashback", "a plain laminate splashback panel"]}
 
 
+APARATO = {"horno": ["a built-in oven under a kitchen worktop with a hob on top", "a freestanding cooker with an oven"], "lavadora": ["a washing machine with a round door", "a tumble dryer"], "lavavajillas": ["a dishwasher"], "mueble": ["a kitchen cabinet", "kitchen drawers"]}
+TAPA = {"madera": ["a solid wood kitchen worktop", "an oak butcher block countertop"], "liso": ["a plain grey laminate kitchen worktop", "a plain white quartz countertop", "a plain beige worktop"], "piedra": ["a speckled granite kitchen worktop", "a dark stone countertop", "a marble countertop with veins"]}
+
+
+def que_aparato_es(o, cams, X):
+    """horno, lavadora o lavavajillas, por sus fotos (o None si no se ve claro)"""
+    import plantas, verificador
+    F = [f[0] for f in verificador.recortes(cams, o, X, n=3)]
+    if not F: return None
+    d = plantas._notas(verificador._siglip(), F, APARATO); k = max(d, key=d.get); return k if d[k] > 0.5 and k != "mueble" else None
+
+
+def de_que_es_la_encimera(E, paredes, cams, X):
+    """(24 dic) madera, lisa o de piedra, mirando las fotos: con luz de bombilla una lisa gris sale parda y se dibujaba de roble → {clase: probabilidad} o None"""
+    import plantas, verificador
+    P = {w["nombre"]: w for w in paredes}; F = []
+    for e in sorted(E, key=lambda e: e["u0"] - e["u1"])[:3]:
+        w = P[e["pared"]]; a, b = np.array(w["a"], float), np.array(w["b"], float); eu = (b - a) / max(1e-6, float(np.hypot(*(b - a)))); n = np.array([eu[1], -eu[0]]); c = a + eu * (e["u0"] + e["u1"]) / 2 + n * e["prof"] / 2
+        F += [f[0] for f in verificador.recortes(cams, dict(caja=dict(cx=float(c[0]), cy=float(c[1]), sx=float(e["u1"] - e["u0"]), sy=float(e["prof"]), yaw=float(math.atan2(eu[1], eu[0])), z0=e["z"] - 0.05, z1=e["z"] + 0.03)), X, n=3)]
+    return plantas._notas(verificador._siglip(), F[:8], TAPA) if F else None
+
+
 def frente_de_cocina(F, px=360, ancho=0.9):
     """lo que hay entre la encimera y los muebles altos, ¿azulejo o liso? F: [(imagen enderezada, dónde se ve)] → {clase: probabilidad} o None"""
     import plantas, verificador
@@ -283,6 +305,13 @@ def encimeras(t, esc, cams, cajas=None):
             if sum(q[1] - q[0] for q in T_) < (0.5 if es_coc else 0.8): continue
             hs = [q[3]["caja"]["z1"] for q in T_ if q[3]["tipo"] != "electrodomestico"] or [0.92]; zt = float(np.clip(np.median(hs), 0.84, 0.97)); u0, u1 = T_[0][0], max(q[1] for q in T_); fr_ = frente_real(a, eu, nor, u0, u1); pr = float(np.clip(fr_ + 0.02 if fr_ else np.median([q[2] for q in T_]), 0.52, 0.80))   # (24 dic) la encimera sobresale 2 cm de las puertas
             esq = {q_[0] for q_ in fin[2:]}; u0 = fin[0] if u0 < (fin[0] + 0.05 if fin[0] else (0.65 if 0 in esq else 0.35)) else u0; u1 = fin[1] if L - u1 < (L - fin[1] + 0.05 if fin[1] < L else (0.65 if 1 in esq else 0.35)) else u1
+            for q in T_:                                                      # (24 dic) la encimera tapa todos los muebles de verdad del tramo: uno que caía en el rincón se quedaba sin tapa, abierto por arriba
+                if not any(q[3] is n_ for n_ in nuevos) and min(q[1], u1) - max(q[0], u0) < 0.6 * (q[1] - q[0]): u0, u1 = min(u0, q[0]), max(u1, q[1])
+            for q in T_:                                                      # qué aparato es (de él depende la placa de encima)
+                if q[3]["tipo"] == "electrodomestico" and not q[3].get("estilo") and X_ is not None and CFG.get("de_cocina", True):
+                    try: k_ = que_aparato_es(q[3], cams, X_)
+                    except Exception as e_: k_ = None; t.log(f"aparato: {e_}")
+                    if k_: q[3]["estilo"] = k_; t.log(f"{q[3].get('nombre')}: es {k_}")
             for q, z in zip(T_, T_[1:]):                                      # vecinos: sin pisarse
                 if q[1] > z[0]: q[1] = z[0] = (q[1] + z[0]) / 2
                 elif z[0] - q[1] < 0.12: q[1] = z[0] = (q[1] + z[0]) / 2 if "electrodomestico" not in (q[3]["tipo"], z[3]["tipo"]) else (z[0] if q[3]["tipo"] != "electrodomestico" else q[1])
@@ -351,6 +380,13 @@ def encimeras(t, esc, cams, cajas=None):
                 if c_ and gr > 3.0: k_ = c_[0][0]; m_ = catalogo.material(k_); [e.update(material=dict(m_, id=k_)) for e in E_]; t.log(f"  encimera de {k_} ({c_[0][1]:.2f}; grano {gr:.1f}), color {col}")
             except Exception as e__: t.log(f"  encimera: {e__}")
         for e in E_: e["color"] = list(col)
+    if E_ and X_ is not None and CFG.get("encimera_mirada", True):
+        try: tq = de_que_es_la_encimera(E_, esc["paredes"], cams, X_)
+        except Exception as e__: tq = None; t.log(f"  de qué es la encimera: {e__}")
+        if tq:
+            k_ = max(tq, key=tq.get); t.log(f"  encimera {k_} ({', '.join(f'{a} {b:.2f}' for a, b in tq.items())})")
+            for e in E_: e["que"] = k_ if tq[k_] > 0.45 else None
+            if k_ == "liso" and tq[k_] > 0.6: [e.pop("material", None) for e in E_ if (e.get("material") or {}).get("id") and "Wood" in str(e["material"]["id"])]
     az = rejillas(AZU, 360) if AZU else None                                  # (24 dic) el mismo azulejo en todas las paredes: se mide con todas a la vez
     for e in E_: e["_z1"] = e.pop("_z1", e["z"] + 0.5)
     fd_ = frente_de_cocina(AZU) if AZU and CFG.get("frente_mirado", True) else None

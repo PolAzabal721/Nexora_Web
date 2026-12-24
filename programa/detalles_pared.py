@@ -91,9 +91,9 @@ def poner(t, esc, cams, tapas, detectar):
             if e != "nada" and d[e] > 0.40 and a0 < q["an"] < a1 and b0 < q["al"] < b1 and l0 < q["z"] < l1: T.append(dict(q, que=e, mirada=float(d[e]), n=n))
     for G in juntar(T):
         q = G[0]
-        if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > 0.36): continue
+        if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > (0.36 if q["que"] in ("aplique", "reloj", "rejilla") else 0.30)): continue
         me = max(G, key=lambda z: z["lado"]); f = lambda k: float(np.median([z[k] for z in G])); o = dict(que=q["que"], u=round(f("u"), 3), z=round(f("z"), 3), an=round(f("an"), 3), al=round(f("al"), 3), color=[int(x) for x in np.median(me["dentro"].reshape(-1, 3), 0)]); w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"])
-        if q["que"] == "aplique": d = plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z["foto"])) for z in G], LUZ); o["clase"] = max(d, key=d.get); o["encendido"] = sum(z["luce"] for z in G) * 2 >= len(G)
+        if q["que"] == "aplique": d = plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z["foto"])) for z in G], LUZ); o["clase"] = max(d, key=d.get); o.update(dict(an=0.09, al=0.18) if o["clase"] == "cilindro" else {}); o["encendido"] = sum(z["luce"] for z in G) * 2 >= len(G)
         if q["que"] == "reloj": o["img"] = f"{w['nombre']}_reloj{len(w.get('detalles') or [])}.jpg"; Image.fromarray(np.ascontiguousarray(me["dentro"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", o["img"]), quality=93)
         w.setdefault("detalles", []).append(o); TX.append(f"{q['que']}{' ' + o['clase'] if 'clase' in o else ''} en {w['nombre']} a {o['z']:.2f} m ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})")
     for w in esc["paredes"]:                                                  # apliques e interruptores iguales, a la misma altura

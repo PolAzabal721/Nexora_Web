@@ -120,3 +120,24 @@ def a_juego(objs):
         for o in L:
             if abs(o["caja"]["z1"] - z) < 0.14: o["caja"]["z1"] = z
     return n
+
+
+def en_redondo(t, objs):
+    """(24 dic) alrededor de una mesa redonda las sillas van en círculo, cada una hacia donde se vio, y no en los cuatro lados de su caja. → cuántas ha recolocado"""
+    n = 0; M = [o for o in objs if o["tipo"] == "mesa" and (o.get("redonda") or o.get("estilo") == "redonda") and o["caja"]["z1"] > 0.6]
+    for m in M:
+        b = m["caja"]; r = (b["sx"] + b["sy"]) / 4; c = np.array([b["cx"], b["cy"]]); v = m.get("caja_vista") or b; c0 = np.array([v["cx"], v["cy"]]); S = []
+        for o in objs:
+            if o["tipo"] != "silla": continue
+            q = o["caja"]
+            if math.hypot(q["cx"] - c[0], q["cy"] - c[1]) < r + 0.85: w = o.get("caja_vista") or q; d = np.array([w["cx"], w["cy"]]) - c0; d = d if np.hypot(*d) > 0.12 else np.array([q["cx"], q["cy"]]) - c; S.append([math.atan2(d[1], d[0]), o])
+        if len(S) < 2: continue
+        S.sort(key=lambda z: z[0]); k = len(S); A = np.array([z[0] for z in S]); p = 2 * math.pi / k; f = float(np.angle(np.mean(np.exp(1j * (A - np.arange(k) * p))))); R = np.arange(k) * p + f; e = np.abs(np.angle(np.exp(1j * (A - R)))); B = R if e.max() < math.radians(38) else A      # si casi están repartidas por igual, por igual
+        if B is A:                                                            # si no, donde se vieron, pero sin pisarse
+            for _ in range(30):
+                for i in range(k):
+                    j = (i + 1) % k; g_ = (B[j] - B[i]) % (2 * math.pi); mi = min(p, 2 * math.asin(min(1.0, 0.27 / (r + 0.12))))
+                    if g_ < mi: B[i] -= (mi - g_) / 2; B[j] += (mi - g_) / 2
+        for a, (_, o) in zip(B, S): f_ = max(o["caja"]["sx"], o["caja"]["sy"]) / 2; q = c + np.array([math.cos(a), math.sin(a)]) * (r + f_ - 0.13); o["caja"].update(cx=float(q[0]), cy=float(q[1]), yaw=float(a - math.pi / 2)); n += 1
+    if n: t.log(f"sillas en círculo alrededor de la mesa redonda: {n}")
+    return n

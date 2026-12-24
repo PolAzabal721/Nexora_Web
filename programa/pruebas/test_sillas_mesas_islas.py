@@ -119,3 +119,11 @@ def test_las_fotos_de_pared_son_las_que_la_miran_de_frente():
 def test_el_respaldo_del_sofa_no_es_un_cojin():
     import cojines
     assert cojines.del_sofa([89, 89, 90], [97, 96, 95]) and cojines.del_sofa([80, 84, 90], [97, 99, 104]) and not cojines.del_sofa([216, 208, 195], [97, 96, 95]) and not cojines.del_sofa([90, 60, 40], [97, 96, 95])
+
+
+def test_sillas_en_circulo_alrededor_de_una_mesa_redonda():
+    import math
+    m = dict(id=9, tipo="mesa", redonda=True, caja=caja(0, 0, 1.3, 1.3, 0, 0.75)); S = []
+    for i, g in enumerate((15, 137, -55, -125)): x, y = 0.55 * math.cos(math.radians(g)), 0.55 * math.sin(math.radians(g)); o = silla(i, 1.0 if x > 0 else -1.0, 0.0); o["caja_vista"] = caja(x, y, 0.4, 0.4, 0, 0.9); S.append(o)
+    assert sillas.en_redondo(T(), [m] + S) == 4; A = sorted(math.atan2(o["caja"]["cy"], o["caja"]["cx"]) for o in S); assert all(abs(b - a - math.pi / 2) < 0.02 for a, b in zip(A, A[1:])) and all(0.6 < math.hypot(o["caja"]["cx"], o["caja"]["cy"]) < 0.95 for o in S)
+    o = S[0]; fuera = np.array([o["caja"]["cx"], o["caja"]["cy"]]); fuera /= np.hypot(*fuera); y = o["caja"]["yaw"]; assert np.dot([-math.sin(y), math.cos(y)], fuera) > 0.99      # el respaldo, hacia fuera

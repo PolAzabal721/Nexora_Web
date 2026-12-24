@@ -1095,6 +1095,19 @@ CUERPOS = {"tripode": ["a tripod floor lamp with three legs"], "cristal": ["a la
 PANTALLAS = {"recta": ["a lamp with a cylindrical drum shade"], "conica": ["a lamp with a conical shade"]}
 
 
+DE_DONDE = {"cuelga": ["a pendant lamp hanging from the ceiling on a cord", "a hanging glass pendant light"], "mesa": ["a table lamp standing on a piece of furniture"], "pie": ["a floor lamp standing on the floor"], "aplique": ["a wall lamp"]}
+
+
+def las_que_cuelgan(t, objs, H):
+    """(24 dic) una lámpara colgada encima de la isla se tomaba por una de mesa puesta encima: SigLIP dice de dónde sale"""
+    import plantas, verificador
+    for o in objs:
+        r = t.ruta("recortes", "obj%02d.jpg" % o["id"]); b = o["caja"]
+        if o["tipo"] != "lampara_pie" or b["z1"] < 1.45 or b["z1"] < 0.62 * H or not os.path.exists(r): continue
+        d = plantas._notas(verificador._siglip(), [Image.open(r).convert("RGB")], DE_DONDE)
+        if d["cuelga"] > 0.62: z0 = float(max(b["z0"], b["z1"] - 0.42)); o.update(tipo="lampara_techo", nombre="lámpara de techo", cuelga=round(H - z0, 2), caja=dict(b, z0=z0, z1=float(H))); o.pop("base", None); t.log(f"lámpara de pie o de mesa: cuelga del techo ({d['cuelga']:.2f}), {H - z0:.2f} m")
+
+
 def estilos_lampara(t, objs, X=None, C=None, IX=None):
     """(24 dic) qué lámpara es: de techo (plafón, pantalla, globo, araña, brazos, ventilador, focos, tulipas) y, en las de pie y de mesa, de qué es el cuerpo y cómo es la pantalla. Y el color de la pantalla, solo de la pantalla"""
     import torch, verificador
@@ -1255,7 +1268,7 @@ def pintura(c):
     """color de pintura visto con luz de casa: los tonos cálidos salen siempre más anaranjados de lo que son"""
     r_, g_, b_ = c
     if b_ < g_ and g_ < 1.03 * r_ and r_ - b_ > 5 and min(c) > 120: g_ = min(g_, r_ - 0.25 * (r_ - b_)); c = [int(r_), int(g_), int(b_)]      # (24 dic) amarillo tirando a verde: es la cámara, no hay cremas verdosos
-    return tono(c, 0.45 if min(c) > 135 and max(c) > 185 else 0.58) if r_ >= g_ >= b_ else list(c)
+    return tono(c, 0.45 if min(c) > 135 and max(c) > 185 else 0.40 if sum(c) < 3 * 112 else 0.58) if r_ >= g_ >= b_ else list(c)      # (24 dic) un color oscuro con poca luz se tiñe más: un mueble marrón casi negro salía verde oliva
 
 
 def maderas_a_juego(t, objs):
@@ -1532,6 +1545,8 @@ def ejecutar(t, esc, cams, crudo):
             sillas.poner(t, objs, cams, X)                                    # (24 dic) qué silla es, mirando a la vez las de la misma mesa
         except Exception as e_: t.log(f"sillas: {e_}")
     if CFG.get("lamparas_estilo", True):
+        try: las_que_cuelgan(t, objs, H)
+        except Exception as e_: t.log(f"lámparas que cuelgan: {e_}")
         try: estilos_lampara(t, objs, X, C, IX)
         except Exception as e_: t.log(f"lámparas: {e_}")
     if CFG.get("piel_o_tela", True):
@@ -1719,6 +1734,9 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import mesas
             mesas.poner(t, objs, cams, X, IX)
+            if CFG.get("sillas_en_redondo", True):
+                import sillas
+                sillas.en_redondo(t, objs)
         except Exception as e_: t.log(f"mesas: {e_}")
     for o in objs if CFG.get("tablero_visto", True) else []:                  # (24 dic) el tablero de una mesa llena de cosas salía del color de las cosas: también se mira desde arriba
         if o["tipo"] not in ("mesa", "mesita") or o.get("estilo") in ("cristal", "tv_cristal") or o.get("sin_puntos") or o.get("paneles") or not 0.25 < o["caja"]["z1"] < 1.2: continue
@@ -2034,19 +2052,22 @@ def ejecutar(t, esc, cams, crudo):
             for q in w.get("galerias", []) + (w.get("paneles") or []): q["color"] = up_(q["color"])
             for q in w.get("puertas", []): q["color"] = up_(q.get("color", (226, 224, 220)))
         for q in esc.get("encimeras", []):
-            q["color"] = up_(q["color"])
+            q["color"] = up_(q["color"]) if q.get("que") not in ("liso", "piedra") else tono(up_(q["color"]), 0.5)      # (24 dic) si no es de madera, lo tostado es la bombilla
+        for o in objs:
+            if o.get("isla") and esc.get("encimeras"): o["isla"].update(color=list(esc["encimeras"][0]["color"]), que=esc["encimeras"][0].get("que"))
             if max(q["color"]) - min(q["color"]) < 0.24 * max(q["color"]) and max(q["color"]) < 150: q["color"] = tono(q["color"], 0.3)      # (24 dic) una encimera gris o negra con luz de bombilla sale verdosa
         for q in esc.get("cosas") or []:
             for k_ in ("color", "maceta"):
                 if q.get(k_): q[k_] = up_(q[k_])
         if (esc.get("rodapie") or {}).get("color"): esc["rodapie"]["color"] = [int(min(248, v * f)) for v in esc["rodapie"]["color"]]
-        if esc["suelo"].get("color"): esc["suelo"]["color"] = up_(esc["suelo"]["color"])
-        if esc["suelo"].get("baldosa"): esc["suelo"]["baldosa"]["junta"] = up_(esc["suelo"]["baldosa"]["junta"]); pintar_suelo(t, esc["suelo"])
+        fr_ = lambda S, c: tono(c, 0.72) if S.get("baldosa") and c[0] >= c[1] >= c[2] else c      # una baldosa clara con luz de bombilla no es naranja
+        if esc["suelo"].get("color"): esc["suelo"]["color"] = fr_(esc["suelo"], up_(esc["suelo"]["color"]))
+        if esc["suelo"].get("baldosa"): esc["suelo"]["baldosa"]["junta"] = fr_(esc["suelo"], up_(esc["suelo"]["baldosa"]["junta"])); pintar_suelo(t, esc["suelo"])
         for z_ in esc["suelo"].get("zonas") or []:
-            z_["color"] = up_(z_["color"])
-            if z_.get("baldosa"): z_["baldosa"]["junta"] = up_(z_["baldosa"]["junta"]); pintar_suelo(t, z_, "2")
+            z_["color"] = fr_(z_, up_(z_["color"]))
+            if z_.get("baldosa"): z_["baldosa"]["junta"] = fr_(z_, up_(z_["baldosa"]["junta"])); pintar_suelo(t, z_, "2")
         for q in esc.get("encimeras", []):
-            if q.get("frente_liso"): q["frente_liso"]["color"] = up_(q["frente_liso"]["color"])
+            if q.get("frente_liso"): q["frente_liso"]["color"] = tono(up_(q["frente_liso"]["color"]), 0.45)
         if any(q.get("azulejo") for q in esc.get("encimeras", [])):
             import cocina
             az_ = next(q["azulejo"] for q in esc["encimeras"] if q.get("azulejo")); az_ = dict(az_, color=up_(az_["color"]), junta=up_(az_["junta"])); Image.fromarray(cocina.dibujar_azulejo(az_)).save(t.ruta("texturas", az_["img"]))
@@ -2057,6 +2078,12 @@ def ejecutar(t, esc, cams, crudo):
                 if o.get(q): o[q] = up_(o[q])
             for p in o.get("paneles") or []:
                 if p.get("color"): p["color"] = up_(p["color"])
+            if o.get("acabado") in ("brillo", "mate"):                        # (24 dic) lacado, no madera: lo tostado de un color oscuro o de un blanco es la luz
+                lq_ = lambda c: tono(c, 0.45 if sum(c) < 345 or min(c) > 150 else 0.75) if c[0] >= c[1] >= c[2] else c
+                for q in ("color", "color_lados", "color_frente"):
+                    if o.get(q): o[q] = lq_(o[q])
+                for p in o.get("paneles") or []:
+                    if p.get("color"): p["color"] = lq_(p["color"])
             if o.get("colores"): o["colores"] = [up_(c) for c in o["colores"]]
             for q in o.get("cojines") or []: q["color"] = up_(q["color"])
             for c in (o.get("cajones") or {}).get("cuerpos", []):

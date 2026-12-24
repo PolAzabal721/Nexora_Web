@@ -238,7 +238,7 @@ def frentes_pro(o, ex, ey, z0, z1):
     if o.get("isla"):                                                       # (24 dic) isla o barra: el mismo tablero que la encimera, con su vuelo
         e_ = o["isla"]; c_ = e_["color"]
         if e_.get("material"): BIB["encimera_cat"] = e_["material"]; MI = mat("encimera_cat", alb(c_), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e_["material"]["m"], pbr_normal=0.15)
-        else: MI = acabado(nm + "_tablero", c_, rough=0.3) if es_madera(c_) else mat("encimera_isla", alb(c_), rough=0.22, coat=0.35, bump=0.03)
+        else: MI = acabado(nm + "_tablero", c_, rough=0.3) if es_madera(c_) and e_.get("que") in (None, "madera") else mat("encimera_isla", alb(c_), rough=0.22, coat=0.35, bump=0.03)
         P.append(caja(nm + "_tablero_isla", -W - 0.018, W + 0.018, -F - 0.022, F + 0.018, zt, z1, MI, bev=0.004))
     elif not o.get("bajo_encimera"): P.append(caja(nm + "_tapa", -W, W, -F - (0.0 if colgado else 0.006), yb, zt, z1, TAP, bev=0.0025))
     e = 0.018
@@ -373,7 +373,7 @@ def butaca_pro(o, ex, ey, z0, z1):
 def tejido(o, nm, color, **kw):
     """la tapicería: si en las fotos se vio con dibujo, su propia tela (tejida con trozos de foto); si no, el lino de la biblioteca teñido con su color"""
     te = o.get("tela")
-    if o.get("material") == "piel": return piel(nm + "_piel", color, brillo=o.get("brillo", 0.4))
+    if o.get("material") == "piel": return piel(nm + "_piel", color, gastada=0.22 if o.get("tipo") == "silla" else 1.0, brillo=o.get("brillo", 0.4))      # (24 dic) la de una silla va tensa: no se arruga como la de un sofá
     if te: return mat(nm + "_tela", color, img=te["img"], tile=(te["m"], te["m"]), rough=0.92, sheen=0.4, tint=tinte_lineal(color, te["color"], 1.0), pbr="tela_cojin", pbr_tile=0.3, pbr_normal=0.6)
     return mat(nm + "_tela", color, **{**dict(rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.3, pbr_normal=0.8), **kw})
 
@@ -974,7 +974,7 @@ def vano_pro(n, u0, u1, z1, img, m_pared, color=(238, 237, 233), e=0.12):
 def encimera_pro(n, e, L):
     """tablero corrido con el hueco del fregadero y un copete bajo; marco de pared: x a lo largo, −y hacia la habitación"""
     c = e["color"]; g_ = 0.038; z = e["z"]; u0, u1, D = e["u0"], e["u1"], e["prof"] + 0.012
-    m = acabado(n + "_tablero", c, rough=0.3) if es_madera(c) and not e.get("material") else mat(n + "_tablero", alb(c), rough=0.22, coat=0.35, bump=0.03); P = []; x = u0
+    m = acabado(n + "_tablero", c, rough=0.3) if es_madera(c) and not e.get("material") and e.get("que") in (None, "madera") else mat(n + "_tablero", alb(c), rough=0.22, coat=0.35, bump=0.03); P = []; x = u0
     if e.get("material"): BIB["encimera_cat"] = e["material"]; m = mat("encimera_cat", alb(c), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e["material"]["m"], pbr_normal=0.15)
     for q in e.get("placas", []):                                            # la placa: cristal negro, con su foto si se vio
         if str(q.get("clase", "")).startswith("gas"): P += placa_gas(f"{n}_placa{q['u0']:.2f}", q, z); continue      # (24 dic) de gas: con sus parrillas y mandos
