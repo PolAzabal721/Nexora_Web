@@ -45,7 +45,7 @@ def test_mezclar_respeta_el_giro_de_la_caja():
 
 
 def test_modelo_guardado():
-    m = rv.modelo(); assert m and m["elegir"]["corte"] > .2 and max(max(a["f"]) for q in m.get("partes") or [m] for a in q["arboles"]) < len(rv.NOMBRES) + len(rv.MIRADA)
+    m = rv.modelo(); assert m and m["elegir"]["corte"] > .2 and max(max(a["f"]) for q in m.get("partes") or [m] for a in q["arboles"]) < len(rv.NOMBRES) + len(rv.RELACION) + len(rv.MIRADA) == len(m["rasgos"])
 
 
 def test_la_tapa_a_su_altura():
