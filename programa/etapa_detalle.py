@@ -2059,6 +2059,13 @@ def ejecutar(t, esc, cams, crudo):
                 if not esc.get("rodapie"): esc["rodapie"] = dict(alto=ro_["alto"], color=[236, 235, 231]); t.log(f"rodapié de {100 * ro_['alto']:.0f} cm")
             if esc.get("rodapie"): esc["rodapie"]["alto"] = max(esc["rodapie"]["alto"], 0.14 if any(m_["tipo"] in ("media", "alta") for m_ in M_) else 0.07)      # con molduras en la pared el rodapié nunca es una tira de 5 cm
         except Exception as e_: t.log(f"molduras: {e_}")
+    if CFG.get("rodapie_alto_visto", True):                                  # (24 dic) su altura, con todos los trozos de pared de todas las fotos: en 42899714 salía de 23 cm y es de 14
+        try:
+            import blancos
+            p_, n_ = blancos.perfil_de_abajo(esc, cams, X); r_ = blancos.escalon(p_) if p_ is not None and n_ >= 40 else None
+            if r_ and esc.get("rodapie") and abs(r_[0] - esc["rodapie"]["alto"]) > 0.012: t.log(f"rodapié de {100 * r_[0]:.0f} cm (× {1 + r_[1]:.2f} la pared, {n_} trozos); había {100 * esc['rodapie']['alto']:.0f}"); esc["rodapie"]["alto"] = round(r_[0], 3)
+            elif r_ and not esc.get("rodapie") and r_[1] > 0.08: esc["rodapie"] = dict(alto=round(r_[0], 3), color=[236, 235, 231]); t.log(f"rodapié de {100 * r_[0]:.0f} cm (× {1 + r_[1]:.2f} la pared, {n_} trozos)")
+        except Exception as e_: t.log(f"altura del rodapié: {e_}")
     fr_ = [w["franja"] for w in esc["paredes"] if w.get("franja")]
     if len(fr_) >= 2: m_ = float(np.median([f["z"] for f in fr_])); fr_ = [f for f in fr_ if abs(f["z"] - m_) < 0.15]
     if len(fr_) >= 2 and H - float(np.median([f["z"] for f in fr_])) < 0.25:      # (24 dic) una franja de un palmo pegada al techo no es pintura: es el techo, que está un poco más bajo de lo calculado

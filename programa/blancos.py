@@ -89,3 +89,47 @@ def rodapie_y_pared(esc, cams, X, alto=None, fotos=40):
         s = np.isin(k, T); R = razon(cams, None, X[p & s], X[r & s], fotos=fotos)
         if R: out.append(dict(pared=w["nombre"], claro=round(float(R[0].mean()), 2), tinte=round(float(R[0][0] / max(1e-3, R[0][2])), 2), largo=round(0.25 * len(T), 2), fotos=R[1]))
     return out
+
+
+def perfil_de_abajo(esc, cams, X, fotos=50, tope=0.5):
+    """(24 dic) cómo cambia la claridad de la pared desde el suelo hacia arriba, centímetro a centímetro, en las fotos sueltas y comparando cada trozo con la pared de 30-48 cm de su misma foto → (perfil, en cuántos trozos)"""
+    from PIL import Image
+    import os
+    P, U = [], []
+    for i, w in enumerate(esc["paredes"]):
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6)
+        if L < 0.5: continue
+        q = X[:, :2] - a; u, d = q @ e, np.abs(q @ [e[1], -e[0]]); m = (d < 0.06) & (u > 0.04) & (u < L - 0.04) & (X[:, 2] > -0.02) & (X[:, 2] < tope)
+        for v in (w.get("puertas") or []) + (w.get("vanos") or []) + (w.get("chimeneas") or []): m &= ~((u > v["u0"] - 0.1) & (u < v["u1"] + 0.1))
+        P.append(X[m]); U.append((i * 1000 + np.floor(u[m] / 0.2)).astype(int))
+    if not P or sum(map(len, P)) < 200: return None, 0
+    P, U = np.concatenate(P).astype(float), np.concatenate(U); Z = np.floor(P[:, 2] / 0.01).astype(int); n = int(tope / 0.01); A = []
+    for c in cams[::max(1, len(cams) // fotos)]:
+        ok, u, v, _ = g.visibles(c, P)
+        if ok.sum() < 200: c.libre(); continue
+        im = np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("L"), float); k = im[np.clip(v[ok].round().astype(int), 0, c.h - 1), np.clip(u[ok].round().astype(int), 0, c.w - 1)]; Uo, Zo = U[ok], Z[ok]; c.libre()
+        for q in np.unique(Uo):
+            j = Uo == q; ar = j & (Zo >= 30) & (Zo < 48)
+            if ar.sum() < 15 or (j & (Zo < 25)).sum() < 15: continue
+            r = max(8.0, float(np.median(k[ar]))); f = np.full(n, np.nan)
+            for z in range(n):
+                h = j & (Zo == z)
+                if h.sum() >= 2: f[z] = np.median(k[h]) / r
+            A.append(f)
+    if not A: return None, 0
+    import warnings
+    with warnings.catch_warnings(): warnings.simplefilter("ignore"); return np.nanmedian(np.array(A), 0), len(A)
+
+
+def escalon(p, minimo=0.05):
+    """dónde está el borde de arriba del rodapié en ese perfil → (altura en metros, cuánto más claro es que la pared) o None"""
+    S = []
+    for h in range(5, 38):
+        a, b = p[max(0, h - 6):h], p[h + 1:h + 7]
+        if np.isfinite(a).sum() < 3 or np.isfinite(b).sum() < 3: continue
+        S.append((float(np.nanmean(a) - np.nanmean(b)), h))
+    if not S: return None
+    d, h = max(S); o, ho = min(S)
+    if -o > 0.18 and -o > 2.5 * max(d, 0) and ho >= 6: d, h = o, ho             # más oscuro que la pared: de madera o negro, y muy claro que lo es
+    if abs(d) < minimo: return None
+    q = [k for s, k in S if s * np.sign(d) > 0.9 * abs(d) and abs(k - h) <= 3]; return (float(np.mean(q)) + 0.5) * 0.01, d

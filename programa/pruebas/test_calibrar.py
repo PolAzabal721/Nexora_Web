@@ -32,3 +32,11 @@ def test_el_negro_con_bombilla_es_negro_y_la_madera_sigue_siendo_madera():
 def test_un_horno_no_es_marron():
     s = open(os.path.join(os.path.dirname(RUTA), "modelos_casa.py"), encoding="utf8").read(); i = s.index("def color_de_aparato("); j = s.index("\n\n\n", i); d = {}; exec(s[i:j], d); f = d["color_de_aparato"]
     assert max(f((99, 74, 31))) - min(f((99, 74, 31))) == 0 and f((180, 40, 42)) == [180, 40, 42] and f((60, 90, 150)) == [60, 90, 150] and max(f((236, 226, 206))) - min(f((236, 226, 206))) < 6
+
+
+def test_el_escalon_del_rodapie():
+    import numpy as np, blancos
+    r = np.random.default_rng(0); p = np.ones(50) + r.normal(0, 0.008, 50); p[:14] += 0.07; h, d = blancos.escalon(p); assert abs(h - 0.14) < 0.012 and 0.05 < d < 0.09
+    p = np.ones(50) + r.normal(0, 0.008, 50); assert blancos.escalon(p) is None
+    p[:10] -= 0.4; h, d = blancos.escalon(p); assert abs(h - 0.10) < 0.012 and d < -0.3                 # de madera oscura
+    p = np.ones(50); p[:3] -= 0.12; p[3:13] += 0.06; h, d = blancos.escalon(p); assert abs(h - 0.13) < 0.012 and d > 0      # la sombra de abajo no engaña
