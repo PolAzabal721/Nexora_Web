@@ -140,3 +140,10 @@ def test_el_panel_de_la_cocina_llega_al_rincon():
     import cocina
     W = [dict(nombre="o", a=[0, 0], b=[0, 2.4]), dict(nombre="n", a=[0, 2.4], b=[2.7, 2.4])]; f = lambda z: dict(color=[1, 2, 3], z1=z); E = [dict(pared="o", u0=.68, u1=2.4, prof=.6, z=.895, frente_liso=f(1.41)), dict(pared="n", u0=.6, u1=2.7, prof=.61, z=.86, frente_liso=f(1.36))]
     cocina.seguidas(E, W); assert E[1]["pu0"] == 0 and "pu0" not in E[0] and E[0]["z"] == E[1]["z"] and abs(E[0]["frente_liso"]["z1"] - E[1]["frente_liso"]["z1"]) < 1e-9
+
+
+def test_toda_la_cocina_lleva_el_mismo_tirador():
+    import cocina
+    p = lambda tp, lg, hor=False: dict(tipo=tp, tiradores=[[.9, .85, hor, lg]]); O = [dict(tirador="arco", _tir_vistos=6, paneles=[p("puerta", .10), p("puerta", .11), p("cajon", .12, True)]), dict(tirador="pomo", _tir_vistos=3, paneles=[p("puerta", .05), p("cajon", .05)]), dict(paneles=[p("puerta", .10)])]
+    assert cocina.mismo_tirador(O, dict(sin=.29, arco=.35, barra=.28, pomo=.05)) == "arco" and all(o["tirador"] == "arco" for o in O) and O[1]["paneles"][0]["tiradores"][0][3] >= .09 and O[1]["paneles"][1]["tiradores"][0][2] is True
+    assert cocina.mismo_tirador([dict(tirador="arco", _tir_vistos=1, paneles=[])], dict(arco=.3)) is None      # uno solo visto no dice cómo son todos

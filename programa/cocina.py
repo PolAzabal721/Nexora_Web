@@ -491,6 +491,29 @@ def decidir_estilo(ac, ti, vistos, hojas):
     k = max(ac, key=ac.get); k = k if ac[k] > 0.55 else None; q = vistos / max(1, hojas); return k, bool(ti["sin"] > 0.45 and q < (0.5 if k == "brillo" else 0.35) or ti["sin"] > 0.70 and q < 0.6)      # con brillo, muchos «tiradores» son reflejos de las lámparas
 
 
+LARGO_TIRADOR = {"arco": (0.11, 0.09, 0.17), "barra": (0.16, 0.12, 0.45), "pomo": (0.035, 0.03, 0.04)}
+
+
+def mismo_tirador(O, ti):
+    """(24 dic) todas las puertas de una cocina llevan el mismo tirador: el que más se ha visto, contando también lo que dicen las fotos del conjunto (ti). Un arco de 10 cm visto de lejos parecía un pomo → la forma, o None si no está claro"""
+    n = {}
+    for o in O:
+        if o.get("tirador"): n[o["tirador"]] = n.get(o["tirador"], 0) + int(o.get("_tir_vistos", 0))
+    tot = sum(n.values()); s_ = sum(ti.get(k, 0) for k in LARGO_TIRADOR) or 1.0
+    if tot < 3: return None
+    P = {k: 0.6 * n.get(k, 0) / tot + 0.4 * ti.get(k, 0) / s_ for k in LARGO_TIRADOR}; k = max(P, key=P.get)
+    if P[k] < 0.45 or n.get(k, 0) < 2: return None
+    tip, lo, hi = LARGO_TIRADOR[k]; L = [q[3] for o in O if o.get("tirador") == k for p in o.get("paneles") or [] for q in p.get("tiradores") or [] if lo * 0.8 <= q[3] <= hi]; la = float(np.clip(np.median(L), lo, hi)) if len(L) > 2 else tip
+    for o in O:
+        if o.get("sin_tirador"): continue
+        otro = o.get("tirador") not in (None, k); o["tirador"] = k
+        for p in o.get("paneles") or []:
+            for q in p.get("tiradores") or []:
+                if k == "pomo" or otro or not 0.7 * la < q[3] < 1.6 * la: q[3] = round(la, 3)
+                if otro and k != "pomo" and p["tipo"] in ("puerta", "cajon"): q[2] = p["tipo"] == "cajon"      # el arco va tumbado en los cajones y de pie en las puertas
+    return k
+
+
 def estilo(t, esc, cams, X, fotos=14):
     """(24 dic) cómo es la cocina en conjunto: lacada con brillo, pintada o de madera, y si las puertas llevan tirador. Hoja a hoja se equivocaba: el canto de una puerta sin tirador parecía una barra y un lacado marrón, nogal"""
     import plantas, verificador
@@ -510,4 +533,7 @@ def estilo(t, esc, cams, X, fotos=14):
         if sin:
             o["sin_tirador"] = True; o.pop("tirador", None)
             for p in o.get("paneles") or []: p.pop("tiradores", None); p["tirador"] = False
+    if not sin and CFG.get("mismo_tirador", True):
+        k_ = mismo_tirador(O, ti)
+        if k_: t.log(f"cocina: tirador en {k_} en todas las puertas")
     if a: esc["cocina_acabado"] = a
