@@ -40,3 +40,7 @@ def test_dos_sillas_que_son_la_misma():
 
 def test_una_lampara_de_mesa_no_choca_con_su_mesa():
     m = mueble(1, "mueble_bajo", 0, 0, 1.2, 0.5, z1=0.8); l = mueble(2, "lampara_pie", 0.3, 0, 0.3, 0.3, z0=0.77, z1=1.4); e = dict(objetos=[m, l], cosas=[]); assert ch.separar(T(), e) == 0
+
+
+def test_una_lampara_metida_en_un_mueble_y_en_la_pared_no_se_pone():
+    a = mueble(1, "armario", 0, 0, 2.0, 0.6); l = mueble(2, "lampara_pie", 0.5, 0.35, 0.3, 0.3, z1=1.4); e = dict(objetos=[a, l], cosas=[]); ch.separar(T(), e, lambda x, y: abs(x) < 1.05 and -0.35 < y < 0.32); assert [o["id"] for o in e["objetos"]] == [1]

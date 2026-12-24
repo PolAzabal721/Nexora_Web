@@ -101,7 +101,7 @@ def separar(t, esc, dentro=None, tope=0.45):
         if op:
             v = min(op, key=lambda q: q[:2])[2]; _mover(m, v, cosas); hechos.setdefault(id(m), [m, f, None])[2] = float(np.hypot(*(sitio(m) - de[id(m)]))); continue
         if "caja" not in m and m["an"] > 0.72 * W[id(m)]: k = 0.9; m["an"], m["fo"] = round(m["an"] * k, 3), round(m["fo"] * k, 3); hechos.setdefault(id(m), [m, f, 0.0]); continue
-        if "caja" not in m or m["tipo"] == "silla" and f["tipo"] == "silla" and d > 0.22:
+        if "caja" not in m or m["tipo"] == "silla" and f["tipo"] == "silla" and d > 0.22 or m["tipo"] in ("lampara_pie", "planta") and d > 0.08:
             (cosas if "caja" not in m else esc["objetos"]).remove(m); L = [o for o in L if o is not m]; hechos[id(m)] = [m, f, None]; continue      # no cabe: era la misma cosa contada dos veces, o está mal medida
         mal.add((id(a), id(b)))
     for m, f, d in hechos.values(): t.log(f"{nom(m)}: atravesaba {nom(f)}, " + ("no cabe y no se pone" if d is None else f"apartada {100 * d:.0f} cm"))
