@@ -25,7 +25,7 @@ def de_pared(im, lib, px, minimo=0.42):
         if mx < 0.6 and (len(q) < 2 or al < 0.02): continue
         r = (q[0] + q[-1]) / 2; k = lib[q[0]:q[-1] + 1]; c = np.asarray(im)[q[0]:q[-1] + 1][k]; me = int(r); fo = [np.asarray(im)[a:b][lib[a:b]] for a, b in ((max(0, q[0] - int(.09 * px)), max(1, q[0] - int(.04 * px))), (min(h - 1, q[-1] + int(.04 * px)), min(h, q[-1] + int(.09 * px))))]; fo = [f_ for f_ in fo if len(f_) > 30]
         ce = np.asarray(im)[me - 1:me + 2][lib[me - 1:me + 2]]; os_ = bool(fo and len(ce) > 20 and np.median(ce.mean(1)) < 0.58 * min(np.median(f_.mean(1)) for f_ in fo)); c = ce if os_ else c      # (24 dic) una tira oscura (un listón negro entre azulejos) no es una moldura pintada de blanco
-        out.append(dict(oscura=os_, z=(h - r) / px, arriba=(h - q[0]) / px, alto=al if al >= 0.02 else None, largo=float(max(f[i] * n[i] for i in q) / px), color=[int(v) for v in np.percentile(c, 60, axis=0)] if len(c) else None))
+        out.append(dict(oscura=os_, fuerza=float(mx), z=(h - r) / px, arriba=(h - q[0]) / px, alto=al if al >= 0.02 else None, largo=float(max(f[i] * n[i] for i in q) / px), color=[int(v) for v in np.percentile(c, 60, axis=0)] if len(c) else None))
     return out
 
 
@@ -41,7 +41,7 @@ def poner(t, esc, PA, H):
         return li
     while T:
         g_ = max(([q for q in T if abs(q["z"] - c["z"]) < 0.075] for c in T), key=lambda L: sum({q["pared"]: q["largo"] for q in L}.values())); pe = {q["pared"]: q for q in sorted(g_, key=lambda q: q["largo"])}; L = list(pe.values()); w_ = [q["largo"] for q in L]; z = float(np.average([q["z"] for q in L], weights=w_)); la = sum(w_); T = [q for q in T if abs(q["z"] - z) >= 0.12]; li = libre(z)
-        ok = la >= max(1.1, 0.34 * li) and (len(L) >= 2 or la > 1.9); al = [q["alto"] for q in L if q["alto"]]; c = [q["color"] for q in L if q["color"]]
+        cl_ = [q["largo"] for q in L if q.get("fuerza", 0) >= 0.80]; ok = la >= max(1.1, 0.34 * li) and (len(L) >= 2 or la > 1.9) or len(cl_) >= 2 and sum(cl_) >= 0.75 and la >= 0.2 * li and not 1.32 < z < 1.95 or bool(M) and max([q.get("fuerza", 0) for q in L] or [0]) >= (0.70 if z < 0.36 else 0.80) and la >= max(0.45, 0.3 * li) and (0.55 < z < 1.25 or z < 0.36); al = [q["alto"] for q in L if q["alto"]]; c = [q["color"] for q in L if q["color"]]
         t.log(f"raya seguida a {z:.2f} m: {la:.1f} de {li:.1f} m de pared, en {len(L)} pared(es){'' if ok else ' — no llega'}")
         if not ok: continue
         if z < 0.36: ro = ro or dict(alto=round(float(np.average([q["arriba"] for q in L], weights=w_)), 3), largo=la); continue

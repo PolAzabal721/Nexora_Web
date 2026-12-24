@@ -1,0 +1,75 @@
+"""(24 dic) Qué planta es y en qué está plantada, mirando su foto: cada una se dibuja con su porte (modelos_plantas.py). Antes todas salían con la misma mata de hojas."""
+import os, numpy as np
+from PIL import Image
+
+ESPECIE = {"yuca": ["a yucca plant with a woody trunk", "a dracaena plant with long pointed leaves on a cane"], "palmera": ["an areca palm plant", "a kentia palm in a pot"], "arbolito": ["a ficus benjamina tree in a pot", "a small olive tree in a pot", "an indoor tree with small leaves"],
+           "grande": ["a monstera plant with large leaves", "a rubber plant with big leaves", "a peace lily plant", "a fiddle leaf fig"], "sansevieria": ["a snake plant with upright leaves"], "helecho": ["a fern in a pot", "a spider plant with thin arching leaves"],
+           "cactus": ["a cactus in a pot"], "suculenta": ["a small succulent plant", "an aloe vera plant"], "orquidea": ["an orchid with flowers"], "potos": ["a trailing pothos plant", "an ivy hanging from a pot"], "flores": ["a bouquet of flowers in a vase", "a flowering plant in a pot"],
+           "ramas": ["dried branches in a vase", "pampas grass in a vase"], "mata": ["a bushy green houseplant", "a potted herb"]}
+RECIPIENTE = {"ceramica": ["a plant in a ceramic pot", "a plant in a plastic pot"], "barro": ["a plant in a terracotta pot"], "cesta": ["a plant in a wicker basket"], "cristal": ["flowers in a clear glass vase"]}
+
+
+def _notas(M, imgs, D, plantilla="This is a photo of {}."):
+    import torch
+    K = list(D); x = M["sp"](text=[plantilla.format(q) for k in K for q in D[k]], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+    with torch.no_grad(): z = M["sm"](input_ids=x, **M["sp"](images=imgs, return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+    i = 0; r = {}
+    for k in K: r[k] = float(z[i:i + len(D[k])].sum()); i += len(D[k])
+    return r
+
+
+def color_hojas(im):
+    """el verde de las hojas (sin fondo ni maceta) y, si tiene flores, su color"""
+    q = np.asarray(im.resize((96, 96))).reshape(-1, 3).astype(float); r, v, a = q.T; ve = (v > r * 1.03) & (v > a * 1.10) & (q.sum(1) > 90) & (q.sum(1) < 620); c = [int(x) for x in np.median(q[ve], 0)] if ve.mean() > 0.04 else None
+    ma, mi = q.max(1), q.min(1); fl = ((ma - mi) > 70) & ~ve & ((r > v * 1.25) | (a > v * 1.1)) & (ma > 120) | (mi > 205); return c, ([int(x) for x in np.median(q[fl], 0)] if fl.mean() > 0.03 else None)
+
+
+def reconocer(fotos):
+    """→ dict(especie, voto, recipiente, verde, flor)"""
+    import verificador
+    M = verificador._siglip(); I_ = [f if isinstance(f, Image.Image) else Image.fromarray(np.ascontiguousarray(f)) for f in fotos][:3]; I_ = [i.convert("RGB") for i in I_ if min(i.size) >= 12]
+    if not I_: return None
+    e, r = _notas(M, I_, ESPECIE), _notas(M, I_, RECIPIENTE); k, q = max(e, key=e.get), max(r, key=r.get); c, f = color_hojas(I_[0]); return dict(especie=k, voto=round(e[k], 2), recipiente=q if r[q] > 0.45 else "ceramica", verde=c, flor=f if k in ("orquidea", "flores") else None, notas={a: round(b, 2) for a, b in sorted(e.items(), key=lambda z: -z[1])[:3]})
+
+
+JARRON = {"vacio": ["an empty vase", "a decorative ceramic jar", "a bottle"], "flores": ["a vase with a bouquet of flowers", "flowers in a vase"], "ramas": ["a vase with dried branches", "a vase with pampas grass"]}
+
+
+def en_jarron(fotos):
+    """un jarrón, ¿tiene algo dentro? → como reconocer(), o None si está vacío"""
+    import verificador
+    M = verificador._siglip(); I_ = [Image.fromarray(np.ascontiguousarray(f)).convert("RGB") for f in fotos][:3]; I_ = [i for i in I_ if min(i.size) >= 16]
+    if not I_: return None
+    j = _notas(M, I_, JARRON); k = max(j, key=j.get)
+    if k == "vacio" or j[k] < 0.6: return None
+    c, f = color_hojas(I_[0]); r = _notas(M, I_, RECIPIENTE); return dict(especie=k, voto=round(j[k], 2), recipiente="cristal" if r["cristal"] > 0.5 else "ceramica", verde=c, flor=f if k == "flores" else None, notas={a: round(b, 2) for a, b in j.items()})
+
+
+CESTA = {"redonda": ["a round wicker basket", "a round seagrass basket"], "mimbre": ["a rectangular wicker basket"], "alambre": ["a black wire metal basket", "a metal wire crate"], "tela": ["a fabric storage bin", "a felt basket"], "plastico": ["a plastic laundry basket", "a plastic storage box"]}
+
+
+def que_cesta(fotos):
+    import verificador
+    M = verificador._siglip(); I_ = [Image.fromarray(np.ascontiguousarray(f)).convert("RGB") for f in fotos][:3]; I_ = [i for i in I_ if min(i.size) >= 16]
+    if not I_: return None, 0.0
+    e = _notas(M, I_, CESTA); k = max(e, key=e.get); return (k, e[k]) if e[k] > 0.4 else (None, e[k])
+
+
+def poner(t, esc, cams, X):
+    """a cada planta de la escena (muebles y cosas), su especie"""
+    n = 0
+    for o in esc["objetos"]:
+        if o["tipo"] != "planta" or o.get("especie"): continue
+        try:
+            import verificador
+            F = [f[0] for f in verificador.recortes(cams, o, X, n=3)]
+        except Exception: F = []
+        r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
+        if not F and os.path.exists(r): F = [Image.open(r)]
+        q = reconocer(F) if F else None
+        if q is None: continue
+        o["especie"], o["recipiente"] = q["especie"], q["recipiente"]; n += 1
+        if q["verde"]: o["color"] = q["verde"]
+        if q["flor"]: o["flor"] = q["flor"]
+        t.log(f"{o.get('nombre', 'planta')}: {q['especie']} {q['notas']} en {q['recipiente']}, hojas {o['color']}")
+    return n

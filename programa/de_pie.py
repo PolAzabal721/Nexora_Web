@@ -10,25 +10,25 @@ from cojines import desgirar
 from techos import dentro, _rayo
 from comun import CFG
 
-TEXTOS = ("floor lamp. potted plant. trash can. basket.", "vase. storage box. picture frame leaning against the wall.")
+TEXTOS = ("floor lamp.", "potted plant. trash can. basket.", "vase. storage box. picture frame leaning against the wall.")      # la lámpara, sola: junto a otras cosas apenas la señala
 # etiqueta → (tipo, ancho mínimo y máximo, alto mínimo y máximo)
 QUE = {"floor lamp": ("lampara", .12, .8, .85, 2.15), "potted plant": ("planta", .12, 1.3, .28, 2.3), "plant": ("planta", .12, 1.3, .28, 2.3), "trash can": ("papelera", .14, .5, .18, .8), "basket": ("cesta", .15, .8, .14, .8), "vase": ("jarron", .10, .5, .28, 1.0),
        "storage box": ("caja", .18, .8, .14, .7), "picture frame": ("marco", .25, 1.3, .30, 1.5)}
 
 
-def fotos_del_borde(cams, B, tope=14, veces=2):
+def fotos_del_borde(cams, B, tope=14, veces=2, alturas=((0.08, 1.0, 0.35), (0.75, 1.0, 0.25), (1.4, 0.8, 0.0)), menos=()):
     """las que mejor enseñan el borde del suelo, cada trozo desde dos sitios → índices"""
     X = [(x, y) for x in np.arange(B["x0"] + .3, B["x1"], .35) for y in np.arange(B["y0"] + .3, B["y1"], .35) if dentro((x, y), B)]
-    bo = lambda p: any(not dentro((p[0] + dx, p[1] + dy), B, 0.0) for dx, dy in ((.75, 0), (-.75, 0), (0, .75), (0, -.75))); G = np.array([[x, y, z] for x, y in X for z in (0.08, 0.75, 1.4)]); P = np.array([(1.0, 1.0, 0.8)[k] if bo(p) else (0.35, 0.25, 0.0)[k] for p in X for k in (0, 1, 2)])      # a la altura del pecho, por las lámparas de detrás de un sofá
+    bo = lambda p: any(not dentro((p[0] + dx, p[1] + dy), B, 0.0) for dx, dy in ((.75, 0), (-.75, 0), (0, .75), (0, -.75))); G = np.array([[x, y, z] for x, y in X for z, _, _ in alturas]); P = np.array([q[1] if bo(p) else q[2] for p in X for q in alturas])      # a la altura del pecho, por las lámparas de detrás de un sofá
     if not len(G): return []
     V = []
-    for c in cams: ok = g.visibles(c, G, 0.12, 0.25)[0]; c.libre(); V.append(ok)
+    for c in cams: ok = g.visibles(c, G, 0.12, 0.25)[0]; c.libre(); V.append(ok * np.minimum(1.0, 2.0 / np.maximum(0.8, np.linalg.norm(G - c.C, axis=1))) ** 1.5)      # de lejos se ve, pero no se reconoce
     V = np.array(V); n = np.zeros(len(G)); I = []
     while len(I) < tope:
         ga = (V * np.clip(1 - n / veces, 0, 1) * P).sum(1)
-        for i in I: ga[max(0, i - len(cams) // 60 - 1):i + len(cams) // 60 + 2] = 0
+        for i in list(I) + list(menos): ga[max(0, i - len(cams) // 60 - 1):i + len(cams) // 60 + 2] = 0
         k = int(ga.argmax())
-        if ga[k] < 1.2: break
+        if ga[k] < 0.9: break
         I.append(k); n += V[k]
     return I
 
@@ -51,7 +51,10 @@ def mirar(c, detectar, B, H):
             if d[2] < -0.03:
                 t = -c.C[2] / d[2]; me = lejos((cx, a[3] - 0.06 * al))
                 if t < 7 and any(z and abs(z - t) < 0.18 + 0.10 * t for z in [me] + zc): p = c.C + d * t; base = True
+        if p is not None and not dentro(p, B, 0.03): p, base = None, False      # (24 dic) lo que parece su base es lo que la tapa: el suelo de detrás cae al otro lado de la pared
         if p is None and zc: z = min(zc, key=lambda z: abs(z - np.median(zc))); d = _rayo(c, desgirar((cx, a[1] + (.2 if q[0] == "lampara" else .5) * al), c.w, c.h, k)); p = c.C + d * z
+        if p is not None and q[0] == "lampara" and not base and not dentro(p, B, 0.03):      # la base tapada y la distancia, a la pared de detrás: se trae hasta delante de ella
+            v_ = np.asarray(c.C) - p; k_ = next((k_ for k_ in np.arange(0.02, 0.45, 0.02) if dentro(p + v_ * k_ / max(0.3, float(np.hypot(*v_[:2]))), B, -0.10)), None); p = p + v_ * k_ / max(0.3, float(np.hypot(*v_[:2]))) if k_ else p
         if p is None or not dentro(p, B, 0.03): continue
         r = float(np.hypot(*(p[:2] - c.C[:2]))); dt = _rayo(c, desgirar((cx, a[1] + 0.01 * al), c.w, c.h, k)); alto = float(c.C[2] + dt[2] / max(0.05, math.hypot(dt[0], dt[1])) * r); zz = float((np.asarray(c.R) @ (np.array([p[0], p[1], alto / 2]) - c.C))[2]); ancho = float(an * zz / c.fx)
         if a[1] < 3: alto = max(alto, 0.9)
@@ -80,6 +83,8 @@ def poner(t, esc, cams, detectar):
     """las lámparas de pie que falten, como un mueble más; lo demás, en esc["_de_pie"] (lo recoge cosas.py)"""
     B, H = esc["medidas"]["caja"], float(esc["medidas"]["alto"]); objs = esc["objetos"]; I = fotos_del_borde(cams, B, tope=int(CFG.get("fotos_de_pie", 14))); T = []
     for n, i in enumerate(I): T += [dict(q, n=n) for q in mirar(cams[i], detectar, B, H)]
+    I2 = fotos_del_borde(cams, B, tope=int(CFG.get("fotos_lampara_pie", 10)), alturas=((1.15, 1.0, 0.0), (1.5, 1.0, 0.0)), menos=I)      # (24 dic) las lámparas de pie asoman por encima de los muebles: unas fotos más, mirando a su altura
+    for n, i in enumerate(I2): T += [dict(q, n=len(I) + n) for q in mirar(cams[i], lambda f, _: detectar(f, TEXTOS[:1]), B, H) if q["tipo"] == "lampara"]
     def pisa(q):                                                              # dentro de un mueble que no llega a su altura no está de pie en el suelo: está encima
         for o in objs:
             b = o["caja"]
@@ -96,4 +101,4 @@ def poner(t, esc, cams, detectar):
             objs.append(dict(id=sig, tipo="lampara_pie", nombre="lámpara de pie", confianza=round(q["voto"], 2), detecciones=q["veces"], puntos=0, desde_fotos=True, color=q["color"], base=0.0, caja=dict(cx=q["x"], cy=q["y"], sx=r, sy=r, yaw=0.0, z0=0.0, z1=min(H - 0.05, q["al"])))); L += 1
         else: esc["_de_pie"].append(q)
         t.log(f"de pie en el suelo: {q['tipo']} de {100 * q['an']:.0f} × {100 * q['al']:.0f} cm, {q['veces']} fotos ({q['voto']:.2f}){'' if q['base'] else ', base tapada'}")
-    t.log(f"de pie en el suelo: {L} lámparas y {len(esc['_de_pie'])} cosas ({len(I)} fotos, {len(T)} miradas)")
+    t.log(f"de pie en el suelo: {L} lámparas y {len(esc['_de_pie'])} cosas ({len(I)} + {len(I2)} fotos, {len(T)} miradas)")

@@ -87,6 +87,20 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - `comun.acelera`: sin gráfica y con un procesador con AMX, GroundingDINO y SAM van más del doble de rápido (`media_precision`).
 - `banco/dibujar.py` + `.github/workflows/dibujar-casas.yml` (se lanza con `banco/lanzar_dibujos.txt`): el programa entero en casas no vistas, para mirar qué falla. El resultado va cifrado
   (`dibujos_publica.pem`): las fotos de Apple no se publican. Se abre con la clave privada, que solo está en la máquina de esta sesión.
+- **Planta mejor puesta** (`habitacion.py`): la nube deja las paredes de 10-20 cm de gordo y una misma pared salía como dos líneas; los entrantes a los lados de una chimenea se perdían o se tomaban por
+  una puerta abierta. Ahora cada trozo de pared cuenta para una sola línea, las líneas de la misma pared se juntan y cada pared se lleva a donde están sus puntos (`_a_su_sitio`). En 46 casas la nota de la
+  planta pasa de 1,99 a 2,20 y los metros de pared «en medio» de la habitación, de 0,51 a 0,30.
+- **Calibración de colores, fallo gordo arreglado**: todas las pinturas lisas (lacados, chimenea, radiador, plásticos) compartían la misma corrección y en la práctica no se corregía ninguna. Ahora cada una la
+  suya, con topes (muebles −0,38/+0,60; la piel no se aclara). Una pared crema ya no acaba verdosa.
+- `pieles.py`: el color de la piel se mide cuando no brilla (el reflejo se mueve con quien graba, el color no) y cuánto brilla. Dos sofás de piel a juego llevan la misma.
+- `modelos_sofas.py` + `sofas.estilo` (`sofa_estilo`): brazos mullidos, de rollo, rectos, finos, de madera o chester, cojines con su vivo cosido y patas (tacos, torneadas, cónicas, metal o sin patas).
+- `patas.py` + `mesa_con_patas` (`patas_reales`): de qué son las patas de cada mesa (blancas, madera, negras, metal) y su forma (cuatro, en T, caballete, pie central, marco, aspa).
+- `plantas.py` + `modelos_plantas.py` (`especies`): 12 clases de planta (yuca, palmera, arbolito, hoja grande, sansevieria, helecho, cactus, suculenta, orquídea, potos, flores, ramas) y su maceta. Cestas de
+  mimbre, alambre, tela o plástico.
+- Color de una mesa con cosas encima (`tapa_por_grupos`): el que más se repetía era el negro del portátil. Las mesas sueltas ya no se igualan con la madera de los armarios.
+- Chimenea: varios recuadros uno dentro de otro suman; la losa de delante, con su color y su fondo (antes, siempre negra).
+- Teles con brazo o giradas: se miden en su propio plano (`tele_su_plano`). Lámparas de pie: 8-10 fotos más mirando a su altura.
+- Molduras: valen si se ven sin cortes en dos paredes, o en una si la casa ya lleva otras. Rodapié pardo por la sombra en una casa de carpintería blanca: blanco.
 - Probado y descartado: muebles en diagonal y unir trozos en el revisor (67,0 frente a 67,5); rasgos de contexto (sin mejora con 72 casas).
 - Casas de prueba: 45662987 (salón, a tamaño real), 48018361 (dormitorio), 42899486 (cocina), 47895739 (baño) y 44358518 (salón, no vista por el detector).
 

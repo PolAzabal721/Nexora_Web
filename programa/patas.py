@@ -1,0 +1,64 @@
+"""(24 dic) De qué son las patas de mesas y sillas. La nube casi no tiene puntos en una pata de 4 cm y los que hay cogen el color de lo de detrás: unas patas blancas salían pardas.
+SigLIP mira hasta tres fotos del mueble y dice si son blancas, de madera, negras o de metal; el color exacto sigue siendo el medido si no lo contradice."""
+import os, numpy as np
+from PIL import Image
+
+QUE = {"blancas": ["a {} with white painted legs", "a {} with white wooden legs"], "madera": ["a {} with wooden legs", "a {} with natural wood legs"], "negras": ["a {} with black legs", "a {} with black metal legs"],
+       "metal": ["a {} with chrome metal legs", "a {} with silver steel legs"], "sin": ["a solid cabinet without legs", "a chest of drawers"]}
+FORMA = {"cuatro": ["a table with four straight legs, one at each corner", "a simple rectangular table with four legs"], "te": ["a desk with two T-shaped metal legs with feet on the floor", "an office desk with a T-leg metal frame"],
+         "caballete": ["a table top resting on two trestles", "a desk with A-frame trestle legs"], "pedestal": ["a table with a single central pedestal leg", "a table with one column and a round base"],
+         "marco": ["a table with rectangular loop metal frame legs", "a table with U-shaped metal legs"], "cruz": ["a table with crossed X-shaped legs", "a farmhouse table with X legs"],
+         "paneles": ["a desk with solid side panels", "a table with solid board sides instead of legs"], "cajones": ["a desk with drawers", "a chest of drawers", "a cabinet"]}
+COLOR = {"blancas": (232, 230, 224), "negras": (30, 30, 32), "metal": (188, 188, 190)}
+
+
+def mirar(t, objs, cams, X, tipos=("mesa", "mesita", "silla"), vistas=3):
+    import torch, verificador
+    M = verificador._siglip(); n_ = {"mesa": "table", "mesita": "table", "silla": "chair"}; out = {}; K = list(QUE); TX = {}
+    for o in objs:
+        if o["tipo"] not in tipos or o.get("estilo") in ("oficina", "cajonera") or (o["tipo"] == "silla" and o.get("estilo") == "butaca"): continue
+        I_ = []
+        try: I_ = [f[0] for f in verificador.recortes(cams, o, X, n=vistas)]
+        except Exception: pass
+        r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
+        if not I_ and os.path.exists(r): I_ = [Image.open(r).convert("RGB")]
+        if not I_: continue
+        nb = n_[o["tipo"]]
+        if nb not in TX: TX[nb] = M["sp"](text=["This is a photo of " + q.format(nb) + "." for k in K for q in QUE[k]], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+        with torch.no_grad(): z = M["sm"](input_ids=TX[nb], **M["sp"](images=I_, return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+        i = 0; d = {}
+        for k in K: d[k] = float(z[i:i + len(QUE[k])].sum()); i += len(QUE[k])
+        out[o["id"]] = dict(que=d)
+        if nb == "table":
+            if "forma" not in TX: TX["forma"] = M["sp"](text=["This is a photo of " + q + "." for k in FORMA for q in FORMA[k]], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+            with torch.no_grad(): z = M["sm"](input_ids=TX["forma"], **M["sp"](images=I_, return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).mean(0).cpu().numpy()
+            i = 0; f = {}
+            for k in FORMA: f[k] = float(z[i:i + len(FORMA[k])].sum()); i += len(FORMA[k])
+            out[o["id"]]["forma"] = f
+    return out
+
+
+def poner(t, objs, cams, X, C=None, IX=None):
+    """pone o["patas_que"], o["patas_forma"] y el color de las patas donde las fotos lo dicen claro"""
+    R = mirar(t, objs, cams, X)
+    for o in objs:
+        r = R.get(o["id"])
+        if not r: continue
+        d = r["que"]; q = max((k for k in d if k != "sin"), key=d.get); seg = d[q] / max(1e-6, 1 - d["sin"]); nom = o.get("nombre", o["tipo"])
+        if o["tipo"] == "silla":                                              # en las sillas se confunde el asiento claro con las patas: solo si no hay duda
+            if d[q] > 0.75 and q != "madera": o["patas_que"] = q; o["color_patas"] = list(COLOR[q]); t.log(f"{nom}: patas {q} ({d[q]:.2f})")
+            continue
+        if d["sin"] > 0.45 or o.get("cajones") or o.get("paneles") or o.get("estilo") == "cristal" or seg < 0.5: continue
+        f = r.get("forma") or {}; k = max(f, key=f.get) if f else "cuatro"
+        if k == "cajones" and f[k] > 0.5: continue
+        k = k if k in ("te", "caballete", "pedestal", "marco", "cruz") and f[k] > 0.42 and not (k == "te" and o["caja"]["z1"] < 0.6) else "cuatro"
+        if o.get("estilo") == "escritorio": o.pop("estilo")
+        med = o.get("color_patas"); o["patas_que"], o["patas_forma"] = q, k
+        if k == "cuatro" and f.get("paneles", 0) > 0.35: o["patas_travesano"] = True      # patas unidas abajo por un travesaño: de lado parecen un costado
+        if q in ("blancas", "negras", "metal"):
+            c = np.array(COLOR[q], float)
+            if q == "blancas" and med: m = np.array(med, float); m = m / max(1.0, m.mean()) * c.mean(); c = 0.75 * c + 0.25 * np.clip(m, 180, 250)      # casi blancas: un poco del tono medido
+            o["color_patas"] = [int(v) for v in np.clip(c, 0, 250)]
+        elif med is None or med[0] - med[2] < 0.2 * med[0]:                    # de madera, y lo medido no lo parece: como el tablero si es de madera, o roble
+            a = o.get("color_tablero") or o["color"]; o["color_patas"] = list(a) if a[0] - a[2] > 0.2 * a[0] else [176, 138, 98]
+        t.log(f"{nom}: patas {q} ({d[q]:.2f}), {k} ({f.get(k, 0):.2f}), color {med} → {o['color_patas']}")

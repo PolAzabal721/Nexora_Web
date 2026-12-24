@@ -21,6 +21,9 @@ def cosa(k, d):
     if t in ("jarron", "tarro"):
         pf = rnd.choice([[(0.5, 0), (0.62, 0.04), (0.95, 0.30), (1.0, 0.45), (0.72, 0.74), (0.46, 0.90), (0.52, 1.0)], [(0.60, 0), (0.68, 0.03), (0.86, 0.5), (0.98, 0.92), (1.0, 1.0)], [(0.7, 0), (0.95, 0.10), (1.0, 0.35), (0.85, 0.70), (0.55, 0.88), (0.60, 1.0)]]) if t == "jarron" else [(0.92, 0), (1.0, 0.03), (1.0, 0.72), (0.86, 0.80), (0.86, 0.84), (0.95, 0.86), (0.95, 1.0)]
         P = [torno(nm, [(0, 0)] + [(r * w, z * h) for r, z in pf] + ([(pf[-1][0] * w - 0.004, h), (pf[-2][0] * w - 0.005, pf[-2][1] * h), (0.001, pf[-2][1] * h * 0.6)] if t == "jarron" else [(0, h)]), mat(nm, c, rough=0.22, coat=0.6), seg=48)]
+    elif t == "planta" and d.get("especie"):                                   # (24 dic) con el porte de la suya (modelos_plantas.py)
+        cz = d.get("recipiente", "ceramica"); rm = min(0.26, max(0.035, d["an_maceta"] / 2 if d.get("an_maceta") else (0.34 if d["especie"] in ("sansevieria", "cactus", "suculenta") else 0.24) * d["an"])); hm = min((0.5 if d["especie"] in ("suculenta", "potos", "flores", "cactus") else 0.34) * h, (3.2 if cz == "cristal" or d["especie"] in ("flores", "ramas") else 1.9) * rm, 0.42)
+        vd = c if c[1] >= max(c[0], c[2]) - 4 and sum(c) > 90 else (66, 98, 46); P = planta_pro(nm, d["especie"], max(w, 0.05), h, rm, hm, vd, tuple(d.get("maceta") or ((186, 110, 78) if cz == "barro" else (190, 158, 112) if cz == "cesta" else (226, 222, 214))), rnd, cz, d.get("flor"))
     elif t == "planta":
         rm = min(0.24, max(0.045, d["an_maceta"] / 2 if d.get("an_maceta") else 0.30 * d["an"])); hm = min(0.34 * h, 1.9 * rm, 0.32); cm = d.get("maceta") or (226, 222, 214); P = [torno(nm + "_maceta", [(0, 0), (rm * 0.74, 0), (rm * 0.80, 0.01), (rm, hm), (rm - 0.008, hm), (rm - 0.012, hm * 0.86), (0, hm * 0.86)], mat(nm + "_maceta", tuple(cm), rough=0.35, coat=0.3), seg=40), torno(nm + "_tierra", [(0, hm * 0.87), (rm - 0.012, hm * 0.87)], mat("tierra", (62, 46, 34), rough=1.0), seg=24)]
         g_ = c if c[1] >= max(c[0], c[2]) - 4 and sum(c) > 90 else (66, 98, 46); P.append(_hojas(nm, max(w, 0.06), max(0.08, h - hm), hm * 0.86, g_, rnd))
@@ -59,6 +62,22 @@ def cosa(k, d):
             for i in range(6): r = min(0.037, w * 0.30); a = 2 * math.pi * i / 5; q = (0, 0, h * 0.62 + r * 1.05) if i == 5 else (w * 0.46 * math.cos(a), w * 0.46 * math.sin(a), h * 0.42 + r); P.append(torno(nm + "_fruta", [(0, -r)] + [(r * math.sin(b), -r * math.cos(b)) for b in [math.pi * j / 12 for j in range(1, 12)]] + [(0, r * 0.92)], mat(f"fruta{(i + k) % 4}", FR[(i + k) % 4], rough=0.35, coat=0.2), c=q, seg=24))
     elif t == "papelera":                                                     # (24 dic) cubo algo más ancho por arriba, hueco
         P = [torno(nm, [(0, 0.004), (0.80 * w, 0), (w, h), (w - 0.004, h), (0.80 * w - 0.004, 0.008), (0.001, 0.008)], mat(nm, c, rough=0.4, coat=0.2, metal=0.7 if max(c) - min(c) < 16 and 110 < sum(c) / 3 < 200 else 0.0), seg=40)]
+    elif t == "cesta" and d.get("clase") in ("redonda", "alambre", "tela", "plastico"):   # (24 dic) de mimbre redonda, de alambre, de tela o de plástico
+        k_ = d["clase"]
+        if k_ == "redonda": P = maceta_pro(nm, min(w, f) if min(w, f) > 0.06 else w, h, c if es_madera(c) else (184, 148, 104), "cesta")[:-1]
+        elif k_ == "alambre":
+            AL = mat(nm + "_alambre", c if sum(c) < 260 else (44, 44, 46), metal=0.6, rough=0.42); q = lambda z: 0.90 + 0.10 * z / h; ar = lambda z, r: [cil(nm + "_aro", (sx * w * q(z), -f * q(z), z), (sx * w * q(z), f * q(z), z), r, AL, seg=6) for sx in (-1, 1)] + [cil(nm + "_aro", (-w * q(z), sy * f * q(z), z), (w * q(z), sy * f * q(z), z), r, AL, seg=6) for sy in (-1, 1)]; P = ar(0.004, 0.0028) + ar(h, 0.0042)
+            for j in range(1, max(2, int(h / 0.085))): P += ar(h * j / max(2, int(h / 0.085)), 0.0019)
+            nx, ny = max(3, int(2 * w / 0.055)), max(3, int(2 * f / 0.055))
+            for i in range(nx + 1):
+                x = -w + 2 * w * i / nx; P += [cil(nm + "_varilla", (x * q(0), sy * f * q(0), 0.004), (x, sy * f, h), 0.0017, AL, seg=5) for sy in (-1, 1)] + [cil(nm + "_varilla", (x * q(0), -f * q(0), 0.004), (x * q(0), f * q(0), 0.004), 0.0017, AL, seg=5)]
+            for i in range(ny + 1): y = -f + 2 * f * i / ny; P += [cil(nm + "_varilla", (sx * w * q(0), y * q(0), 0.004), (sx * w, y, h), 0.0017, AL, seg=5) for sx in (-1, 1)]
+        else:
+            TE = mat(nm + "_" + k_, c, rough=0.95 if k_ == "tela" else 0.42, sheen=0.4 if k_ == "tela" else 0.0, coat=0.0 if k_ == "tela" else 0.2); C_ = _contorno(w, f, 0.06 if k_ == "plastico" else 0.035); n_ = len(C_); vs, fs = [], []; pf = [(0.90, 0.0), (0.95, 0.5 * h), (1.0, h), (0.985, h), (0.935, 0.5 * h), (0.885, 0.012)]
+            for e_, z in pf: vs += [(x * e_, y * e_, z) for x, y in C_]
+            for j in range(len(pf) - 1):
+                for i in range(n_): i2 = (i + 1) % n_; fs.append((j * n_ + i, j * n_ + i2, (j + 1) * n_ + i2, (j + 1) * n_ + i))
+            fs += [tuple(range((len(pf) - 1) * n_, len(pf) * n_)), tuple(range(n_ - 1, -1, -1))]; P = [malla(nm + "_cesta", vs, fs, [TE], suave=True), _tubo(nm + "_borde", [(x, y, h) for x, y in C_], 0.005 if k_ == "tela" else 0.008, TE)]
     elif t == "cesta":
         MI = acabado(nm, c if es_madera(c) else (178, 140, 96), madera=True) if not viva or es_madera(c) else mat(nm, c, rough=0.8); e = 0.012; P = [caja(nm + "_fondo", -w * 0.86, w * 0.86, -f * 0.86, f * 0.86, 0, 0.012, MI)]
         for j in range(max(3, int(h / 0.028))): z = 0.014 * 1.0 + j * h / max(3, int(h / 0.028)); q = 0.86 + 0.14 * z / h; g_ = h / max(3, int(h / 0.028)) * 0.52; P += [cil(nm + "_mimbre", (sx * w * q, -f * q, z + g_), (sx * w * q, f * q, z + g_), g_, MI, seg=10) for sx in (-1, 1)] + [cil(nm + "_mimbre", (-w * q, sy * f * q, z + g_), (w * q, sy * f * q, z + g_), g_, MI, seg=10) for sy in (-1, 1)]

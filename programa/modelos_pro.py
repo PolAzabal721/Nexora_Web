@@ -137,9 +137,9 @@ def mesa_pro(o, ex, ey, z0, z1):
     return P
 
 
-def piel(n, c, gastada=1.0):
+def piel(n, c, gastada=1.0, brillo=0.4):
     """(24 dic) piel: brillo suave y desigual, poro fino y arrugas largas y finas como las que deja el uso"""
-    m = mat(n, c, rough=0.40, coat=0.14, pbr="cuero_blanco", pbr_color=False, pbr_tile=0.42, pbr_normal=0.7); nt = m.node_tree
+    m = mat(n, c, rough=0.46 - 0.16 * brillo, coat=0.08 + 0.26 * brillo, pbr="cuero_blanco", pbr_color=False, pbr_tile=0.42, pbr_normal=0.7); nt = m.node_tree
     if nt.nodes.get("ARRUGAS"): return m
     L = nt.links.new; b = next(q for q in nt.nodes if q.type == "BSDF_PRINCIPLED"); tc = nt.nodes.new("ShaderNodeTexCoord"); su = None
     for esc_, det, dist, fz in ((4.2, 3.0, 1.6, 0.55), (13.0, 4.0, 0.9, 0.35)):   # crestas: donde el ruido cruza su mitad sale una arruga
@@ -158,7 +158,7 @@ def sofa_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"
     cols = o.get("colores") or [o["color"]]
     tela = cols[0]
-    te_ = o.get("tela"); TELA = piel(f"{nm}_piel", tela) if o.get("material") == "piel" else mat(f"{nm}_tela", tela, img=te_["img"], tile=(te_["m"], te_["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(tela, te_["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te_ else \
+    te_ = o.get("tela"); TELA = piel(f"{nm}_piel", tela, brillo=o.get("brillo", 0.4)) if o.get("material") == "piel" else mat(f"{nm}_tela", tela, img=te_["img"], tile=(te_["m"], te_["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(tela, te_["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te_ else \
         mat(f"{nm}_tela", tela, rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8) if "tela_sofa" in BIB else \
         mat(f"{nm}_tela", tela, img=tex("tela_sofa.jpg"), tile=(0.30, 0.30), rough=0.9, sheen=0.6, bump=0.25, tint=tinte(tela, (177, 171, 158)))
     COJ = [mat(f"{nm}_cojin{k}", c, rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8) for k, c in enumerate(cols[1:4] or [tela])]

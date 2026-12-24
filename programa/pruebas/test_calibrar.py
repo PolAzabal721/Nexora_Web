@@ -1,0 +1,22 @@
+"""calibrar.py se carga dentro de Blender con exec: aquí se comprueba que ningún comentario se come parte de una línea (pasó el 24 dic) y que las funciones de color hacen lo que dicen"""
+import os, re, math
+import numpy as np
+
+RUTA = os.path.join(os.path.dirname(__file__), "..", "calibrar.py")
+
+
+def test_los_comentarios_no_se_comen_codigo():
+    for d in ("calibrar.py", "modelos_sofas.py", "modelos_plantas.py", "modelos_casa.py", "modelos_pro.py", "modelos_cosas.py"):
+        for i, l in enumerate(open(os.path.join(os.path.dirname(RUTA), d), encoding="utf8")):
+            c = re.search(r"\s#\s(.*)$", l)
+            assert not (c and re.search(r";\s*[A-Za-z_]\w*\s*=\s*\S+.*[()\[\]]", c.group(1))), (d, i + 1, l[-120:])
+
+
+def _matiz():
+    s = open(RUTA, encoding="utf8").read(); i = s.index("def _matiz("); j = s.index("\n\n\n", i); d = dict(np=np, math=math); exec(s[i:j], d); return d["_matiz"]
+
+
+def test_una_pared_crema_no_acaba_verde_ni_azul():
+    m = _matiz(); c = np.array([0.75, 0.735, 0.70])
+    for x in ([-0.3, 0.15, 0.15], [-0.4, 0.05, 0.35], [-0.2, 0.3, -0.1]):
+        n = c * np.exp(m(np.array(x), c)); assert n[0] >= n[1] * 0.985 and n[0] >= n[2] * 0.985, (x, n)

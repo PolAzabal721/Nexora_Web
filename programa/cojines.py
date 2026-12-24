@@ -79,7 +79,7 @@ def poner(t, objs, cams, X, detectar):
         if o["tipo"] not in ("sofa", "sillon") or o.get("partes") and len(o["partes"]) > 1: continue
         C = buscar(t, o, cams, X, detectar)
         if C is None: continue
-        if o.get("material") == "piel": C = [q for q in C if q["voto"] > 0.6 or max(abs(a - b) for a, b in zip(q["color"], o["color"])) > 36]      # (24 dic) en un sofá de piel, el «cojín» de su mismo color es su propio respaldo
+        if o.get("material") == "piel": C = [q for q in C if q["voto"] > 0.6 or max(abs(a - b) for a, b in zip(q["color"], o["color"])) > 36 or abs((q["color"][0] - q["color"][2]) - (o["color"][0] - o["color"][2])) > 18]      # (24 dic) en un sofá de piel, el «cojín» de su mismo color es su propio respaldo
         o["cojines"] = []
         for k, q in enumerate(C):
             d = dict(u=round(q["u"], 3), w=round(q["w"], 3), color=q["color"])

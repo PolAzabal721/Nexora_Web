@@ -47,6 +47,34 @@ def franjas(f, m, px):
     return zs, zb
 
 
+def brazo(f, m, px, L):
+    """(24 dic) ancho del brazo en el frente: la raya entre el brazo y el cojín del asiento, a la misma distancia de los dos lados → metros o None"""
+    h, w = m.shape; z = lambda q: int(np.clip(h - q * px, 0, h)); s = rayas(f[z(0.50):z(0.34)], m[z(0.50):z(0.34)], px); a, b = int(0.07 * px), int(min(0.36, 0.2 * L) * px)
+    if np.isfinite(s).mean() < 0.5 or b - a < 10: return None
+    q = np.where(np.isfinite(s), s, -99); I, D = q[a:b], q[::-1][a:b]; i, d = int(I.argmax()), int(D.argmax()); ru = np.nanmedian(np.abs(s - np.nanmedian(s))) + 0.5; u = max(6.0, 3.5 * ru)
+    if I[i] > u and D[d] > u and abs(i - d) < 0.05 * px: return float((i + d) / 2 + a) / px
+    return None
+
+
+ESTILO = {"mullido": ["an overstuffed leather sofa with thick padded arms", "a chunky sofa with fat soft arms", "a puffy recliner sofa"], "rollo": ["a traditional sofa with rounded scroll arms", "a sofa with rolled arms", "an english roll arm sofa", "a howard style sofa with low set back arms"],
+          "recto": ["a modern sofa with straight square arms", "a sofa with boxy track arms"], "fino": ["a mid-century sofa with thin slim arms"], "madera": ["an armchair with exposed wooden arms"], "sin": ["an armless sofa"], "chester": ["a chesterfield sofa with button tufting"]}
+PATAS = {"torneadas": ["a sofa with turned wooden legs", "a sofa with carved wooden feet"], "conicas": ["a sofa on tall tapered wooden legs"], "tacos": ["a sofa with short block feet", "a sofa with small square feet"], "metal": ["a sofa with metal legs"],
+         "suelo": ["a sofa that sits directly on the floor with no visible legs", "a sofa with a fabric skirt down to the floor"]}
+
+
+def estilo(t, o, cams, X):
+    """de qué estilo es (brazos y patas), por sus fotos: pone o["sofa_estilo"] y o["sofa_patas"] si se ve claro"""
+    import verificador, plantas
+    F = [f[0] for f in verificador.recortes(cams, o, X, n=3)]
+    if not F: return
+    M = verificador._siglip(); a, b = plantas._notas(M, F, ESTILO), plantas._notas(M, F, PATAS); k = max(a, key=a.get); q = max(b, key=b.get)
+    if k in ("mullido", "recto") and a["rollo"] > 0.30 and b["torneadas"] > 0.35: k = "rollo"                # patas torneadas y brazos que podrían ser de rollo: el inglés de siempre
+    if a[k] < 0.34: return
+    o["sofa_estilo"] = k
+    if b[q] > 0.36: o["sofa_patas"] = q
+    t.log(f"{o.get('nombre')}: brazos {k} ({', '.join(f'{x} {v:.2f}' for x, v in sorted(a.items(), key=lambda z: -z[1])[:3])}), patas {o.get('sofa_patas', '¿?')} ({q} {b[q]:.2f})")
+
+
 def medir(t, o, cams, px=300):
     f, m1, a, m2, sg = vistas(o, cams, px); L = max(o["caja"]["sx"], o["caja"]["sy"]) if False else o["caja"]["sx"]
     if m1.mean() < 0.4: return None
@@ -56,8 +84,10 @@ def medir(t, o, cams, px=300):
         if len(J) and (max(an) > 2.1 * min(an) or min(an) < 0.42): J = None                                # partes muy desiguales: no son las juntas
         elif len(J) == 0 and L > 1.75: J = None                                                        # un sofá grande de una sola pieza es raro: seguramente no se ve
     if J is not None: u = [x / w for x in J]; d["juntas"] = [round(v if sg > 0 else 1 - v, 3) for v in (u if sg > 0 else u[::-1])]; d["plazas"] = len(J) + 1
+    br = brazo(f, m1, px, L)
+    if br: d["brazo"] = round(br, 3)
     if zs: d["z_asiento"] = round(zs, 3)
     if zb: d["z_faldon"] = round(zb, 3)
     if not d: return None
-    o["sofa"] = d; t.log(f"{o.get('nombre')}: " + (f"{d['plazas']} cojines de asiento" if "plazas" in d else "juntas no claras") + (f", faldón de {zb or 0.06:.2f} a {zs:.2f} m" if zs else ""))
+    o["sofa"] = d; t.log(f"{o.get('nombre')}: " + (f"{d['plazas']} cojines de asiento" if "plazas" in d else "juntas no claras") + (f", faldón de {zb or 0.06:.2f} a {zs:.2f} m" if zs else "") + (f", brazos de {100 * br:.0f} cm" if br else ""))
     return d

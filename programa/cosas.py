@@ -203,6 +203,23 @@ def poner(t, esc, cams, detectar):
         d = dict(tipo=q["tipo"], x=round(s["cx"] + c * q["u"] - k * q["v"], 3), y=round(s["cy"] + k * q["u"] + c * q["v"], 3), z=round(s["z"], 3), an=round(q["an"], 3), al=round(q["al"], 3), fo=round(q["fo"], 3), yaw=round(float(yaw), 3), color=q["color"], de=s["de"], veces=q["veces"], voto=round(q["voto"], 2))
         if q.get("maceta"): d["maceta"] = q["maceta"]
         if q.get("an_maceta"): d["an_maceta"] = round(q["an_maceta"], 3)
+        if q["tipo"] in ("planta", "jarron") and CFG.get("especies", True):    # (24 dic) qué planta es: una yuca, un ficus y una orquídea no se parecen en nada
+            try:
+                import plantas
+                r_ = plantas.reconocer(q.get("fotos") or [q["foto"]]) if q["tipo"] == "planta" else plantas.en_jarron(q.get("fotos") or [q["foto"]])
+                if r_:
+                    d["especie"], d["recipiente"] = r_["especie"], r_["recipiente"]
+                    if q["tipo"] == "jarron": d["tipo"], d["maceta"] = "planta", d["color"]
+                    if r_["verde"]: d["color"] = r_["verde"]
+                    if r_["flor"]: d["flor"] = r_["flor"]
+                    t.log(f"{q['tipo']} de {100 * d['an']:.0f} × {100 * d['al']:.0f} cm: {r_['especie']} {r_['notas']} en {r_['recipiente']}")
+            except Exception as e_: t.log(f"qué planta es: {e_}")
+        if q["tipo"] == "cesta" and CFG.get("especies", True):                # de qué es la cesta
+            try:
+                import plantas
+                k_, v_ = plantas.que_cesta(q.get("fotos") or [q["foto"]])
+                if k_: d["clase"] = k_; t.log(f"cesta de {100 * d['an']:.0f} × {100 * d['al']:.0f} cm: {k_} ({v_:.2f}), color {d['color']}")
+            except Exception as e_: t.log(f"qué cesta es: {e_}")
         if q["tipo"] == "marco":
             r_ = None
             for z_ in q.get("fotos") or [q["foto"]]:                          # la primera foto en la que sus cuatro esquinas salen claras

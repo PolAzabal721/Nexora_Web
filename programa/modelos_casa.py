@@ -312,7 +312,7 @@ def silla_madera(o, ex, ey, z0, z1):
 
 def silla_oficina(o, ex, ey, z0, z1):
     """giratoria de cinco ruedas; (24 dic) con brazos si los lleva, con reposacabezas si es alta, de piel o de tela, y la base negra o de aluminio según se vea"""
-    nm = f"obj{o['id']}"; T_ = piel(nm + "_piel", o["color"]) if o.get("material") == "piel" else mat(nm + "_tela", o["color"], rough=0.95, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.2, pbr_normal=0.7); cp = o.get("color_patas") or (30, 30, 32)
+    nm = f"obj{o['id']}"; T_ = piel(nm + "_piel", o["color"], brillo=o.get("brillo", 0.4)) if o.get("material") == "piel" else mat(nm + "_tela", o["color"], rough=0.95, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.2, pbr_normal=0.7); cp = o.get("color_patas") or (30, 30, 32)
     NE = mat("plastico_negro", (26, 26, 28), rough=0.45); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); BA = mat("aluminio_silla", (196, 197, 199), metal=1.0, rough=0.32) if sum(cp[:3]) > 330 and max(cp[:3]) - min(cp[:3]) < 40 else NE; hs = z0 + 0.47; z1 = min(z0 + 1.32, max(z1, hs + 0.38))
     w = min(max(ex, 0.23), 0.27); P = [cil(nm + "_piston", (0, 0, z0 + 0.09), (0, 0, hs - 0.05), 0.022, CR), cil(nm + "_funda", (0, 0, z0 + 0.08), (0, 0, z0 + 0.24), 0.032, NE)]
     for k in range(5):
@@ -358,7 +358,7 @@ def butaca_pro(o, ex, ey, z0, z1):
 def tejido(o, nm, color, **kw):
     """la tapicería: si en las fotos se vio con dibujo, su propia tela (tejida con trozos de foto); si no, el lino de la biblioteca teñido con su color"""
     te = o.get("tela")
-    if o.get("material") == "piel": return piel(nm + "_piel", color)
+    if o.get("material") == "piel": return piel(nm + "_piel", color, brillo=o.get("brillo", 0.4))
     if te: return mat(nm + "_tela", color, img=te["img"], tile=(te["m"], te["m"]), rough=0.92, sheen=0.4, tint=tinte_lineal(color, te["color"], 1.0), pbr="tela_cojin", pbr_tile=0.3, pbr_normal=0.6)
     return mat(nm + "_tela", color, **{**dict(rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.3, pbr_normal=0.8), **kw})
 
@@ -400,12 +400,65 @@ def silla_segun(o, ex, ey, z0, z1):
 
 
 # ------------------------------------------------------------------ mesas
+def pata_de(nm, o, ct):
+    """(24 dic) el material de las patas según lo que se ve en las fotos (patas.py): lacadas en blanco o negro, metal o madera"""
+    q, c = o.get("patas_que"), o.get("color_patas")
+    if q == "metal": return mat(nm + "_metal", c or (186, 186, 188), metal=1.0, rough=0.34)
+    if q == "blancas": return mat(nm + "_blanca", c or (232, 230, 224), rough=0.38, coat=0.25)
+    if q == "negras": return mat(nm + "_negra", c or (30, 30, 32), rough=0.42, coat=0.15)
+    return acabado(nm + "_p", c or ct)
+
+
+def mesa_con_patas(o, ex, ey, z0, z1):
+    """(24 dic) tablero y patas con su forma: cuatro esquinas, en T (escritorio de oficina), caballetes, pie central, marcos o aspas"""
+    nm = f"obj{o['id']}"; ct = o.get("color_tablero", o["color"]); MA = pata_de(nm, o, ct); giro = ey > ex; W, F = (ey, ex) if giro else (ex, ey); f = o.get("patas_forma") or "cuatro"; q = o.get("patas_que"); fina = q in ("metal", "negras")
+    e = 0.024 if fina and z1 > 0.6 else 0.030 if z1 < 0.62 else 0.034; zt = z1 - e; claro = sum(ct[:3]) / 3 > 200; TA = acabado(nm + "_tab", ct) if es_madera(ct) else mat(nm + "_tablero", alb(ct), rough=0.14 if claro else 0.34, coat=0.55 if claro else 0.2); P = [caja(nm + "_tablero", -W, W, -F, F, zt, z1, TA, bev=0.004 if fina else 0.007)]
+    if f == "te" and W > 0.4:                                                 # columna, pie en el suelo y brazo arriba, a cada lado; viga entre las dos
+        x = W - min(0.22, 0.32 * W); pf = F - 0.03
+        for s_ in (-1, 1):
+            pie = caja(nm + "_pie", s_ * x - 0.032, s_ * x + 0.032, -pf, pf, 0.004, 0.040, MA, bev=0.010); P += [pie, caja(nm + "_columna", s_ * x - 0.021, s_ * x + 0.021, -0.036, 0.036, 0.036, zt - 0.03, MA, bev=0.010), caja(nm + "_brazo", s_ * x - 0.02, s_ * x + 0.02, -0.74 * F, 0.74 * F, zt - 0.034, zt, MA, bev=0.004)]
+            P += [cil(nm + "_taco", (s_ * x, y, 0.0), (s_ * x, y, 0.006), 0.02, mat("goma", (52, 52, 55), rough=0.6), seg=16) for y in (-pf + 0.04, pf - 0.04)]
+        P.append(caja(nm + "_viga", -x, x, -0.02, 0.02, zt - 0.075, zt - 0.034, MA, bev=0.004))
+    elif f == "caballete" and W > 0.4:
+        x = W - min(0.24, 0.3 * W); r = 0.016 if fina else 0.021
+        for s_ in (-1, 1):
+            P.append(caja(nm + "_travesano", s_ * x - 0.03, s_ * x + 0.03, -F + 0.05, F - 0.05, zt - 0.04, zt, MA, bev=0.004))
+            for y in (-F + 0.09, F - 0.09): P += [cil(nm + "_pata", (s_ * x + k * 0.02, y, zt - 0.02), (s_ * x + k * 0.19, y * 1.04, 0.0), r, MA, seg=20) for k in (-1, 1)]
+            P += [cil(nm + "_barra", (s_ * x + k * 0.125, -F + 0.09, 0.27), (s_ * x + k * 0.125, F - 0.09, 0.27), r * 0.75, MA, seg=16) for k in (-1, 1)]
+    elif f == "pedestal":
+        r = min(0.42 * F * 2, 0.36) if W < 1.6 * F else 0.8 * F; k = [0.0] if W < 1.7 * F else [-0.5 * W, 0.5 * W]
+        for x in k: P += [torno(nm + "_pie", [(0, 0), (r, 0), (r, 0.010), (r * 0.94, 0.018), (0.055, 0.032), (0.034, 0.07), (0.031, zt - 0.10), (0.055, zt - 0.03), (0.16 if zt > 0.5 else 0.1, zt - 0.012), (0.16 if zt > 0.5 else 0.1, zt), (0, zt)], MA, c=(x, 0, 0), seg=56)]
+    elif f in ("marco", "cruz"):
+        g_ = 0.017 if fina else 0.027; x = W - (0.05 if f == "marco" else min(0.16, 0.2 * W)); y = F - 0.05
+        for s_ in (-1, 1):
+            if f == "marco": P += [caja(nm + "_pata", s_ * x - g_, s_ * x + g_, k * y - g_, k * y + g_, 0.0, zt, MA, bev=0.003) for k in (-1, 1)] + [caja(nm + "_marco", s_ * x - g_, s_ * x + g_, -y, y, z, z + 2 * g_, MA, bev=0.003) for z in (0.0, zt - 2 * g_)]
+            else:
+                L = math.hypot(2 * y, zt - 0.02); an = math.atan2(zt - 0.02, 2 * y)
+                for k in (-1, 1): c = caja(nm + "_aspa", -g_, g_, -L / 2, L / 2, -1.2 * g_, 1.2 * g_, MA, bev=0.003); c.matrix_world = Matrix.Translation((s_ * x + k * 0.002, 0, zt / 2)) @ Matrix.Rotation(k * an, 4, "X"); P.append(c)
+                P.append(caja(nm + "_apoyo", s_ * x - g_, s_ * x + g_, -y - 0.01, y + 0.01, zt - 1.6 * g_, zt, MA, bev=0.003))
+        if W > 0.5: P.append(caja(nm + "_viga", -x, x, -0.8 * g_, 0.8 * g_, zt / 2 - g_ if f == "cruz" else zt - 0.05, zt / 2 + g_ if f == "cruz" else zt - 0.012, MA, bev=0.003))
+    else:                                                                     # una en cada esquina: finas si son de metal; cuadradas y con faldón si son de madera
+        l_ = 0.017 if fina else min(0.032, max(0.02, 0.05 * F + 0.012)); m = 0.012 + l_ if not fina else 0.03 + l_; x, y = W - m, F - m
+        for sx in (-1, 1):
+            for sy in (-1, 1): P.append(cil(nm + "_pata", (sx * x, sy * y, zt), (sx * x, sy * y, 0.0), 0.021, MA, seg=28) if q == "metal" and z1 > 0.6 else caja(nm + "_pata", sx * x - l_, sx * x + l_, sy * y - l_, sy * y + l_, 0.0, zt, MA, bev=0.004))
+        fa = (0.035 if fina else 0.075 if z1 > 0.6 else 0.055); t_ = 0.009 if not fina else 0.012
+        for sy in (-1, 1): P.append(caja(nm + "_falda", -x, x, sy * y - t_, sy * y + t_, zt - fa, zt, MA, bev=0.002))
+        for sx in (-1, 1): P.append(caja(nm + "_falda", sx * x - t_, sx * x + t_, -y, y, zt - fa, zt, MA, bev=0.002))
+        if o.get("patas_travesano"):
+            for sx in (-1, 1): P.append(caja(nm + "_travesano", sx * x - l_ * 0.8, sx * x + l_ * 0.8, -y, y, 0.05, 0.05 + 1.7 * l_, MA, bev=0.003))
+    if giro:
+        bpy.context.view_layer.update(); R = Matrix.Rotation(math.pi / 2, 4, "Z")
+        for p in P: p.matrix_world = R @ p.matrix_world
+    return P
+
+
 def mesa_segun(o, ex, ey, z0, z1):
     e = o.get("estilo"); nm = f"obj{o['id']}"; ct = o.get("color_tablero", o["color"])
     if e == "redonda":
         T_ = acabado(nm + "_tablero", ct); r = (ex + ey) / 2; P = [torno(nm + "_tablero", [(0, 0), (r - 0.012, 0), (r, 0.01), (r, 0.024), (r - 0.004, 0.03), (0, 0.03)], T_, c=(0, 0, z1 - 0.03), seg=96)]
-        P[0].scale = (ex / r, ey / r, 1); MA = acabado(nm + "_p", o.get("color_patas", ct))
-        if z1 > 0.62: P += [torno(nm + "_pie", [(0, 0), (r * 0.5, 0), (r * 0.5, 0.012), (r * 0.44, 0.024), (0.05, 0.05), (0.038, 0.12), (0.036, z1 - 0.1), (0.06, z1 - 0.03), (0, z1 - 0.03)], MA, seg=48)]
+        P[0].scale = (ex / r, ey / r, 1); MA = pata_de(nm, o, ct)
+        if o.get("patas_forma") == "cuatro" and z1 > 0.62: P += [cil(nm + "_pata", (math.cos(a) * r * 0.60, math.sin(a) * r * 0.60, z1 - 0.03), (math.cos(a) * r * 0.74, math.sin(a) * r * 0.74, 0), 0.024, MA, r1=0.015) for a in (0.785, 2.356, 3.927, 5.498)] + [torno(nm + "_aro", [(r * 0.56, 0), (r * 0.62, 0), (r * 0.62, 0.06), (r * 0.56, 0.06), (r * 0.56, 0)], MA, c=(0, 0, z1 - 0.09), seg=64)]
+        elif z1 > 0.62 or o.get("patas_forma") == "pedestal": P += [torno(nm + "_pie", [(0, 0), (r * 0.5, 0), (r * 0.5, 0.012), (r * 0.44, 0.024), (0.05, 0.05), (0.038, 0.12), (0.036, z1 - 0.1), (0.06, z1 - 0.03), (0, z1 - 0.03)], MA, seg=48)]
         else: P += [cil(nm + "_pata", (math.cos(a) * r * 0.55, math.sin(a) * r * 0.55, z1 - 0.03), (math.cos(a) * r * 0.8, math.sin(a) * r * 0.8, 0), 0.017, MA, r1=0.011) for a in (0.5, 0.5 + 2.094, 0.5 + 4.189)]
         return P
     if e == "cristal":
@@ -434,6 +487,7 @@ def mesa_segun(o, ex, ey, z0, z1):
             if b - a < 0.15 or zt_ - z_ < 0.05: continue
             P += [caja(f"{nm}_cajon{k}", a, b, -F + 0.02, F - 0.10, z_ + 0.004, zt_, T_), caja(f"{nm}_frente_cajon{k}", a, b, -F + 0.002, -F + 0.02, z_, zt_ - 0.002, T_, bev=0.002)] + (tirador_arco if o.get("tirador") == "arco" else tirador)(nm, (a + b) / 2, -F + 0.002, (z_ + zt_) / 2, min(0.13, (b - a) * 0.5), True, mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28))
         return enmarcar(P, fr)
+    if o.get("patas_que"): return mesa_con_patas(o, ex, ey, z0, z1)
     if es_madera(ct):                                                        # la de siempre, con el tablero de madera de verdad
         P = mesa_pro(o, ex, ey, z0, z1); P[0].data.materials.clear(); P[0].data.materials.append(acabado(nm + "_tab", ct)); return P
     return mesa_pro(o, ex, ey, z0, z1)
@@ -728,7 +782,7 @@ def moldura_pared(n, L, huecos, z, alto, m, tipo="alta", H=2.6):
 
 def sofa_recto(o, ex, ey, z0, z1):
     """(24 dic) sofá o sillón de una pieza: faldón, brazos, respaldo con su armazón y un cojín de respaldo por plaza; los cojines del asiento se parten donde se parten en la foto"""
-    nm = f"obj{o['id']}"; cols = o.get("colores") or [o["color"]]; te = o.get("tela"); TELA = piel(f"{nm}_piel", cols[0]) if o.get("material") == "piel" else mat(f"{nm}_tela", cols[0], img=te["img"], tile=(te["m"], te["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(cols[0], te["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te else mat(f"{nm}_tela", cols[0], rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8)
+    nm = f"obj{o['id']}"; cols = o.get("colores") or [o["color"]]; te = o.get("tela"); TELA = piel(f"{nm}_piel", cols[0], brillo=o.get("brillo", 0.4)) if o.get("material") == "piel" else mat(f"{nm}_tela", cols[0], img=te["img"], tile=(te["m"], te["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(cols[0], te["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te else mat(f"{nm}_tela", cols[0], rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8)
     d = o.get("sofa") or {}; sgn = o.get("respaldo", 1); fondo = 2 * ey; L = 2 * ex; alto = z1 - z0; yf = ey if sgn > 0 else -ey; Y = lambda a, b: (yf - b, yf - a) if sgn > 0 else (yf + a, yf + b)
     zb = z0 + min(0.20, max(0.05, d.get("z_faldon", 0.07))); zs = z0 + min(0.36, max(zb - z0 + 0.10, d.get("z_asiento", min(0.30, alto * 0.33)))); za = min(z0 + 0.54, max(z0 + 0.40, zs + 0.155)); z1 = max(z1, za + 0.22); ab = 0.20 if L > 1.5 else 0.16 if L > 1.05 else 0.12; ha = min(z1 - 0.06, za + 0.17); P = []
     P.append(blando_pro(f"{nm}_faldon", -ex + 0.015, ex - 0.015, *Y(0.02, fondo - 0.03), zb, zs + 0.01, TELA, 0.022, 0.002)); P.append(blando_pro(f"{nm}_armazon", -ex + 0.03, ex - 0.03, *Y(0.0, 0.15), zb + 0.02, z1 - 0.045, TELA, 0.055, 0.003))
@@ -750,7 +804,7 @@ def sofa_recto(o, ex, ey, z0, z1):
 
 def sofa_segun(o, ex, ey, z0, z1):
     """el sofá de siempre, con cojines que se hinchan y se apoyan de verdad y patas de madera a la vista"""
-    if len(o.get("partes") or []) < 2 and ey > 0.28: return sofa_recto(o, ex, ey, z0, z1)
+    if len(o.get("partes") or []) < 2 and ey > 0.28: return (sofa_estilo if o.get("sofa_estilo") else sofa_recto)(o, ex, ey, z0, z1)      # (24 dic) con el estilo que se ve (modelos_sofas.py)
     P = sofa_pro(o, ex, ey, z0, z1); out = []; nm = f"obj{o['id']}"; n = 0
     bpy.context.view_layer.update()
     for p in P:
@@ -787,6 +841,7 @@ def lampara_segun(o, ex, ey, z0, z1):
     """lámpara de pie o de mesa: base, mástil (metal, cuentas de cristal, madera o cerámica) y pantalla de tela con su luz dentro"""
     nm = f"obj{o['id']}"; zb = float(o.get("base", 0.0)); alto = max(0.32, z1 - zb); mesa = zb > 0.2 or alto < 0.8; cu = o.get("cuerpo", "metal")
     r = min(0.23 if mesa else 0.26, max(0.12, min(ex, ey) if min(ex, ey) > 0.08 else max(ex, ey) * 0.7)); hp = min(0.32, alto * (0.42 if mesa else 0.22)); c = o.get("color", (236, 230, 220))
+    if cu == "tripode" and not mesa: r, hp = min(0.24, max(0.13, 0.80 * r)), min(0.26, 0.17 * alto)      # lo ancho del recuadro son las patas abiertas, no la pantalla
     ME = mat("metal_lampara", (190, 184, 174), metal=1.0, rough=0.22); PT = mat(f"{nm}_pantalla", c, emit=0.9 if sum(c) > 480 else 0.25, rough=0.85); z = zb + alto - hp; rb = r * (0.62 if mesa else 0.52); k = alto - hp - 0.03
     VI = mat("cristal_lampara", (236, 242, 242), rough=0.02, transm=1.0); CP = mat(nm + "_cuerpo", o.get("color_cuerpo", (226, 222, 214)), rough=0.25, coat=0.5) if cu == "ceramica" else acabado(nm + "_cuerpo_mad", o.get("color_cuerpo", (150, 108, 70)), madera=True) if cu == "madera" else ME
     if cu == "tripode":                                                       # (24 dic) tres patas de madera que se abren desde su cabezal
@@ -859,8 +914,8 @@ def chimenea_pro(n, q, m_foto):
     """chimenea: hogar con su foto real, jambas, dintel y repisa de obra"""
     u0, u1, zt = q["u0"], q["u1"], q["z1"]; W = u1 - u0; MA = mat(n + "_marco", tuple(q["color"]), rough=0.55); NE = mat("hogar_chimenea", (22, 21, 21), rough=0.35, coat=0.3); f = 0.16
     k = (zt - 0.05) / zt; fo = malla(n + "_foto", [(u0, -f, 0.0), (u1, -f, 0.0), (u1, -f, zt - 0.05), (u0, -f, zt - 0.05)], [(0, 1, 2, 3)], [m_foto], uvs=[(0, 0), (1, 0), (1, k), (0, k)])
-    return [fo, caja(n + "_cuerpo", u0, u1, -f + 0.002, 0.0, 0.0, zt - 0.05, MA), caja(n + "_repisa", u0 - 0.06, u1 + 0.06, -f - 0.08, 0.0, zt - 0.05, zt, MA, bev=0.008), caja(n + "_moldura", u0 - 0.03, u1 + 0.03, -f - 0.04, 0.0, zt - 0.085, zt - 0.05, MA, bev=0.012),
-            caja(n + "_losa", u0 + 0.02, u1 - 0.02, -f - 0.36, 0.0, 0.0, 0.035, NE, bev=0.004)]
+    lo = q.get("losa", dict(color=(22, 21, 21), fondo=f + 0.36, alto=0.035)); lz = [caja(n + "_losa", u0 - 0.02, u1 + 0.02, -lo["fondo"], 0.0, 0.0, lo["alto"], mat(n + "_losa_m", tuple(lo["color"]), rough=0.35, coat=0.25) if q.get("losa") else NE, bev=0.004)] if lo else []   # (24 dic) con su color y su fondo; si el suelo llega hasta el fuego, sin losa
+    return lz + [fo, caja(n + "_cuerpo", u0, u1, -f + 0.002, 0.0, 0.0, zt - 0.05, MA), caja(n + "_repisa", u0 - 0.06, u1 + 0.06, -f - 0.08, 0.0, zt - 0.05, zt, MA, bev=0.008), caja(n + "_moldura", u0 - 0.03, u1 + 0.03, -f - 0.04, 0.0, zt - 0.085, zt - 0.05, MA, bev=0.012)]
 
 
 def ventana_foto(n, u0, u1, z0, z1, img, cerco=None):
