@@ -114,13 +114,50 @@ def medir(t, o, cams, px=300):
     return d
 
 
+def dentro_de(X, b, m=0.05):
+    """los puntos de la nube que caen en la planta de la caja, del suelo a un poco por encima"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; return X[(np.abs(d[:, 0] * c + d[:, 1] * s) < b["sx"] / 2 + m) & (np.abs(-d[:, 0] * s + d[:, 1] * c) < b["sy"] / 2 + m) & (X[:, 2] > 0.08) & (X[:, 2] < b["z1"] + 0.08)]
+
+
+def lado_alto(P, b, veces=1.6):
+    """(24 dic) en qué lado largo tiene el respaldo: donde hay más casillas de 8 cm con algo alto (no puntos: un cojín cerca de la cámara tiene miles) → 1 (y+), −1 (y−) o None si no está claro, y cuántas veces más"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]; lx, ly = d[:, 0] * c + d[:, 1] * s, -d[:, 0] * s + d[:, 1] * c; al = P[:, 2] > max(0.52, b["z1"] - 0.30); h = b["sy"] / 2
+    if al.sum() < 40: return None, 0.0
+    f = lambda m: len(np.unique(np.floor(np.c_[lx[m], ly[m]] / 0.08).astype(int), axis=0)); a, z = f(al & (ly > 0.2 * h)), f(al & (ly < -0.2 * h)); r = (max(a, z) + 1) / (min(a, z) + 1); return (1 if a > z else -1) if a + z > 8 and r > veces else None, r
+
+
+def forma_l(P, b, lado, minimo=0.45):
+    """(24 dic) un sofá en L: hasta dónde llega el asiento a lo hondo, columna a columna desde el respaldo (lado: 1 si está en y+). Si en una punta llega bastante más lejos, y no en una tira estrecha, ahí está la chaise longue → [parte de siempre, chaise] en los ejes de la caja, o None"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]; lx, ly = d[:, 0] * c + d[:, 1] * s, (-d[:, 0] * s + d[:, 1] * c) * lado; ex, ey = b["sx"] / 2, b["sy"] / 2; m = (P[:, 2] > 0.2) & (P[:, 2] < 0.75) & (ly < ey + 0.03) & (np.abs(lx) < ex + 0.03); lx, ly = lx[m], ly[m]; n = max(4, round(2 * ex / 0.08)); k = np.clip(((lx + ex) / (2 * ex) * n).astype(int), 0, n - 1); F = np.array([ey - np.percentile(ly[k == i], 4) if (k == i).sum() > 12 else np.nan for i in range(n)])
+    if np.isfinite(F).mean() < 0.6: return None
+    F = np.interp(np.arange(n), np.where(np.isfinite(F))[0], F[np.isfinite(F)]); F = ndimage.median_filter(F, 3, mode="nearest"); best = None
+    for i in range(1, n):                                                     # el corte que mejor separa dos fondos distintos
+        a, z = np.median(F[:i]), np.median(F[i:]); q = np.abs(F[:i] - a).sum() + np.abs(F[i:] - z).sum()
+        if best is None or q < best[0]: best = (q, i, a, z)
+    _, i, a, z = best; an = 2 * ex / n; iz = a > z; w = i * an if iz else (n - i) * an; co, la = min(a, z), max(a, z)
+    if la - co < 0.35 or w < minimo or w > 0.62 * 2 * ex or not 0.6 < co < 1.3: return None
+    x = -ex + i * an; pr, ch = ([x, ex], [-ex, x]) if iz else ([-ex, x], [x, ex]); y = lambda f: sorted((lado * ey, lado * (ey - f))); return [[float(-ex), float(ex), *map(float, y(co))], [float(ch[0]), float(ch[1]), *map(float, y(min(la, 2 * ey)))]]
+
+
+def en_partes(o, P, m=0.06):
+    """qué puntos caen dentro de las partes de un sofá en L"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]; lx, ly = d[:, 0] * c + d[:, 1] * s, -d[:, 0] * s + d[:, 1] * c; return np.any([(lx > p[0] - m) & (lx < p[1] + m) & (ly > p[2] - m) & (ly < p[3] + m) for p in o["partes"]], 0)
+
+
 def orientar(o, P=None):
     """(24 dic) el lado largo de un sofá va a lo largo de su x y el respaldo detrás; los que añade el revisor venían cruzados (0,8 de largo por 1,9 de fondo) y se dibujaban como un sofá en L raro → True si lo ha girado"""
     b = o["caja"]; giro = False
     if max(b["sx"], b["sy"]) >= 1.2 and b["sy"] > 1.1 * b["sx"]: b["sx"], b["sy"] = b["sy"], b["sx"]; b["yaw"] = float((b["yaw"] + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi); o.pop("partes", None); o.pop("respaldo", None); giro = True
-    if P is not None and len(P) > 300 and ("respaldo" not in o or giro or o.get("respaldo_por") == "pared"):      # el respaldo está donde hay puntos altos
-        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]; ly = (-d[:, 0] * s + d[:, 1] * c) / (b["sy"] / 2); al = P[:, 2] > max(0.52, b["z1"] - 0.30); a, z = int((al & (ly > 0.2)).sum()), int((al & (ly < -0.2)).sum())
-        if a + z > 60 and max(a, z) > 1.6 * min(a, z): o["respaldo"] = 1 if a > z else -1; o["respaldo_por"] = "puntos"      # (24 dic, Pol: «el sofá del revés») antes no se miraba nunca, porque ya venía puesto por la pared más cercana
+    if P is not None and len(P) > 300:                                        # el respaldo está donde hay puntos altos
+        l, r = lado_alto(P, b); de = o.get("respaldo_por") == "pared" or "respaldo" not in o or giro
+        if l is not None and (de or l != o["respaldo"] and r > 2.2):          # (24 dic, Pol: «el sofá del revés») antes no se miraba nunca, porque ya venía puesto por la pared más cercana o por la forma de la caja
+            if l != o.get("respaldo"): o.pop("partes", None)                  # una L deducida con el respaldo en el otro lado no vale
+            o["respaldo"] = l; o["respaldo_por"] = "puntos"
+        pa = o.get("partes") or []
+        if len(pa) > 1 and pa[1][1] - pa[1][0] < 0.45: o.pop("partes"); pa = []      # una «chaise longue» de un palmo no es nada
+        if len(pa) < 2 and b["sx"] > 1.5 and b["sy"] > 1.2 and o.get("respaldo"):
+            q = forma_l(P, b, o["respaldo"])
+            if q: o["partes"] = q
     return giro
 
 
@@ -166,12 +203,18 @@ def con_chaise(o, q):
 
 def preparar(t, objs, X, IX, cams=None):
     """los sofás, con su lado largo y su respaldo donde toca, y la chaise longue (que el detector da como otro sillón) unida al sofá"""
-    S = [o for o in objs if o["tipo"] in ("sofa", "sillon")]; P = lambda o: X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
+    S = [o for o in objs if o["tipo"] in ("sofa", "sillon")]; P = lambda o: dentro_de(X, o["caja"])      # (24 dic) toda la nube de su sitio: los puntos apuntados al mueble no estaban si lo había añadido el revisor
     for o in S:
         if orientar(o, P(o)): t.log(f"{o.get('nombre')}: girado: {o['caja']['sx']:.2f} de largo × {o['caja']['sy']:.2f} de fondo")
         if cams is not None and CFG.get("sofa_por_fotos", True):
             try: por_fotos(t, o, cams, X)
             except Exception as e_: t.log(f"hacia dónde mira el sofá: {e_}")
+    for o in sorted(S, key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
+        if len(o.get("partes") or []) < 2 or not any(o is z for z in objs): continue
+        for q in S:                                                           # (24 dic) lo que ya es parte del sofá en L no es otro sofá
+            if q is o or not any(q is z for z in objs): continue
+            Q = P(q); f = en_partes(o, Q).mean() if len(Q) > 100 else 0
+            if f > 0.6: objs[:] = [z for z in objs if z is not q]; t.log(f"{q.get('nombre')}: es la chaise longue de {o.get('nombre')} ({f:.0%} de sus puntos): fuera")
     for o in sorted(S, key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
         if len(o.get("partes") or []) > 1 or not any(o is q for q in objs): continue
         for q in S:

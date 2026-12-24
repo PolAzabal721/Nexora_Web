@@ -43,3 +43,14 @@ def test_el_revisor_usa_cada_bloque_en_su_sitio():
     for le in (False, True): T[le, True][0]["sin_mirada"] = T[le, False][0]
     M = T[True, True][0]; M["sin_levantar"] = T[False, True][0]; f = lambda **k: {a: b for a, b in q.items() if a not in k}
     assert np.allclose(rv.nota_de(M, q), T[True, True][1], atol=1e-3) and np.allclose(rv.nota_de(M, f(S=0)), T[True, False][1], atol=1e-3) and np.allclose(rv.nota_de(M, f(L=0)), T[False, True][1], atol=1e-3) and np.allclose(rv.nota_de(M, f(L=0, S=0)), T[False, False][1], atol=1e-3)
+
+
+def test_el_detector_lento_solo_mira_lo_que_se_usa():
+    from comun import CFG
+    import etapa_objetos as eo
+    a = {k: CFG.get(k) for k in ("gdino_tipos", "gdino_armario_lampara")}
+    try:
+        CFG.pop("gdino_tipos", None); assert eo.lo_que_usa_gdino() is None
+        CFG["gdino_tipos"] = ["planta", "cortina"]; CFG["gdino_armario_lampara"] = True; u = eo.lo_que_usa_gdino(); assert u == {"planta", "cortina", "armario"} and [i for i, p in enumerate(eo.PASADAS) if u & set(p)] == [1, 2]
+    finally:
+        for k, v in a.items(): CFG.pop(k, None) if v is None else CFG.__setitem__(k, v)

@@ -528,14 +528,14 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     m = modelo(); guardar = guardar or CFG.get("revisor_guardar"); Xs = X[::max(1, len(X) // 150000)].astype(float); todas = cams[::max(1, round(len(cams) / int(CFG.get("revisor_fotos", 180))))]; rec = recuadros_de(t, todas)
 
     LE = None
-    if CFG.get("revisor_levantar", True) and (guardar or (m or {}).get("levantadas")):      # (24 dic) cada recuadro, levantado a su caja 3D (levantar.py)
+    if CFG.get("revisor_levantar", True):                                     # (24 dic) cada recuadro, levantado a su caja 3D (levantar.py)
         try:
             import levantar as lv, escala_real
             k_, du_, _ = escala_real.estimar(objetos, [c.C[2] for c in cams], med["alto"]); LE = lv.guardadas(t, todas, rec, k_, int(CFG.get("levantar_fotos", (m or {}).get("levantar_fotos", 60)))); t.log(f"cajas levantadas: {len(LE)} (escala × {k_:.3f} ± {du_:.1%})")
         except Exception as e_: t.log(f"sin levantar cajas: {e_}")
 
     def datos(paso, mirada):
-        sel = todas[::paso]; r = candidatas(Vistas(sel), [(f // paso, l, s, b) for f, l, s, b in rec if f % paso == 0], Xs, med["caja"], objetos, lev=None if LE is None else [dict(q, f=q["f"] // paso) for q in LE if q["f"] % paso == 0]); r["fotos"] = len(sel)
+        sel = todas[::paso]; r = candidatas(Vistas(sel), [(f // paso, l, s, b) for f, l, s, b in rec if f % paso == 0], Xs, med["caja"], objetos, lev=None if LE is None or not (guardar or (m or {}).get("levantadas")) else [dict(q, f=q["f"] // paso) for q in LE if q["f"] % paso == 0]); r["fotos"] = len(sel)
         if mirada and r["K"] and CFG.get("revisor_mirada", True):
             try: r["S"] = miradas(t, sel, r)
             except Exception as e_: t.log(f"revisor sin mirada de cerca: {e_}")
@@ -559,19 +559,27 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
         o = K[a]; q = None; b = max((b for b in range(len(K)) if K[b]["de"] == "P" and r["gr"][b] == r["gr"][a] and any(K[b]["obj"] is f for f in fuera) and (r["I"][a, b] > 0.2 or r["O"][a, b] > 0.45)), key=lambda b: r["I"][a, b], default=None)
         if b is not None and max(K[b]["sx"], K[b]["sy"]) < 1.6 * max(o["sx"], o["sy"]): q = K[b]["obj"]   # es uno que ya estaba, mejor medido: conserva sus puntos, sus fotos y su estilo (si el de antes eran dos juntos, no)
         cj = {k: float(o[k]) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}
-        if q is not None: q["caja"].update(mezclar(K[b], cj, r["gr"][a]) if r["I"][a, b] > 0.4 else cj); q["seguridad"] = round(float(pr[a]), 2); out.append(q); fuera = [f for f in fuera if f is not q]; continue
+        if q is not None: q["caja"].update(mezclar(K[b], cj, r["gr"][a]) if r["I"][a, b] > 0.4 and K[a]["de"] != "B" else cj); q["seguridad"] = round(float(pr[a]), 2); out.append(q); fuera = [f for f in fuera if f is not q]; continue
         c, s = math.cos(cj["yaw"]), math.sin(cj["yaw"]); p = X - [cj["cx"], cj["cy"], 0]; den = np.where((np.abs(c * p[:, 0] + s * p[:, 1]) < cj["sx"] / 2 + 0.02) & (np.abs(-s * p[:, 0] + c * p[:, 1]) < cj["sy"] / 2 + 0.02) & (X[:, 2] > max(0.04, cj["z0"] - 0.02)) & (X[:, 2] < cj["z1"] + 0.03))[0]
         tp = tipo_de(o, r, a); n = dict(id=sig, tipo=tp, nombre=eo.NOMBRE_ES.get(tp, tp), fuentes=["revisor"], confianza=round(float(pr[a]), 2), seguridad=round(float(pr[a]), 2), detecciones=int(o["n"]), votos_tipo={}, puntos=int(len(den)), caja=cj, color=[int(v) for v in np.median(C[den], 0)] if len(den) > 20 else [170, 165, 158], idx=den.tolist()); sig += 1; nuevos += 1
         if len(den) > 60:
             try: eo.colores_detalle(n, X, C)
             except Exception: pass
         out.append(n)
+    if LE and CFG.get("medidas_levantadas", True):                            # (24 dic) sus medidas, las de en medio de todas las fotos que lo levantan
+        import levantar as lv
+        for o in out:
+            gr_ = grupo(o["tipo"]); q = lv.afinada(bx(o["caja"]), gr_, LE) if gr_ and not o.get("columna") and len(o.get("partes") or []) < 2 else None
+            if q is None: continue
+            a_ = o["caja"]; b_ = q[0]; t.log(f"{o.get('nombre')}: {a_['sx']:.2f} × {a_['sy']:.2f}, de {a_['z0']:.2f} a {a_['z1']:.2f} → {b_[2]:.2f} × {b_[3]:.2f}, de {b_[5]:.2f} a {b_[6]:.2f} ({q[1]} fotos, acuerdo {q[2]:.2f})"); a_.update(cx=float(b_[0]), cy=float(b_[1]), sx=float(b_[2]), sy=float(b_[3]), yaw=float(math.remainder(b_[4], 2 * math.pi)), z0=float(max(0.0, b_[5]) if b_[5] < 0.12 else b_[5]), z1=float(b_[6])); o["levantado"] = q[1]
     for o in out:
+        if o.get("levantado"): continue
         if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and not o.get("balda") and not o.get("columna"):
             if N is not None: afinar_caras(o, X, N, r["V"].C)
             dar_fondo(o, r["V"].C)
     if N is not None:
         for o in out:
+            if o.get("levantado"): continue
             if o["tipo"] in ("mesa", "mesita", "mueble_bajo") or o["tipo"] in ("armario", "estanteria") and o["caja"]["z1"] < 1.35: afinar_tapa(o["caja"], X, N)
     if CFG.get("unir_mesas", True): unir_mesas(t, out)
     if CFG.get("teles_medidas", True):

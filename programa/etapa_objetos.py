@@ -99,6 +99,13 @@ PASADAS = [["sofa", "silla", "mesa", "cama", "tele"],
 ETIQ_CRUDAS = {}   # lo que devuelve GroundingDINO tal cual (diagnóstico)
 
 
+def lo_que_usa_gdino():
+    """(24 dic) los tipos de GroundingDINO que se van a usar (los muebles salen del detector propio), o None si son todos: lo demás no se mira, que es tiempo tirado"""
+    q = set(CFG.get("gdino_tipos") or [])
+    if q and CFG.get("gdino_armario_lampara"): q.add("armario")
+    return q if q and CFG.get("gdino_solo_lo_util", True) else None
+
+
 def detectar(fotos, umbral=0.32):
     """GroundingDINO (cajas por nombre) + SAM (máscara exacta) en cada foto elegida -> lista de (foto, tipo, máscara, puntuación)"""
     import torch
@@ -108,12 +115,12 @@ def detectar(fotos, umbral=0.32):
     gm = acelera(AutoModelForZeroShotObjectDetection.from_pretrained("IDEA-Research/grounding-dino-base").to(dev).eval())
     sp = SamProcessor.from_pretrained("facebook/sam-vit-base"); sm = acelera(SamModel.from_pretrained("facebook/sam-vit-base").to(dev).eval())
     if CFG.get("gdino_lado"): gp.image_processor.size = dict(shortest_edge=int(CFG["gdino_lado"]), longest_edge=int(CFG["gdino_lado"] * 1.667))   # sin gráfica: fotos más pequeñas
-    out = []
+    out = []; util = lo_que_usa_gdino()
     for ruta in fotos:
         im = Image.open(ruta).convert("RGB"); im.thumbnail((1024, 1024))
         cajas, tipos, notas = [], [], []
         det = []
-        for claves in PASADAS:
+        for claves in [p for p in PASADAS if util is None or util & set(p)]:
             texto = ". ".join(PROMPT[k] for k in claves) + "."
             with torch.no_grad():
                 ent = gp(images=im, text=texto, return_tensors="pt").to(dev)
@@ -125,7 +132,7 @@ def detectar(fotos, umbral=0.32):
             lb = str(lb).strip().lower(); tipo = None; ETIQ_CRUDAS[lb] = ETIQ_CRUDAS.get(lb, 0) + 1
             for k in claves:   # la etiqueta más larga que coincida ("tall cabinet" antes que "cabinet")
                 if PROMPT[k] in lb and (tipo is None or len(PROMPT[k]) > len(PROMPT[tipo])): tipo = k
-            if tipo is None: continue
+            if tipo is None or util is not None and tipo not in util: continue
             w_, h_ = bx[2] - bx[0], bx[3] - bx[1]
             if w_ * h_ > 0.85 * im.size[0] * im.size[1]: continue   # cajas que cogen toda la foto: no sirven
             cajas.append(bx); tipos.append(tipo); notas.append(sc_)
@@ -145,19 +152,23 @@ def cams_dir(cams): return cams[0].dir_fotos if cams else ""
 def _grupos(t, cache, firma, elegidas, P, fn):
     """detecciones de un detector -> grupos de puntos 3D (con caché en disco: ver las fotos es lo caro)"""
     import pickle
+    util = lo_que_usa_gdino() if fn is detectar else None; vale = lambda d: d.get("solo") is None or util is not None and util <= set(d["solo"])      # lo guardado mirando solo unos tipos no sirve si ahora hacen falta más
     if os.path.exists(cache):
         d_ = pickle.load(open(cache, "rb"))
-        if isinstance(d_, dict) and d_.get("firma") == firma: return d_["grupos"]
+        if isinstance(d_, dict) and d_.get("firma") == firma and vale(d_): return d_["grupos"]
     if CFG.get("cache_por_habitacion"):   # al probar otras paredes, una caché por habitación (sin pisar la anterior)
         import hashlib
         cache = cache[:-4] + "_" + hashlib.md5(firma.encode()).hexdigest()[:8] + ".pkl"
-        if os.path.exists(cache): return pickle.load(open(cache, "rb"))["grupos"]
+        if os.path.exists(cache):
+            d_ = pickle.load(open(cache, "rb"))
+            if vale(d_): return d_["grupos"]
     if CFG.get("sin_detectar"): raise RuntimeError("sin caché de detecciones " + os.path.basename(cache))
     t.mensaje(f"Buscando muebles en {len(elegidas)} fotos…")
     # (23 dic) lo caro es mirar las fotos: las máscaras se guardan aparte y no dependen de las paredes (al cambiar una pared solo se repite el reparto de puntos)
     import hashlib
     fotos_ = [os.path.join(c.dir_fotos, c.nombre) for c in elegidas]; fm = hashlib.md5("|".join([c.nombre for c in elegidas] + [fn.__name__, str(CFG.get("modelo_propio", "")), str(CFG.get("umbral_propio", "")), str(CFG.get("gdino_lado", "")), str(PROMPT), str(DE_APPLE)]).encode()).hexdigest()[:8]
     rm = t.ruta(f"mascaras_{fm}.pkl")
+    if util is not None and not os.path.exists(rm): rm = t.ruta(f"mascaras_{fm}_{hashlib.md5('|'.join(sorted(util)).encode()).hexdigest()[:6]}.pkl")
     if os.path.exists(rm): dets = [(os.path.join(cams_dir(elegidas), n), tp, np.unpackbits(m, count=s_[0] * s_[1]).reshape(s_).astype(bool), q, z) for n, tp, m, s_, q, z in pickle.load(open(rm, "rb"))]
     else:
         dets = fn(fotos_); pickle.dump([(os.path.relpath(r, cams_dir(elegidas)), tp, np.packbits(m), m.shape, q, z) for r, tp, m, q, z in dets], open(rm, "wb"))
@@ -179,7 +190,7 @@ def _grupos(t, cache, firma, elegidas, P, fn):
             idx = idx[zz < lim]
             if len(idx) >= 150: grupos.append(dict(tipo=tipo, idx=set(idx.tolist()), nota=sc_, foto=c.nombre))
         c.libre()
-    pickle.dump(dict(firma=firma, grupos=grupos), open(cache, "wb"))
+    pickle.dump(dict(firma=firma, grupos=grupos, solo=None if util is None else sorted(util)), open(cache, "wb"))
     return grupos
 
 
