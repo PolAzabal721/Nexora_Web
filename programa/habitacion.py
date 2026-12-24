@@ -1,0 +1,279 @@
+"""(24 dic) La planta de verdad de la habitación. El rectángulo de etapa_medidas es a propósito generoso (para no dejar muebles fuera al detectar) y se cuela por
+puertas y ventanas: un baño de 2 × 1,5 m se dibujaba de 4,7 × 5,6 m. Aquí se busca el contorno de lados rectos que mejor se apoya en paredes que se ven:
+  · la planta se parte en rectángulos con las líneas donde hay pared vista;
+  · cada rectángulo gana por lo que la cámara ha visto dentro (espacio recorrido por muchas fotos) y pierde si nadie lo ha visto;
+  · cerrar por donde hay pared es gratis, cerrar por donde no la hay cuesta por metro (una puerta cuesta poco; partir la habitación por la mitad, mucho);
+  · corte mínimo de grafo = la mejor combinación de todas las posibles."""
+import math, numpy as np
+from scipy import ndimage
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import maximum_flow, breadth_first_order
+
+D = 0.05                                                                     # rejilla de 5 cm
+
+
+def _zbuffer(c, X, w=44, h=33):
+    """puntos que de verdad se ven desde la foto: nada delante ni en su casilla ni en las vecinas (una pared lisa tiene pocos puntos y se «veía» a través)"""
+    u, v, z = c.proyectar(X); ok = (z > 0) & (u >= 0) & (v >= 0) & (u < c.w) & (v < c.h); I = np.where(ok)[0]
+    if c.h > c.w: w, h = h, w
+    y, x = (v[I] / c.h * h).astype(int), (u[I] / c.w * w).astype(int); m = np.full((h, w), np.inf); np.minimum.at(m, (y, x), z[I]); m = ndimage.minimum_filter(m, 3, mode="nearest"); return I[z[I] < m[y, x] * 1.12 + 0.05 / c.d.get("escala", 1)]
+
+
+def visto(X, cams, lo, forma, H, n_cams=70, rayos=900, semilla=0):
+    """cuántas fotos han mirado A TRAVÉS de cada casilla (espacio libre comprobado) → rejilla de cuentas y número de fotos usadas"""
+    r = np.random.default_rng(semilla); Q = X[r.choice(len(X), min(len(X), 160000), replace=False)].astype(np.float64); G, Gb = np.zeros(forma, np.int32), np.zeros(forma, np.int32); sel = cams[:: max(1, len(cams) // n_cams)]
+    for c in sel:
+        I = _zbuffer(c, Q)
+        if len(I) < 40: continue
+        P = Q[r.choice(I, min(rayos, len(I)), replace=False)]; O = np.asarray(c.C, float); d = P - O; L = np.hypot(d[:, 0], d[:, 1]); n = int(min(8.0, L.max()) / (0.8 * D)) + 2; t = np.arange(n)[None] * 0.8 * D / np.maximum(L[:, None], 1e-6); ok = t < 1 - 0.06 / np.maximum(L[:, None], 0.06)
+        z = O[2] + d[:, 2:3] * t; ok &= (z > 0.12) & (z < H - 0.08); zb = z[ok]; x, y = O[0] + d[:, 0:1] * t, O[1] + d[:, 1:2] * t; i, j = ((x[ok] - lo[0]) / D).astype(int), ((y[ok] - lo[1]) / D).astype(int); m = (i >= 0) & (j >= 0) & (i < forma[0]) & (j < forma[1]) & (x[ok] >= lo[0]) & (y[ok] >= lo[1]); f = np.zeros(forma, bool); f[i[m], j[m]] = True; G += f; m &= zb < 0.85; f = np.zeros(forma, bool); f[i[m], j[m]] = True; Gb += f
+    return G, len(sel), Gb
+
+
+def pared_vista(X, N, eje, lo, forma, H, dz=0.1):
+    """para paredes perpendiculares a «eje»: fracción de la altura con puntos de pared en cada casilla, y la posición exacta de esos puntos"""
+    m = (np.abs(N[:, eje]) > 0.8) & (X[:, 2] > 0.1) & (X[:, 2] < H - 0.05); P = X[m]; i, j, k = ((P[:, 0] - lo[0]) / D).astype(int), ((P[:, 1] - lo[1]) / D).astype(int), (P[:, 2] / dz).astype(int); nz = int(H / dz) + 1; ok = (i >= 0) & (j >= 0) & (i < forma[0]) & (j < forma[1]); V = np.zeros((*forma, nz), bool); V[i[ok], j[ok], np.minimum(k[ok], nz - 1)] = True
+    return V, P[ok]
+
+
+def lineas(V, P, eje, lo, largo_min=0.35):
+    """sitios donde hay pared: picos de «metros de pared alta» a lo largo del eje, afinados con los puntos"""
+    U = V if eje == 0 else V.transpose(1, 0, 2); W = U | np.roll(U, 1, 0) | np.roll(U, -1, 0); alto = W.mean(2); arriba = W[:, :, int(W.shape[2] * 0.6):].any(2); m = (np.clip((alto - 0.12) / 0.4, 0, 1) * arriba).sum(1) * D; out = []
+    v = m.copy()
+    while True:
+        i = int(v.argmax())
+        if v[i] < largo_min: break
+        q = P[np.abs(P[:, eje] - (lo[eje] + (i + 0.5) * D)) < 1.6 * D, eje]; h, e = np.histogram(q, bins=np.arange(lo[eje] + (i - 1.5) * D, lo[eje] + (i + 2.51) * D, 0.01)); h = np.convolve(h, np.ones(3), "same"); x = float(e[int(h.argmax())] + 0.005); out.append((x, float(m[i]))); v[max(0, i - 2):i + 3] = 0
+    return sorted(out)
+
+
+def _planta(X, N, cams, caja, H, muebles=(), lam=1.0, r=0.16, fuera=0.10, pm=6.0, G_=None):
+    """→ dict(rects=[(x0, x1, y0, y1)], poligono=[(x, y)…], area, apoyo) o None. muebles: cajas que tienen que quedar dentro si tocan la habitación"""
+    mg = 0.35; lo = np.array([caja["x0"] - mg, caja["y0"] - mg]); hi = np.array([caja["x1"] + mg, caja["y1"] + mg]); forma = tuple(np.ceil((hi - lo) / D).astype(int)); C = np.array([c.C for c in cams])
+    G, nc, Gb = G_ or visto(X, cams, lo, forma, H); ob = np.clip(G / np.clip(0.35 * np.percentile(G[G > 0], 90) if G.any() else 2, 2.0, 0.12 * nc), 0, 1); Vx, Px = pared_vista(X, N, 0, lo, forma, H); Vy, Py = pared_vista(X, N, 1, lo, forma, H)
+    Lx, Ly = [q[0] for q in lineas(Vx, Px, 0, lo)], [q[0] for q in lineas(Vy, Py, 1, lo)]
+    for k, L in ((0, Lx), (1, Ly)):                                          # y los bordes de lo visto, por si una pared no se ve
+        s = (ob > 0.5).any(1 - k); w = np.where(s)[0]
+        for x in ([lo[k] + w[0] * D, lo[k] + (w[-1] + 1) * D] if len(w) else []) + [float(lo[k]), float(hi[k])]:
+            if all(abs(x - q) > 0.12 for q in L): L.append(float(x))
+        for b in muebles:                                                    # y el borde de los muebles que tocan la pared (detrás de un armario la pared no se ve)
+            c, s_ = abs(math.cos(b["yaw"])), abs(math.sin(b["yaw"])); e = (b["sx"] * (c if k == 0 else s_) + b["sy"] * (s_ if k == 0 else c)) / 2; m_ = b["cx"] if k == 0 else b["cy"]
+            for x in (m_ - e - 0.01, m_ + e + 0.01):
+                if all(abs(x - q) > 0.10 for q in L) and lo[k] < x < hi[k]: L.append(float(x))
+        L.sort(); j = 1
+        while j < len(L) - 1:                                                # líneas casi juntas (la misma pared con dos picos): una
+            if L[j] - L[j - 1] < 0.06: L.pop(j)
+            else: j += 1
+    nx, ny = len(Lx) - 1, len(Ly) - 1; bx = np.clip(np.round((np.array(Lx) - lo[0]) / D).astype(int), 0, forma[0]); by = np.clip(np.round((np.array(Ly) - lo[1]) / D).astype(int), 0, forma[1])
+    F = np.zeros(forma, np.float32)                                          # muebles: cuentan como vistos
+    for b in muebles:
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); xx, yy = np.meshgrid(lo[0] + (np.arange(forma[0]) + .5) * D, lo[1] + (np.arange(forma[1]) + .5) * D, indexing="ij"); u, v = (xx - b["cx"]) * c + (yy - b["cy"]) * s, -(xx - b["cx"]) * s + (yy - b["cy"]) * c; F[(np.abs(u) < b["sx"] / 2) & (np.abs(v) < b["sy"] / 2)] = 1
+    un = ob * r + F * pm - (np.maximum(ob, F) < 0.02) * r * fuera; S = np.pad(un.cumsum(0).cumsum(1), ((1, 0), (1, 0))) * D * D; val = S[bx[1:]][:, by[1:]] - S[bx[:-1]][:, by[1:]] - S[bx[1:]][:, by[:-1]] + S[bx[:-1]][:, by[:-1]]
+    ex = np.clip((np.stack([np.roll(Vx, k, 0) for k in (-2, -1, 0, 1)]).any(0).mean(2) - 0.06) / 0.34, 0, 1); ey = np.clip((np.stack([np.roll(Vy, k, 1) for k in (-2, -1, 0, 1)]).any(0).mean(2) - 0.06) / 0.34, 0, 1)
+    idx = lambda i, j: 2 + i * ny + j; I, J, K = [], [], []; E = 1000.0; tot = 2 + nx * ny
+    def arista(a, b, c): I.extend((a, b)); J.extend((b, a)); K.extend((c, c))
+    cm = np.zeros((nx, ny)); ci, cj = np.searchsorted(Lx, C[:, 0]) - 1, np.searchsorted(Ly, C[:, 1]) - 1; ok = (ci >= 0) & (ci < nx) & (cj >= 0) & (cj < ny); np.add.at(cm, (ci[ok], cj[ok]), 1 / len(C))
+    for i in range(nx):
+        for j in range(ny):
+            v = val[i, j] + 0.8 * cm[i, j]; I.append(0 if v > 0 else idx(i, j)); J.append(idx(i, j) if v > 0 else 1); K.append(int(min(abs(v), 1e4) * E))
+            if i + 1 < nx: arista(idx(i, j), idx(i + 1, j), int(E * lam * D * (1 - ex[min(bx[i + 1], forma[0] - 1), by[j]:by[j + 1]]).sum()))
+            if j + 1 < ny: arista(idx(i, j), idx(i, j + 1), int(E * lam * D * (1 - ey[bx[i]:bx[i + 1], min(by[j + 1], forma[1] - 1)]).sum()))
+    for i in range(nx):                                                      # el borde del plano también se paga
+        for j in (0, ny - 1): I.append(idx(i, j)); J.append(1); K.append(int(E * lam * (Lx[i + 1] - Lx[i])))
+    for j in range(ny):
+        for i in (0, nx - 1): I.append(idx(i, j)); J.append(1); K.append(int(E * lam * (Ly[j + 1] - Ly[j])))
+    A = coo_matrix((np.array(K, np.int64), (I, J)), shape=(tot, tot)).tocsr(); A.data = np.minimum(A.data, 2 ** 30).astype(np.int32); f = maximum_flow(A, 0, 1); R = A - f.flow; R.data = np.maximum(R.data, 0); R.eliminate_zeros(); al = breadth_first_order(R, 0, return_predecessors=False); den = np.zeros(tot, bool); den[al] = True; M = den[2:].reshape(nx, ny)
+    lab, n = ndimage.label(M)
+    if n > 1: M = lab == 1 + int(np.argmax(ndimage.sum(np.maximum(val, 0) + 0.8 * cm, lab, range(1, n + 1))))
+    M = ndimage.binary_fill_holes(M)
+    if not M.any(): return None
+    return dict(G_=(G, nc, Gb), Vx=Vx, Vy=Vy, Lx=Lx, Ly=Ly, M=M, rects=[(Lx[i], Lx[i + 1], Ly[j], Ly[j + 1]) for i in range(nx) for j in range(ny) if M[i, j]], ob=ob, ex=ex, ey=ey, lo=lo)
+
+
+def _tramos(P):
+    """lados del contorno: (eje, línea, desde, hasta, lado donde queda la habitación, metros de pared vista)"""
+    M = np.pad(P["M"], 1); out = []
+    for eje, L, L2, e in ((0, P["Lx"], P["Ly"], P["ex"]), (1, P["Ly"], P["Lx"], P["ey"].T)):
+        Q = M if eje == 0 else M.T
+        for i in range(len(L)):
+            j = 0
+            while j < len(L2) - 1:
+                a, b = Q[i, j + 1], Q[i + 1, j + 1]
+                if a == b: j += 1; continue
+                k = j
+                while k < len(L2) - 1 and Q[i, k + 1] == a and Q[i + 1, k + 1] == b: k += 1
+                c = min(e.shape[0] - 1, max(0, int(round((L[i] - P["lo"][eje]) / D)))); w = slice(max(0, int(round((L2[j] - P["lo"][1 - eje]) / D))), int(round((L2[k] - P["lo"][1 - eje]) / D))); out.append((eje, i, j, k, 1 if b else -1, float(e[c, w].sum() * D))); j = k
+    return out
+
+
+def alisar(P, escalon=0.20, hueco=0.45):
+    """quita los escalones pequeños (el rebaje de una ventana, el grueso de un marco): de dos líneas a menos de «escalon», manda la que tiene más pared vista"""
+    for _ in range(60):
+        T = _tramos(P); mejor = None
+        for eje, i, j, k, lado, vista in T:
+            L = P["Lx"] if eje == 0 else P["Ly"]; L2 = P["Ly"] if eje == 0 else P["Lx"]; M = P["M"] if eje == 0 else P["M"].T; largo = L2[k] - L2[j]
+            for e2, i2, j2, k2, lado2, vista2 in T:                          # el tramo vecino, del mismo lado y casi en la misma línea
+                if e2 != eje or lado2 != lado or i2 == i or (j2 != k and k2 != j): continue
+                d = abs(L[i] - L[i2]); lim = max(escalon, 0.35 if min(largo, L2[k2] - L2[j2]) < hueco else 0)
+                if d > lim or (vista, largo) > (vista2, L2[k2] - L2[j2]): continue
+                q = (d * largo, eje, i, i2, j, k, lado)
+                if mejor is None or q < mejor: mejor = q
+        if mejor is None: break
+        _, eje, i, i2, j, k, lado = mejor; M = P["M"].copy(); Q = M if eje == 0 else M.T; a, b = min(i, i2), max(i, i2); Q[a:b, j:k] = (i2 < i) if lado > 0 else (i2 > i)
+        if not M.any() or ndimage.label(M)[1] != 1: break
+        P = dict(P, M=M)
+    Lx, Ly, M = P["Lx"], P["Ly"], P["M"]; return dict(P, rects=[(Lx[i], Lx[i + 1], Ly[j], Ly[j + 1]) for i in range(M.shape[0]) for j in range(M.shape[1]) if M[i, j]])
+
+
+def dentro(P, x, y, m=0.0):
+    """¿está (x, y) dentro de la planta, o a menos de m metros?"""
+    return any(a - m <= x <= b + m and c - m <= y <= d + m for a, b, c, d in P["rects"])
+
+
+def _toca(P, b, m):
+    """cuánto de la planta del mueble cae en la habitación (o a menos de m)"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); q = np.linspace(-0.5, 0.5, 9); return float(np.mean([dentro(P, b["cx"] + c * u * b["sx"] - s * v * b["sy"], b["cy"] + s * u * b["sx"] + c * v * b["sy"], m) for u in q for v in q]))
+
+
+def sin_colas(P, C, muebles=(), paso=1.05, largo=0.45):
+    """lo que solo se une a la habitación por un paso estrecho (la puerta y el trozo de pasillo que se ve detrás) no es habitación"""
+    M = P["M"]; ob = P["ob"]; x, y = P["lo"][0] + (np.arange(ob.shape[0]) + .5) * D, P["lo"][1] + (np.arange(ob.shape[1]) + .5) * D; i, j = np.searchsorted(P["Lx"], x) - 1, np.searchsorted(P["Ly"], y) - 1; oi, oj = (i >= 0) & (i < M.shape[0]), (j >= 0) & (j < M.shape[1]); d = np.zeros(ob.shape, bool); d[np.ix_(oi, oj)] = M[np.ix_(i[oi], j[oj])]
+    n = int(paso / D); O = ndimage.binary_opening(np.pad(d, n), np.ones((n, n)))[n:-n, n:-n]
+    if O.sum() < 0.55 * d.sum(): return P                                    # habitación estrecha de por sí (un pasillo, un aseo): se deja
+    ci, cj = ((C[:, 0] - P["lo"][0]) / D).astype(int), ((C[:, 1] - P["lo"][1]) / D).astype(int); ok = (ci >= 0) & (cj >= 0) & (ci < ob.shape[0]) & (cj < ob.shape[1]); cam = np.zeros(ob.shape); np.add.at(cam, (ci[ok], cj[ok]), 1 / len(C)); mu = np.zeros(ob.shape, bool)
+    for b in muebles: a, c = int((b["cx"] - P["lo"][0]) / D), int((b["cy"] - P["lo"][1]) / D); mu[max(0, a - 1):a + 2, max(0, c - 1):c + 2] = True
+    lab, k = ndimage.label(O); quitar = np.zeros(ob.shape, bool)
+    if k > 1:
+        t = ndimage.sum(np.ones_like(cam) * D * D + 8 * cam, lab, range(1, k + 1)); p = int(np.argmax(t)) + 1
+        for q in range(1, k + 1):
+            z = lab == q
+            if q != p and cam[z].sum() < 0.22 and mu[z].sum() < 1: quitar |= z
+        O &= ~quitar
+    lj = ndimage.distance_transform_edt(~O) * D; lr, kr = ndimage.label(d & ~O)
+    for q in range(1, kr + 1):
+        z = lr == q
+        if lj[z].max() > largo and cam[z].sum() < 0.3 and mu[z].sum() < 1: quitar |= z & (lj > 0.06)
+    if not quitar.any(): return P
+    N_ = M.copy()
+    for u in range(M.shape[0]):
+        for w in range(M.shape[1]):
+            if M[u, w]: z = np.ix_(oi & (i == u), oj & (j == w)); N_[u, w] = quitar[z].mean() < 0.5 if quitar[z].size else True
+    if not N_.any(): return P
+    lab, k = ndimage.label(N_); N_ = lab == 1 + int(np.argmax(ndimage.sum(np.outer(np.diff(P["Lx"]), np.diff(P["Ly"])), lab, range(1, k + 1)))); return dict(P, M=N_)
+
+
+def calidad(P, C):
+    """cómo de creíble es una planta: cuánto de lo grabado y de por donde pasó la cámara queda dentro, qué parte del contorno es pared vista y cuánto hay dentro que nadie ha visto"""
+    M, ob = P["M"], P["ob"]; T = _tramos(P); per = sum((P["Ly"] if e == 0 else P["Lx"])[k] - (P["Ly"] if e == 0 else P["Lx"])[j] for e, _, j, k, _, _ in T); vista = sum(q[5] for q in T)
+    i, j = np.indices(ob.shape); a = np.searchsorted(P["Lx"], P["lo"][0] + (i[:, 0] + .5) * D) - 1, np.searchsorted(P["Ly"], P["lo"][1] + (j[0] + .5) * D) - 1; ok = (a[0] >= 0) & (a[0] < M.shape[0]), (a[1] >= 0) & (a[1] < M.shape[1]); d = np.zeros(ob.shape, bool); d[np.ix_(ok[0], ok[1])] = M[np.ix_(a[0][ok[0]], a[1][ok[1]])]
+    bx, by = [np.clip(np.round((np.array(L) - l) / D).astype(int), 0, n) for L, l, n in ((P["Lx"], P["lo"][0], ob.shape[0]), (P["Ly"], P["lo"][1], ob.shape[1]))]; en = 0.0   # metros de pared entera que quedan en medio: señal de que se han juntado dos habitaciones
+    for u in range(M.shape[0]):
+        for w in range(M.shape[1]):
+            if not M[u, w]: continue
+            if u + 1 < M.shape[0] and M[u + 1, w]: e = P["ex"][min(bx[u + 1], ob.shape[0] - 1), by[w]:by[w + 1]]; en += float(np.clip(e - 0.5, 0, 0.5).sum() * 2 * D)
+            if w + 1 < M.shape[1] and M[u, w + 1]: e = P["ey"][bx[u]:bx[u + 1], min(by[w + 1], ob.shape[1] - 1)]; en += float(np.clip(e - 0.5, 0, 0.5).sum() * 2 * D)
+    b = ob > 0.5; q = dict(medio=en / max(0.1, per), grabado=float((d & b).sum() / max(1, b.sum())), camara=float(np.mean([dentro(P, c[0], c[1]) for c in C])), apoyo=float(vista / max(0.1, per)), oscuro=float((d & (ob < 0.05)).sum() / max(1, d.sum())), area=float(d.sum() * D * D)); q["nota"] = q["grabado"] + q["camara"] + 0.9 * q["apoyo"] - 1.1 * q["oscuro"] - 0.9 * q["medio"] - (1.0 if q["area"] < 1.5 else 0.0); return q
+
+
+def planta(X, N, cams, caja, H, muebles=(), **kw):
+    """primero la habitación sola; luego, otra vez con los muebles que la tocan (un armario hasta el techo parece la pared: tiene que quedar dentro)"""
+    C = np.array([c.C for c in cams]); P = G_ = None; mejor = -9.0; rf = None
+    for r in ([kw.pop("r")] if "r" in kw else (0.1, 0.16, 0.25, 0.4, 0.6, 0.9, 1.4)):   # un salón grande con huecos sin pared vista necesita más premio: se prueban varios y se queda la planta más creíble
+        Q = _planta(X, N, cams, caja, H, r=r, G_=G_, **kw)
+        if Q is None: continue
+        G_ = Q["G_"]; q = calidad(Q, C)
+        if q["nota"] > mejor: mejor, P, rf = q["nota"], dict(Q, calidad=q), r
+    if P is None: return None
+    M = [b for b in muebles if _toca(P, b, 0.12) > 0.12 and max(b["sx"], b["sy"]) < 4.5]
+    if M: P = _planta(X, N, cams, caja, H, muebles=M, G_=G_, r=rf, **kw) or P
+    P = alisar(sin_colas(P, C, M)); return dict(P, calidad=calidad(P, C))
+
+
+def contorno(P):
+    """de los rectángulos elegidos al polígono exterior (antihorario), sin vértices sobrantes"""
+    Lx, Ly, M = P["Lx"], P["Ly"], np.pad(P["M"], 1); S = {}
+    for i in range(1, M.shape[0] - 1):
+        for j in range(1, M.shape[1] - 1):
+            if not M[i, j]: continue
+            x0, x1, y0, y1 = i - 1, i, j - 1, j
+            if not M[i, j - 1]: S.setdefault((x0, y0), []).append((x1, y0))
+            if not M[i + 1, j]: S.setdefault((x1, y0), []).append((x1, y1))
+            if not M[i, j + 1]: S.setdefault((x1, y1), []).append((x0, y1))
+            if not M[i - 1, j]: S.setdefault((x0, y1), []).append((x0, y0))
+    mejor = []
+    while S:
+        a = next(iter(S)); R = [a]; p, ant = a, None
+        while True:
+            L = S[p]; q = L[0] if len(L) == 1 or ant is None else max(L, key=lambda z: (p[0] - ant[0]) * (z[1] - p[1]) - (p[1] - ant[1]) * (z[0] - p[0])); L.remove(q)
+            if not L: del S[p]
+            ant, p = p, q
+            if p == a: break
+            R.append(p)
+        V = [v for k, v in enumerate(R) if (R[k - 1][0] - v[0]) * (R[(k + 1) % len(R)][1] - v[1]) != (R[k - 1][1] - v[1]) * (R[(k + 1) % len(R)][0] - v[0])]; Q = [(Lx[x], Ly[y]) for x, y in V]; ar = 0.5 * sum(Q[k - 1][0] * Q[k][1] - Q[k][0] * Q[k - 1][1] for k in range(len(Q)))
+        if not mejor or ar > mejor[0]: mejor = (ar, Q)
+    return [(float(x), float(y)) for x, y in mejor[1]], float(mejor[0])
+
+
+# ------------------------------------------------------------------ uso en la escena
+def muros(P):
+    """paredes en sentido horario vistas desde arriba (a queda a la izquierda mirando desde dentro), con el nombre de su orientación"""
+    Q = contorno(P)[0][::-1]; W = []
+    for a, b in zip(Q, Q[1:] + Q[:1]):
+        L = math.hypot(b[0] - a[0], b[1] - a[1]); e = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); W.append(dict(a=[a[0], a[1]], b=[b[0], b[1]], L=L, o="n" if e[0] > 0.5 else "s" if e[0] < -0.5 else "e" if e[1] < 0 else "o"))
+    n = {}
+    for w in sorted(W, key=lambda w: -w["L"]): n[w["o"]] = n.get(w["o"], 0) + 1; w["nombre"] = "pared_" + w["o"] + (str(n[w["o"]]) if n[w["o"]] > 1 else "")
+    return W
+
+
+def distancia(p, M):
+    """metros hasta la pared más cercana; negativo si está fuera de la habitación. M: [[ax, ay, bx, by], …]"""
+    M = np.asarray(M, float); a, e = M[:, :2], M[:, 2:] - M[:, :2]; L2 = (e ** 2).sum(1); t = np.clip(((np.asarray(p[:2], float) - a) * e).sum(1) / np.maximum(L2, 1e-9), 0, 1); d = float(np.hypot(*(a + e * t[:, None] - np.asarray(p[:2], float)).T).min())
+    x, y = float(p[0]), float(p[1]); c = ((M[:, 1] > y) != (M[:, 3] > y)); xi = M[:, 0] + (y - M[:, 1]) / np.where(np.abs(M[:, 3] - M[:, 1]) < 1e-12, 1e-12, M[:, 3] - M[:, 1]) * (M[:, 2] - M[:, 0]); return d if int((c & (x < xi)).sum()) % 2 else -d
+
+
+def rayo(p, d, M):
+    """metros desde p en la dirección d (unitaria) hasta la primera pared, o 99"""
+    mejor = 99.0
+    for ax, ay, bx, by in M:
+        ex, ey = bx - ax, by - ay; den = d[0] * ey - d[1] * ex
+        if abs(den) < 1e-9: continue
+        t = ((ax - p[0]) * ey - (ay - p[1]) * ex) / den; u = ((ax - p[0]) * d[1] - (ay - p[1]) * d[0]) / den
+        if t > 1e-6 and -1e-6 <= u <= 1 + 1e-6: mejor = min(mejor, t)
+    return float(mejor)
+
+
+def _planta_caja(b): c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); return np.array([[b["cx"] + c * x - s * y, b["cy"] + s * x + c * y] for x in (-b["sx"] / 2, b["sx"] / 2) for y in (-b["sy"] / 2, b["sy"] / 2)])
+
+
+def meter(b, M, pegar=0.0, holgura=0.004):
+    """mueve la caja lo justo para que no se meta en ninguna pared; con «pegar», el mueble que se queda a menos de esa distancia se arrima. → metros movidos"""
+    total = 0.0
+    for _ in range(3):
+        mov = 0.0
+        for ax, ay, bx, by in M:
+            a = np.array([ax, ay]); L = math.hypot(bx - ax, by - ay); e = np.array([(bx - ax) / L, (by - ay) / L]); n = np.array([e[1], -e[0]]); E = _planta_caja(b); u, d = (E - a) @ e, (E - a) @ n; sol = min(L, u.max()) - max(0.0, u.min())
+            if sol < max(0.05, 0.12 * (u.max() - u.min())): continue
+            if d.min() < holgura - 1e-4 and d.max() > 0.02 and d.max() > -0.8 * d.min(): k = holgura - d.min()
+            elif 0 < d.min() < pegar and sol > 0.5 * (u.max() - u.min()): k = holgura - d.min()
+            else: continue
+            b["cx"], b["cy"] = float(b["cx"] + n[0] * k), float(b["cy"] + n[1] * k); mov += abs(k)
+        total += mov; pegar = 0.0
+        if mov < 0.003: break
+    return total
+
+
+def vanos(P, W, H):
+    """huecos de paso abiertos: donde la cámara ve al otro lado también a la altura de las piernas (por una ventana no) y no hay pared. → {nombre: [dict(u0, u1, z1)]}"""
+    G, nc, Gb = P["G_"]; out = {}; f = G.shape
+    for w in W:
+        a, L = np.array(w["a"]), w["L"]; e = (np.array(w["b"]) - a) / L; n = np.array([e[1], -e[0]]); eje = 1 if abs(e[0]) > 0.5 else 0; V = P["Vy"] if eje == 1 else P["Vx"]; us = np.arange(D / 2, L, D)
+        if L < 0.6: continue
+        def lee(A, d):
+            p = a + np.outer(us, e) + n * d; i, j = ((p[:, 0] - P["lo"][0]) / D).astype(int), ((p[:, 1] - P["lo"][1]) / D).astype(int); ok = (i >= 0) & (j >= 0) & (i < f[0]) & (j < f[1]); q = np.zeros((len(us), *A.shape[2:]), A.dtype); q[ok] = A[i[ok], j[ok]]; return q
+        fu, de = np.max([lee(Gb, -d) for d in (0.12, 0.2, 0.3)], 0), np.max([lee(Gb, d) for d in (0.12, 0.2, 0.3)], 0); ocu = np.any([lee(V, d) for d in (-0.08, -0.03, 0.02, 0.07)], 0); baja = ocu[:, 9:17].mean(1); m = (fu >= np.maximum(2, 0.18 * de)) & (baja < 0.25); m = ndimage.binary_opening(ndimage.binary_closing(np.pad(m, 4), np.ones(5)), np.ones(5))[4:-4]; lab, k = ndimage.label(m)
+        for q in range(1, k + 1):
+            I = np.where(lab == q)[0]; u0, u1 = float(us[I[0]] - D / 2), float(us[I[-1]] + D / 2)
+            if not 0.55 <= u1 - u0 <= 4.0: continue
+            alto = [int(np.argmax(ocu[i, 17:])) + 17 for i in I if ocu[i, 17:].any()]; z1 = float(np.clip(np.median(alto) * 0.1, 1.95, H)) if len(alto) > 0.4 * len(I) else (H if u1 - u0 > 1.3 else 2.05)
+            out.setdefault(w["nombre"], []).append(dict(u0=round(u0, 3), u1=round(u1, 3), z1=round(z1, 3)))
+    return out

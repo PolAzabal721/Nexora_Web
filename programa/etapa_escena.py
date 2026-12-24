@@ -94,6 +94,9 @@ def ordenar_sillas(t, objs, mesas, B):
                 p = cen + normal * sg * (medio + h - meter) + eje_lado * pos
                 # ¿cabe? (paredes y otros muebles), sobre todo para las clonadas
                 dentro = B["x0"] + h < p[0] < B["x1"] - h and B["y0"] + h < p[1] < B["y1"] - h
+                if B.get("muros"):
+                    import habitacion as hb
+                    dentro = hb.distancia(p, B["muros"]) > h
                 choca = any(q is not o and q["tipo"] not in ("silla", "mesa", "mesita", "lampara_techo", "alfombra", "cortina")
                             and abs(q["caja"]["cx"] - p[0]) < q["caja"]["sx"] / 2 + h * 0.6 and abs(q["caja"]["cy"] - p[1]) < q["caja"]["sy"] / 2 + h * 0.6
                             for q in objs)
@@ -178,17 +181,30 @@ def partir_escalonados(t, objs, med=None):
 
 
 CRUDO = {}
+SIN_MURO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro", "descartar", "silla", "sillon", "mesa", "mesita", "tele"}   # estos no dicen dónde está la pared
 
 
 def ejecutar(t):
     CRUDO.clear()
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])
     if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs, med)
-    B = med["caja"]; H = med["alto"]; X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
-    cams = g.camaras(t)
+    B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}
+    if CFG.get("planta_real", True):                                         # (24 dic) la forma y el tamaño de verdad; la caja de medidas.json es más grande a propósito (para detectar)
+        try:
+            import habitacion as hb
+            z_ = np.load(t.ruta("nube.npz")); PL = hb.planta(z_["xyz"], z_["n"], cams, B, H, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO])
+            if PL and PL["calidad"]["area"] > 1.5 and PL["calidad"]["camara"] > 0.3:
+                W_ = hb.muros(PL); MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, W_, H); xs, ys = [w["a"][0] for w in W_], [w["a"][1] for w in W_]; vieja = dict(B)
+                B = dict(x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), muros=MU); med = dict(med, caja=B, caja_deteccion=vieja, planta=[w["a"] for w in W_], ancho=B["x1"] - B["x0"], fondo=B["y1"] - B["y0"], area=PL["calidad"]["area"])
+                fuera = [o for o in objs if hb._toca(PL, o["caja"], 0.15) < 0.35]; objs = [o for o in objs if not any(o is q for q in fuera)]
+                t.mensaje(f"Planta real: {med['area']:.1f} m², {len(W_)} paredes, {sum(len(v) for v in VA.values())} pasos abiertos" + (f"; {len(fuera)} mueble(s) de otra habitación" if fuera else ""))
+        except Exception as e_:
+            import traceback; MU = None; B = med["caja"]; t.log("planta: " + traceback.format_exc())
+    X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]; dpared = (lambda q: hb.distancia(q, MU)) if MU else (lambda q: min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1]))
     up = np.array([0, 0, 1.0])
     # paredes (u de izquierda a derecha mirando desde dentro)
     defs = [("pared_n", (X0, Y1), (X1, Y1)), ("pared_e", (X1, Y1), (X1, Y0)), ("pared_s", (X1, Y0), (X0, Y0)), ("pared_o", (X0, Y0), (X0, Y1))]
+    if MU: defs = [(w["nombre"], tuple(w["a"]), tuple(w["b"])) for w in W_]
     paredes = []
     for n, a, b in defs:
         a3 = np.array([a[0], a[1], 0.0]); b3 = np.array([b[0], b[1], 0.0]); L = np.linalg.norm(b3 - a3); eu = (b3 - a3) / L
@@ -198,7 +214,7 @@ def ejecutar(t):
         img = limpiar_detras(img, tapado_en_pared(objs + [dict(tipo="estorbo", caja=dict(e_, yaw=e_.get("yaw", 0.0))) for e_ in t.leer("estorbos.json", [])
                                                          if CFG.get("limpiar_estorbos", True) and e_["z1"] < 1.3], a, b, L), H, 220)   # quitar los "fantasmas" de los muebles en la foto de la pared
         if CFG.get("limpiar_escalera", True): img = limpiar_escalera(img, objs, a, b, L, 220)   # (el ladrillo ya sale como columna 3D; la barandilla y el pasamanos pintados salían dobles)
-        paredes.append(dict(nombre=n, a=list(a), b=list(b), textura=guardar(t, n + ".jpg", img), cobertura=cob))
+        paredes.append(dict(nombre=n, a=list(a), b=list(b), textura=guardar(t, n + ".jpg", img), cobertura=cob, vanos=VA.get(n, [])))
         t.mensaje(f"Textura {n}: {cob * 100:.0f} % vista")
     img, cob = g.textura_plano(cams, np.array([X0, Y0, 0.0]), np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), X1 - X0, Y1 - Y0, px_m=220, normal=up, solo_frontal=0.15)
     suelo = dict(textura=guardar(t, "suelo.jpg", img), cobertura=cob)
@@ -300,7 +316,6 @@ def ejecutar(t):
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])
-        def dpared(q): return min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1])
         o["detras"] = 1 if dpared(p + uy * (b["sy"] / 2 + 0.05)) < dpared(p - uy * (b["sy"] / 2 + 0.05)) else -1
         if o.pop("_resp", None): o["detras"] = 1
         ux = np.array([c, s_]); corto, med_ = (uy, b["sy"]) if b["sx"] >= b["sy"] else (ux, b["sx"])
@@ -312,8 +327,7 @@ def ejecutar(t):
         corto = np.array([-s_, c]) if b["sx"] >= b["sy"] else np.array([c, s_])
         p = np.array([b["cx"], b["cy"]]); an = min(b["sx"], b["sy"]) / 2
         def libre(sg):
-            q = p + sg * corto * (an + 0.1)
-            return min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1])
+            return dpared(p + sg * corto * (an + 0.1))
         o["barandilla"] = 1 if libre(1) > libre(-1) else -1
     # muebles: caras con fotos reales
     for o in objs:
@@ -375,11 +389,13 @@ def ejecutar(t):
             uy = np.array([-s, c])
             def dist_pared(d):
                 p = np.array([b["cx"], b["cy"]]); best = 9
+                if MU: return hb.rayo(p, d, MU)
                 for lim, k, sg in ((X0, 0, -1), (X1, 0, 1), (Y0, 1, -1), (Y1, 1, 1)):
                     if abs(d[k]) > 0.5 and np.sign(d[k]) == sg: best = min(best, abs((lim - p[k]) / d[k]))
                 return best
             o["respaldo"] = 1 if dist_pared(uy) < dist_pared(-uy) else -1
     puntos = puntos_de_grabacion(t, cams, med)
+    if MU: puntos = [q for q in puntos if hb.distancia(q["pos"], MU) > 0.25] or [dict(pos=[*max(((c.C[0], c.C[1]) for c in cams), key=lambda c: hb.distancia(c, MU)), puntos[0]["pos"][2] if puntos else 1.5])]
     import biblioteca
     try: biblioteca.preparar()
     except Exception as e_: t.log(f"biblioteca: {e_}")

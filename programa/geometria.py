@@ -196,3 +196,4 @@ def rellenar(img):
         up = np.pad(up, ((0, a.shape[0] - up.shape[0]), (0, a.shape[1] - up.shape[1]), (0, 0)), mode="edge")[:a.shape[0], :a.shape[1]]
         wt = np.clip(b, 0, 1); f = a / np.maximum(b, 1e-6) * wt + up * (1 - wt)
     return f
+

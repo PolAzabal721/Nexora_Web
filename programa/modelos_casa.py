@@ -23,10 +23,14 @@ def es_madera(c):
     r, g_, b = c[:3]; return max(c[:3]) - min(c[:3]) > max(22, 0.165 * max(c[:3])) and r >= g_ >= b and (g_ - b) >= 0.22 * (r - b)
 
 
+CHAPA = {o_["id"]: o_["chapa"] for o_ in E["objetos"] if o_.get("chapa")}; BIB.update(E.get("materiales") or {})
+
+
 def acabado(n, c, rough=0.38, madera=None):
     """material de un mueble por su color medido: chapa de madera teñida o lacado"""
     if es_madera(c) if madera is None else madera:
-        lum = sum(c[:3]) / 3
+        lum = sum(c[:3]) / 3; k = n[3:].split("_")[0] if n.startswith("obj") else ""; k = CHAPA.get(int(k)) if k.isdigit() else None; k = k and f"cat:{k}|{'h' if n.endswith(('_tapa', '_tab')) else 'v'}"
+        if k in BIB: return mat(n + "_mad", c, rough=0.45, pbr=k, pbr_color=True, pbr_tile=BIB[k].get("m", 1.0), pbr_normal=0.35)   # la chapa del catálogo que más se parece a la de la foto
         return mat(n + "_mad", c, rough=0.45, pbr="roble_claro" if lum > 120 else "roble", pbr_color=True, pbr_tile=0.9, pbr_normal=0.5)
     return mat(n + "_lac", alb(c), rough=rough, coat=0.25)
 
@@ -187,11 +191,24 @@ def tirador(nm, x, y, z, largo, horizontal, m):
     return P
 
 
+def tirador_arco(nm, x, y, z, largo, horizontal, m, s=0.030, an=0.013, gr=0.0045):
+    """pletina curvada: nace en el frente, sale en arco y vuelve (el tirador de cocina más corriente)"""
+    n = 22; V, C_ = [], []; h = largo / 2
+    for i in range(n + 1):
+        a = math.pi * i / n; u, v = -h * math.cos(a), s * math.sin(a) ** 0.75; du, dv = h * math.sin(a) + 1e-6, s * 0.75 * math.cos(a) * max(1e-3, math.sin(a)) ** -0.25; L_ = math.hypot(du, dv); nu, nv = -dv / L_, du / L_; w = an * (0.72 + 0.28 * math.sin(a))
+        for k, q in ((-1, 0), (1, 0), (1, 1), (-1, 1)): a_, b_, c_ = u + nu * gr * q, v + nv * gr * q, k * w / 2; V.append((x + a_, y - b_, z + c_) if horizontal else (x + c_, y - b_, z + a_))
+    for i in range(n):
+        for k in range(4): a, b = i * 4 + k, i * 4 + (k + 1) % 4; C_.append((a, b, b + 4, a + 4))
+    C_ += [(3, 2, 1, 0), (n * 4, n * 4 + 1, n * 4 + 2, n * 4 + 3)]; ob = malla(nm + "_tirador", V, C_, [m], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    b_ = ob.modifiers.new("b", "BEVEL"); b_.width = 0.0012; b_.segments = 2; b_.limit_method = "ANGLE"; return [ob]
+
+
 def frentes_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); H_ = z1 - z0
     foto = o.get("texturas", {}).get(fr); base = o.get("color_frente") or o.get("color_lados") or o["color"]
     cl = o.get("color_lados") or base; mad = o.get("madera"); ab = any(p["tipo"] == "hueco" for p in o.get("paneles") or []); CUE = acabado(nm + "_cuerpo", cl, madera=None if mad is None else (mad or (ab and max(cl) - min(cl) > 0.12 * max(cl)))); ct = o.get("color_tapa"); TAP = acabado(nm + "_tapa", *((ct, 0.38) if ct and (es_madera(ct) or not (es_madera(base) if mad is None else mad)) else (cl, 0.38, CUE.name.endswith("_mad"))))   # tapa gris en un mueble de madera: era lo que había encima
     MET = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); OSC = mat("junta", (28, 26, 24), rough=0.9)
+    tirador = tirador_arco if o.get("tirador") == "arco" else globals()["tirador"]
     P = []; z0c, cajas = cajas_patas(W, F, z0, z1, o.get("patas"))
     colgado = z0 > 0.4; et = 0.022; g_ = 0.018                              # grueso de la tapa y de los frentes
     if cajas:
@@ -238,7 +255,7 @@ def frentes_pro(o, ex, ey, z0, z1):
             an, al = x1 - x0, a1 - a0
             if p.get("tiradores"):                                            # donde están en la foto
                 for tu, tv, hor, lg in p["tiradores"]:
-                    if lg < 0.075 and p.get("cuarteron"):                     # pomo redondo
+                    if (lg < 0.075 and p.get("cuarteron")) or o.get("tirador") == "pomo":                     # pomo redondo
                         xp, zp = x0 + an * min(0.95, max(0.05, tu)), a0 + al * tv; P += [cil(nm + "_pomo", (xp, fc, zp), (xp, fc - 0.018, zp), 0.006, MET), cil(nm + "_pomo", (xp, fc - 0.016, zp), (xp, fc - 0.032, zp), 0.010, MET, r1=0.016)]; continue
                     lg = min(lg, (an if hor else al) - 0.05); P += tirador(nm, min(max(x0 + an * tu, x0 + 0.03 + lg / 2 * hor), x1 - 0.03 - lg / 2 * hor), -F, min(max(a0 + al * tv, a0 + 0.03 + lg / 2 * (not hor)), a1 - 0.03 - lg / 2 * (not hor)), lg, hor, MET)
                 continue
@@ -365,6 +382,9 @@ def electro_pro(o, ex, ey, z0, z1):
     CU = mat(nm + "_chapa", (190, 191, 192), metal=0.9, rough=0.32) if gris else mat(nm + "_chapa", alb(c), rough=0.3, coat=0.4)
     NE = mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); CR = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); GO = mat("goma", (52, 52, 55), rough=0.6)
     P = [caja(nm + "_cuerpo", -W, W, -F + 0.03, F, z0 + 0.02, z1, CU, bev=0.006)]
+    if o.get("foto_aparato") and os.path.exists(os.path.join(TEX, o["foto_aparato"])):   # (24 dic) el frente, con su foto enderezada: mandos, reloj, tambor y tiradores de verdad
+        FO = mat(nm + "_foto", img=o["foto_aparato"], uv=True, rough=0.28, coat=0.35); a, b = -W + 0.003, W - 0.003; P.append(caja(nm + "_frente", a, b, -F, -F + 0.028, z0 + 0.02, z1 - 0.002, CU, bev=0.004)); y = -F - 0.0008
+        P.append(malla(nm + "_foto", [(a + 0.002, y, z0 + 0.022), (b - 0.002, y, z0 + 0.022), (b - 0.002, y, z1 - 0.004), (a + 0.002, y, z1 - 0.004)], [(0, 1, 2, 3)], [FO], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])); return enmarcar(P, fr)
     if e == "nevera":
         zc = z0 + alto * (0.36 if alto > 1.5 else 0.72)
         for a, b in ((z0 + 0.05, zc - 0.004), (zc + 0.004, z1 - 0.003)): P.append(caja(nm + "_puerta", -W + 0.002, W - 0.002, -F - 0.03, -F + 0.026, a, b, CU, bev=0.010))
@@ -581,10 +601,30 @@ def ventana_foto(n, u0, u1, z0, z1, img):
     return P
 
 
+def vano_pro(n, u0, u1, z1, img, m_pared, color=(238, 237, 233), e=0.12):
+    """paso abierto: grueso del tabique, cerco si es de puerta, y al fondo lo que se ve de la otra habitación"""
+    m = bpy.data.materials.new(n + "_fondo"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); nt.links.new(em.outputs[0], o.inputs[0]); em.inputs["Strength"].default_value = 1.0
+    if img: t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(img); nt.links.new(t.outputs[0], em.inputs[0])
+    else: em.inputs[0].default_value = srgb((120, 114, 106)); em.inputs["Strength"].default_value = 0.5
+    x = 0.04; P = [malla(n + "_fondo", [(u0 - x, e + 0.02, 0), (u1 + x, e + 0.02, 0), (u1 + x, e + 0.02, z1 + x), (u0 - x, e + 0.02, z1 + x)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]; puerta = u1 - u0 < 1.35 and z1 < 2.35
+    M = mat("carpinteria", color, rough=0.3) if puerta else m_pared; g = 0.03
+    for q in ((u0 - g, u0 + 0.0005, 0, z1), (u1 - 0.0005, u1 + g, 0, z1), (u0 - g, u1 + g, z1 - 0.0005, z1 + g)): P.append(caja(n + "_canto", q[0], q[1], 0.0003, e + 0.03, q[2], q[3], M))
+    if puerta:
+        for q in ((u0 - 0.07, u0 + 0.002, 0, z1), (u1 - 0.002, u1 + 0.07, 0, z1), (u0 - 0.07, u1 + 0.07, z1 - 0.002, z1 + 0.07)): P.append(caja(n + "_tapeta", q[0], q[1], -0.014, 0.0, q[2], q[3], M, bev=0.003))
+    return P
+
+
 def encimera_pro(n, e, L):
     """tablero corrido con el hueco del fregadero y un copete bajo; marco de pared: x a lo largo, −y hacia la habitación"""
     c = e["color"]; g_ = 0.038; z = e["z"]; u0, u1, D = e["u0"], e["u1"], e["prof"] + 0.012
-    m = acabado(n + "_tablero", c, rough=0.3) if es_madera(c) else mat(n + "_tablero", alb(c), rough=0.22, coat=0.35, bump=0.03); P = []; x = u0
+    m = acabado(n + "_tablero", c, rough=0.3) if es_madera(c) and not e.get("material") else mat(n + "_tablero", alb(c), rough=0.22, coat=0.35, bump=0.03); P = []; x = u0
+    if e.get("material"): BIB["encimera_cat"] = e["material"]; m = mat("encimera_cat", alb(c), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e["material"]["m"], pbr_normal=0.15)
+    for q in e.get("placas", []):                                            # la placa: cristal negro, con su foto si se vio
+        PL = mat(f"{n}_placa{q['u0']:.2f}", img=q["img"], uv=True, rough=0.10, coat=0.8) if q.get("img") else mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); NG = mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); P.append(caja(n + "_placa", q["u0"], q["u1"], -q["d1"], -q["d0"], z, z + 0.006, NG, bev=0.002)); zz = z + 0.0065
+        if q.get("img"): P.append(malla(n + "_placafoto", [(q["u0"] + 0.002, -q["d1"] + 0.002, zz), (q["u1"] - 0.002, -q["d1"] + 0.002, zz), (q["u1"] - 0.002, -q["d0"] - 0.002, zz), (q["u0"] + 0.002, -q["d0"] - 0.002, zz)], [(0, 1, 2, 3)], [PL], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]))
+        else:
+            GO = mat("goma", (52, 52, 55), rough=0.6); cx, cy, wx, wy = (q["u0"] + q["u1"]) / 2, -(q["d0"] + q["d1"]) / 2, (q["u1"] - q["u0"]) / 2, (q["d1"] - q["d0"]) / 2
+            for sx, sy, r in ((-1, -1, .095), (1, -1, .075), (-1, 1, .075), (1, 1, .095)): P.append(torno(n + "_fuego", [(r - 0.003, 0), (r, 0), (r, 0.0006), (r - 0.003, 0.0006)], GO, c=(cx + sx * wx * 0.47, cy + sy * wy * 0.45, zz), seg=48))
     for a, b, d0, d1 in sorted(e.get("huecos", [])) + [(u1, u1, 0, 0)]:
         if a - x > 0.005: P.append(caja(n + "_tablero", x, a, -D, 0.0, z - g_, z, m, bev=0.003))
         if b > a: P += [caja(n + "_tablero", a, b, -d0, 0.0, z - g_, z, m), caja(n + "_tablero", a, b, -D, -d1, z - g_, z, m, bev=0.003)]

@@ -1,0 +1,75 @@
+"""(24 dic) Catálogo de materiales libres (CC0: Poly Haven y ambientCG). El programa compara el trozo de foto enderezado con la huella de cada muestra
+(SigLIP2 en gris: solo cuenta el dibujo, no el color) y se queda con la que más se parece; luego se tiñe con el color real medido. Solo se descargan las que se usan.
+catalogo.json: id, fuente, tipo, m (lado real en metros), veta («h» horizontal, «v» vertical, «» sin veta) · catalogo_huellas.npz: una fila por muestra."""
+import os, json, io, zipfile, urllib.request, numpy as np
+from PIL import Image
+from scipy import ndimage
+import biblioteca
+
+AQUI = os.path.dirname(os.path.abspath(__file__)); LADO, PXM = 0.35, 400     # las huellas se hicieron con trozos de 35 cm a 400 px por metro
+_C = {}
+
+
+def lista():
+    if not _C:
+        _C["l"] = {r["id"]: r for r in json.load(open(os.path.join(AQUI, "catalogo.json"), encoding="utf8"))}; z = np.load(os.path.join(AQUI, "catalogo_huellas.npz")); _C["e"] = {str(k): v.astype(np.float32) for k, v in zip(z["ids"], z["E"])}
+    return _C["l"]
+
+
+def gris(z):
+    a = np.asarray(z).astype(np.float32) @ np.array([.3, .59, .11], np.float32); f = ndimage.gaussian_filter(a, max(4, a.shape[0] * .3), mode="nearest"); return np.clip(128 * a / np.maximum(f, 10), 0, 255)
+
+
+def veta_vertical(a):
+    """¿la veta de este trozo va de arriba abajo?"""
+    b = ndimage.gaussian_filter(np.asarray(a, np.float32), 1); return bool((ndimage.sobel(b, 1) ** 2).sum() >= (ndimage.sobel(b, 0) ** 2).sum())
+
+
+def huella(trozos):
+    """trozos en gris (2D) → huellas normalizadas"""
+    import torch, verificador
+    M = verificador._siglip(); I = [Image.fromarray(np.repeat(np.clip(a, 0, 255).astype(np.uint8)[..., None], 3, 2)).resize((384, 384), Image.BICUBIC) for a in trozos]; out = []
+    for i in range(0, len(I), 8):
+        with torch.no_grad(): e = M["sm"].get_image_features(**M["sp"](images=I[i:i + 8], return_tensors="pt").to(M["sdev"])); e = e if torch.is_tensor(e) else e.pooler_output
+        out.append((e / e.norm(dim=-1, keepdim=True)).cpu().numpy())
+    return np.concatenate(out)
+
+
+def elegir(trozos, px, tipos, sin=()):
+    """trozos (h × w × 3) a px por metro; tipos: («chapa», …) → [(id, parecido)] de más a menos, o [] si no hay con qué"""
+    L = lista(); k = int(LADO * PXM); T = []
+    for z in trozos:
+        n = min(int(LADO * px), *np.asarray(z).shape[:2])
+        if n < 0.16 * px: continue
+        y, x = (z.shape[0] - n) // 2, (z.shape[1] - n) // 2; q = np.asarray(Image.fromarray(np.asarray(z)[y:y + n, x:x + n]).resize((max(8, int(n / px * PXM)),) * 2, Image.BICUBIC)); a = gris(q)
+        if a.shape[0] < k: a = np.pad(a, ((0, k - a.shape[0]),) * 2, mode="reflect") if a.shape[0] > k // 2 else np.tile(a, (3, 3))[:k, :k]
+        T.append(np.rot90(a) if any(t in ("chapa", "tarima") for t in tipos) and not veta_vertical(a) else a)
+    if not T: return []
+    e = huella(T).mean(0); e = e / np.linalg.norm(e); c = [(i, float(_C["e"][i] @ e / np.linalg.norm(_C["e"][i]))) for i, r in L.items() if r["tipo"] in tipos and i in _C["e"] and i not in sin]; return sorted(c, key=lambda q: -q[1])
+
+
+def _acg(id_, res="2K"):
+    """material de ambientCG (zip con sus mapas) → dict con rutas"""
+    d = os.path.join(biblioteca.CARPETA, "tex", id_); h = os.path.join(d, "mapas.json")
+    if os.path.exists(h): return json.load(open(h))
+    b = urllib.request.urlopen(urllib.request.Request(f"https://ambientcg.com/get?file={id_}_{res}-JPG.zip", headers={"User-Agent": "salon3d"}), timeout=300).read(); os.makedirs(d, exist_ok=True); out = {}; z = zipfile.ZipFile(io.BytesIO(b))
+    for n in z.namelist():
+        k = next((k for k, s in (("color", "_Color.jpg"), ("normal", "_NormalGL.jpg"), ("rugosidad", "_Roughness.jpg")) if n.endswith(s)), None)
+        if k: out[k] = os.path.join(d, k + ".jpg"); open(out[k], "wb").write(z.read(n))
+    if "color" in out: out["media"] = [int(v) for v in np.asarray(Image.open(out["color"]).convert("RGB").resize((64, 64))).reshape(-1, 3).mean(0)]
+    json.dump(out, open(h, "w")); return out
+
+
+def material(id_, vertical=False):
+    """descarga (una vez) la muestra elegida → {color, normal, rugosidad, media, m}; vertical=True: con la veta de arriba abajo"""
+    r = lista()[id_]; q = dict(biblioteca.textura(id_) if r["fuente"] == "ph" else _acg(id_)); q["m"] = r["m"]
+    if vertical and r.get("veta") == "h":
+        for k in ("color", "normal", "rugosidad"):
+            if not q.get(k): continue
+            s = os.path.join(os.path.dirname(q[k]), "v_" + os.path.splitext(os.path.basename(q[k]))[0] + ".jpg")
+            if not os.path.exists(s):
+                a = np.rot90(np.asarray(Image.open(q[k]).convert("RGB")))
+                if k == "normal": a = np.stack([255 - a[..., 1], a[..., 0], a[..., 2]], -1)   # al girar la imagen también gira hacia dónde se inclina la superficie
+                Image.fromarray(np.ascontiguousarray(a)).save(s, quality=94)
+            q[k] = s
+    return q

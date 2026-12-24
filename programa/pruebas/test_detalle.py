@@ -158,3 +158,11 @@ def test_quitar_la_bombilla_no_vuelve_nada_azul():
 def test_misma_pintura_iguala_paredes_y_respeta_la_de_acento():
     P = [dict(color_liso=[132, 115, 95]), dict(color_liso=[127, 123, 116]), dict(color_liso=[123, 116, 100]), dict(color_liso=[60, 90, 130]), {}]
     ed.misma_pintura(P); assert P[0]["color_liso"] == P[1]["color_liso"] == P[2]["color_liso"] and P[3]["color_liso"] == [60, 90, 130] and P[4] == {}
+
+
+def test_tiradores_donde_estan_y_hermanas_igual():
+    P = [dict(u0=0, u1=.5, v0=.75, v1=1, tipo="cajon"), dict(u0=.5, u1=1, v0=.75, v1=1, tipo="cajon"), dict(u0=0, u1=.5, v0=0, v1=.75, tipo="puerta"), dict(u0=.5, u1=1, v0=0, v1=.75, tipo="puerta")]
+    T = [dict(u=.25, v=.70, an=.16, al=.05, voto=.5), dict(u=.46, v=.5, an=.03, al=.16, voto=.4)]
+    assert ed.poner_tiradores(P, T, 1.0, 0.8) == "arco"; assert P[0]["tiradores"][0][2] is True and P[1]["tiradores"][0][0] == .5     # cajones: horizontal; el que no se ve, centrado
+    a, b = P[2]["tiradores"][0], P[3]["tiradores"][0]; assert a[2] is False and a[0] > .85 and b[0] < .15 and abs(a[1] - b[1]) < .01                                   # dos puertas juntas: tiradores enfrentados
+    assert ed.poner_tiradores(P, [], 1, .8) is None

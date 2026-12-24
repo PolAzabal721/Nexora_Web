@@ -235,7 +235,7 @@ for p in E["paredes"]:
     elif p.get("color_liso") and CASA:   # pared lisa: pintura limpia con el color medido (la foto proyectada salía a parches)
         m_ = mat("m_" + p["nombre"], tuple(p["color_liso"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
     else: m_ = mat("m_" + p["nombre"], img=p["textura"], uv=True, rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
-    huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer]
+    huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("vanos", []) if CASA else [])]
     pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
     if not CASA: continue
     for k, v in enumerate(vent):
@@ -243,6 +243,7 @@ for p in E["paredes"]:
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 60 * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
         ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo")), p["a"], p["b"])
+    for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233))), p["a"], p["b"])
     for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
         en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_), p["a"], p["b"])
         if q.get("azulejo"): en_pared(azulejo_pro(f"azulejo_{p['nombre']}{k}", q, q["azulejo"]["img"], huecos), p["a"], p["b"])
@@ -256,7 +257,9 @@ for p in E["paredes"]:
         fz = p["franja"]["z"]; mf = mat("franja", tuple(p["franja"]["color"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
         en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])
 SUELO_PBR = {"espiga": ("espiga", 1.6, 0.35), "tarima": ("laminado", 1.5, 0.4), "baldosa": ("baldosa", 1.8, 0.25), "marmol": ("marmol", 1.6, 0.12), "terrazo": ("terrazo", 1.2, 0.3), "cemento": ("cemento", 2.0, 0.5), "moqueta": ("tela_cojin", 0.25, 1.0)}
-if CASA and E["suelo"].get("pieza"):   # la baldosa real, repetida
+if CASA and E["suelo"].get("material") and not E["suelo"].get("pieza"):   # (24 dic) la textura del catálogo que más se parece, con el color medido
+    q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); girar_mapa(ms, -E["suelo"].get("giro", 0))   # (giro: hacia dónde van las tablas, en grados desde x)
+elif CASA and E["suelo"].get("pieza"):   # la baldosa real, repetida
     q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=0.28, coat=0.2); girar_mapa(ms, q_.get("giro", 0))
 elif CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
     k_, t_, r_ = SUELO_PBR[E["suelo"]["tipo"]]; ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.15 if r_ < 0.45 else 0.0, pbr=k_, pbr_color=True, pbr_tile=t_, pbr_normal=0.6)
@@ -266,13 +269,49 @@ elif E["suelo"].get("parche"):   # suelo continuo (tarima, baldosa…) a partir 
     pm_ = E["suelo"].get("parche_m", 0.6); ms = mat("m_suelo", img=E["suelo"]["parche"], tile=(pm_, pm_), rough=0.4, coat=0.15, pbr="laminado", pbr_tile=1.5, pbr_normal=0.5)
 else:
     ms = mat("m_suelo", img=E["suelo"]["textura"], uv=True, rough=0.45, coat=0.1)
-malla("suelo", [(X0, Y0, 0), (X1, Y0, 0), (X1, Y1, 0), (X0, Y1, 0)], [(0, 1, 2, 3)], [ms], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])
+PLANTA = [(q[0], q[1]) for q in B["muros"]][::-1] if B.get("muros") else [(X0, Y0), (X1, Y0), (X1, Y1), (X0, Y1)]   # antihorario
+
+
+def plano_planta(n, z, m, arriba):
+    """suelo o techo con la forma de la habitación (también en L)"""
+    Q = PLANTA if arriba else PLANTA[::-1]; me = bpy.data.meshes.new(n); bm = bmesh.new(); vs = [bm.verts.new((x, y, z)) for x, y in Q]; bm.faces.new(vs); bmesh.ops.triangulate(bm, faces=bm.faces, ngon_method="EAR_CLIP"); uv = bm.loops.layers.uv.new("uv")
+    for f_ in bm.faces:
+        for l_ in f_.loops: l_[uv].uv = ((l_.vert.co.x - X0) / (X1 - X0), (l_.vert.co.y - Y0) / (Y1 - Y0))
+    bm.to_mesh(me); bm.free(); me.materials.append(m); return link(bpy.data.objects.new(n, me))
+
+
+plano_planta("suelo", 0.0, ms, True)
 mt = mat("m_techo", tuple(E["techo"]["color_liso"]), rough=0.9) if CASA and E["techo"].get("color_liso") else mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
-malla("techo", [(X0, Y0, H), (X0, Y1, H), (X1, Y1, H), (X1, Y0, H)], [(0, 1, 2, 3)], [mt], uvs=[(0, 0), (0, 1), (1, 1), (1, 0)])
+plano_planta("techo", H, mt, False)
 # luz: área en el techo + mundo suave
-luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (X1 - X0) * 0.6; luz.size_y = (Y1 - Y0) * 0.6
-luz.energy = 6 * (X1 - X0) * (Y1 - Y0); luz.color = (1, 0.985, 0.965) if CASA else (1, 0.96, 0.9)   # (los colores ya vienen de las fotos, con su luz: una luz cálida los teñía dos veces)
-lo = link(bpy.data.objects.new("luz_techo", luz)); lo.location = ((X0 + X1) / 2, (Y0 + Y1) / 2, H - 0.02)
+def rectangulos_de_luz(Q, minimo=2.2, maximo=4):
+    """los rectángulos más grandes que caben en la planta: una luz de techo en cada uno (en una habitación en L una sola dejaba el brazo a oscuras)"""
+    xs, ys = sorted({q[0] for q in Q}), sorted({q[1] for q in Q})
+    def den(x, y): return sum((a_[1] > y) != (b_[1] > y) and x < (b_[0] - a_[0]) * (y - a_[1]) / (b_[1] - a_[1]) + a_[0] for a_, b_ in zip(Q, Q[1:] + Q[:1])) % 2 == 1
+    M_ = [[den((xs[i] + xs[i + 1]) / 2, (ys[j] + ys[j + 1]) / 2) for j in range(len(ys) - 1)] for i in range(len(xs) - 1)]; out = []
+    for _ in range(maximo):
+        mejor = None
+        for i0 in range(len(xs) - 1):
+            for j0 in range(len(ys) - 1):
+                tope = len(ys) - 1
+                for i1 in range(i0, len(xs) - 1):
+                    j = j0
+                    while j < tope and M_[i1][j]: j += 1
+                    tope = j
+                    if tope == j0: break
+                    w_, h_ = xs[i1 + 1] - xs[i0], ys[tope] - ys[j0]; v_ = w_ * h_ * min(1, min(w_, h_) / 1.2)
+                    if mejor is None or v_ > mejor[0]: mejor = (v_, i0, i1, j0, tope)
+        if mejor is None or (out and mejor[0] < minimo): break
+        _, i0, i1, j0, j1 = mejor; out.append((xs[i0], xs[i1 + 1], ys[j0], ys[j1]))
+        for i in range(i0, i1 + 1):
+            for j in range(j0, j1): M_[i][j] = False
+    return out
+
+
+for k_, (xa, xb, ya, yb) in enumerate(rectangulos_de_luz(PLANTA)):
+    luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (xb - xa) * 0.6; luz.size_y = (yb - ya) * 0.6
+    luz.energy = 6 * (xb - xa) * (yb - ya); luz.color = (1, 0.985, 0.965) if CASA else (1, 0.96, 0.9)   # (los colores ya vienen de las fotos, con su luz: una luz cálida los teñía dos veces)
+    lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, H - 0.02)
 # luz de día por cada ventana (donde hay cortinas), como en el modelo a mano
 for o_ in E["objetos"]:
     if o_["tipo"] != "cortina" or (CASA and any(w_.get("ventanas") for w_ in E["paredes"])): continue   # (con ventanas de verdad, la luz entra por ellas)
@@ -714,6 +753,7 @@ CATS = {"suelo": (1, 0, 0), "techo": (0, 1, 0), "pared_n": (0, 0, 1), "pared_e":
 
 def categoria(ob):
     n = ob.name
+    if n.startswith("pared_") and len(n) > 7 and n[7:].isdigit(): n = n[:7]   # pared_n2, pared_n3…: la misma orientación
     if n in CATS: return n
     if n.endswith("_cortina"): return "cortina"
     return None
