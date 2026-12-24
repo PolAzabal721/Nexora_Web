@@ -101,3 +101,11 @@ def test_un_cuadro_no_es_papel_pintado():
     import aguas
     r = np.random.default_rng(0); px = 100; h, w = 240, 320; ra = np.repeat(r.uniform(-0.25, 0.25, 160), 2)[None, :] * np.ones((h, 1)); lib = np.ones((h, w), bool); cuadro = np.zeros((h, w), np.float32); cuadro[60:190, 60:250] = ra[60:190, 60:250]; cuadro += r.normal(0, 0.004, (h, w))
     f = aguas.marcado(ra.astype(np.float32), lib, px)[0]; assert aguas.cubre(ra.astype(np.float32), lib, px, f) > 0.9 and aguas.cubre(cuadro, lib, px, f) < 0.6
+
+
+def test_rodapie_blanco_con_luz_de_bombilla():
+    """(24 dic) un rodapié blanco con la luz tostada y el reflejo del suelo se dibujaba de roble: se compara con la pared de encima"""
+    import etapa_detalle as ed
+    px, H = 160, 2.5; h, w = int(H * px), 300; luz = np.array([1.0, 0.86, 0.66]); r = np.random.default_rng(0)
+    def pared(rod): im = np.zeros((h, w, 3)) + np.array([200, 198, 192]) * luz; im[h - int(.12 * px):] = np.array(rod) * luz * 0.86; return np.clip(im + r.normal(0, 2, im.shape), 0, 255).astype(np.uint8)
+    b, _ = ed.franjas(pared([165, 163, 158]), np.ones((h, w), bool), [], H, px); m, _ = ed.franjas(pared([150, 112, 70]), np.ones((h, w), bool), [], H, px); assert ed.rodapie_pintado(b["tinte"], b["claro"]) and not ed.rodapie_pintado(m["tinte"], m["claro"]), (b, m)

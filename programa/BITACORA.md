@@ -104,6 +104,26 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - Probado y descartado: muebles en diagonal y unir trozos en el revisor (67,0 frente a 67,5); rasgos de contexto (sin mejora con 72 casas).
 - Casas de prueba: 45662987 (salón, a tamaño real), 48018361 (dormitorio), 42899486 (cocina), 47895739 (baño) y 44358518 (salón, no vista por el detector).
 
+**Tarde del 24 dic — lo que fallaba en tres casas nuevas dibujadas en GitHub** (42899714, 41125696 y 44358498; nota 72, 81 y 70, pero con el dibujo peor que la nota)
+- `sillas.py` + `modelos_sillas.py` (`sillas_vistas`): qué silla es, mirando a la vez las de la misma mesa (antes cada una por su cuenta: en una mesa salían una de oficina y otra tapizada). Modelos nuevos: respaldo alto,
+  patín cromado, moderna de tela, palillos, chapa y concha lisa. Se miran donde se vieron (`caja_vista`), no donde se colocan alrededor de la mesa.
+- `mesas.py` (`mesas_vistas`): redonda, ovalada o de esquinas, y de qué es el tablero (cristal claro o ahumado, madera, lacado, piedra). La nube no sirve con el cristal. Mueble de tele de cristal aparte.
+- `sofas.preparar`: el revisor daba sofás «cruzados» (0,8 de largo × 1,9 de fondo) y la chaise longue como otro sillón. Se enderezan y se unen; el modelo lleva la chaise con el mismo estilo.
+- Cocina (`cocina.py`): se reconoce aunque el detector no dé los aparatos (`de_cocina`: 0,73-1,00 en los de cocina, ≤ 0,12 en los demás); fregadero visto desde arriba con su escurridor (`fregadero_visto`), que también parecía
+  una placa; islas y barras con el mismo tablero (`islas`); acabado de toda la cocina (brillo, mate o madera) y si lleva tiradores (`cocina_estilo`); azulejo o panel liso (`frente_mirado`); la junta ya no sale negra.
+- `campanas.py` + `modelos_cocina.py` (`campanas`): campana de cinco formas encima de la placa y placa de gas con sus parrillas.
+- Dos suelos en la misma planta (`dos_suelos`, `suelos.partir`): se busca la línea recta o la esquina donde cambia de golpe; cada zona se analiza por separado y se dibuja con su junquillo. Sin juntas a la vista, la baldosa va
+  de 60 × 60 con la junta casi igual que la pieza.
+- `frentes.crecer`: un mueble solo sigue hacia arriba si los puntos de la nube están en su frente y no en la pared de detrás (una cómoda acababa siendo un armario de espejo de 2 m).
+- `frentes.vitrina`, `estantes`: puertas de cristal con lo de dentro y estantes con libros o discos en muebles de obra. `blancos.py` (`muebles_claros`): mueble pintado de claro frente a la pared de al lado en la misma foto.
+- `radiadores.py` + `modelos_fijos.py`: extremos por las fotos y clase (panel, columnas, aluminio, toallero).
+- `aguas.cubre`: un cuadro de rayas se tomó por papel pintado y se repitió por toda la casa; ahora el dibujo tiene que estar en casi toda la pared. Molduras a 1,25-1,85 m, solo con prueba fuerte. Rodapié: se compara con la pared
+  de encima en las mismas columnas (`rodapie_pintado`): el reflejo del suelo lo teñía y salía de roble. Una franja pegada al techo es el propio techo.
+- Cortinas: se miran de cerca (`cortina_mirada`): el derrame de una ventana salía como una cortina turquesa. Focos del techo de menos de 15 cm, siempre empotrados (`techos.py`).
+- `detalles_pared.py` (`detalles_pared`): apliques (encendidos o no), interruptores, enchufes, termostato, reloj y rejillas, buscados en las fotos que enseñan las paredes de frente.
+- FALTA: medir si algo de esto cambia la nota del banco (no debería: es dibujo), y ver las doce casas de `lanzar_dibujos.txt` con el código nuevo.
+- En la máquina de esta sesión (8 GB) no caben a la vez la escena de una casa y otro proceso con GroundingDINO: el sistema los mata. Ir de uno en uno.
+
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 

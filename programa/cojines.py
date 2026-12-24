@@ -76,8 +76,9 @@ def desgirar(p, w, h, k):
 
 def poner(t, objs, cams, X, detectar):
     for o in objs:
-        if o["tipo"] not in ("sofa", "sillon") or o.get("partes") and len(o["partes"]) > 1: continue
-        C = buscar(t, o, cams, X, detectar)
+        if o["tipo"] not in ("sofa", "sillon") or len(o.get("partes") or []) > 1 and not o.get("sofa_estilo"): continue
+        import sofas
+        C = buscar(t, sofas.cuerpo(o), cams, X, detectar)                     # (24 dic) con chaise longue, los cojines siguen estando en el respaldo
         if C is None: continue
         if o.get("material") == "piel": C = [q for q in C if q["voto"] > 0.6 or max(abs(a - b) for a, b in zip(q["color"], o["color"])) > 36 or abs((q["color"][0] - q["color"][2]) - (o["color"][0] - o["color"][2])) > 18]      # (24 dic) en un sofá de piel, el «cojín» de su mismo color es su propio respaldo
         o["cojines"] = []

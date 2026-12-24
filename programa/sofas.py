@@ -1,5 +1,6 @@
 """(24 dic) El sofá, medido en sus fotos: su frente y su asiento se enderezan y se leen las juntas entre cojines del asiento (cuántas plazas tiene de verdad y dónde se parten),
 la altura del cojín y del faldón, y las patas. Antes salía siempre un cojín cada 72 cm."""
+import math
 import numpy as np
 from scipy import ndimage
 import geometria as g
@@ -57,7 +58,7 @@ def brazo(f, m, px, L):
 
 
 ESTILO = {"mullido": ["an overstuffed leather sofa with thick padded arms", "a chunky sofa with fat soft arms", "a puffy recliner sofa"], "rollo": ["a traditional sofa with rounded scroll arms", "a sofa with rolled arms", "an english roll arm sofa", "a howard style sofa with low set back arms"],
-          "recto": ["a modern sofa with straight square arms", "a sofa with boxy track arms"], "fino": ["a mid-century sofa with thin slim arms"], "madera": ["an armchair with exposed wooden arms"], "sin": ["an armless sofa"], "chester": ["a chesterfield sofa with button tufting"]}
+          "recto": ["a modern sofa with straight square arms", "a sofa with boxy track arms"], "fino": ["a mid-century sofa with thin slim arms"], "madera": ["a sofa with exposed wooden arms", "a sofa with a visible wooden frame and loose cushions"], "sin": ["an armless sofa"], "chester": ["a chesterfield sofa with button tufting"]}
 PATAS = {"torneadas": ["a sofa with turned wooden legs", "a sofa with carved wooden feet"], "conicas": ["a sofa on tall tapered wooden legs"], "tacos": ["a sofa with short block feet", "a sofa with small square feet"], "metal": ["a sofa with metal legs"],
          "suelo": ["a sofa that sits directly on the floor with no visible legs", "a sofa with a fabric skirt down to the floor"]}
 
@@ -67,9 +68,11 @@ def estilo(t, o, cams, X):
     import verificador, plantas
     F = [f[0] for f in verificador.recortes(cams, o, X, n=3)]
     if not F: return
-    M = verificador._siglip(); a, b = plantas._notas(M, F, ESTILO), plantas._notas(M, F, PATAS); k = max(a, key=a.get); q = max(b, key=b.get)
+    n_ = (lambda D: {k: [x.replace("sofa", "armchair") for x in v] for k, v in D.items()}) if o["tipo"] == "sillon" and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.3 else (lambda D: D)      # (24 dic) si solo una frase decía «sillón», esa ganaba siempre
+    M = verificador._siglip(); a, b = plantas._notas(M, F, n_(ESTILO)), plantas._notas(M, F, n_(PATAS)); k = max(a, key=a.get); q = max(b, key=b.get)
     if k in ("mullido", "recto") and a["rollo"] > 0.30 and b["torneadas"] > 0.35: k = "rollo"                # patas torneadas y brazos que podrían ser de rollo: el inglés de siempre
-    if a[k] < 0.34: return
+    if k == "mullido" and o.get("material") != "piel" and a["recto"] > 0.8 * a["mullido"]: k = "recto"      # de tela y casi empatados: los de tela modernos son rectos; los mullidos de verdad se ven clarísimos
+    if a[k] < 0.30: return
     o["sofa_estilo"] = k
     if b[q] > 0.36: o["sofa_patas"] = q
     t.log(f"{o.get('nombre')}: brazos {k} ({', '.join(f'{x} {v:.2f}' for x, v in sorted(a.items(), key=lambda z: -z[1])[:3])}), patas {o.get('sofa_patas', '¿?')} ({q} {b[q]:.2f})")
@@ -91,3 +94,43 @@ def medir(t, o, cams, px=300):
     if not d: return None
     o["sofa"] = d; t.log(f"{o.get('nombre')}: " + (f"{d['plazas']} cojines de asiento" if "plazas" in d else "juntas no claras") + (f", faldón de {zb or 0.06:.2f} a {zs:.2f} m" if zs else "") + (f", brazos de {100 * br:.0f} cm" if br else ""))
     return d
+
+
+def orientar(o, P=None):
+    """(24 dic) el lado largo de un sofá va a lo largo de su x y el respaldo detrás; los que añade el revisor venían cruzados (0,8 de largo por 1,9 de fondo) y se dibujaban como un sofá en L raro → True si lo ha girado"""
+    b = o["caja"]; giro = False
+    if max(b["sx"], b["sy"]) >= 1.2 and b["sy"] > 1.1 * b["sx"]: b["sx"], b["sy"] = b["sy"], b["sx"]; b["yaw"] = float((b["yaw"] + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi); o.pop("partes", None); o.pop("respaldo", None); giro = True
+    if P is not None and len(P) > 300 and ("respaldo" not in o or giro):      # el respaldo está donde hay puntos altos
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]; ly = (-d[:, 0] * s + d[:, 1] * c) / (b["sy"] / 2); al = P[:, 2] > max(0.52, b["z1"] - 0.30); a, z = int((al & (ly > 0.2)).sum()), int((al & (ly < -0.2)).sum())
+        if a + z > 60 and max(a, z) > 1.6 * min(a, z): o["respaldo"] = 1 if a > z else -1
+    return giro
+
+
+def con_chaise(o, q):
+    """¿es q (una pieza baja, sin respaldo, pegada a una punta y que sale hacia delante) la chaise longue del sofá o? → la caja nueva y las dos partes, o None"""
+    b, d = o["caja"], q["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); g_ = 1 if o.get("respaldo", 1) > 0 else -1; ex, ey = b["sx"] / 2, b["sy"] / 2; an = abs((d["yaw"] - b["yaw"] + math.pi / 4) % (math.pi / 2) - math.pi / 4)
+    if b["sx"] < 1.2 or an > math.radians(20) or d["z1"] > min(0.62, b["z1"] - 0.12): return None
+    cc, ss = math.cos(d["yaw"]), math.sin(d["yaw"]); E = np.array([[d["cx"] + cc * x - ss * y, d["cy"] + ss * x + cc * y] for x in (-d["sx"] / 2, d["sx"] / 2) for y in (-d["sy"] / 2, d["sy"] / 2)]) - [b["cx"], b["cy"]]; lx, ly = E @ [c, s], E @ [-s, c]; v = ey - g_ * ly; x0, x1, v0, v1 = float(lx.min()), float(lx.max()), float(v.min()), float(v.max()); w = x1 - x0; dr = (x0 + x1) / 2 > 0
+    if not 0.42 < w < 1.3 or v1 < 2 * ey + 0.2 or v1 > 2 * ey + 1.4 or v0 > 2 * ey + 0.3 or v0 < -0.1 or (x0 > ex + 0.3 or (x0 + x1) / 2 < ex - 0.75 * w if dr else x1 < -ex - 0.3 or (x0 + x1) / 2 > -ex + 0.75 * w): return None
+    X0, X1 = (-ex, max(ex, min(x1, ex + 1.0))) if dr else (min(-ex, max(x0, -ex - 1.0)), ex); a, z = (min(x0, X1 - 0.5), X1) if dr else (X0, max(x1, X0 + 0.5)); m, L, V = (X0 + X1) / 2, X1 - X0, v1; yc = g_ * (ey - V / 2)      # centro nuevo, en los ejes del sofá
+    fr, tr = lambda t: g_ * (V / 2 - t), V; pr = sorted((fr(0.0), fr(2 * ey))); ch = sorted((fr(0.0), fr(tr))); return dict(b, cx=float(b["cx"] + c * m - s * yc), cy=float(b["cy"] + s * m + c * yc), sx=float(L), sy=float(V)), [[float(-L / 2), float(L / 2), *map(float, pr)], [float(a - m), float(z - m), *map(float, ch)]]
+
+
+def preparar(t, objs, X, IX):
+    """los sofás, con su lado largo y su respaldo donde toca, y la chaise longue (que el detector da como otro sillón) unida al sofá"""
+    S = [o for o in objs if o["tipo"] in ("sofa", "sillon")]; P = lambda o: X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
+    for o in S:
+        if orientar(o, P(o)): t.log(f"{o.get('nombre')}: girado: {o['caja']['sx']:.2f} de largo × {o['caja']['sy']:.2f} de fondo")
+    for o in sorted(S, key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
+        if len(o.get("partes") or []) > 1 or not any(o is q for q in objs): continue
+        for q in S:
+            if q is o or not any(q is z for z in objs): continue
+            r = con_chaise(o, q)
+            if r is None: continue
+            o["caja"], o["partes"] = r; o["tipo"] = "sofa"; objs[:] = [z for z in objs if z is not q]; t.log(f"{o.get('nombre')}: con chaise longue ({q.get('nombre')}): {o['caja']['sx']:.2f} × {o['caja']['sy']:.2f} m"); break
+
+
+def cuerpo(o):
+    """el sofá sin la chaise: su caja, para mirar de frente el respaldo y los cojines"""
+    if len(o.get("partes") or []) != 2: return o
+    b, (p, c) = o["caja"], o["partes"]; xa, xb = min(p[0], c[0]), max(p[1], c[1]); m, h = (xa + xb) / 2, (p[2] + p[3]) / 2; k, s = math.cos(b["yaw"]), math.sin(b["yaw"]); return dict(o, partes=None, caja=dict(b, cx=float(b["cx"] + k * m - s * h), cy=float(b["cy"] + s * m + k * h), sx=float(xb - xa), sy=float(p[3] - p[2])))

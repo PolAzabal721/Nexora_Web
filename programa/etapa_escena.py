@@ -188,6 +188,7 @@ def ejecutar(t):
     CRUDO.clear()
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])
     if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs, med)
+    for o in objs: o["caja_vista"] = dict(o["caja"])                          # (24 dic) dónde se vio: luego las sillas se ordenan alrededor de la mesa y sus fotos ya no caerían en su sitio
     B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}; RI_ = []
     if CFG.get("planta_real", True):                                         # (24 dic) la forma y el tamaño de verdad; la caja de medidas.json es más grande a propósito (para detectar)
         try:

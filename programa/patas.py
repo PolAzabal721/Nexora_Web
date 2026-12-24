@@ -18,7 +18,7 @@ def mirar(t, objs, cams, X, tipos=("mesa", "mesita", "silla"), vistas=3):
     for o in objs:
         if o["tipo"] not in tipos or o.get("estilo") in ("oficina", "cajonera") or (o["tipo"] == "silla" and o.get("estilo") == "butaca"): continue
         I_ = []
-        try: I_ = [f[0] for f in verificador.recortes(cams, o, X, n=vistas)]
+        try: I_ = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]) if o["tipo"] == "silla" else o, X, n=vistas)]
         except Exception: pass
         r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
         if not I_ and os.path.exists(r): I_ = [Image.open(r).convert("RGB")]
@@ -48,6 +48,7 @@ def poner(t, objs, cams, X, C=None, IX=None):
         if o["tipo"] == "silla":                                              # en las sillas se confunde el asiento claro con las patas: solo si no hay duda
             if d[q] > 0.75 and q != "madera": o["patas_que"] = q; o["color_patas"] = list(COLOR[q]); t.log(f"{nom}: patas {q} ({d[q]:.2f})")
             continue
+        if o.get("estilo") == "tv_cristal": continue
         if o.get("estilo") == "cristal":                                      # (24 dic) las de cristal llevan armazón cromado si no se ve claro otra cosa
             if d[q] > 0.6 and q in ("negras", "blancas", "madera"): o["patas_que"] = q; o["color_patas"] = list(COLOR.get(q) or o.get("color_patas") or (150, 108, 70)); t.log(f"{nom}: armazón {q} ({d[q]:.2f})")
             continue

@@ -8,7 +8,8 @@ from PIL import Image
 QUE = {
     "madera": ["a wooden dining chair with a slatted back", "a plain wooden chair"], "palillos": ["a Windsor chair with a spindle back", "a wooden chair with thin vertical spindles"],
     "tapizada": ["a wooden dining chair with a padded seat and padded back", "a dining chair with a wooden frame and an upholstered seat"],
-    "alta": ["a fully upholstered dining chair with a tall straight back and square legs", "a high-back parsons chair"], "patin": ["a cantilever dining chair with a chrome frame", "a leather dining chair on a bent chrome tube base"],
+    "alta": ["a fully upholstered dining chair with a tall straight back and four square wooden legs", "a high-back parsons chair with wooden legs"],
+    "patin": ["a cantilever dining chair with a chrome frame", "a leather dining chair on a bent chrome tube base", "a modern high back leather dining chair with a chrome metal foot"],
     "moderna": ["a modern fabric chair with a curved back and thin metal legs", "a velvet dining chair with black metal legs"], "concha": ["a molded plastic shell chair with wooden legs", "an Eames style plastic chair"],
     "chapa": ["an industrial metal chair", "a Tolix chair"], "oficina": ["an office swivel chair on wheels", "a desk chair with a five-star base and casters"],
     "butaca": ["an upholstered armchair", "a slipper chair or accent chair"], "taburete": ["a bar stool", "a stool without a backrest"], "mimbre": ["a wicker or rattan chair"]}
@@ -55,7 +56,8 @@ def mirar(t, S, cams, X, vistas=4):
     M = verificador._siglip(); out = {}
     for o in S:
         I_ = []
-        try: I_ = [f[0] for f in verificador.recortes(cams, o, X, n=vistas)]
+        v = dict(o, caja=o.get("caja_vista") or o["caja"])                    # donde se vio, no donde se ha colocado alrededor de la mesa
+        try: I_ = [f[0] for f in verificador.recortes(cams, v, X, n=vistas)]
         except Exception as e: t.log(f"{o.get('nombre')}: fotos: {e}")
         r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
         if not I_ and os.path.exists(r): I_ = [Image.open(r).convert("RGB")]

@@ -72,3 +72,45 @@ def test_la_campana_va_encima_de_la_placa(monkeypatch):
     monkeypatch.setattr(verificador, "_siglip", lambda: None); monkeypatch.setattr(verificador, "recortes", lambda *a, **k: [[np.zeros((40, 40, 3), np.uint8)]]); monkeypatch.setattr(campanas, "medir", lambda *a, **k: (1.68, 2.32, 1.58, 2.4, 0.6))
     monkeypatch.setattr(plantas, "_notas", lambda M, I, D, *a: {k: (0.8 if k in ("piramide", "gas") else 0.2 / (len(D) - 1)) for k in D}); campanas.poner(T(), e, None, None, None)
     o = next(o for o in e["objetos"] if o.get("campana")); b = o["caja"]; assert o["campana"] == "piramide" and abs(b["cx"] - 2.0) < 0.05 and abs(b["cy"] - 2.76) < 0.02 and abs(b["z0"] - 1.58) < 0.02 and b["z1"] > 2.4 and e["encimeras"][0]["placas"][0]["clase"] == "gas"
+
+
+def test_el_sofa_cruzado_se_endereza_y_se_une_a_su_chaise():
+    """el revisor dio un sofá de 0,8 de largo por 1,9 de fondo y su chaise como otro sillón: es un solo sofá en L"""
+    import math, sofas
+    s = dict(id=0, tipo="sofa", nombre="sofá", caja=caja(-1.2, -1.7, 0.8, 1.9, 0, 0.87)); q = dict(id=1, tipo="sillon", nombre="sillón 2", caja=caja(-0.52, -2.85, 0.83, 0.69, 0, 0.41)); t2 = dict(id=2, tipo="sillon", nombre="sillón 1", caja=caja(1.5, -3.2, 0.98, 0.78, 0, 0.88))
+    r = np.random.default_rng(0); n = 2000; X = np.stack([-1.2 + r.uniform(-0.4, 0.4, n), -1.7 + r.uniform(-0.95, 0.95, n), r.uniform(0.0, 0.45, n)], 1); X[:700, 0] = -1.2 - r.uniform(0.2, 0.4, 700); X[:700, 2] = r.uniform(0.6, 0.87, 700)
+
+    class IX: files = ["0"]; __getitem__ = lambda s_, k: np.arange(n)
+    O = [s, q, t2]; sofas.preparar(T(), O, X, IX()); assert [o["id"] for o in O] == [0, 2]; b = s["caja"]; assert abs(b["sx"] - 2.38) < 0.1 and 1.0 < b["sy"] < 1.6 and len(s["partes"]) == 2
+    c, k = math.cos(b["yaw"]), math.sin(b["yaw"]); g = s["respaldo"]; assert (-k * g) < -0.9                                    # el respaldo mira a la pared de x menor
+    ch = s["partes"][1]; e = [b["cx"] + c * (ch[0] + ch[1]) / 2, b["cy"] + k * (ch[0] + ch[1]) / 2]; assert e[1] < -2.5          # la chaise, en la punta de abajo
+
+
+def test_un_puf_suelto_no_es_chaise():
+    import sofas
+    s = dict(tipo="sofa", caja=caja(0, 0, 2.0, 0.9, 0, 0.85), respaldo=1); assert sofas.con_chaise(s, dict(caja=caja(0, -1.0, 0.6, 0.6, 0, 0.4))) is None and sofas.con_chaise(s, dict(caja=caja(0.8, -1.9, 0.6, 0.6, 0, 0.4))) is None and sofas.con_chaise(s, dict(caja=caja(0.7, -0.75, 0.6, 0.7, 0, 0.42)))
+
+
+def test_el_cuerpo_del_sofa_en_l_es_su_parte_con_respaldo():
+    import sofas
+    o = dict(tipo="sofa", caja=caja(0, 0, 2.0, 0.9, 0, 0.85), respaldo=1); b, p = sofas.con_chaise(o, dict(caja=caja(0.7, -0.75, 0.6, 0.7, 0, 0.42))); q = sofas.cuerpo(dict(o, caja=b, partes=p))["caja"]; assert abs(q["cx"]) < 0.02 and abs(q["cy"]) < 0.02 and abs(q["sx"] - 2.0) < 0.02 and abs(q["sy"] - 0.9) < 0.02
+
+
+def test_estilo_de_la_cocina():
+    n = lambda **k: {**dict(sin=0.05, barra=0.05, pomo=0.05, arco=0.05), **k}; ac = dict(brillo=0.75, mate=0.23, madera=0.02)
+    assert cocina.decidir_estilo(ac, n(sin=0.52, barra=0.37), 1, 8) == ("brillo", True) and cocina.decidir_estilo(ac, n(sin=0.52, barra=0.37), 6, 8)[1] is False and cocina.decidir_estilo(dict(brillo=0.4, mate=0.4, madera=0.2), n(barra=0.7), 0, 8) == (None, False)
+
+
+def test_detalles_de_pared_se_juntan_por_sitio():
+    import detalles_pared as dp
+    q = lambda n, u, z, que="aplique", pared="pared_n": dict(n=n, u=u, z=z, que=que, pared=pared, voto=0.4, mirada=0.9); G = dp.juntar([q(0, 1.0, 1.9), q(1, 1.1, 1.95), q(2, 2.4, 1.9), q(0, 1.05, 1.1, "interruptor"), q(3, 1.0, 1.9, pared="pared_s")]); assert sorted(len(g) for g in G) == [1, 1, 1, 2]
+
+
+def test_las_fotos_de_pared_son_las_que_la_miran_de_frente():
+    import detalles_pared as dp
+
+    class C:
+        w, h = 640, 480
+        def __init__(s, x, y, ang): s.C = np.array([x, y, 1.5]); c, k = np.cos(ang), np.sin(ang); s.R = np.array([[k, -c, 0], [0, 0, -1.0], [c, k, 0]])
+        def proyectar(s, P): q = (np.asarray(P) - s.C) @ s.R.T; z = np.where(np.abs(q[:, 2]) < 1e-6, 1e-6, q[:, 2]); return 500 * q[:, 0] / z + 320, 500 * q[:, 1] / z + 240, q[:, 2]
+    W = [dict(nombre="pared_n", a=[0, 3], b=[4, 3])]; I = dp.fotos_de_paredes([C(2, 1, np.pi / 2), C(2, 1, -np.pi / 2), C(2, 1, 0.0), C(1, 1, np.pi / 2), C(3, 1, np.pi / 2)], W, 2.5, tope=3); assert I and 1 not in I and 2 not in I

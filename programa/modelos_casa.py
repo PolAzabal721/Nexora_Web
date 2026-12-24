@@ -245,8 +245,10 @@ def frentes_pro(o, ex, ey, z0, z1):
     pans = o.get("paneles") or paneles_por_defecto(W, zt - zb, colgado)
     if o.get("con_marco") and not any(p["tipo"] == "hueco" for p in pans): cs = [p["color"] for p in pans if p.get("color")]; MK = acabado(nm + "_marco", cs[0] if cs else base, madera=bool(pans[0].get("madera"))) if pans else CUE; P.append(caja(nm + "_marcofrente", -W, W, -F + 0.004, yd, zb, zt, MK, bev=0.002))   # bastidor entre las hojas
     j = 0.0015                                                             # media junta: 3 mm entre frentes
+    gola = 0.022 if o.get("sin_tirador") and not colgado and (o.get("bajo_encimera") or o.get("isla")) else 0.0      # (24 dic) sin tiradores: el hueco para los dedos entre las puertas y la encimera
+    if gola: P.append(caja(nm + "_gola", -W + 0.002, W - 0.002, yd - 0.001, yd + 0.012, zt - gola - 0.004, zt, mat("gola", (96, 96, 98), metal=1.0, rough=0.45), bev=0.001))
     for k, p in enumerate(pans):
-        x0, x1 = -W + 2 * W * p["u0"], -W + 2 * W * p["u1"]; a0, a1 = zb + (zt - zb) * p["v0"], zb + (zt - zb) * p["v1"]
+        x0, x1 = -W + 2 * W * p["u0"], -W + 2 * W * p["u1"]; a0, a1 = zb + (zt - gola - zb) * p["v0"], zb + (zt - gola - zb) * p["v1"]
         if x1 - x0 < 0.03 or a1 - a0 < 0.03: continue
         c = p.get("color") or base
         if p["tipo"] == "hueco":                                            # estante abierto: tablas y dentro lo que se ve en la foto
@@ -261,7 +263,7 @@ def frentes_pro(o, ex, ey, z0, z1):
                                uvs=[(p["u0"], (a0 + e - z0) / H_), (p["u1"], (a0 + e - z0) / H_), (p["u1"], (a1 - e - z0) / H_), (p["u0"], (a1 - e - z0) / H_)]))
             continue
         sy_ = -F + 0.0035 if o.get("con_marco") else yd; P.append(caja(nm + "_sombra", x0, x1, sy_ - 0.001, sy_ + 0.001, a0, a1, OSC))   # la junta se ve oscura
-        FM = acabado(f"{nm}_f{int(c[0]) // 12}_{int(c[1]) // 12}_{int(c[2]) // 12}", c, madera=p.get("madera"))
+        nf_ = f"{nm}_f{int(c[0]) // 12}_{int(c[1]) // 12}_{int(c[2]) // 12}"; FM = mat(nf_ + "_brillo", alb(c), rough=0.07, coat=1.0) if o.get("acabado") == "brillo" and not p.get("madera") else acabado(nf_, c, madera=p.get("madera"))      # (24 dic) lacado de brillo: refleja la habitación
         if p["tipo"] == "cristal": FM = mat(nm + "_cristal", (40, 44, 46), rough=0.05, coat=1.0)
         if p["tipo"] == "espejo": FM = mat("espejo", (235, 238, 238), metal=1.0, rough=0.02)
         fc = -F - (0.006 if o.get("con_marco") else 0.0)
@@ -472,6 +474,7 @@ def mesa_segun(o, ex, ey, z0, z1):
         elif z1 > 0.62 or o.get("patas_forma") == "pedestal": P += [torno(nm + "_pie", [(0, 0), (r * 0.5, 0), (r * 0.5, 0.012), (r * 0.44, 0.024), (0.05, 0.05), (0.038, 0.12), (0.036, z1 - 0.1), (0.06, z1 - 0.03), (0, z1 - 0.03)], MA, seg=48)]
         else: P += [cil(nm + "_pata", (math.cos(a) * r * 0.55, math.sin(a) * r * 0.55, z1 - 0.03), (math.cos(a) * r * 0.8, math.sin(a) * r * 0.8, 0), 0.017, MA, r1=0.011) for a in (0.5, 0.5 + 2.094, 0.5 + 4.189)]
         return P
+    if e == "tv_cristal": return mueble_tv_cristal(o, ex, ey, z0, z1)
     if e == "cristal":
         ah_ = o.get("vidrio") == "ahumado"; V = mat("vidrio_ahumado", (74, 74, 76), rough=0.02, transm=1.0) if ah_ else mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.16)
         if o.get("patas_que") in ("negras", "blancas", "madera"): MET = pata_de(nm, o, ct)
@@ -586,7 +589,11 @@ def lavabo_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); W = max(0.2, min(W, 0.45)); F = max(0.18, min(F, 0.26))
     LO = mat("acero_fregadero", (200, 200, 200), metal=1.0, rough=0.28) if o.get("estilo") == "fregadero" else loza()
     if o.get("encastrado"):                                                 # metido en el hueco de la encimera
-        W, F = medidas_frente(fr, ex, ey); P = [cuenco(nm + "_seno", W + 0.012, F + 0.012, z1 - 0.18, z1 + 0.004, LO, borde=0.026, e=7, fondo=0.012)]; return enmarcar(P + grifo(nm, F + 0.045, z1, CR, largo=0.20, alto=0.24), fr)
+        W, F = medidas_frente(fr, ex, ey); P = [cuenco(nm + "_seno", W + 0.012, F + 0.012, z1 - 0.18, z1 + 0.004, LO, borde=0.026, e=7, fondo=0.012)]
+        if o.get("escurridor"):                                             # (24 dic) la bandeja acanalada de al lado, del mismo acero
+            l_, an = o["escurridor"]; x0, x1 = (W + 0.010, W + 0.010 + an) if l_ > 0 else (-W - 0.010 - an, -W - 0.010); P.append(caja(nm + "_escurridor", x0, x1, -F - 0.012, F + 0.012, z1 - 0.002, z1 + 0.0035, LO, bev=0.0015))
+            for k in range(7): y = -F * 0.78 + 1.56 * F * k / 6; P.append(caja(nm + "_canal", x0 + 0.03, x1 - 0.03, y - 0.006, y + 0.006, z1 + 0.003, z1 + 0.0062, LO, bev=0.002))
+        return enmarcar(P + grifo(nm, F + 0.045, z1, CR, largo=0.20, alto=0.24), fr)
     zt = max(0.80, min(z1, 0.95)); P = [cuenco(nm + "_seno", W, F, zt - (0.05 if o.get("sobre") else 0.15), zt + (0.05 if o.get("sobre") else 0), LO, borde=0.022)]
     zt += 0.05 if o.get("sobre") else 0; P += grifo(nm, F - 0.03, zt - 0.002, CR)
     if not o.get("sobre"): P.append(loft(nm + "_pedestal", [(0, 0, F * 0.25, 0.10, 0.09, 3), (0.06, 0, F * 0.25, 0.085, 0.075, 3), (0.5, 0, F * 0.25, 0.075, 0.07, 3), (zt - 0.13, 0, F * 0.2, 0.11, 0.10, 3)], LO))
@@ -823,6 +830,10 @@ def sofa_recto(o, ex, ey, z0, z1):
 def sofa_segun(o, ex, ey, z0, z1):
     """el sofá de siempre, con cojines que se hinchan y se apoyan de verdad y patas de madera a la vista"""
     if len(o.get("partes") or []) < 2 and ey > 0.28: return (sofa_estilo if o.get("sofa_estilo") else sofa_recto)(o, ex, ey, z0, z1)      # (24 dic) con el estilo que se ve (modelos_sofas.py)
+    if len(o.get("partes") or []) == 2 and o.get("sofa_estilo"):              # (24 dic) sofá con chaise longue, con el estilo que se ve
+        p, c = o["partes"]; xa, xb = min(p[0], c[0]), max(p[1], c[1]); m, h = (xa + xb) / 2, (p[2] + p[3]) / 2; P = sofa_estilo(dict(o, chaise=(c[0] - m, c[1] - m, (c[3] - c[2]) - (p[3] - p[2]))), (xb - xa) / 2, (p[3] - p[2]) / 2, z0, z1); bpy.context.view_layer.update(); T_ = Matrix.Translation((m, h, 0))
+        for q in P: q.matrix_world = T_ @ q.matrix_world
+        return P
     P = sofa_pro(o, ex, ey, z0, z1); out = []; nm = f"obj{o['id']}"; n = 0
     bpy.context.view_layer.update()
     for p in P:
@@ -979,7 +990,7 @@ def encimera_pro(n, e, L):
 
 def azulejo_pro(n, e, img, huecos=()):
     """franja de azulejo entre la encimera y los muebles altos, sin tapar ventanas ni puertas"""
-    q = e["azulejo"]; m = mat(n + "_azulejo", img=img, uv=True, rough=0.12, coat=0.6, ext="REPEAT"); JU = mat(n + "_junta", tuple(q["junta"]), rough=0.5); u0, u1, z0, z1 = e["u0"], e["u1"], e["z"], q["z1"]; P = []
+    q = e.get("azulejo") or dict(e["frente_liso"], ancho=1.0, alto=1.0, junta=e["frente_liso"]["color"]); m = mat(n + "_azulejo", img=img, uv=True, rough=0.12, coat=0.6, ext="REPEAT") if img else mat("frente_liso", alb(q["color"]), rough=0.22, coat=0.35); JU = mat(n + "_junta", tuple(q["junta"]), rough=0.5); u0, u1, z0, z1 = e["u0"], e["u1"], e["z"], q["z1"]; P = []
     cor = sorted({u0, u1, *(min(u1, max(u0, x)) for h in huecos for x in h[:2])})
     for a, b in zip(cor, cor[1:]):
         if b - a < 0.004: continue

@@ -1,0 +1,107 @@
+"""(24 dic) Lo pequeño que hay en las paredes y que da vida a una habitación: apliques, interruptores, enchufes, termostato, reloj y rejillas. Se buscan en las fotos que enseñan las paredes de frente,
+se llevan a su pared y solo valen si se ven en dos fotos o clarísimos en una."""
+import math, os
+import numpy as np
+from PIL import Image
+import verificador as ve
+from cojines import desgirar
+from techos import _rayo
+from comun import CFG
+
+TEXTO = "wall lamp. light switch. electrical outlet. thermostat. wall clock. air vent."
+QUE = {"aplique": ["a wall lamp mounted on a wall", "a wall sconce light"], "interruptor": ["a light switch on a wall"], "enchufe": ["an electrical wall socket", "a power outlet on a wall"], "termostato": ["a thermostat on a wall", "an intercom panel on a wall"],
+       "reloj": ["a round wall clock"], "rejilla": ["an air vent grille on a wall"], "nada": ["a plain painted wall", "a stain or shadow on a wall", "a door handle", "a picture frame corner", "a curtain", "a piece of furniture", "a towel", "the edge of a window"]}
+LUZ = {"cilindro": ["an up and down cylinder wall light"], "pantalla": ["a wall lamp with a fabric lampshade"], "globo": ["a wall lamp with a round glass globe"], "brazo": ["a wall lamp with a swing arm"], "placa": ["a flat rectangular modern wall light"]}
+MEDIDA = {"interruptor": (0.05, 0.24, 0.05, 0.17, 0.75, 1.75), "enchufe": (0.05, 0.40, 0.05, 0.17, 0.08, 1.5), "termostato": (0.06, 0.28, 0.06, 0.30, 0.9, 1.95), "aplique": (0.05, 0.60, 0.07, 0.75, 1.25, 2.6), "reloj": (0.15, 0.70, 0.15, 0.70, 1.2, 2.6), "rejilla": (0.09, 0.60, 0.08, 0.45, 0.0, 3.2)}      # ancho, alto y altura a la que puede estar (m)
+
+
+def _marco(w): a, b = np.array(w["a"], float), np.array(w["b"], float); L = float(np.hypot(*(b - a))); e = (b - a) / max(L, 1e-6); return a, e, np.array([e[1], -e[0]]), L
+
+
+def fotos_de_paredes(cams, paredes, H, tope=12, veces=2):
+    """las fotos que enseñan más pared de frente y de cerca, hasta verla casi toda dos veces → [índices]"""
+    P, N = [], []
+    for w in paredes:
+        a, e, n, L = _marco(w)
+        for u in np.arange(0.2, L, 0.4):
+            for z in (0.4, 1.1, 1.8): P.append([*(a + e * u), min(z, H - 0.2)]); N.append(n)
+    if not P: return []
+    P, N = np.array(P), np.array(N); V = np.zeros((len(cams), len(P)), np.float32)
+    for i, c in enumerate(cams):
+        d = np.asarray(c.C, float)[:2] - P[:, :2]; r = np.hypot(*d.T); fr = (d * N).sum(1) / np.maximum(r, 1e-6); u, v, z = c.proyectar(P); V[i] = np.where((z > 0.6) & (r < 4.2) & (fr > 0.55) & (u > 0.06 * c.w) & (u < 0.94 * c.w) & (v > 0.06 * c.h) & (v < 0.94 * c.h), fr / np.maximum(1.0, 0.6 * r), 0)
+    I, cu = [], np.zeros(len(P))
+    while len(I) < tope:
+        g_ = (V * np.maximum(0, veces - cu)).sum(1); g_[I] = 0
+        for i in I: g_[max(0, i - 3):i + 4] *= 0.3
+        i = int(g_.argmax())
+        if g_[i] < 1.2: break
+        I.append(i); cu += V[i] > 0.25
+    return I
+
+
+def mirar(c, paredes, H, detectar):
+    """lo que se ve en una foto, llevado a su pared → [dict(que, pared, u, z, an, al, voto, foto)]"""
+    k = ve.giro(c); im = np.ascontiguousarray(np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k)); h, w = im.shape[:2]; D = c.profundidad(); R = []
+    for et, s, u0, u1, v0, v1 in detectar(Image.fromarray(im), (TEXTO,)):
+        x0, x1, y0, y1 = u0 * w, u1 * w, (1 - v1) * h, (1 - v0) * h; an, al = x1 - x0, y1 - y0
+        if s < 0.27 or min(an, al) < 7 or an > 0.4 * w or al > 0.5 * h or x0 < 3 or y0 < 3 or x1 > w - 3 or y1 > h - 3: continue
+        q = desgirar(((x0 + x1) / 2, (y0 + y1) / 2), c.w, c.h, k); d = _rayo(c, q); C = np.asarray(c.C, float); me = None
+        for p in paredes:
+            a, e, n, L = _marco(p); den = float(d[:2] @ n)
+            if den > -0.25: continue                                          # de espaldas o demasiado de lado
+            t_ = float((a - C[:2]) @ n) / den
+            if t_ < 0.4 or me and t_ > me[0]: continue
+            g_ = C + d * t_; u = float((g_[:2] - a) @ e)
+            if 0 < u < L and 0.02 < g_[2] < H - 0.02: me = (t_, p, u, float(g_[2]), -den)
+        if me is None or me[0] > 5: continue
+        if D is not None:                                                     # si lo medido está bastante más cerca, no está en la pared
+            x, y = int(np.clip(q[0] * D.shape[1] / c.w, 0, D.shape[1] - 1)), int(np.clip(q[1] * D.shape[0] / c.h, 0, D.shape[0] - 1)); z_ = D[max(0, y - 1):y + 2, max(0, x - 1):x + 2]
+            if (z_ > 0).any() and float(np.median(z_[z_ > 0])) / max(0.2, float((np.asarray(c.R) @ d)[2])) < 0.80 * me[0] - 0.12: continue
+        m = 0.45 * max(an, al) + 4; z = im[int(max(0, y0 - m)):int(min(h, y1 + m)), int(max(0, x0 - m)):int(min(w, x1 + m))]; zz = me[0] * float((np.asarray(c.R) @ d)[2]); R.append(dict(pared=me[1]["nombre"], u=me[2], z=me[3], an=float(an * zz / c.fx / max(0.5, me[4])), al=float(al * zz / c.fy), voto=float(s), foto=z, dentro=im[int(y0):int(y1) + 1, int(x0):int(x1) + 1], lado=min(an, al), luce=_luce(im, x0, x1, y0, y1)))
+    c.libre(); return R
+
+
+def _luce(im, x0, x1, y0, y1):
+    """¿está encendido? la pared justo encima o debajo sale bastante más clara que a los lados"""
+    l = np.asarray(im).astype(np.float32).mean(2); h, w = l.shape; an, al = x1 - x0, max(8.0, y1 - y0); r = 0.0; R = lambda a, b, c, d: l[int(max(0, c)):int(max(0, min(h, d))), int(max(0, a)):int(max(0, min(w, b)))]
+    for c, d in ((y0 - 0.9 * al, y0 - 0.1 * al), (y1 + 0.1 * al, y1 + 0.9 * al)):
+        A, B = R(x0, x1, c, d), [R(x0 - 3.0 * an, x0 - 1.5 * an, c, d), R(x1 + 1.5 * an, x1 + 3.0 * an, c, d)]; b = [float(np.median(q)) for q in B if q.size > 20]
+        if A.size > 20 and b: r = max(r, float(np.median(A)) / max(20.0, float(np.mean(b))))
+    return bool(r > 1.18)
+
+
+def juntar(T, radio=0.28):
+    """la misma cosa en varias fotos → [grupo]; T ya con su «que»"""
+    G = []
+    for q in sorted(T, key=lambda q: -q["voto"] * q["mirada"]):
+        g_ = next((g_ for g_ in G if g_[0]["pared"] == q["pared"] and g_[0]["que"] == q["que"] and math.hypot(g_[0]["u"] - q["u"], g_[0]["z"] - q["z"]) < radio), None)
+        if g_ is None: G.append([q])
+        elif all(z["n"] != q["n"] for z in g_): g_.append(q)
+    return G
+
+
+def poner(t, esc, cams, tapas, detectar):
+    """w["detalles"] = [dict(que, u, z, an, al, color, clase, img)]; tapas: {pared: rectángulos de muebles, ventanas y cuadros}"""
+    import plantas, verificador
+    H = float(esc["medidas"]["alto"]); I = fotos_de_paredes(cams, esc["paredes"], H, int(CFG.get("fotos_detalles", 12))); T = []; M = verificador._siglip(); TX = []
+    for n, i in enumerate(I):
+        for q in mirar(cams[i], esc["paredes"], H, detectar):
+            if any(a - 0.02 < q["u"] < b + 0.02 and c - 0.02 < q["z"] < d + 0.02 for a, b, c, d in tapas.get(q["pared"], [])): continue
+            Z = Image.fromarray(np.ascontiguousarray(q["foto"])); k = max(1.0, 200 / max(Z.size)); d = plantas._notas(M, [Z.resize((int(Z.width * k), int(Z.height * k)), Image.BICUBIC)], QUE); e = max(d, key=d.get); a0, a1, b0, b1, l0, l1 = MEDIDA.get(e, (9, 9, 9, 9, 9, 9))
+            if e != "nada" and d[e] > 0.40 and a0 < q["an"] < a1 and b0 < q["al"] < b1 and l0 < q["z"] < l1: T.append(dict(q, que=e, mirada=float(d[e]), n=n))
+    for G in juntar(T):
+        q = G[0]
+        if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > 0.36): continue
+        me = max(G, key=lambda z: z["lado"]); f = lambda k: float(np.median([z[k] for z in G])); o = dict(que=q["que"], u=round(f("u"), 3), z=round(f("z"), 3), an=round(f("an"), 3), al=round(f("al"), 3), color=[int(x) for x in np.median(me["dentro"].reshape(-1, 3), 0)]); w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"])
+        if q["que"] == "aplique": d = plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z["foto"])) for z in G], LUZ); o["clase"] = max(d, key=d.get); o["encendido"] = sum(z["luce"] for z in G) * 2 >= len(G)
+        if q["que"] == "reloj": o["img"] = f"{w['nombre']}_reloj{len(w.get('detalles') or [])}.jpg"; Image.fromarray(np.ascontiguousarray(me["dentro"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", o["img"]), quality=93)
+        w.setdefault("detalles", []).append(o); TX.append(f"{q['que']}{' ' + o['clase'] if 'clase' in o else ''} en {w['nombre']} a {o['z']:.2f} m ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})")
+    for w in esc["paredes"]:                                                  # apliques e interruptores iguales, a la misma altura
+        for k in ("aplique", "interruptor", "enchufe"):
+            L = [d for x in esc["paredes"] for d in x.get("detalles") or [] if d["que"] == k]
+            if len(L) > 1:
+                z = float(np.median([d["z"] for d in L]))
+                for d in L: d["z"] = round(z, 3) if abs(d["z"] - z) < 0.14 else d["z"]
+                if k == "aplique": c = max((d["clase"] for d in L), key=[d["clase"] for d in L].count); [d.update(clase=c, an=round(float(np.median([x["an"] for x in L])), 3), al=round(float(np.median([x["al"] for x in L])), 3)) for d in L]
+        break
+    t.log(f"en las paredes: {len(TX)} cosas pequeñas ({len(I)} fotos)" + (": " + ", ".join(TX) if TX else ""))

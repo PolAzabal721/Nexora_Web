@@ -29,6 +29,16 @@ def decidir(o, f, tb, esq=None):
     return q, m, f
 
 
+def con_tele(o, objs):
+    """¿tiene una tele encima? Entonces es un mueble de la tele, no una mesita"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
+    for q in objs:
+        if q["tipo"] != "tele": continue
+        d = [q["caja"]["cx"] - b["cx"], q["caja"]["cy"] - b["cy"]]
+        if abs(d[0] * c + d[1] * s) < b["sx"] / 2 + 0.1 and abs(-d[0] * s + d[1] * c) < b["sy"] / 2 + 0.12 and -0.15 < q["caja"]["z0"] - b["z1"] < 0.2 and b["z1"] < 0.8: return True
+    return False
+
+
 def poner(t, objs, cams, X, IX=None, vistas=4):
     import plantas, verificador
     M = None
@@ -42,7 +52,8 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
         if not I_: continue
         M = M or verificador._siglip(); f, tb = plantas._notas(M, I_, FORMA), plantas._notas(M, I_, TABLERO); P = X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
         q, m, f2 = decidir(o, f, tb, esquinas(o, P) if P is not None else None); antes = o.get("estilo")
-        if m in CRISTAL: o["estilo"] = "cristal"; o["redonda"] = q in ("redonda", "ovalada"); o["vidrio"] = m
+        if m in CRISTAL and con_tele(o, objs): o["estilo"] = "tv_cristal"; o["vidrio"] = m; o.pop("redonda", None)
+        elif m in CRISTAL: o["estilo"] = "cristal"; o["redonda"] = q in ("redonda", "ovalada"); o["vidrio"] = m
         else:
             if o.get("estilo") in ("cristal", "redonda"): o.pop("estilo"); o.pop("redonda", None)
             if q in ("redonda", "ovalada") and o.get("estilo") != "escritorio": o["estilo"] = "redonda"

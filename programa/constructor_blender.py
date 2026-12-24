@@ -257,6 +257,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_plantas.py"), encoding="utf8").read()
 exec(open(os.path.join(AQUI_PROG, "modelos_sofas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_sillas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_cocina.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_fijos.py"), encoding="utf8").read())
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
 
@@ -293,6 +294,10 @@ for p in E["paredes"]:
     for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
         en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_), p["a"], p["b"])
         if q.get("azulejo"): en_pared(azulejo_pro(f"azulejo_{p['nombre']}{k}", q, q["azulejo"]["img"], huecos), p["a"], p["b"])
+        elif q.get("frente_liso") and max(abs(x - y) for x, y in zip(q["frente_liso"]["color"], p.get("color_liso") or (0, 0, 0))) > 22: en_pared(azulejo_pro(f"frente_{p['nombre']}{k}", q, None, huecos), p["a"], p["b"])      # (24 dic) panel liso de otro color que la pared
+    for k, q in enumerate(p.get("detalles") or []):                           # (24 dic) apliques, interruptores, enchufes…
+        try: en_pared(detalle_pared(f"detalle_{p['nombre']}{k}", q), p["a"], p["b"])
+        except Exception as e_: print("fallo en detalle de pared", q.get("que"), e_)
     for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):
         eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_); a_ = (p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"])
@@ -531,7 +536,7 @@ def plantilla(o):
         ob["objeto"] = o["id"]; return [ob]
     PRO = {"silla": lambda: silla_pro(o, ex, ey, z0, z1), "mesa": lambda: mesa_pro(o, ex, ey, z0, z1), "mesita": lambda: mesa_pro(o, ex, ey, z0, z1),
            "sofa": lambda: sofa_pro(o, ex, ey, z0, z1), "sillon": lambda: sofa_pro(o, ex, ey, z0, z1),
-           "escalera": lambda: escalera_pro(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_pro(o, ex, ey, z0, z1),
+           "escalera": lambda: escalera_pro(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_segun(o, ex, ey, z0, z1),
            "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, H), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
            "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
     if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35:   # balda colgada: tabla fina, no un bloque
