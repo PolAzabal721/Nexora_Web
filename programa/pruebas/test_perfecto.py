@@ -26,3 +26,14 @@ def test_cajas_apple_sin_giro_ni_escala():
     c = m["caja"]
     assert m["tipo"] == "table" and abs(c["cx"] - 1) < 1e-6 and abs(c["cy"] - 2) < 1e-6
     assert sorted([round(c["sx"], 2), round(c["sy"], 2)]) == [0.8, 1.2] and abs(c["z1"] - 0.8) < 1e-6
+
+
+def test_dos_colores_de_verdad_o_costura_de_fotos():
+    import blancos
+    assert blancos.es_salto(dict(claro=1.95, color=[1.81, 1.9, 2.16], parejo=0.96, fondo=0.016)) and blancos.es_salto(dict(claro=1.11, color=[1.04, 1.11, 1.18], parejo=0.97, fondo=0.015))      # friso blanco encima del listón (45662987 y 44358518)
+    assert not blancos.es_salto(dict(claro=0.946, color=[0.949, 0.946, 0.942], parejo=0.89, fondo=0.058)) and not blancos.es_salto(dict(claro=0.869, color=[0.861, 0.872, 0.874], parejo=1.0, fondo=0.055))      # la luz, que baja hacia el techo
+
+
+def test_rodape_blanco_en_pared_casi_blanca():
+    import blancos
+    p = np.r_[np.full(11, 1.02), np.full(39, 0.99)]; assert blancos.escalon(p) is None and abs(blancos.escalon(p, 0.015, 22)[0] - 0.115) < 0.02

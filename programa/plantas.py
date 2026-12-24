@@ -65,6 +65,17 @@ def en_jarron(fotos):
 CESTA = {"redonda": ["a round wicker basket", "a round seagrass basket"], "mimbre": ["a rectangular wicker basket"], "alambre": ["a black wire metal basket", "a metal wire crate"], "tela": ["a fabric storage bin", "a felt basket"], "plastico": ["a plastic laundry basket", "a plastic storage box"]}
 
 
+PAPELERA = {"acero": ["a stainless steel trash can", "a round shiny metal kitchen bin with a black lid"], "tapa": ["a plastic trash can with a lid", "a white pedal bin"], "abierta": ["an open plastic waste basket without lid", "a small open wastebasket"], "malla": ["a black metal mesh wastebasket"], "mimbre": ["a wicker waste basket"]}
+
+
+def que_papelera(fotos):
+    """(24 dic) de qué es la papelera: una de acero junto a una lámpara sale marrón en las fotos y se dibujaba como un cubo de plástico marrón"""
+    import verificador
+    M = verificador._siglip(); I_ = [Image.fromarray(np.ascontiguousarray(f)).convert("RGB") for f in fotos][:3]; I_ = [i for i in I_ if min(i.size) >= 16]
+    if not I_: return None, 0.0
+    e = _notas(M, I_, PAPELERA); k = max(e, key=e.get); return (k, e[k]) if e[k] > 0.4 else (None, e[k])
+
+
 def que_cesta(fotos):
     import verificador
     M = verificador._siglip(); I_ = [Image.fromarray(np.ascontiguousarray(f)).convert("RGB") for f in fotos][:3]; I_ = [i for i in I_ if min(i.size) >= 16]

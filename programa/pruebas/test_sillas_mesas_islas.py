@@ -157,3 +157,9 @@ def test_apliques_por_sus_haces():
         Y[(np.abs(u - c) < .05) & (np.abs(z - 1.8) < .08)] = 70
     im = np.clip(Y, 0, 255)[..., None].repeat(3, 2).astype(np.uint8); r = dp.apliques_encendidos(im, np.ones((h, w), bool), px); assert sorted(round(q["u"], 1) for q in r) == [1.0, 2.1] and all(abs(q["z"] - 1.8) < .05 for q in r)
     v = np.full((h, w, 3), 130, np.uint8); v[100:200, 100:300] = 250; v[130:150, 100:300] = 90; assert dp.apliques_encendidos(v, np.ones((h, w), bool), px) == []      # una ventana con su travesaño
+
+
+def test_color_de_encimera_una_vez_y_solo_a_la_encimera():
+    # (24 dic) la línea que le quitaba el verde estaba dentro del bucle de los muebles: en una casa sin cocina fallaba y se quedaban sin poner el suelo, el blanco de la casa y todo lo que va detrás
+    import etapa_detalle as ed
+    c = ed.color_de_encimera([90, 92, 78], "liso"); assert max(c) - min(c) < 6 and 75 < sum(c) / 3 < 95; m = ed.color_de_encimera([170, 120, 70], "madera"); assert list(m) == [170, 120, 70]

@@ -60,7 +60,13 @@ def cosa(k, d):
         elif w > 0.10:                                                        # un cuenco grande en una mesa: fruta
             FR = [(204, 62, 40), (226, 160, 40), (120, 150, 52), (222, 196, 70)]
             for i in range(6): r = min(0.037, w * 0.30); a = 2 * math.pi * i / 5; q = (0, 0, h * 0.62 + r * 1.05) if i == 5 else (w * 0.46 * math.cos(a), w * 0.46 * math.sin(a), h * 0.42 + r); P.append(torno(nm + "_fruta", [(0, -r)] + [(r * math.sin(b), -r * math.cos(b)) for b in [math.pi * j / 12 for j in range(1, 12)]] + [(0, r * 0.92)], mat(f"fruta{(i + k) % 4}", FR[(i + k) % 4], rough=0.35, coat=0.2), c=q, seg=24))
+    elif t == "papelera" and d.get("clase") in ("acero", "tapa"):             # (24 dic) cubo de cocina: cuerpo recto, zócalo y tapa abombada
+        ac = d["clase"] == "acero"; r = min(w, 0.42 * h, 0.21); CU = mat(nm + "_cuerpo", (198, 198, 200), metal=1.0, rough=0.24) if ac else mat(nm + "_cuerpo", c, rough=0.35, coat=0.25); TA = NE if ac or sum(c) < 200 else mat(nm + "_tapa", tuple(int(0.94 * v) for v in c), rough=0.35, coat=0.25); zt = h - min(0.12, 0.17 * h)
+        P = [torno(nm + "_zocalo", [(0, 0), (0.97 * r, 0), (0.985 * r, 0.004), (0.985 * r, 0.022), (0, 0.022)], NE if ac else TA, seg=56), torno(nm, [(0, 0.022), (0.965 * r, 0.022), (0.965 * r, zt - 0.022), (0, zt - 0.022)], CU, seg=64),
+             torno(nm + "_aro", [(0.90 * r, zt - 0.022), (r, zt - 0.022), (r, zt), (0.90 * r, zt)], TA, seg=56), torno(nm + "_tapa", [(0.965 * r, zt)] + [(0.965 * r * math.cos(a), zt + (h - zt) * math.sin(a)) for a in [math.pi * j / 20 for j in range(1, 10)]] + [(0, h)], TA, seg=56)]
+    elif t == "papelera" and d.get("clase") == "mimbre": P = maceta_pro(nm, w, h, c if es_madera(c) else (184, 148, 104), "cesta")[:-1]
     elif t == "papelera":                                                     # (24 dic) cubo algo más ancho por arriba, hueco
+        c = (40, 40, 42) if d.get("clase") == "malla" else c
         P = [torno(nm, [(0, 0.004), (0.80 * w, 0), (w, h), (w - 0.004, h), (0.80 * w - 0.004, 0.008), (0.001, 0.008)], mat(nm, c, rough=0.4, coat=0.2, metal=0.7 if max(c) - min(c) < 16 and 110 < sum(c) / 3 < 200 else 0.0), seg=40)]
     elif t == "cesta" and d.get("clase") in ("redonda", "alambre", "tela", "plastico"):   # (24 dic) de mimbre redonda, de alambre, de tela o de plástico
         k_ = d["clase"]

@@ -61,6 +61,9 @@ def _solo_suya(e, V, L, b, l0):
     return e
 
 
+ENCOGE = 0.07
+
+
 def _planta(X, N, cams, caja, H, muebles=(), lam=1.0, r=0.16, fuera=0.10, pm=6.0, G_=None, solo_suya=True):
     """→ dict(rects=[(x0, x1, y0, y1)], poligono=[(x, y)…], area, apoyo) o None. muebles: cajas que tienen que quedar dentro si tocan la habitación"""
     mg = 0.35; lo = np.array([caja["x0"] - mg, caja["y0"] - mg]); hi = np.array([caja["x1"] + mg, caja["y1"] + mg]); forma = tuple(np.ceil((hi - lo) / D).astype(int)); C = np.array([c.C for c in cams])
@@ -81,7 +84,7 @@ def _planta(X, N, cams, caja, H, muebles=(), lam=1.0, r=0.16, fuera=0.10, pm=6.0
     nx, ny = len(Lx) - 1, len(Ly) - 1; bx = np.clip(np.round((np.array(Lx) - lo[0]) / D).astype(int), 0, forma[0]); by = np.clip(np.round((np.array(Ly) - lo[1]) / D).astype(int), 0, forma[1])
     F = np.zeros(forma, np.float32)                                          # muebles: cuentan como vistos
     for b in muebles:
-        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); xx, yy = np.meshgrid(lo[0] + (np.arange(forma[0]) + .5) * D, lo[1] + (np.arange(forma[1]) + .5) * D, indexing="ij"); u, v = (xx - b["cx"]) * c + (yy - b["cy"]) * s, -(xx - b["cx"]) * s + (yy - b["cy"]) * c; F[(np.abs(u) < b["sx"] / 2) & (np.abs(v) < b["sy"] / 2)] = 1
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); xx, yy = np.meshgrid(lo[0] + (np.arange(forma[0]) + .5) * D, lo[1] + (np.arange(forma[1]) + .5) * D, indexing="ij"); u, v = (xx - b["cx"]) * c + (yy - b["cy"]) * s, -(xx - b["cx"]) * s + (yy - b["cy"]) * c; F[(np.abs(u) < max(0.05, b["sx"] / 2 - ENCOGE)) & (np.abs(v) < max(0.05, b["sy"] / 2 - ENCOGE))] = 1      # (24 dic) sin su borde: un mueble medido 5 cm de más por detrás empujaba la pared (y se perdía la ventana)
     un = ob * r + F * pm - (np.maximum(ob, F) < 0.02) * r * fuera; S = np.pad(un.cumsum(0).cumsum(1), ((1, 0), (1, 0))) * D * D; val = S[bx[1:]][:, by[1:]] - S[bx[:-1]][:, by[1:]] - S[bx[1:]][:, by[:-1]] + S[bx[:-1]][:, by[:-1]]
     ex = np.clip((np.stack([np.roll(Vx, k, 0) for k in (-2, -1, 0, 1)]).any(0).mean(2) - 0.06) / 0.34, 0, 1); ey = np.clip((np.stack([np.roll(Vy, k, 1) for k in (-2, -1, 0, 1)]).any(0).mean(2) - 0.06) / 0.34, 0, 1)
     if solo_suya: ex, ey = _solo_suya(ex, Vx, Lx, bx, lo[0]), _solo_suya(ey.T, Vy.transpose(1, 0, 2), Ly, by, lo[1]).T

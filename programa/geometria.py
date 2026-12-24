@@ -180,26 +180,40 @@ def estorban(objs, menos=(), alto=0.12):
 
 def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03, tapan=None):
     """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
-    centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color."""
+    centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color.
+    (24 dic) En un plano grande (el suelo de un salón, una pared larga) ninguna foto ve ni la octava parte: antes no valía ninguna y el suelo se quedaba sin mirar. Ahí se eligen las fotos que entre todas lo cubren mejor"""
     W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
-    X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []
+    X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []; area = ancho_m * alto_m; grande = area > 7.0; minimo = min(0.12, 0.6 / area); VI = {}
     for c in cams:
         if (c.C - cen) @ normal < 0.05: continue                             # cámara detrás del plano: ve la otra cara (la pared desde el pasillo)
         d = cen - c.C; dist = np.linalg.norm(d); fr = abs(d @ normal) / dist
-        if fr < 0.3: continue
+        if fr < 0.3 and not grande: continue
         ok, u, v, z = visibles(c, Xs, margen); c._prof = None
-        if tapan: ok = ok & ~cortado(c.C, Xs, tapan)
-        if ok.mean() < 0.12: continue
+        if tapan and ok.any(): ok[ok] = ~cortado(c.C, Xs[ok], tapan)
+        if ok.mean() < minimo: continue
+        if grande:                                                            # cómo de bien ve cada punto: de frente y de cerca
+            D = Xs - c.C; L = np.linalg.norm(D, axis=1); q = np.where(ok, np.clip(np.abs(D @ normal) / L - 0.12, 0, 1) / (0.8 + L), 0.0)
+            if q.max() <= 0: continue
+            VI[id(c)] = q; fr, dist = float((np.abs(D @ normal) / L)[ok].mean()), float(L[ok].mean())
         pun.append([fr ** 1.5 * ok.mean() ** 1.5 / (0.6 + dist), c])
     if not pun: return np.zeros((H, W, 3), np.uint8), 0.0
+    if grande and len(pun) > 1:                                               # una detrás de otra, la que más mejora lo que ya se ve
+        hay = np.zeros(len(Xs)); E = []; max_cams = int(max_cams + min(20, 0.8 * area))
+        while len(E) < max_cams:
+            k = max((p for p in pun if not any(p is e for e in E)), key=lambda p: np.maximum(0, VI[id(p[1])] - hay).sum(), default=None)
+            if k is None: break
+            m = np.maximum(0, VI[id(k[1])] - hay).sum()
+            if E and m < 0.004 * hay.sum(): break
+            E.append(k); hay = np.maximum(hay, VI[id(k[1])])
+        pun = E
     pun = sorted(pun, key=lambda x: -x[0])[:max_cams * 3]; nit = [_detalle(c.imagen()) for _, c in pun]; m = np.median(nit) + 1e-6
     for p, n in zip(pun, nit): p[0] *= min(1.6, (n / m)) ** 0.5
     pun.sort(key=lambda x: -x[0]); acc = np.zeros((len(X), 3), np.float32); pes = np.zeros(len(X), np.float32)
     from scipy import ndimage
     for _, c in pun[:max_cams]:
         ok, u, v, z = visibles(c, X, margen)
-        if tapan: ok = ok & ~cortado(c.C, X, tapan)
-        if ok.mean() < 0.02: c.libre(); continue
+        if tapan and ok.any(): ok[ok] = ~cortado(c.C, X[ok], tapan)           # (solo lo que se ve: con todos los puntos de un suelo grande eran minutos)
+        if ok.mean() < min(0.02, 0.1 / area): c.libre(); continue
         col = np.zeros((len(X), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()
         com = ok & (pes > 0.5)
         if com.sum() > 200: gan = np.clip((np.median(acc[com] / pes[com, None], 0) + 4) / (np.median(col[com], 0) + 4), 0.7, 1.45); col *= gan

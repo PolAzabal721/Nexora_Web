@@ -214,6 +214,12 @@ def poner(t, esc, cams, detectar):
                     if r_["flor"]: d["flor"] = r_["flor"]
                     t.log(f"{q['tipo']} de {100 * d['an']:.0f} × {100 * d['al']:.0f} cm: {r_['especie']} {r_['notas']} en {r_['recipiente']}")
             except Exception as e_: t.log(f"qué planta es: {e_}")
+        if q["tipo"] == "papelera" and CFG.get("especies", True):
+            try:
+                import plantas
+                k_, v_ = plantas.que_papelera(q.get("fotos") or [q["foto"]])
+                if k_: d["clase"] = k_; t.log(f"papelera de {100 * d['an']:.0f} × {100 * d['al']:.0f} cm: {k_} ({v_:.2f}), color {d['color']}")
+            except Exception as e_: t.log(f"qué papelera es: {e_}")
         if q["tipo"] == "cesta" and CFG.get("especies", True):                # de qué es la cesta
             try:
                 import plantas

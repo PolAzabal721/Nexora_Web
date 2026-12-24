@@ -337,6 +337,13 @@ def ejecutar(t):
             v = respaldo(Xs, o["caja"], (0.5 * (X0 + X1), 0.5 * (Y0 + Y1)))
             if v is not None:
                 b = o["caja"]; L = float(np.clip((b["sx"] + b["sy"]) / 2, 0.42, 0.75)); b["sx"] = b["sy"] = L; b["yaw"] = float(math.atan2(-v[0], v[1])); o["_resp"] = True
+    if CFG.get("rumbos", True):                                               # (24 dic) hacia dónde mira cada mueble, según sus fotos
+        try:
+            import orientacion
+            n_ = orientacion.poner(t, objs, cams, np.load(t.ruta("nube.npz"))["xyz"]); t.log(f"rumbos por las fotos: {n_} muebles")
+            if CFG.get("sillas_de_verdad", True): orientacion.sillas_de_verdad(t, objs, mesas)
+        except Exception as e_:
+            import traceback; t.log("rumbos: " + traceback.format_exc())
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])

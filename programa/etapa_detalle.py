@@ -30,8 +30,11 @@ def a_pared(p, B):
     return min(p[0] - B["x0"], B["x1"] - p[0], p[1] - B["y0"], B["y1"] - p[1])
 
 
-def cara_frente(b, B, cama=False):
-    """la cara contraria a la que está pegada a la pared; si dudan dos, manda la larga (la cama, al revés: los pies son una cara corta)"""
+def cara_frente(b, B, cama=False, rumbos=None, tipo="armario"):
+    """la cara contraria a la que está pegada a la pared; si dudan dos, manda la larga (la cama, al revés: los pies son una cara corta). Con «rumbos» (lo que dicen sus fotos), las dos cosas a la vez"""
+    if rumbos and not cama:
+        import orientacion
+        return orientacion.cara(b, lambda p: a_pared(p, B), rumbos["v"], tipo)[0]
     ex, ey = b["sx"] / 2, b["sy"] / 2; op = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}; L = []
     for k, (nx, ny) in CARAS.items():
         ancho = b["sx"] if ny else b["sy"]; otro = b["sy"] if ny else b["sx"]
@@ -1352,6 +1355,11 @@ def pintura(c):
     return tono(c, 0.45 if min(c) > 135 and max(c) > 185 else 0.40 if sum(c) < 3 * 112 else 0.58) if r_ >= g_ >= b_ else list(c)      # (24 dic) un color oscuro con poca luz se tiñe más: un mueble marrón casi negro salía verde oliva
 
 
+def color_de_encimera(c, que=None):
+    """(24 dic) si no es de madera, lo tostado es la bombilla; y una gris o negra con luz de bombilla sale verdosa"""
+    c = tono(c, 0.5) if que in ("liso", "piedra") else list(c); return tono(c, 0.3) if max(c) - min(c) < 0.24 * max(c) and max(c) < 150 else c
+
+
 def maderas_a_juego(t, objs):
     """los muebles de la misma madera salen cada uno con el tono de su foto: se agrupan por matiz y se quedan con el del grupo; dentro de un mueble, todas las hojas iguales"""
     for o in objs:                                                            # dentro del mismo mueble las hojas son iguales: las oscuras están en sombra
@@ -1703,7 +1711,9 @@ def ejecutar(t, esc, cams, crudo):
             for q in ("color_almohada", "color_base", "color_brazos"):
                 if q in o["cama"]: o["cama"][q] = [int(min(255, v * w)) for v, w in zip(o["cama"][q], o.get("_gan", (1, 1, 1)))]
             t.log(f"cama: pies hacia {o['frente']}, {o['cama']}"); continue
-        if not o.get("bajo_encimera") and not o.get("encastrado"): o["frente"] = cara_frente(b, B)
+        if not o.get("bajo_encimera") and not o.get("encastrado"):
+            o["frente"] = cara_frente(b, B, rumbos=o.get("rumbos") if tp in ("armario", "mueble_bajo", "estanteria", "electrodomestico") else None, tipo=tp)
+            if o.get("rumbos") and tp in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and o["frente"] != cara_frente(b, B): t.log(f"{o.get('nombre')}: por la pared miraría a {cara_frente(b, B)}, pero en las fotos se le ve el frente en {o['frente']}")
         if o.get("estilo") and tp == "electrodomestico": continue             # ya se sabe qué es por su foto
         if tp in ESTILOS and not o.get("sin_puntos"):                         # (la mesa sin puntos ya viene con su estilo: cristal)
             if not o.pop("_silla", False): o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
@@ -2064,6 +2074,8 @@ def ejecutar(t, esc, cams, crudo):
             import blancos
             p_, n_ = blancos.perfil_de_abajo(esc, cams, X); r_ = blancos.escalon(p_) if p_ is not None and n_ >= 40 else None
             if r_ and esc.get("rodapie") and abs(r_[0] - esc["rodapie"]["alto"]) > 0.012: t.log(f"rodapié de {100 * r_[0]:.0f} cm (× {1 + r_[1]:.2f} la pared, {n_} trozos); había {100 * esc['rodapie']['alto']:.0f}"); esc["rodapie"]["alto"] = round(r_[0], 3)
+            elif not r_ and p_ is not None and n_ >= 40 and (esc.get("rodapie") or {}).get("alto", 0) > 0.24:      # muy alto y en las fotos no se le ve el borde: es la sombra del suelo en la pared
+                q_ = blancos.escalon(p_, 0.015, 22); t.log(f"rodapié de {100 * esc['rodapie']['alto']:.0f} cm sin borde a la vista ({n_} trozos): se queda en {100 * (q_[0] if q_ else 0.12):.0f}"); esc["rodapie"]["alto"] = round(q_[0], 3) if q_ else 0.12
             elif r_ and not esc.get("rodapie") and r_[1] > 0.08: esc["rodapie"] = dict(alto=round(r_[0], 3), color=[236, 235, 231]); t.log(f"rodapié de {100 * r_[0]:.0f} cm (× {1 + r_[1]:.2f} la pared, {n_} trozos)")
         except Exception as e_: t.log(f"altura del rodapié: {e_}")
     fr_ = [w["franja"] for w in esc["paredes"] if w.get("franja")]
@@ -2073,6 +2085,11 @@ def ejecutar(t, esc, cams, crudo):
         for m_ in [m_ for m_ in esc.get("molduras") or [] if m_["tipo"] == "techo"]: esc["molduras"].remove(m_)
     if len(fr_) >= 2 and franja_es_luz([f["color"] for f in fr_], [w.get("_crudo") or w["color_liso"] for w in esc["paredes"] if w.get("color_liso")]):
         t.log(f"pared a dos colores desde {np.median([f['z'] for f in fr_]):.2f} m, {[int(v) for v in np.median([f['color'] for f in fr_], 0)]}: es la misma pintura con otra luz, no cuenta"); fr_ = []
+    if len(fr_) >= 2 and CFG.get("franja_en_fotos", True):                   # (24 dic) se inventaba una raya blanca a media pared en 6 de cada 13 casas: la costura entre dos fotos con distinta luz
+        import blancos
+        z_ = float(np.median([f["z"] for f in fr_])); s_ = blancos.salto_en(esc, cams, z_)
+        if s_ is None or not blancos.es_salto(s_): t.log(f"pared a dos colores desde {z_:.2f} m: en las fotos sueltas no se ve el cambio ({s_}), no cuenta"); fr_ = []
+        else: t.log(f"pared a dos colores desde {z_:.2f} m: comprobado en las fotos ({s_})")
     if len(fr_) < 2:
         for w in esc["paredes"]: w.pop("franja", None)
     else:                                                         # la franja alta da la vuelta a toda la habitación
@@ -2156,11 +2173,9 @@ def ejecutar(t, esc, cams, crudo):
             if w.get("franja"): w["franja"]["color"] = up_(w["franja"]["color"])
             for q in w.get("galerias", []) + (w.get("paneles") or []): q["color"] = up_(q["color"])
             for q in w.get("puertas", []): q["color"] = up_(q.get("color", (226, 224, 220)))
-        for q in esc.get("encimeras", []):
-            q["color"] = up_(q["color"]) if q.get("que") not in ("liso", "piedra") else tono(up_(q["color"]), 0.5)      # (24 dic) si no es de madera, lo tostado es la bombilla
+        for q in esc.get("encimeras", []): q["color"] = color_de_encimera(up_(q["color"]), q.get("que"))
         for o in objs:
             if o.get("isla") and esc.get("encimeras"): o["isla"].update(color=list(esc["encimeras"][0]["color"]), que=esc["encimeras"][0].get("que"))
-            if max(q["color"]) - min(q["color"]) < 0.24 * max(q["color"]) and max(q["color"]) < 150: q["color"] = tono(q["color"], 0.3)      # (24 dic) una encimera gris o negra con luz de bombilla sale verdosa
         for q in esc.get("cosas") or []:
             for k_ in ("color", "maceta"):
                 if q.get(k_): q[k_] = up_(q[k_])

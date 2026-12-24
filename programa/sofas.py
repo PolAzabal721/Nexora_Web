@@ -171,6 +171,21 @@ def cuadra(desde, delante, frente):
     return s
 
 
+def segun_fotos(t, o, P):
+    """(24 dic) hacia dónde mira un sofá o una butaca: lo que dicen sus fotos (orientacion.py) y dónde tiene lo alto, juntos. Con las cajas de Apple acierta 25 de 25 sofás y 6 de 10 butacas y pufs; solo con lo alto, 19 de 35 → apoyo que gana, o None"""
+    import orientacion
+    v = (o.get("rumbos") or {}).get("v"); b = o["caja"]
+    if not v or len(o.get("partes") or []) > 1: return None
+    n = [orientacion.apoyo(v, b["yaw"] + k * math.pi / 2) for k in range(4)]; l, r = lado_alto(P, b) if len(P) > 300 else (None, 0)
+    if l is not None: n[3 if l == 1 else 1] += 0.7 * min(3.0, math.log(max(1.0, r)))
+    if b["sx"] > 1.35 * b["sy"]: n[0] -= 1.0; n[2] -= 1.0                     # un sofá mira por un lado largo
+    k = int(np.argmax(n)); ahora = 3 if o.get("respaldo", 1) == 1 else 1
+    if k == ahora or n[k] - n[ahora] < 0.15: return n[ahora]
+    if k in (0, 2): b["yaw"] = float((b["yaw"] + (math.pi / 2 if k == 0 else -math.pi / 2) + math.pi) % (2 * math.pi) - math.pi); b["sx"], b["sy"] = b["sy"], b["sx"]; o["respaldo"] = 1      # con el respaldo en +y se mira hacia −y
+    else: o["respaldo"] = 1 if k == 3 else -1
+    o["respaldo_por"] = "fotos"; t.log(f"{o.get('nombre')}: por sus fotos y lo alto que tiene mira hacia otro lado ({n[k]:+.2f} frente a {n[ahora]:+.2f}): se gira {'media vuelta' if k in (1, 3) else 'un cuarto'}"); return n[k]
+
+
 def por_fotos(t, o, cams, X, n=8):
     """(24 dic, Pol: «el sofá del revés») ¿se le ve el asiento desde donde debería, o la espalda? En 20 sofás medidos por Apple las fotos apoyan a los 18 bien puestos y llevan la contraria a los 2 que no. Solo se da la vuelta si lo dicen claro"""
     import verificador, plantas
@@ -207,7 +222,7 @@ def preparar(t, objs, X, IX, cams=None):
     for o in S:
         if orientar(o, P(o)): t.log(f"{o.get('nombre')}: girado: {o['caja']['sx']:.2f} de largo × {o['caja']['sy']:.2f} de fondo")
         if cams is not None and CFG.get("sofa_por_fotos", True):
-            try: por_fotos(t, o, cams, X)
+            try: segun_fotos(t, o, P(o)) if o.get("rumbos") else por_fotos(t, o, cams, X)
             except Exception as e_: t.log(f"hacia dónde mira el sofá: {e_}")
     for o in sorted(S, key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
         if len(o.get("partes") or []) < 2 or not any(o is z for z in objs): continue

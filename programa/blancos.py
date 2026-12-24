@@ -59,7 +59,7 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
         if len(P) < 80 or len(Q) < 80: continue
         r = razon(cams, o, P, Q)
         if r is None: continue
-        q, k = r; l = np.log(q); cr = float(np.abs(l - l.mean()).max()); cl = float(np.exp(l.mean())); pa = parece(cams, o, X) if cl > 0.75 else {}; cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > (0.80 if COC else 0.90) or not COC and cl > 0.80 and cr < 0.075 and cla > max(0.5, 1.3 * md)      # (un roble claro junto a una pared crema sale igual: lo decide SigLIP)
+        q, k = r; l = np.log(q); cr = float(np.abs(l - l.mean()).max()); cl = float(np.exp(l.mean())); pa = parece(cams, o, X) if cl > 0.75 else {}; cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > (0.80 if COC else 0.90) or md < 0.05 and cla > 0.5 and cl > 0.85 and cr < 0.10 or not COC and cl > 0.80 and cr < 0.075 and cla > max(0.5, 1.3 * md)      # (un roble claro junto a una pared crema sale igual: lo decide SigLIP)
         t.log(f"{o.get('nombre')}: junto a la pared sale × {[round(float(v), 2) for v in q]} ({k} fotos)" + (f", claro {pa['claro']:.2f}, madera {pa['madera']:.2f}" if pa else "") + (": pintado de claro, no es madera" if ok else ""))
         if not ok: continue
         n += 1
@@ -91,40 +91,39 @@ def rodapie_y_pared(esc, cams, X, alto=None, fotos=40):
     return out
 
 
-def perfil_de_abajo(esc, cams, X, fotos=50, tope=0.5):
-    """(24 dic) cómo cambia la claridad de la pared desde el suelo hacia arriba, centímetro a centímetro, en las fotos sueltas y comparando cada trozo con la pared de 30-48 cm de su misma foto → (perfil, en cuántos trozos)"""
+def perfil_de_abajo(esc, cams, X=None, fotos=60, tope=0.5, paso=0.07):
+    """(24 dic) cómo cambia la claridad de la pared desde el suelo hacia arriba, centímetro a centímetro, en las fotos sueltas y comparando cada trozo con la pared de 30-48 cm de su misma foto → (perfil, en cuántos trozos).
+    Se mira en una rejilla sobre la propia pared, no en los puntos de la nube: en una pared lisa apenas hay puntos y en casas enteras no salía nada (y se quedaba un rodapié de 37 cm)"""
     from PIL import Image
-    import os
-    P, U = [], []
+    import os, warnings
+    n = int(tope / 0.01); zs = (np.arange(n) + 0.5) * 0.01; P, U, Z = [], [], []
     for i, w in enumerate(esc["paredes"]):
         a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6)
-        if L < 0.5: continue
-        q = X[:, :2] - a; u, d = q @ e, np.abs(q @ [e[1], -e[0]]); m = (d < 0.06) & (u > 0.04) & (u < L - 0.04) & (X[:, 2] > -0.02) & (X[:, 2] < tope)
-        for v in (w.get("puertas") or []) + (w.get("vanos") or []) + (w.get("chimeneas") or []): m &= ~((u > v["u0"] - 0.1) & (u < v["u1"] + 0.1))
-        P.append(X[m]); U.append((i * 1000 + np.floor(u[m] / 0.2)).astype(int))
-    if not P or sum(map(len, P)) < 200: return None, 0
-    P, U = np.concatenate(P).astype(float), np.concatenate(U); Z = np.floor(P[:, 2] / 0.01).astype(int); n = int(tope / 0.01); A = []
+        for u in np.arange(0.06, L - 0.05, paso):
+            if any(h["u0"] - 0.1 < u < h["u1"] + 0.1 and h.get("z0", 0) < tope for k in ("puertas", "vanos", "chimeneas", "ventanas") for h in (w.get(k) or [])): continue
+            p = a + e * u; P.append(np.c_[np.full(n, p[0]), np.full(n, p[1]), zs]); U += [i * 1000 + int(u / 0.2)] * n; Z += list(range(n))
+    if not P: return None, 0
+    P, U, Z = np.concatenate(P), np.array(U), np.array(Z); A = []
     for c in cams[::max(1, len(cams) // fotos)]:
-        ok, u, v, _ = g.visibles(c, P)
+        ok, u, v, _ = g.visibles(c, P, 0.02, 0.05)
         if ok.sum() < 200: c.libre(); continue
         im = np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("L"), float); k = im[np.clip(v[ok].round().astype(int), 0, c.h - 1), np.clip(u[ok].round().astype(int), 0, c.w - 1)]; Uo, Zo = U[ok], Z[ok]; c.libre()
         for q in np.unique(Uo):
             j = Uo == q; ar = j & (Zo >= 30) & (Zo < 48)
-            if ar.sum() < 15 or (j & (Zo < 25)).sum() < 15: continue
+            if ar.sum() < 15 or (j & (Zo < 25)).sum() < 20 or k[ar].std() > 14: continue      # (con algo delante de la pared, ese trozo no vale)
             r = max(8.0, float(np.median(k[ar]))); f = np.full(n, np.nan)
             for z in range(n):
                 h = j & (Zo == z)
-                if h.sum() >= 2: f[z] = np.median(k[h]) / r
+                if h.any(): f[z] = np.median(k[h]) / r
             A.append(f)
     if not A: return None, 0
-    import warnings
     with warnings.catch_warnings(): warnings.simplefilter("ignore"); return np.nanmedian(np.array(A), 0), len(A)
 
 
-def escalon(p, minimo=0.05):
+def escalon(p, minimo=0.05, hasta=38):
     """dónde está el borde de arriba del rodapié en ese perfil → (altura en metros, cuánto más claro es que la pared) o None"""
     S = []
-    for h in range(5, 38):
+    for h in range(5, hasta):
         a, b = p[max(0, h - 6):h], p[h + 1:h + 7]
         if np.isfinite(a).sum() < 3 or np.isfinite(b).sum() < 3: continue
         S.append((float(np.nanmean(a) - np.nanmean(b)), h))
@@ -133,3 +132,37 @@ def escalon(p, minimo=0.05):
     if -o > 0.18 and -o > 2.5 * max(d, 0) and ho >= 6: d, h = o, ho             # más oscuro que la pared: de madera o negro, y muy claro que lo es
     if abs(d) < minimo: return None
     q = [k for s, k in S if s * np.sign(d) > 0.9 * abs(d) and abs(k - h) <= 3]; return (float(np.mean(q)) + 0.5) * 0.01, d
+
+
+def es_salto(s, minimo=0.07, veces=3.0):
+    """¿son dos colores de verdad? El cambio tiene que ser claro, hacia el mismo lado en casi todos los trozos y bastante mayor que lo que ya cambia la pared por la luz donde no hay nada"""
+    d = max(abs(math.log(max(v, 1e-3))) for v in (s["claro"], *s["color"])); return bool(d > minimo and d > veces * s["fondo"] and s["parejo"] >= 0.8)
+
+
+def salto_en(esc, cams, z, fotos=70, ancho=0.20, lejos=0.16, tapan=()):
+    """(24 dic) ¿cambia de verdad el color de la pared a la altura z? En cada foto suelta se compara lo que hay justo encima con lo que hay justo debajo, trozo a trozo; y, para saber cuánto cambia la pared por la luz,
+    lo mismo un palmo más arriba y un palmo más abajo. Antes se miraba la pared enderezada, que está cosida con muchas fotos: la costura entre dos fotos con distinta luz parecía una pared pintada de dos colores
+    → dict(claro: razón encima/debajo, color: por canales, parejo: en cuántos trozos cambia hacia el mismo lado, fondo: lo que cambia donde no hay nada, n: trozos) o None"""
+    G, de = [], []; dz = np.arange(0.035, lejos, 0.025); f3 = np.array([-0.22, 0.0, 0.22])
+    for i, w in enumerate(esc["paredes"]):
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6)
+        for u in np.arange(0.12, L - 0.1, ancho):
+            if any(h["u0"] - 0.12 < u < h["u1"] + 0.12 and h["z1"] > z - 0.45 and h.get("z0", 0) < z + 0.45 for k in ("ventanas", "puertas", "vanos", "cuadros", "chimeneas", "espejos") for h in (w.get(k) or [])): continue
+            p = a + e * u
+            for j, d in enumerate(f3):
+                for s in (1, -1): G += [(p[0], p[1], z + d + s * q) for q in dz]; de += [(i * 1000 + int(u / ancho), j, s)] * len(dz)
+    if not G: return None
+    G, de = np.array(G, float), np.array(de); k0 = de[:, 0] * 10 + de[:, 1]; R = {0: [], 1: [], 2: []}
+    for c in cams[::max(1, len(cams) // fotos)]:
+        ok, u, v, _ = g.visibles(c, G, 0.02, 0.05); c._prof = None
+        if ok.sum() < 40: continue
+        C = g.muestrear(c.imagen(), u, v).astype(float); c.libre()
+        for k in np.unique(k0[ok]):
+            m = ok & (k0 == k); A, B = C[m & (de[:, 2] == 1)], C[m & (de[:, 2] == -1)]
+            if len(A) < 4 or len(B) < 4 or max(A.mean(1).std(), B.mean(1).std()) > 9: continue      # un trozo con algo delante no sirve
+            a_, b_ = np.median(A, 0), np.median(B, 0)
+            if min(a_.min(), b_.min()) < 25 or max(a_.max(), b_.max()) > 249: continue
+            R[int(k % 10)].append((k // 10, *(np.log(a_) - np.log(b_))))
+    if len(R[1]) < 12: return None
+    T = np.array(R[1]); q = np.array([np.median(T[T[:, 0] == k, 1:], 0) for k in np.unique(T[:, 0])]); m = np.median(q, 0); l = q.mean(1); F = np.concatenate([np.array(R[j])[:, 1:].mean(1) for j in (0, 2) if R[j]]) if R[0] or R[2] else np.zeros(1)
+    return dict(claro=round(float(np.exp(m.mean())), 3), color=[round(float(np.exp(v)), 3) for v in m], parejo=round(float(np.mean(np.sign(l) == np.sign(np.median(l)))), 2), fuerte=round(float(np.mean(np.abs(q).max(1) > 0.06)), 2), fondo=round(float(np.median(np.abs(F))), 3), trozos=len(q), n=len(T))

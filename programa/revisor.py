@@ -571,7 +571,7 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
         for o in out:
             gr_ = grupo(o["tipo"]); q = lv.afinada(bx(o["caja"]), gr_, LE) if gr_ and not o.get("columna") and len(o.get("partes") or []) < 2 else None
             if q is None: continue
-            a_ = o["caja"]; b_ = q[0]; t.log(f"{o.get('nombre')}: {a_['sx']:.2f} × {a_['sy']:.2f}, de {a_['z0']:.2f} a {a_['z1']:.2f} → {b_[2]:.2f} × {b_[3]:.2f}, de {b_[5]:.2f} a {b_[6]:.2f} ({q[1]} fotos, acuerdo {q[2]:.2f})"); a_.update(cx=float(b_[0]), cy=float(b_[1]), sx=float(b_[2]), sy=float(b_[3]), yaw=float(math.remainder(b_[4], 2 * math.pi)), z0=float(max(0.0, b_[5]) if b_[5] < 0.12 else b_[5]), z1=float(b_[6])); o["levantado"] = q[1]
+            a_ = o["caja"]; b_ = q[0]; t.log(f"{o.get('nombre')}: {a_['sx']:.2f} × {a_['sy']:.2f}, de {a_['z0']:.2f} a {a_['z1']:.2f} → {b_[2]:.2f} × {b_[3]:.2f}, de {b_[5]:.2f} a {b_[6]:.2f} ({q[1]} fotos, acuerdo {q[2]:.2f})"); a_.update(cx=float(b_[0]), cy=float(b_[1]), sx=float(b_[2]), sy=float(b_[3]), yaw=float(math.remainder(b_[4], 2 * math.pi)), z0=float(max(0.0, b_[5]) if b_[5] < 0.12 else b_[5]), z1=float(b_[6])); o["levantado"] = int(q[1]); o["levantado_acuerdo"] = round(float(q[2]), 2)
     for o in out:
         if o.get("levantado"): continue
         if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and not o.get("balda") and not o.get("columna"):

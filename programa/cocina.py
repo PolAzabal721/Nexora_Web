@@ -474,7 +474,7 @@ def islas(t, esc, cams, X, N, tapa):
         c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; m = (np.abs(d @ [c, s]) < b["sx"] / 2 - 0.04) & (np.abs(d @ [-s, c]) < b["sy"] / 2 - 0.04) & (np.abs(N[:, 2]) > 0.85) & (X[:, 2] > 0.70) & (X[:, 2] < 1.15); z = X[m, 2]
         if len(z) < 60: continue
         h, k = np.histogram(z, bins=np.arange(0.70, 1.16, 0.01)); h = np.convolve(h, [1, 1, 1], "same"); z_ = float(k[int(h.argmax())] + 0.005)
-        if h.max() < 0.25 * len(z) or abs(z_ - zt) > 0.06: continue
+        if h.max() < 0.25 * len(z) or abs(z_ - zt) > 0.10: continue           # (24 dic) una isla puede ir unos centímetros más baja que la cocina: con 6 cm de margen, una de 6,5 se dibujaba como un aparador de madera
         q = tapa(cams, dict(o, caja=dict(b, z1=z_)))
         if q is None: continue
         r = (sum(q) + 30) / (cz.sum() + 30); igual = np.abs(f(q) - f(cz)).max() < 0.05 and 0.5 < r < 2.0 or max(max(q), cz.max()) < 90
