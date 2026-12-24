@@ -8,6 +8,14 @@ def puf(o, ex, ey, z0, z1):
     MA = acabado(nm + "_tacos", o.get("color_patas") or [58, 40, 28]); return P + [caja(nm + "_taco", sx * (ex - 0.07) - 0.025, sx * (ex - 0.07) + 0.025, sy * (ey - 0.07) - 0.025, sy * (ey - 0.07) + 0.025, 0.0, 0.048, MA, bev=0.004) for sx in (-1, 1) for sy in (-1, 1)]
 
 
+def reposapies(o, ex, ey, z0, z1):
+    """escabel: cojín tapizado sobre un bastidor de madera con cuatro patas"""
+    nm = f"obj{o['id']}"; H = max(0.24, z1); g_ = min(0.11, 0.32 * H); T_ = tejido(o, nm, o["color"]); MA = acabado(nm + "_patas", o.get("color_patas") or (178, 134, 86), madera=True); zb = H - g_
+    P = cojin_cosido(nm + "_asiento", -ex, ex, -ey, ey, zb, H - 0.014, T_, r=0.024, abomba=0.016, lado=0.006, vivo=T_, arruga=0.0025, semilla=o["id"])
+    for s in (-1, 1): P += [caja(nm + "_larguero", -ex + 0.03, ex - 0.03, s * (ey - 0.035) - 0.011, s * (ey - 0.035) + 0.011, zb - 0.046, zb - 0.002, MA, bev=0.004), caja(nm + "_travesano", s * (ex - 0.041) - 0.011, s * (ex - 0.041) + 0.011, -ey + 0.046, ey - 0.046, zb - 0.040, zb - 0.004, MA, bev=0.004)]
+    return P + [cil(nm + "_pata", (sx * (ex - 0.042), sy * (ey - 0.036), zb - 0.004), (sx * (ex - 0.018), sy * (ey - 0.014), 0.0), 0.017, MA, r1=0.012, seg=20) for sx in (-1, 1) for sy in (-1, 1)]
+
+
 def con_mantel(o, ex, ey, z0, z1):
     """la mesa con el mantel puesto: cae unos 22 cm por los lados, con sus pliegues, y las patas asoman debajo"""
     nm = f"obj{o['id']}"; c = o.get("color_tablero") or o["color"]; T_ = mat(nm + "_mantel", c, rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.35, pbr_normal=0.35); MA = acabado(nm + "_p", o.get("color_patas") or [96, 66, 44]); cae = min(0.24, 0.35 * z1); P = []

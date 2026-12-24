@@ -266,7 +266,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_camas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_alfombras.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_mesas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
-SILLAS["clasica"] = silla_clasica
+SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
 

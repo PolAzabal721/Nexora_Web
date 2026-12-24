@@ -219,6 +219,11 @@ def ejecutar(t):
                 t.mensaje(f"Planta real: {med['area']:.1f} m², {len(W_)} paredes, {sum(len(v) for v in VA.values())} pasos abiertos" + (f" ({por_} por donde entra la cámara)" if por_ else "") + (f"; {len(fuera)} mueble(s) de otra habitación" if fuera else ""))
         except Exception as e_:
             import traceback; MU = None; B = med["caja"]; t.log("planta: " + traceback.format_exc())
+    if CFG.get("comprobar", True):                                            # (24 dic) escaleras, lámparas, radiadores y cortinas que las fotos dicen que no están
+        try:
+            import comprobar
+            comprobar.objetos(t, objs, cams)
+        except Exception as e_: t.log(f"comprobar: {e_}")
     if CFG.get("cama_entera", True) and any(o["tipo"] == "cama" for o in objs):
         try:
             import camas

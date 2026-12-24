@@ -39,7 +39,7 @@ def por_medidas(o, d):
 
 def grupos(objs):
     """las sillas de cada mesa: [[silla…]…]; las sueltas, cada una en su grupo"""
-    S = [o for o in objs if o["tipo"] == "silla"]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6 or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
+    S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6 or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
     for s in S:
         me = None
         for m in M:
@@ -73,9 +73,45 @@ def mirar(t, S, cams, X, vistas=4):
     return out
 
 
+BAJAS = {"reposapies": ["an upholstered footstool with wooden legs", "a low padded ottoman without a backrest"], "taburete": ["a small backless wooden stool", "a step stool"], "nino": ["a small children's chair with a backrest", "a toddler's chair with a back"]}
+ANCHAS = {"butaca": ["an armchair", "a lounge chair with armrests", "a comfortable reading chair"], "silla": ["a dining chair", "a desk chair", "a folding chair"]}
+
+
+def que_es_baja(z, n):
+    """una «silla» de menos de 62 cm de alto: un reposapiés, un taburete o la silla de un niño (n: {clase: probabilidad}) → la clase, o None si no se sabe"""
+    if z >= 0.62 or not n: return None
+    k = max(n, key=n.get); return k if n[k] > 0.45 and k != "nino" else None
+
+
+def es_butaca(b, n):
+    """una «silla» que mide 60 cm o más por los dos lados y en las fotos parece una butaca"""
+    return min(b["sx"], b["sy"]) >= 0.60 and b["z1"] > 0.65 and max(b["sx"], b["sy"]) < 1.25 and n.get("butaca", 0) > 0.6
+
+
+def bajas_y_anchas(t, objs, cams, X):
+    """(24 dic) el detector llama silla a todo lo que tiene asiento: el reposapiés se dibujaba con respaldo y la mecedora, como una silla de comedor. Con lo que mide y lo que se ve, cada uno lo suyo"""
+    import plantas, verificador
+    n = 0
+    for o in objs:
+        if o["tipo"] != "silla": continue
+        b = o.get("caja_vista") or o["caja"]; baja, ancha = b["z1"] < 0.62, min(b["sx"], b["sy"]) >= 0.60 and b["z1"] > 0.65
+        if not baja and not ancha: continue
+        F = [f[0] for f in verificador.recortes(cams, dict(o, caja=b), X, n=3)]
+        if not F: continue
+        q = plantas._notas(verificador._siglip(), F, BAJAS if baja else ANCHAS)
+        if baja:
+            k = que_es_baja(b["z1"], q)
+            if k: o["estilo"] = k; o["_baja"] = True; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); n += 1; t.log(f"{o.get('nombre')}: sin respaldo, {k} ({', '.join(f'{a} {v:.2f}' for a, v in q.items())})")
+        elif es_butaca(b, q):
+            o["tipo"] = "sillon"; o["respaldo"] = 1; o["respaldo_por"] = "silla"; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); o.pop("estilo", None); n += 1; t.log(f"{o.get('nombre')}: mide {b['sx']:.2f} × {b['sy']:.2f} m y es una butaca ({q['butaca']:.2f})")
+    return n
+
+
 def poner(t, objs, cams, X):
     """pone o["estilo"] a cada silla (y o["tapizada"] a las de concha)"""
-    S = [o for o in objs if o["tipo"] == "silla"]
+    try: bajas_y_anchas(t, objs, cams, X)
+    except Exception as e: t.log(f"reposapiés y butacas: {e}")
+    S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]
     if not S: return
     R = mirar(t, S, cams, X)
     for G in grupos(objs):

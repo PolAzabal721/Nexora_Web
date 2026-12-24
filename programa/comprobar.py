@@ -1,0 +1,190 @@
+"""(24 dic) ¿Está de verdad? En la primera ronda de casas nuevas lo que más estropeaba el dibujo no era lo que faltaba, sino lo inventado: una escalera en medio de un salón (era la del recibidor, vista por la puerta), una alfombra
+donde solo daba la luz, una lámpara de tres brazos en un techo con focos, un radiador delante de una ventana, molduras que eran cenefas de azulejo. Un mueble dudoso ya pasaba por la «segunda mirada»; esto, no.
+Aquí cada cosa de adorno se busca en las fotos donde, por su sitio, tendría que verse entera y sin nada delante, y se pregunta qué hay ahí. Si las fotos dicen que no está, no se dibuja."""
+import math, os
+import numpy as np
+from PIL import Image
+from comun import CFG
+import geometria as g
+
+QUE = {
+    "escalera": (["a staircase inside a room", "stairs with a handrail", "wooden stairs going up"], ["a fireplace", "a plain wall", "a wardrobe", "a bookshelf", "a window", "a door", "a bed", "a radiator", "a chair", "a kitchen"]),
+    "alfombra": (["a rug lying on the floor", "an area rug with its border on a wooden floor", "a doormat on the floor"], ["a bare wooden floor", "a bare floor with light reflected on it", "a bare tiled floor", "a bare floor and the legs of furniture", "a wall-to-wall carpet"]),
+    "lampara_techo": (["a ceiling lamp", "a pendant light hanging from the ceiling", "a chandelier", "a flush ceiling light fixture"], ["a bare white ceiling", "small recessed ceiling spotlights", "a smoke detector on the ceiling", "a curtain rail near the ceiling", "the corner between a wall and the ceiling", "a window"]),
+    "foco": (["a small recessed ceiling spotlight", "a round downlight in the ceiling", "a small ceiling lamp"], ["a bare white ceiling", "a smoke detector on the ceiling", "an air vent on the ceiling", "the corner between a wall and the ceiling", "a window"]),
+    "radiador": (["a radiator on the wall", "a white panel radiator", "an old column radiator"], ["a bare wall", "a skirting board", "a window", "curtains", "a cabinet", "a chair in front of a wall", "a door", "an air vent"]),
+    "cortina": (["a curtain", "curtains hanging next to a window", "a sheer curtain", "window blinds"], ["a bare wall", "a shower curtain", "a door", "a door frame", "a wardrobe", "a window without curtains", "a Christmas tree"]),
+    "moldura_techo": (["a crown molding between the wall and the ceiling", "a decorative plaster cornice along the ceiling"], ["a plain corner between a wall and the ceiling", "a plain white ceiling meeting a plain wall", "a curtain rail near the ceiling", "tiles up to the ceiling"]),
+    "moldura_alta": (["a picture rail on a wall", "a wooden rail running along the upper part of a wall"], ["a plain wall", "a decorative strip of small mosaic tiles on a tiled wall", "a tile border in a bathroom", "a tiled bathroom wall", "a kitchen with wall cabinets", "a curtain rail", "a shelf on the wall", "the top of a door"]),
+    "moldura_media": (["a chair rail molding along the middle of a wall", "wainscoting panels on the lower half of a wall", "a dado rail on a wall"], ["a plain wall", "a decorative strip of small mosaic tiles on a tiled wall", "a tile border in a bathroom", "a tiled bathroom wall", "a kitchen backsplash", "a shelf on the wall", "the edge of a worktop", "a bed headboard"]),
+}
+MINIMO = {"foco": 0.25, "escalera": 0.45, "alfombra": 0.30, "lampara_techo": 0.35, "radiador": 0.35, "cortina": 0.30, "moldura_techo": 0.40, "moldura_alta": 0.40, "moldura_media": 0.40}      # por debajo, no está
+MARGEN = {"foco": 1.2, "escalera": 0.10, "alfombra": 0.18, "lampara_techo": 0.18, "radiador": 0.20, "cortina": 0.15, "moldura_techo": 0.55, "moldura_alta": 0.5, "moldura_media": 0.5}
+
+
+def vistas(cams, b, n=4, tapa=0.35, holgura=0.12):
+    """las fotos donde la caja b sale entera y sin nada delante: [(nota, foto, recuadro)]. Se compara a qué distancia está cada cara con lo que la cámara midió ahí"""
+    import verificador
+    S = verificador.superficie(b, 7); L = []
+    for i, c in enumerate(cams):
+        q = S @ np.asarray(c.R).T + np.asarray(c.t); f = q[:, 2] > 0.1
+        if f.mean() < 0.9: continue
+        u, v = c.fx * q[f, 0] / q[f, 2] + c.cx, c.fy * q[f, 1] / q[f, 2] + c.cy; den = ((u > 0) & (u < c.w) & (v > 0) & (v < c.h)).mean()
+        if den < 0.45: continue
+        r = (max(0, u.min()), max(0, v.min()), min(c.w, u.max()), min(c.h, v.max())); ar = (r[2] - r[0]) * (r[3] - r[1]) / (c.w * c.h); L.append((den * min(ar, 0.4) ** 0.5, i, r))
+    out = []
+    for no, i, r in sorted(L, reverse=True)[:24]:
+        c = cams[i]; D = c.profundidad(); q = S @ np.asarray(c.R).T + np.asarray(c.t); e = float(c.d.get("escala", 1.0)); u, v = c.fx * q[:, 0] / q[:, 2] + c.cx, c.fy * q[:, 1] / q[:, 2] + c.cy; ok = (q[:, 2] > 0.1) & (u > 0) & (u < c.w - 1) & (v > 0) & (v < c.h - 1); c.libre()
+        if D is None: out.append((no, i, r)); continue
+        z = D[(v[ok] / c.h * D.shape[0]).astype(int).clip(0, D.shape[0] - 1), (u[ok] / c.w * D.shape[1]).astype(int).clip(0, D.shape[1] - 1)]; hay = z > 0
+        if hay.sum() < 10: out.append((0.5 * no, i, r)); continue
+        cerca = q[:, 2].min() * e; libre = float((z[hay] * e > cerca - holgura - 0.03 * cerca).mean())      # ¿hay algo más cerca que la propia caja?
+        if libre > 1 - tapa: out.append((no * libre, i, r))
+    ele = []
+    for x in sorted(out, reverse=True):
+        if all(abs(x[1] - y[1]) > max(2, len(cams) // 45) for y in ele): ele.append(x)
+        if len(ele) == n: break
+    return ele
+
+
+def fotos(cams, b, margen, n=4):
+    import verificador as ve
+    F = []
+    for _, i, q in vistas(cams, b, n):
+        c = cams[i]; k = ve.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); q = ve.girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]; m = margen * max(q[2] - q[0], q[3] - q[1], 40)
+        r = [int(max(0, q[0] - m)), int(max(0, q[1] - m)), int(min(W, q[2] + m)), int(min(H, q[3] + m))]
+        if min(r[2] - r[0], r[3] - r[1]) >= 24: F.append(Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy()))
+    return F
+
+
+def nota(cams, b, que, n=4):
+    """→ (probabilidad de que sea eso, en cuántas fotos se ha podido mirar, lo que parece si no)"""
+    import plantas, verificador
+    F = fotos(cams, b, MARGEN[que], n)
+    if not F: return None, 0, None
+    si, no = QUE[que]; P = plantas._por_foto(verificador._siglip(), F, {**{"si": si}, **{f"no{i}": [x] for i, x in enumerate(no)}}); p = np.sort(P[:, 0])[::-1]; m = float(np.mean(p[:max(1, (len(p) + 1) // 2)]))      # la media de la mejor mitad: en alguna foto sale de refilón
+    return m, len(F), no[int(P[:, 1:].mean(0).argmax())]
+
+
+ESPEJO = {"espejo": ["a mirror hanging on a wall", "a framed mirror reflecting a room"], "cuadro": ["a framed painting", "a framed photograph", "a poster on a wall", "a framed print"], "otro": ["a window", "a television", "a shelf", "a wall clock"]}
+CON_DIBUJO = {"dibujo": ["a wall with patterned wallpaper", "an exposed brick wall", "a wood panelled wall", "a natural stone wall"], "liso": ["a plain painted wall", "a wall with a window", "a wall with furniture and objects in front of it", "a kitchen wall with cabinets"], "azulejo": ["a tiled wall"]}
+
+
+def en_pared(w, q, grueso=0.05):
+    """la caja 3D de algo plano que está en la pared w, de q["u0"] a q["u1"]"""
+    a = np.array(w["a"], float); e = np.array(w["b"], float) - a; e = e / max(1e-6, float(np.hypot(*e))); p = a + e * (q["u0"] + q["u1"]) / 2; return dict(cx=float(p[0]), cy=float(p[1]), sx=float(q["u1"] - q["u0"]), sy=grueso, yaw=float(math.atan2(e[1], e[0])), z0=float(q["z0"]), z1=float(q["z1"]))
+
+
+def es_espejo(cams, w, q):
+    """(24 dic) → probabilidad de que lo colgado sea un espejo y no un cuadro, por cómo se ve en las fotos; None si no se ve. En la foto enderezada un espejo parece un cuadro con la habitación dentro (y con quien graba)"""
+    import plantas, verificador
+    F = fotos(cams, en_pared(w, q), 0.12, 4)
+    return plantas._notas(verificador._siglip(), F, ESPEJO)["espejo"] if F else None
+
+
+VENTANA = {"ventana": ["a window", "a window with a view outside", "a glass door", "a window with blinds"], "espejo": ["a mirror hanging on a wall", "a framed mirror reflecting a room"], "cuadro": ["a framed painting", "a poster on a wall"], "tele": ["a television screen"], "otro": ["a kitchen cabinet", "a door", "a plain wall", "a fireplace"]}
+
+
+def que_ventana(cams, w, q):
+    """(24 dic) lo que se ha tomado por ventana, ¿lo es? Un espejo con marco, con la habitación dentro, salía como una ventana por la que se veía a quien graba → {clase: probabilidad} o None"""
+    import plantas, verificador
+    F = fotos(cams, en_pared(w, q), 0.10, 4)
+    return plantas._notas(verificador._siglip(), F, VENTANA) if F else None
+
+
+def pared_con_dibujo(cams, w, H):
+    """(24 dic) → probabilidad de que la pared tenga dibujo de verdad (papel pintado, ladrillo, madera): solo entonces se dibuja con su foto; si no, es una pared pintada con cosas delante. None si no se ve"""
+    import plantas, verificador
+    L = math.dist(w["a"], w["b"]); k = max(1, int(round(L / 1.6))); F = []
+    for i in range(k): F += fotos(cams, en_pared(w, dict(u0=L * i / k, u1=L * (i + 1) / k, z0=0.3, z1=H - 0.1)), 0.02, 2)
+    return plantas._notas(verificador._siglip(), F, CON_DIBUJO)["dibujo"] if F else None
+
+
+def cajas_de_moldura(esc, z, alto=0.10, largo=1.1):
+    """trozos de pared de un metro a la altura de la moldura"""
+    out = []
+    for w in esc["paredes"]:
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6)
+        if L < 0.7: continue
+        k = max(1, int(L / largo))
+        for i in range(k): p = a + e * L * (i + 0.5) / k; out.append(dict(cx=float(p[0]), cy=float(p[1]), sx=float(min(largo, L / k)), sy=0.05, yaw=float(math.atan2(e[1], e[0])), z0=z - alto, z1=z + alto * 0.5))
+    return out
+
+
+def moldura(cams, esc, m, n=6):
+    """la moldura se mira en los trozos de pared donde mejor se ve"""
+    H = float(esc["medidas"]["alto"]); q = {"techo": "moldura_techo", "alta": "moldura_alta", "media": "moldura_media"}.get(m["tipo"])
+    if q is None: return None, 0, None
+    C = [(vistas(cams, b, 1), b) for b in cajas_de_moldura(esc, min(H - 0.02, m["z"]))]; C = sorted([(v[0][0], b) for v, b in C if v], key=lambda x: -x[0])[:n]
+    if not C: return None, 0, None
+    N = [nota(cams, b, q, 1) for _, b in C]; N = [x for x in N if x[0] is not None]
+    if not N: return None, 0, None
+    p = sorted((x[0] for x in N), reverse=True); return float(np.mean(p[:max(1, (len(p) + 1) // 2)])), len(N), max(set(x[2] for x in N), key=[x[2] for x in N].count)
+
+
+def clase(o):
+    """con qué se compara: una lámpara de techo de un palmo es un foco empotrado"""
+    return "foco" if o["tipo"] == "lampara_techo" and max(o["caja"]["sx"], o["caja"]["sy"]) < 0.20 else o["tipo"]
+
+
+def no_esta(p, n, minimo):
+    """con dos fotos o más, por debajo del mínimo; con una sola, muy por debajo"""
+    return p is not None and p < (minimo if n > 1 else 0.4 * minimo)
+
+
+def objetos(t, objs, cams):
+    """quita de la lista lo que las fotos dicen que no está → cuántas cosas. Se pasa dos veces: antes de montar la escena (una escalera inventada tapaba la chimenea de verdad) y al final, con lo que haya añadido el detalle"""
+    fuera = []
+    for o in objs:
+        k = clase(o)
+        if k not in QUE or "comprobado" in o: continue
+        b = dict(o["caja"]); b["z1"] = max(b["z1"], b["z0"] + 0.04); p, n, otra = nota(cams, b, k)
+        if no_esta(p, n, MINIMO[k]): fuera.append(o); t.log(f"comprobado {o.get('nombre', k)}: no está ({p:.2f} en {n} fotos; parece «{otra}»): fuera"); continue
+        o["comprobado"] = None if p is None else round(p, 2); t.log(f"comprobado {o.get('nombre', k)}: " + ("no se ve entero en ninguna foto, se queda" if p is None else f"{p:.2f} en {n} foto(s)"))
+    objs[:] = [o for o in objs if not any(o is q for q in fuera)]
+    for o in repetidas(objs): fuera.append(o); objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: es la misma lámpara que la de al lado, vista en menos fotos: fuera")
+    return len(fuera)
+
+
+def repetidas(objs, cerca=1.5):
+    """la misma lámpara colgada, puesta en dos sitios: de dos a menos de metro y medio, la que se vio en la mitad de fotos (o menos) y peor"""
+    L = [o for o in objs if o["tipo"] == "lampara_techo" and o["caja"]["z1"] - o["caja"]["z0"] > 0.3 and o.get("detecciones")]
+    return [b for b in L if any(a is not b and math.hypot(a["caja"]["cx"] - b["caja"]["cx"], a["caja"]["cy"] - b["caja"]["cy"]) < cerca and b["detecciones"] <= 0.5 * a["detecciones"] and (b.get("comprobado") or 0) < (a.get("comprobado") or 0) - 0.1 for a in L)]
+
+
+def molduras(t, esc, cams):
+    M = []
+    for m in esc.get("molduras") or []:
+        p, n, otra = moldura(cams, esc, m)
+        if no_esta(p, n, MINIMO.get("moldura_" + m["tipo"], 0)): t.log(f"comprobada la moldura {m['tipo']} a {m['z']:.2f} m: no está ({p:.2f} en {n} trozos; parece «{otra}»): fuera"); continue
+        M.append(m); t.log(f"comprobada la moldura {m['tipo']} a {m['z']:.2f} m: " + ("no se ve" if p is None else f"{p:.2f} en {n} trozos"))
+    f = len(esc.get("molduras") or []) - len(M)
+    if "molduras" in esc: esc["molduras"] = M
+    return f
+
+
+DE_PARED = {"aplique": ["a wall lamp mounted on a wall", "a wall sconce light", "a picture light above a painting"], "techo": ["a lamp hanging from the ceiling", "a chandelier hanging from the ceiling", "a ceiling light fixture"]}
+
+
+def lamparas_de_pared(t, esc, cams):
+    """(24 dic) el detector llama igual a todas las lámparas altas: la que está pegada a la pared a media altura es un aplique y se dibujaba colgando del techo por un hilo"""
+    import plantas, verificador, detalles_pared as dp
+    H = float(esc["medidas"]["alto"]); n = 0
+    for o in list(esc["objetos"]):
+        b = o["caja"]
+        if o["tipo"] != "lampara_techo" or b["z0"] < 1.1 or b["z0"] > H - 0.45: continue
+        p = np.array([b["cx"], b["cy"]]); C = []
+        for w in esc["paredes"]:
+            a, e, m, L = dp._marco(w); u, d = float((p - a) @ e), abs(float((p - a) @ m))
+            if -0.05 < u < L + 0.05: C.append((d, u, w))
+        if not C: continue
+        d, u, w = min(C, key=lambda q: q[0])
+        if d > (0.15 if b["z1"] > H - 0.18 and (b["z0"] + b["z1"]) / 2 > H - 0.5 else 0.42): continue      # si llega al techo, solo si está pegada a la pared (la mancha de luz del aplique sube hasta arriba)
+        F = fotos(cams, b, 0.5, 4)
+        if not F: continue
+        r = plantas._notas(verificador._siglip(), F, DE_PARED)
+        if r["aplique"] < 0.55: continue
+        esc["objetos"][:] = [q for q in esc["objetos"] if q is not o]; n += 1; z = float(np.clip((b["z0"] + b["z1"]) / 2, 1.3, H - 0.3)); ya = next((q for q in w.get("detalles") or [] if q["que"] == "aplique" and abs(q["u"] - u) < 0.45), None); k = plantas._notas(verificador._siglip(), F, dp.LUZ); k = max(k, key=k.get)
+        if not ya: w.setdefault("detalles", []).append(dict(que="aplique", u=round(u, 3), z=round(z, 3), an=round(float(np.clip(max(b["sx"], b["sy"]), 0.10, 0.36)), 3), al=round(float(np.clip(b["z1"] - b["z0"], 0.12, 0.36)), 3), color=list(o.get("color") or (232, 220, 196)), clase=k, encendido=True))
+        t.log(f"{o.get('nombre')}: está en la pared ({r['aplique']:.2f}), a {d:.2f} m: aplique {k} en {w['nombre']} a {z:.2f} m" + (" (ya estaba)" if ya else ""))
+    return n

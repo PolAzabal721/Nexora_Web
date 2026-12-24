@@ -11,7 +11,7 @@ from comun import CFG
 TEXTO = "wall lamp. light switch. electrical outlet. thermostat. wall clock. air vent. radiator."
 QUE = {"aplique": ["a wall lamp mounted on a wall", "a wall sconce light"], "interruptor": ["a light switch on a wall"], "enchufe": ["an electrical wall socket", "a power outlet on a wall"], "termostato": ["a thermostat on a wall", "an intercom panel on a wall"],
        "reloj": ["a round wall clock"], "rejilla": ["an air vent grille on a wall"], "radiador": ["a radiator on a wall", "a flat white panel radiator"], "nada": ["a plain painted wall", "a stain or shadow on a wall", "a door handle", "a picture frame corner", "a curtain", "a piece of furniture", "a towel", "the edge of a window"]}
-LUZ = {"cilindro": ["an up and down cylinder wall light"], "pantalla": ["a wall lamp with a fabric lampshade"], "globo": ["a wall lamp with a round glass globe"], "brazo": ["a wall lamp with a swing arm"], "placa": ["a flat rectangular modern wall light"]}
+LUZ = {"cilindro": ["an up and down cylinder wall light"], "pantalla": ["a wall lamp with a fabric lampshade"], "globo": ["a wall lamp with a round glass globe"], "brazo": ["a wall lamp with a swing arm"], "candelabro": ["a brass candle style wall sconce with two arms", "an antique wall light with candle bulbs"], "placa": ["a flat rectangular modern wall light"]}
 MEDIDA = {"interruptor": (0.05, 0.24, 0.05, 0.17, 0.75, 1.75), "enchufe": (0.05, 0.40, 0.05, 0.17, 0.08, 1.5), "termostato": (0.06, 0.28, 0.06, 0.30, 0.9, 1.95), "aplique": (0.05, 0.60, 0.07, 0.75, 1.25, 2.6), "reloj": (0.15, 0.70, 0.15, 0.70, 1.2, 2.6), "rejilla": (0.09, 0.60, 0.08, 0.45, 0.0, 3.2), "radiador": (0.38, 2.7, 0.25, 1.2, 0.15, 1.1)}      # ancho, alto y altura a la que puede estar (m)
 
 

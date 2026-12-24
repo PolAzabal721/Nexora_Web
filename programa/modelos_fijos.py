@@ -79,6 +79,11 @@ def detalle_pared(n, d):
         if b and "Emission Strength" in b.inputs: b.inputs["Emission Color"].default_value = (1.0, 0.82, 0.58, 1); b.inputs["Emission Strength"].default_value = 6.0 if si else 0.0
         w, h = min(0.16, max(0.05, an)) / 2, min(0.34, max(0.09, al)) / 2
         if k == "pantalla": P += [loft(n + "_pantalla", [(z - 0.6 * h, u, -0.10, 0.085, 0.085, 2.0), (z + 0.9 * h, u, -0.10, 0.055, 0.055, 2.0)], mat(n + "_tela", d["color"] if min(d["color"]) > 120 else (232, 220, 196), rough=0.9, sheen=0.3), seg=48, tapa_abajo=False, tapa_arriba=False), cil(n + "_brazo", (u, 0.0, z - 0.7 * h), (u, -0.10, z - 0.7 * h), 0.007, ME), cil(n + "_vela", (u, -0.10, z - 0.7 * h), (u, -0.10, z), 0.010, LU), caja(n + "_base", u - 0.035, u + 0.035, -0.012, 0.0, z - 1.1 * h, z - 0.2 * h, ME, bev=0.004)]
+        elif k == "candelabro":                                               # (24 dic) de latón, con dos brazos y sus velas
+            LA = mat("laton_aplique", (196, 156, 88), metal=1.0, rough=0.26); a = torno(n + "_escudo", [(0, 0), (0.040, 0), (0.036, 0.010), (0.018, 0.016), (0, 0.018)], LA, seg=40); a.rotation_euler = (math.pi / 2, 0, 0); a.scale = (1, 1.5, 1); a.location = (u, 0, z - 0.03); P.append(a); ab = max(0.075, min(0.15, 0.42 * an))
+            for s in (-1, 1):
+                x, y = u + s * ab, -0.095; Q = [(u, -0.012, z - 0.03), (u + s * 0.25 * ab, -0.050, z - 0.075), (u + s * 0.65 * ab, -0.085, z - 0.080), (u + s * 0.95 * ab, y, z - 0.045), (x, y, z - 0.012)]; P += [_tubo(n + "_brazo", Q, 0.0048, LA, cerrado=False), torno(n + "_plato", [(0, 0), (0.010, 0.001), (0.024, 0.008), (0.022, 0.010), (0, 0.006)], LA, c=(x, y, z - 0.014), seg=28), cil(n + "_vela", (x, y, z - 0.008), (x, y, z + 0.062), 0.0095, mat("vela_aplique", (240, 230, 206), rough=0.5), seg=20)]
+                P.append(torno(n + "_llama", [(0, 0), (0.007, 0.004), (0.011, 0.016), (0.008, 0.032), (0.0015, 0.046), (0, 0.047)], LU, c=(x, y, z + 0.062), seg=20))
         elif k == "globo": P += [esferas(n + "_globo", [(u, -0.11, z, 1.0)], max(0.05, min(0.11, w)), LU, seg=28), cil(n + "_brazo", (u, 0.0, z), (u, -0.06, z), 0.012, ME), caja(n + "_base", u - 0.045, u + 0.045, -0.014, 0.0, z - 0.045, z + 0.045, ME, bev=0.006)]
         else:
             w = max(w, 0.035)

@@ -163,3 +163,11 @@ def test_color_de_encimera_una_vez_y_solo_a_la_encimera():
     # (24 dic) la línea que le quitaba el verde estaba dentro del bucle de los muebles: en una casa sin cocina fallaba y se quedaban sin poner el suelo, el blanco de la casa y todo lo que va detrás
     import etapa_detalle as ed
     c = ed.color_de_encimera([90, 92, 78], "liso"); assert max(c) - min(c) < 6 and 75 < sum(c) / 3 < 95; m = ed.color_de_encimera([170, 120, 70], "madera"); assert list(m) == [170, 120, 70]
+
+
+def test_reposapies_no_lleva_respaldo_y_la_silla_de_nino_si():
+    assert sillas.que_es_baja(0.42, dict(reposapies=0.8, taburete=0.1, nino=0.1)) == "reposapies" and sillas.que_es_baja(0.51, dict(reposapies=0.1, taburete=0.1, nino=0.8)) is None and sillas.que_es_baja(0.9, dict(reposapies=1.0)) is None
+
+
+def test_una_silla_ancha_con_brazos_es_una_butaca():
+    assert sillas.es_butaca(caja(sx=0.70, sy=0.86, z1=0.94), dict(butaca=0.9, silla=0.1)) and not sillas.es_butaca(caja(sx=0.48, sy=0.55, z1=0.9), dict(butaca=0.9, silla=0.1)) and not sillas.es_butaca(caja(sx=0.70, sy=0.86, z1=0.94), dict(butaca=0.3, silla=0.7))

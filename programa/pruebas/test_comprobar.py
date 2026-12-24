@@ -1,0 +1,32 @@
+"""(24 dic) lo que las fotos dicen que no está no se dibuja"""
+import numpy as np
+import comprobar as cp
+
+
+class T:
+    def __init__(s): s.L = []
+    def log(s, x): s.L.append(x)
+
+
+def _o(tipo, p=None, **k): c = dict(cx=0.0, cy=0.0, sx=0.6, sy=0.6, yaw=0.0, z0=1.9, z1=2.5); c.update(k.pop("caja", {})); return dict(tipo=tipo, nombre=tipo, caja=c, _p=p, **k)
+
+
+def test_con_una_foto_hace_falta_mas_para_quitarlo():
+    assert cp.no_esta(0.2, 3, 0.35) and not cp.no_esta(0.2, 1, 0.35) and cp.no_esta(0.05, 1, 0.35) and not cp.no_esta(None, 0, 0.35)
+
+
+def test_se_quita_la_escalera_inventada_y_se_queda_lo_demas(monkeypatch):
+    monkeypatch.setattr(cp, "nota", lambda cams, b, k, n=4: {"escalera": (0.0, 4, "a fireplace"), "radiador": (0.9, 4, "a window"), "alfombra": (None, 0, None)}[k])
+    O = [_o("escalera"), _o("radiador"), _o("alfombra"), _o("sofa")]; assert cp.objetos(T(), O, []) == 1 and [o["tipo"] for o in O] == ["radiador", "alfombra", "sofa"]
+
+
+def test_la_misma_lampara_dos_veces():
+    a, b, c = _o("lampara_techo", detecciones=6, comprobado=0.99), _o("lampara_techo", detecciones=2, comprobado=0.73, caja=dict(cy=1.1)), _o("lampara_techo", detecciones=2, comprobado=0.9, caja=dict(cy=4.0)); r = cp.repetidas([a, b, c]); assert len(r) == 1 and r[0] is b
+
+
+def test_un_foco_se_compara_con_focos():
+    assert cp.clase(_o("lampara_techo", caja=dict(sx=0.1, sy=0.1))) == "foco" and cp.clase(_o("lampara_techo")) == "lampara_techo"
+
+
+def test_trozos_de_moldura_por_toda_la_pared():
+    e = dict(paredes=[dict(a=[0, 0], b=[3.4, 0]), dict(a=[3.4, 0], b=[3.4, 0.5])]); C = cp.cajas_de_moldura(e, 2.4); assert len(C) == 3 and all(abs(b["cy"]) < 1e-6 for b in C) and abs(C[0]["cx"] - 3.4 / 6) < 1e-6

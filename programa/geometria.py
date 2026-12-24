@@ -2,6 +2,7 @@
 import os
 import numpy as np
 from PIL import Image
+from scipy import ndimage
 import etapa_colmap as ec
 
 ULTIMA_MASCARA = None
@@ -209,14 +210,13 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
     pun = sorted(pun, key=lambda x: -x[0])[:max_cams * 3]; nit = [_detalle(c.imagen()) for _, c in pun]; m = np.median(nit) + 1e-6
     for p, n in zip(pun, nit): p[0] *= min(1.6, (n / m)) ** 0.5
     pun.sort(key=lambda x: -x[0]); acc = np.zeros((len(X), 3), np.float32); pes = np.zeros(len(X), np.float32)
-    from scipy import ndimage
     for _, c in pun[:max_cams]:
         ok, u, v, z = visibles(c, X, margen)
         if tapan and ok.any(): ok[ok] = ~cortado(c.C, X[ok], tapan)           # (solo lo que se ve: con todos los puntos de un suelo grande eran minutos)
         if ok.mean() < min(0.02, 0.1 / area): c.libre(); continue
         col = np.zeros((len(X), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()
-        com = ok & (pes > 0.5)
-        if com.sum() > 200: gan = np.clip((np.median(acc[com] / pes[com, None], 0) + 4) / (np.median(col[com], 0) + 4), 0.7, 1.45); col *= gan
+        com = ok & (pes > 0.5); quemado = col.min(1) > 243
+        if com.sum() > 200: gan = np.clip((np.median(acc[com] / pes[com, None], 0) + 4) / (np.median(col[com], 0) + 4), 0.7, 1.45); col = np.where(quemado[:, None], col, col * gan)      # (24 dic) lo quemado (el cielo por la ventana) sigue blanco: al igualar los colores salía rosa
         k = ok.reshape(H, W); borde = np.clip(ndimage.distance_transform_edt(np.pad(k, 1))[1:-1, 1:-1] / 14.0, 0.02, 1).ravel() * ok; w = borde * (1 - np.clip(pes, 0, 1)); acc += col * w[:, None]; pes += w
     for _, c in pun: c.libre()
     im = np.where(pes[:, None] > 0.02, acc / np.maximum(pes[:, None], 1e-6), np.nan).reshape(H, W, 3); cob = float((pes > 0.02).mean())
@@ -235,7 +235,9 @@ def rellenar(img):
         pv.append(a.reshape(h, 2, ww, 2, -1).sum((1, 3))); pw.append(b.reshape(h, 2, ww, 2, -1).sum((1, 3)))
     f = pv[-1] / np.maximum(pw[-1], 1e-6)
     for a, b in zip(pv[-2::-1], pw[-2::-1]):
-        up = np.repeat(np.repeat(f, 2, 0), 2, 1)[:a.shape[0], :a.shape[1]]; wt = np.clip(b, 0, 1); f = a / np.maximum(b, 1e-6) * wt + up * (1 - wt)
+        up = np.repeat(np.repeat(f, 2, 0), 2, 1)
+        if max(up.shape[:2]) > 4: up = ndimage.uniform_filter(up, (3, 3, 0), mode="nearest")      # (24 dic) lo que no se vio, difuminado: salía a cuadrados
+        up = up[:a.shape[0], :a.shape[1]]; wt = np.clip(b, 0, 1); f = a / np.maximum(b, 1e-6) * wt + up * (1 - wt)
     return f
 
 

@@ -75,29 +75,39 @@ def _lab(c):
 
 
 def partir(im, li, px, celda=0.10, minimo=0.6):
-    """(24 dic) ¿hay dos suelos distintos (la cocina con baldosa y el salón con tarima)? Se separan los trozos libres en dos colores y se busca la línea recta (o la esquina) que los parte limpiamente
-    → dict(rect=(x0, x1, y0, y1) en metros desde abajo a la izquierda, con None donde llega a la pared; acierto; salto; trozos) o None. El rectángulo es el suelo más pequeño de los dos"""
+    """(24 dic) ¿hay dos suelos distintos (la cocina con baldosa y el salón con tarima)? Se separan los trozos libres por colores y se busca la línea recta (o la esquina) que los parte limpiamente
+    → dict(rect=(x0, x1, y0, y1) en metros desde abajo a la izquierda, con None donde llega a la pared; acierto; salto; trozos) o None. El rectángulo es el suelo más pequeño de los dos.
+    Con dos colores no siempre basta: la tarima junto a la ventana sale tan gris como la baldosa. Entonces se prueba con tres y con cuatro, a ver si uno de ellos llena él solo un lado"""
+    r = _partir(im, li, px, celda, minimo, 2)
+    for n in (3, 4):
+        if r is None: r = _partir(im, li, px, celda, minimo, n)
+    return r
+
+
+def _partir(im, li, px, celda, minimo, colores):
     from scipy.cluster.vq import kmeans2
     n = max(3, int(celda * px)); h, w = li.shape; H, W = h // n, w // n; v = li[h - H * n:, :W * n].reshape(H, n, W, n).mean((1, 3)) > 0.85; k = int(v.sum())
     if k * celda * celda < 2 * minimo: return None
     a = np.asarray(im)[h - H * n:, :W * n].reshape(H, n, W, n, 3).transpose(0, 2, 1, 3, 4).reshape(H, W, n * n, 3); C = np.zeros((H, W, 3)); C[v] = _lab(np.median(a[v], 1)); F = C[v] * [0.45, 1.0, 1.0]                                       # la claridad cuenta menos: cambia con la luz
-    M, l = kmeans2(F, F[np.argsort(F @ np.linalg.svd(F - F.mean(0), full_matrices=False)[2][0])[[len(F) // 8, 7 * len(F) // 8]]], minit="matrix"); d = float(np.linalg.norm(M[0] - M[1])); s_ = float(np.median(np.linalg.norm(F - M[l], axis=1)))
-    if d < 11 or d < 2.2 * s_ or min(np.bincount(l, minlength=2)) * celda * celda < minimo: return None
-    E = np.zeros((H, W)); E[v] = np.where(l == 1, 1.0, -1.0); E = E[::-1]; vv = v[::-1]; S = np.pad(E.cumsum(0).cumsum(1), ((1, 0), (1, 0))); N = np.pad(vv.astype(float).cumsum(0).cumsum(1), ((1, 0), (1, 0))); q = lambda Z, y0, y1, x0, x1: Z[y1, x1] - Z[y0, x1] - Z[y1, x0] + Z[y0, x0]; me = None; tot = S[H, W]
-    def prueba(y0, y1, x0, x1, pena):
-        nonlocal me
-        nn = q(N, y0, y1, x0, x1)
-        if nn * celda * celda < minimo or (k - nn) * celda * celda < minimo: return
-        su = q(S, y0, y1, x0, x1); ac = (k + abs(su - (tot - su))) / (2 * k)      # dentro de un color y fuera del otro
-        if me is None or ac - pena > me[0]: me = (ac - pena, ac, y0, y1, x0, x1, nn)
-    for x in range(2, W - 1): prueba(0, H, 0, x, 0); prueba(0, H, x, W, 0)
-    for y in range(2, H - 1): prueba(0, y, 0, W, 0); prueba(y, H, 0, W, 0)
-    for x in range(3, W - 2):
-        for y in range(3, H - 2): prueba(0, y, 0, x, 0.03); prueba(0, y, x, W, 0.03); prueba(y, H, 0, x, 0.03); prueba(y, H, x, W, 0.03)
-    if me is None or me[1] < 0.90: return None
-    _, ac, y0, y1, x0, x1, nn = me; m = np.zeros((H, W), bool); m[y0:y1, x0:x1] = True; Cf = C[::-1]; r = max(2, int(round(0.4 / celda))); cerca = ndimage.binary_dilation(m, iterations=r) & ndimage.binary_dilation(~m, iterations=r) & vv; A, B = Cf[cerca & m], Cf[cerca & ~m]
+    e = np.argsort(F @ np.linalg.svd(F - F.mean(0), full_matrices=False)[2][0]); M, l = kmeans2(F, F[e[[int(len(F) * (2 * i + 1) / (2 * colores)) if colores > 2 else (len(F) // 8, 7 * len(F) // 8)[i] for i in range(colores)]]], minit="matrix"); s_ = float(np.median(np.linalg.norm(F - M[l], axis=1))); vv = v[::-1]; N = np.pad(vv.astype(float).cumsum(0).cumsum(1), ((1, 0), (1, 0))); q = lambda Z, y0, y1, x0, x1: Z[y1, x1] - Z[y0, x1] - Z[y1, x0] + Z[y0, x0]; me = None
+    for g_ in range(1 if colores == 2 else colores):                          # ese color a un lado, y los demás al otro
+        d = float(np.linalg.norm(M[0] - M[1])) if colores == 2 else float(np.linalg.norm(M[g_] - F[l != g_].mean(0))) if (l != g_).any() else 0.0; nn_ = int((l == g_).sum())
+        if d < 11 or d < 2.2 * s_ or min(nn_, k - nn_) * celda * celda < minimo: continue
+        E = np.zeros((H, W)); E[v] = np.where(l == g_, 1.0, -1.0); S = np.pad(E[::-1].cumsum(0).cumsum(1), ((1, 0), (1, 0))); tot = S[H, W]
+        def prueba(y0, y1, x0, x1, pena):
+            nonlocal me
+            nn = q(N, y0, y1, x0, x1)
+            if nn * celda * celda < minimo or (k - nn) * celda * celda < minimo: return
+            su = q(S, y0, y1, x0, x1); ac = (k + abs(su - (tot - su))) / (2 * k)      # dentro de un color y fuera del otro
+            if me is None or ac - pena > me[0]: me = (ac - pena, ac, y0, y1, x0, x1, nn, d)
+        for x in range(2, W - 1): prueba(0, H, 0, x, 0); prueba(0, H, x, W, 0)
+        for y in range(2, H - 1): prueba(0, y, 0, W, 0); prueba(y, H, 0, W, 0)
+        for x in range(3, W - 2):
+            for y in range(3, H - 2): prueba(0, y, 0, x, 0.03); prueba(0, y, x, W, 0.03); prueba(y, H, 0, x, 0.03); prueba(y, H, x, W, 0.03)
+    if me is None or me[1] < (0.90 if colores == 2 else 0.93): return None
+    _, ac, y0, y1, x0, x1, nn, d = me; m = np.zeros((H, W), bool); m[y0:y1, x0:x1] = True; Cf = C[::-1]; r = max(2, int(round(0.4 / celda))); cerca = ndimage.binary_dilation(m, iterations=r) & ndimage.binary_dilation(~m, iterations=r) & vv; A, B = Cf[cerca & m], Cf[cerca & ~m]
     salto = float(np.linalg.norm((np.median(A, 0) - np.median(B, 0)) * [0.45, 1, 1])) if min(len(A), len(B)) >= 4 else None      # junto a la línea el cambio es de golpe; la luz de una ventana cambia poco a poco
-    if salto is not None and salto < 0.55 * d: return None
+    if salto is not None and salto < 0.55 * d or colores > 2 and (salto is None or salto < 0.7 * d): return None
     if nn > k / 2 and (y0 == 0 and y1 == H or x0 == 0 and x1 == W):           # siempre el más pequeño (si es media planta, el otro lado)
         if y0 == 0 and y1 == H: x0, x1 = (x1, W) if x0 == 0 else (0, x0)
         else: y0, y1 = (y1, H) if y0 == 0 else (0, y0)

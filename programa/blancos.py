@@ -42,7 +42,8 @@ def _pintar(o, c):
     c = [int(v) for v in np.clip(c, 0, 244)]
     for e in ("color", "color_frente", "color_lados"):
         if o.get(e): o[e] = list(c)
-    o["madera"] = False; o.pop("chapa", None)
+    o["madera"] = False; o.pop("chapa", None); t = o.get("color_tapa")
+    if t and max(t) - min(t) < 0.16 * max(t) and sum(t) > 0.35 * sum(c): o["color_tapa"] = list(c)      # (24 dic) una tapa gris encima de un mueble blanco es blanca: a la sombra y con cosas encima. Si es de madera o negra, se queda
     for p in o.get("paneles") or []:
         if p.get("color") and p["tipo"] != "hueco": p["color"] = list(c); p["madera"] = False
 
@@ -66,6 +67,36 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
         if cl < 1.15: o["_claro"] = [float(np.clip(cl, 0.92, 1.06) * v) for v in np.exp(0.6 * (l - l.mean()))]; _pintar(o, np.array([228, 226, 220.0]) * o["_claro"])      # como la pared, un poco más clara o más oscura
         else: m = np.array(c0, float); c = m.mean() + 0.3 * (m - m.mean()); _pintar(o, c * max(1.0, 214 / c.mean()))      # junto a una pared oscura: blanco roto
     return n
+
+
+def encimera_sin_reflejos(t, esc, cams, X, N, fotos=90):
+    """(24 dic) una encimera oscura refleja la ventana y el techo: en casi todas las fotos sale gris clara, y así se dibujaba. Los reflejos solo suman luz: comparada con la pared de al lado en la misma foto, manda el tramo
+    donde menos brilla (el de debajo de la ventana es un espejo) → el color nuevo, o None si no hace falta o no hay fotos bastantes"""
+    E = esc.get("encimeras") or []; W = {w["nombre"]: w for w in esc["paredes"]}; H = float(esc["medidas"]["alto"]); R = []; P_ = []
+    if not E or E[0].get("material") and (E[0].get("que") or "liso") != "liso": return None
+    r = np.random.default_rng(0)
+    for q in E:
+        w = W.get(q["pared"])
+        if not w: continue
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; e = e / max(1e-6, float(np.hypot(*e))); n = np.array([e[1], -e[0]]); d = X[:, :2] - a; u, s = d @ e, d @ n; s = -s if np.median(s) < 0 else s; P = X[(u > q["u0"] + 0.05) & (u < q["u1"] - 0.05) & (s > 0.08) & (s < q["prof"] - 0.05) & (np.abs(X[:, 2] - q["z"]) < 0.025) & (np.abs(N[:, 2]) > 0.9)]
+        c = a + e * (q["u0"] + q["u1"]) / 2; Q = _lado(dict(caja=dict(cx=float(c[0]), cy=float(c[1]), sx=q["u1"] - q["u0"], sy=2 * q["prof"], yaw=math.atan2(e[1], e[0]))), X, esc["paredes"], H)
+        if len(P) < 60 or len(Q) < 80: continue
+        P, Q = (Z[r.choice(len(Z), min(260, len(Z)), replace=False)].astype(float) for Z in (P, Q)); cen = P.mean(0); K = []
+        for cm in sorted(cams, key=lambda cm: float(np.linalg.norm(np.asarray(cm.C) - cen)))[: 4 * fotos][::2]:
+            ok, u1, v1, _ = g.visibles(cm, P)
+            if ok.sum() < 10: cm._prof = None; continue
+            o2, u2, v2, _ = g.visibles(cm, Q); cm._prof = None
+            if o2.sum() < 10: continue
+            im = cm.imagen(); A, B = g.muestrear(im, u1[ok], v1[ok]), g.muestrear(im, u2[o2], v2[o2]); cm.libre(); l = B.mean(1); B = np.median(B[(l >= np.percentile(l, 25)) & (l <= np.percentile(l, 85))], 0)
+            if B.min() < 30 or B.max() > 250: continue
+            q_ = np.median(A, 0) / B
+            if q_.mean() < 1.1: K.append(q_)
+        if len(K) >= 5: R.append(np.percentile(np.array(K), 40, axis=0))
+        P_.append(w.get("color_liso"))
+    if not R or not any(P_): return None
+    k = min(R, key=lambda x: float(x.mean())); pared = np.median(np.array([p for p in P_ if p], float), 0); c = np.maximum(k * pared, 30); c0 = np.array(E[0]["color"][:3], float)
+    if c.mean() > 0.78 * c0.mean(): return None
+    m = c.mean(); c = m + 0.4 * (c - m); return [int(v) for v in c]
 
 
 def rematar(t, esc):
@@ -166,3 +197,28 @@ def salto_en(esc, cams, z, fotos=70, ancho=0.20, lejos=0.16, tapan=()):
     if len(R[1]) < 12: return None
     T = np.array(R[1]); q = np.array([np.median(T[T[:, 0] == k, 1:], 0) for k in np.unique(T[:, 0])]); m = np.median(q, 0); l = q.mean(1); F = np.concatenate([np.array(R[j])[:, 1:].mean(1) for j in (0, 2) if R[j]]) if R[0] or R[2] else np.zeros(1)
     return dict(claro=round(float(np.exp(m.mean())), 3), color=[round(float(np.exp(v)), 3) for v in m], parejo=round(float(np.mean(np.sign(l) == np.sign(np.median(l)))), 2), fuerte=round(float(np.mean(np.abs(q).max(1) > 0.06)), 2), fondo=round(float(np.median(np.abs(F))), 3), trozos=len(q), n=len(T))
+
+
+def color_en_fotos(esc, cams, w, paso=0.08, fotos=70, delante=0.05):
+    """(24 dic) el color de una pared que en la foto enderezada no enseña ni un trozo limpio (una ventana grande, un armario delante…): se mira punto a punto en las fotos sueltas, donde de verdad asoma.
+    Antes se le ponía el color de las demás, y una pared morada salía blanca → (color, metros cuadrados vistos) o None"""
+    from PIL import Image
+    H = float(esc["medidas"]["alto"]); a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6); G = []
+    for u in np.arange(0.08, L - 0.05, paso):
+        for z in np.arange(0.35, H - 0.12, paso):
+            if any(h["u0"] - 0.10 < u < h["u1"] + 0.10 and h.get("z0", 0) - 0.10 < z < h["z1"] + 0.10 for k in ("ventanas", "puertas", "vanos", "cuadros", "chimeneas", "espejos") for h in (w.get(k) or [])): continue
+            G.append((*(a + e * u), z))
+    if len(G) < 10: return None
+    G = np.array(G); C = [[] for _ in G]
+    for c in cams[::max(1, len(cams) // fotos)]:
+        ok, u, v, _ = g.visibles(c, G, 0.02, delante); c._prof = None
+        if ok.sum() < 6: continue
+        im = np.asarray(Image.fromarray(c.imagen()).reduce(4), np.float32); c.libre(); ga = np.array(getattr(c, "gan", np.ones(3)), float); I = np.where(ok)[0]; x, y = (u[ok] / 4).astype(int), (v[ok] / 4).astype(int); h, n = im.shape[:2]; m = (x > 1) & (y > 1) & (x < n - 2) & (y < h - 2)
+        for i, xx, yy in zip(I[m], x[m], y[m]):
+            q = im[yy - 2:yy + 3, xx - 2:xx + 3].reshape(-1, 3)
+            if q.mean(1).std() < 5 and 18 < q.mean() < 246: C[i].append(np.median(q, 0) * ga)
+    P = np.array([np.median(q, 0) for q in C if len(q) >= 2])
+    if len(P) < 25: return color_en_fotos(esc, cams, w, paso, fotos, 0.24) if delante < 0.1 else None      # el antepecho de una ventana sale un palmo hacia dentro
+    l = np.log(np.maximum(P, 6)); cr = l - l.mean(1, keepdims=True); n = [((np.abs(cr - c).max(1) < 0.09) & (np.abs(l.mean(1) - b) < 0.4)).sum() for c, b in zip(cr, l.mean(1))]; k = int(np.argmax(n)); m = (np.abs(cr - cr[k]).max(1) < 0.09) & (np.abs(l.mean(1) - l[k].mean()) < 0.4)      # el tono que más se repite
+    if m.sum() < 20 or m.mean() < 0.22: return None
+    Q = P[m]; b = Q.mean(1); return [int(v) for v in np.clip(np.median(Q[b >= np.percentile(b, 35)], 0), 0, 250)], round(float(m.sum() * paso * paso), 2)
