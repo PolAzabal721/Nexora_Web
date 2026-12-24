@@ -30,14 +30,15 @@ def a_pared(p, B):
 
 def cara_frente(b, B, cama=False):
     """la cara contraria a la que está pegada a la pared; si dudan dos, manda la larga (la cama, al revés: los pies son una cara corta)"""
-    ex, ey = b["sx"] / 2, b["sy"] / 2; op = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}; mejor = None
+    ex, ey = b["sx"] / 2, b["sy"] / 2; op = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}; L = []
     for k, (nx, ny) in CARAS.items():
         ancho = b["sx"] if ny else b["sy"]; otro = b["sy"] if ny else b["sx"]
         if cama and ancho > otro * 1.12: continue
         d = max(0.0, a_pared(esquina_mundo(b, nx * ex, ny * ey), B))
-        coste = d - (0 if cama else 0.18 * (ancho >= otro * 1.12)) + (0 if cama else 0.18 * (otro >= ancho * 1.12))
-        if mejor is None or coste < mejor[0]: mejor = (coste, op[k])
-    return mejor[1]
+        coste = d - (0 if cama else 0.18 * (ancho >= otro * 1.12)) + (0 if cama else 0.18 * (otro >= ancho * 1.12)); L.append((d, coste, op[k]))
+    m = min(q[0] for q in L)                                                  # (24 dic) tocando una sola pared no hay duda: la nevera, algo más honda que ancha, se quedaba de lado
+    if not cama and m < 0.06 and sum(q[0] < 0.15 for q in L) == 1: return min(L)[2]
+    return min(L, key=lambda q: q[1])[2]
 
 
 # ------------------------------------------------------------------ juntas de puertas y cajones en la foto del frente
@@ -828,7 +829,7 @@ def al_ras(esc):
         if B.get("muros"):                                                    # (24 dic) con la planta real: derecho, sin meterse en la pared y arrimado si se quedaba a un palmo
             import habitacion
             if abs(d) <= math.radians(16) and a_pared((b["cx"], b["cy"]), B) <= 0.5 * max(b["sx"], b["sy"]) + 0.4: b["yaw"] = k * math.pi / 2
-            habitacion.meter(b, B["muros"], pegar=0.0 if o["tipo"] == "cama" else 0.22); continue
+            habitacion.meter(b, B["muros"], pegar=0.0 if o["tipo"] == "cama" else 0.22, frente_fijo=o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico")); continue
         if abs(d) > math.radians(16) or (abs(d) < 1e-3 and not pega) or a_pared((b["cx"], b["cy"]), B) > 0.5 * max(b["sx"], b["sy"]) + 0.3: continue
         b["yaw"] = k * math.pi / 2; ex, ey = (b["sx"], b["sy"]) if k % 2 == 0 else (b["sy"], b["sx"])
         b["cx"] = float(np.clip(b["cx"], B["x0"] + ex / 2, B["x1"] - ex / 2)) if ex < B["x1"] - B["x0"] else b["cx"]; b["cy"] = float(np.clip(b["cy"], B["y0"] + ey / 2, B["y1"] - ey / 2)) if ey < B["y1"] - B["y0"] else b["cy"]
@@ -933,13 +934,25 @@ def maderas_a_juego(t, objs):
         t.log(f"madera a juego: {len(set(x[1]['id'] for x in g_['x']))} muebles → {c}")
 
 
+def aparatos_colgados(t, esc):
+    """(24 dic) la caldera, el microondas o la campana los llama «armario»: se mira su frente de cerca y, si lo son, se dibujan con su foto"""
+    if not esc.get("encimeras") or not CFG.get("aparato_con_foto", True): return
+    for o in esc["objetos"]:
+        fr = (o.get("texturas") or {}).get(o.get("frente"))
+        if o["tipo"] not in ("armario", "mueble_bajo", "estanteria") or o["caja"]["z0"] < 0.9 or not fr or max(o["caja"]["sx"], o["caja"]["sy"]) > 1.1: continue
+        import verificador as ve
+        f_ = Image.open(t.ruta("texturas", fr)).convert("RGB"); q_, p_ = ve.elegir([[f_, f_]], {"caldera": "a gas boiler with a control panel", "calentador": "a water heater", "microondas": "a microwave oven", "campana": "a kitchen range hood", "mueble": "a wooden kitchen cabinet door", "mueble2": "a white kitchen cabinet door", "abierto": "open kitchen shelves", "pared": "a plain wall"})
+        if q_ in ("caldera", "calentador", "microondas", "campana") and p_ > 0.55: c0 = [int(v) for v in np.median(np.asarray(f_).reshape(-1, 3), 0)]; o.update(tipo="electrodomestico", estilo=q_, foto_aparato=fr, color=c0); o.pop("paneles", None); t.log(f"{o.get('nombre')}: es {q_} ({p_:.2f}), con su foto")
+
+
 def cocina_a_juego(t, esc):
     """(24 dic) los muebles de una misma cocina llevan el mismo frente: el de abajo está en sombra y con luz de bombilla y salía naranja al lado del de arriba"""
     if not esc.get("encimeras"): return
     O = [o for o in esc["objetos"] if o["tipo"] in ("armario", "mueble_bajo") and (o.get("bajo_encimera") or o["caja"]["z0"] > 0.9) and o.get("paneles")]; P = [(o, p) for o in O for p in o["paneles"] if p.get("color") and p["tipo"] in ("puerta", "cajon")]
     if len(O) < 2 or len(P) < 3: return
     C = np.array([p["color"] for _, p in P], float); T = C / np.maximum(1, C.sum(1, keepdims=True)); A = np.array([(p["u1"] - p["u0"]) * (p["v1"] - p["v0"]) * max(o["caja"]["sx"], o["caja"]["sy"]) * (o["caja"]["z1"] - o["caja"]["z0"]) for o, p in P]); mad = np.array([es_de_madera(c) for c in C]); quedan = np.ones(len(P), bool)
-    ig_ = np.array([[np.abs(T[a] - T[b]).max() < 0.03 or es_la_misma_pintura(C[a], C[b], 2.8) for b in range(len(P))] for a in range(len(P))])
+    ig_ = np.array([[np.abs(T[a] - T[b]).max() < 0.03 and 0.8 < C[a].sum() / max(1.0, C[b].sum()) < 1.25 or es_la_misma_pintura(C[a], C[b], 2.8) for b in range(len(P))] for a in range(len(P))])
+    GR_ = []
     for _ in range(2):                                                        # dos grupos como mucho (los de abajo de un color y los de arriba de otro)
         if quedan.sum() < 3: break
         k0 = max(np.where(quedan)[0], key=lambda k: A[ig_[k] & quedan].sum()); ig = ig_[k0] & quedan
@@ -951,7 +964,18 @@ def cocina_a_juego(t, esc):
                 o["color_frente"] = list(c); o["madera"] = bool(es_m)
                 if not o.get("casco"): o["color_lados"] = list(c)
                 if o.get("color_tapa") and es_de_madera(o["color_tapa"]): o["color_tapa"] = list(c)
-        t.log(f"cocina a juego: {int(ig.sum())} frentes → {c}{' (madera)' if es_m else ''}")
+        GR_.append((c, bool(es_m), float(A[ig].sum()))); t.log(f"cocina a juego: {int(ig.sum())} frentes → {c}{' (madera)' if es_m else ''}")
+    if not GR_: return
+    for o in O:                                                               # los que no casan con ninguno: el mismo frente mal visto (en sombra, tapado…)
+        k_ = [k for k in np.where(quedan)[0] if P[k][0] is o]
+        if not k_ or A[k_].sum() < 0.5 * sum(A[k] for k in range(len(P)) if P[k][0] is o): continue
+        c0 = np.average(C[k_], axis=0, weights=A[k_]); c, es_m, _ = min(GR_, key=lambda z: _parecido(z[0], c0))
+        for k in k_: P[k][1]["color"] = list(c); P[k][1]["madera"] = es_m
+        o["color_frente"] = list(c); o["madera"] = es_m; o["color_lados"] = list(c) if not o.get("casco") else o.get("color_lados"); t.log(f"  {o.get('nombre')}: se ve de otro color ({[int(v) for v in c0]}), pero es de la misma cocina")
+    for o in esc["objetos"]:                                                  # y los que no tienen frente a la vista, igual que los demás
+        if o["tipo"] not in ("armario", "mueble_bajo") or not (o.get("bajo_encimera") or o["caja"]["z0"] > 0.9) or any(p.get("color") for p in o.get("paneles") or [] if p["tipo"] in ("puerta", "cajon")): continue
+        for p in o.get("paneles") or []: p["color"] = list(GR_[0][0]); p["madera"] = GR_[0][1]
+        o["color"], o["color_frente"], o["madera"] = list(GR_[0][0]), list(GR_[0][0]), GR_[0][1]
 
 
 def luz_en(ims_, q, m=0.06):
@@ -1118,7 +1142,7 @@ def ejecutar(t, esc, cams, crudo):
             if o["estilo"] is None: o.pop("estilo")
         if CFG.get("detalle_paneles", True) and (tp in ("armario", "mueble_bajo", "estanteria") and not o.get("balda") or (tp == "mesita" and o.get("estilo") == "cajonera")):
             fr = o["frente"]; an = b["sx"] if fr[0] == "y" else b["sy"]; al = b["z1"] - b["z0"]; bf = b
-            if o.get("bajo_encimera") and id(o) in FOTOFR: bf = dict(b); vi_ = FOTOFR[id(o)]; Q_ = np.array([esquina_mundo(vi_, sx * vi_["sx"] / 2, sy * vi_["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]); nf = np.array([math.sin(b["yaw"]), -math.cos(b["yaw"])]); dl = float((Q_ @ nf).max() - (np.array([b["cx"], b["cy"]]) @ nf + b["sy"] / 2)); bf["cx"] += float(nf[0] * np.clip(dl, -0.3, 0.3)); bf["cy"] += float(nf[1] * np.clip(dl, -0.3, 0.3))   # mismo ancho, en el plano donde se vio
+            if o.get("bajo_encimera") and id(o) in FOTOFR and not o.get("frente_medido"): bf = dict(b); vi_ = FOTOFR[id(o)]; Q_ = np.array([esquina_mundo(vi_, sx * vi_["sx"] / 2, sy * vi_["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]); nf = np.array([math.sin(b["yaw"]), -math.cos(b["yaw"])]); dl = float((Q_ @ nf).max() - (np.array([b["cx"], b["cy"]]) @ nf + b["sy"] / 2)); bf["cx"] += float(nf[0] * np.clip(dl, -0.3, 0.3)); bf["cy"] += float(nf[1] * np.clip(dl, -0.3, 0.3))   # mismo ancho, en el plano donde se vio
             c = g.cara(bf, fr); img, cob = g.textura_nitida(cams, *c[:5], normal=c[5], px_m=400); P = None
             if cob > 0.45:
                 nom = f"obj{o['id']}_frente.jpg"; Image.fromarray(img).save(t.ruta("texturas", nom), quality=93); o.setdefault("texturas", {})[fr] = nom; P, u0, u1 = frente_de_foto(img, an, al, sin_lo_de_delante(g.ULTIMA_MASCARA.copy(), o, objs, c))
@@ -1178,6 +1202,8 @@ def ejecutar(t, esc, cams, crudo):
     fo_ = [o["tirador"] for o in objs if o.get("tirador")]                    # los muebles de una misma cocina llevan el mismo tirador
     if fo_ and sum(bool(o.get("bajo_encimera")) for o in objs) > 1: k_ = max(set(fo_), key=fo_.count); [o.update(tirador=k_) for o in objs if o.get("tirador") or o.get("bajo_encimera") or (o["tipo"] == "armario" and o["caja"]["z0"] > 0.9)]
     maderas_a_juego(t, objs)
+    try: aparatos_colgados(t, esc)
+    except Exception as e_: t.log(f"aparatos colgados: {e_}")
     if CFG.get("cocina_a_juego", True): cocina_a_juego(t, esc)
     if CFG.get("lados_vistos", True):
         try: lados_vistos(t, esc, cams)

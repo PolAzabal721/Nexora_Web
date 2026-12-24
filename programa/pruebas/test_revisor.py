@@ -55,3 +55,8 @@ def test_la_tapa_a_su_altura():
 
 def test_dar_fondo_hacia_la_pared():
     o = dict(tipo="armario", caja=dict(cx=0, cy=1.0, sx=1.2, sy=.04, yaw=0.0, z0=1.4, z1=2.3)); assert rv.dar_fondo(o, np.array([[0, -1.0, 1.5]] * 3)) and abs(o["caja"]["sy"] - .30) < 1e-6 and abs(o["caja"]["cy"] - .15 - .98) < 1e-6
+
+
+def test_el_frente_va_en_su_plano():
+    y, z = np.meshgrid(np.arange(-.5, .5, .015), np.arange(0, .9, .015)); X = np.c_[np.full(y.size, .60), y.ravel(), z.ravel()]; N = np.tile([1.0, 0, 0], (len(X), 1)); o = dict(tipo="armario", caja=dict(cx=.27, cy=0, sx=.54, sy=1.0, yaw=0.0, z0=0, z1=.9))
+    assert rv.afinar_caras(o, X, N, np.array([[2.5, 0, 1.5]] * 3)) == 1 and abs(o["caja"]["cx"] + o["caja"]["sx"] / 2 - .60) < .006 and abs(o["caja"]["cx"] - o["caja"]["sx"] / 2) < .006

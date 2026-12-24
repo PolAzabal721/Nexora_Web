@@ -354,6 +354,27 @@ def dar_fondo(o, C):
     e = np.array([-math.sin(b["yaw"]), math.cos(b["yaw"])]) if k == "sy" else np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]); s = -1.0 if float(np.median((C[:, :2] - [b["cx"], b["cy"]]) @ e)) > 0 else 1.0; d = (f - b[k]) / 2 * s; b["cx"] = float(b["cx"] + e[0] * d); b["cy"] = float(b["cy"] + e[1] * d); b[k] = f; return True
 
 
+def afinar_caras(o, X, N, C, margen=0.13):
+    """las caras de un armario o un aparato que miran a las cámaras son planos con miles de puntos: la cara va exactamente ahí (los recuadros de las fotos la dejan unos centímetros dentro o fuera). La de detrás no se toca"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); ex, ey = np.array([c, s]), np.array([-s, c]); q = (np.hypot(X[:, 0] - b["cx"], X[:, 1] - b["cy"]) < 0.6 * math.hypot(b["sx"], b["sy"]) + 0.3) & (X[:, 2] > b["z0"] + 0.05) & (X[:, 2] < b["z1"] - 0.03); P, M = X[q], N[q]; hechas = 0
+    for e, f, k, l in ((ex, ey, "sx", "sy"), (ey, ex, "sy", "sx")):
+        for sg in (1.0, -1.0):
+            n = e * sg; d0 = b[k] / 2; cen = np.array([b["cx"], b["cy"]])
+            if float(np.median((C[:, :2] - cen) @ n)) < d0 + 0.1: continue     # esa cara no se ve
+            t = (P[:, :2] - cen) @ n; u = (P[:, :2] - cen) @ f; m = (np.abs(M[:, :2] @ n) > 0.8) & (np.abs(u) < b[l] / 2 - 0.02) & (np.abs(t - d0) < margen)
+            if m.sum() < 80: continue
+            H, E = np.histogram(t[m], bins=np.arange(d0 - margen, d0 + margen + 0.011, 0.01)); H = np.convolve(H, [1, 1, 1], "same"); area = max(1.0, b[l] * (b["z1"] - b["z0"]) / 0.0049); mejor = None
+            for i in np.argsort(-H)[:12]:                                     # el plano que más cara cubre; entre dos parecidos, el de fuera
+                if H[i] < 0.25 * H.max(): break
+                w = m & (np.abs(t - (E[i] + 0.005)) < 0.015); cub = len(np.unique(np.floor(np.c_[u[w], P[w, 2]] / 0.07).astype(int), axis=0)) / area
+                if cub > 0.15 and (mejor is None or cub > 1.25 * mejor[0] or cub > 0.8 * mejor[0] and E[i] > mejor[1] + 0.012): mejor = (cub, E[i], float(np.median(t[w])))
+            if mejor is None: continue
+            d = mejor[2] - d0
+            if b[k] + d < 0.12: continue
+            b[k] = float(b[k] + d); b["cx"] = float(b["cx"] + n[0] * d / 2); b["cy"] = float(b["cy"] + n[1] * d / 2); hechas += 1
+    return hechas
+
+
 def tipo_de(o, r, a):
     """qué clase de mueble es una caja del revisor"""
     gr = r["gr"][a]; alto, l, w = o["z1"], max(o["sx"], o["sy"]), min(o["sx"], o["sy"])
@@ -403,7 +424,9 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
             except Exception: pass
         out.append(n)
     for o in out:
-        if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and not o.get("balda") and not o.get("columna"): dar_fondo(o, r["V"].C)
+        if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and not o.get("balda") and not o.get("columna"):
+            if N is not None: afinar_caras(o, X, N, r["V"].C)
+            dar_fondo(o, r["V"].C)
     if N is not None:
         for o in out:
             if o["tipo"] in ("mesa", "mesita", "mueble_bajo") or o["tipo"] in ("armario", "estanteria") and o["caja"]["z1"] < 1.35: afinar_tapa(o["caja"], X, N)

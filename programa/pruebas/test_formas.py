@@ -456,3 +456,9 @@ def test_armario_colgado_muy_alto(monkeypatch):
     assert eo.filtrar_sobrantes([alto, suelo]) == [alto, suelo]   # apagado por defecto
     monkeypatch.setitem(eo.CFG, "armario_z0_max", 1.4)
     assert eo.filtrar_sobrantes([alto, suelo]) == [suelo]
+
+
+def test_arrimar_sin_mover_el_frente():
+    import habitacion as hb
+    M = [(2.0, 2.0, 2.0, -2.0)]; b = dict(cx=1.60, cy=0.0, sx=.50, sy=1.0, yaw=0.0, z0=0, z1=.9)      # pared en x = 2; el frente mira a −x en 1,35 y detrás quedan 15 cm
+    hb.meter(b, M, pegar=.22, frente_fijo=True); assert abs(b["cx"] - b["sx"] / 2 - 1.35) < 1e-6 and abs(b["cx"] + b["sx"] / 2 - 1.996) < 1e-6

@@ -245,8 +245,9 @@ def rayo(p, d, M):
 def _planta_caja(b): c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); return np.array([[b["cx"] + c * x - s * y, b["cy"] + s * x + c * y] for x in (-b["sx"] / 2, b["sx"] / 2) for y in (-b["sy"] / 2, b["sy"] / 2)])
 
 
-def meter(b, M, pegar=0.0, holgura=0.004):
-    """mueve la caja lo justo para que no se meta en ninguna pared; con «pegar», el mueble que se queda a menos de esa distancia se arrima. → metros movidos"""
+def meter(b, M, pegar=0.0, holgura=0.004, frente_fijo=False):
+    """mueve la caja lo justo para que no se meta en ninguna pared; con «pegar», el mueble que se queda a menos de esa distancia se arrima. → metros movidos.
+    frente_fijo (armarios y aparatos): el frente está bien medido y no se mueve; lo que se ajusta es el fondo"""
     total = 0.0
     for _ in range(3):
         mov = 0.0
@@ -256,6 +257,9 @@ def meter(b, M, pegar=0.0, holgura=0.004):
             if d.min() < holgura - 1e-4 and d.max() > 0.02 and d.max() > -0.8 * d.min(): k = holgura - d.min()
             elif 0 < d.min() < pegar and sol > 0.5 * (u.max() - u.min()): k = holgura - d.min()
             else: continue
+            if frente_fijo:
+                c_, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); q = "sx" if abs(c_ * n[0] + s_ * n[1]) > 0.98 else "sy" if abs(-s_ * n[0] + c_ * n[1]) > 0.98 else None
+                if q and b[q] - k > max(0.10, 0.55 * b[q]): b[q] = float(b[q] - k); b["cx"], b["cy"] = float(b["cx"] + n[0] * k / 2), float(b["cy"] + n[1] * k / 2); mov += abs(k); continue
             b["cx"], b["cy"] = float(b["cx"] + n[0] * k), float(b["cy"] + n[1] * k); mov += abs(k)
         total += mov; pegar = 0.0
         if mov < 0.003: break

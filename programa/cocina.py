@@ -9,28 +9,67 @@ from comun import CFG
 APARATOS = {"washing machine": "lavadora", "dishwasher": "lavavajillas", "oven": "horno", "refrigerator": "nevera", "microwave": "horno"}
 
 
-def rejilla(im, vista, px, dmin=0.06, dmax=0.42):
-    """azulejo liso con juntas: el periodo de las rayas finas en cada dirección → dict(ancho, alto, color, junta, claridad) o None"""
-    a = im.astype(np.float32) @ np.array([0.3, 0.59, 0.11], np.float32); m = vista; k = max(2, int(0.008 * px)); per = []; mk = []
-    if m.mean() < 0.15: return None
+def _rayas(im, vista, px):
+    """cuánto parece cada píxel una junta (raya fina más clara o más oscura que lo de sus dos lados), en vertical y en horizontal, y su perfil a lo largo de la franja"""
+    a = im.astype(np.float32) @ np.array([0.3, 0.59, 0.11], np.float32); k = max(2, int(0.008 * px)); R, P = [], []
     for eje in (1, 0):
-        r = np.abs(a - 0.5 * (np.roll(a, k, eje) + np.roll(a, -k, eje))) - 0.5 * np.abs(np.roll(a, k, eje) - np.roll(a, -k, eje)); s = np.where(m, a - 0.5 * (np.roll(a, k, eje) + np.roll(a, -k, eje)), np.nan); s[:, :k] = s[:, -k:] = np.nan
-        with np.errstate(all="ignore"):
-            import warnings
-            with warnings.catch_warnings(): warnings.simplefilter("ignore"); p = np.nanpercentile(s, 60, axis=1 - eje)
-        n = m.sum(1 - eje); p = np.where(np.isfinite(p) & (n > 0.25 * m.shape[1 - eje]), p, 0.0); p = p - ndimage.median_filter(p, int(0.05 * px) | 1); mk.append(p)
-        sg = 1 if np.percentile(p, 99) >= -np.percentile(p, 1) else -1; q = np.clip(p * sg, 0, None)   # junta más clara o más oscura que el azulejo
-        if q.max() < 2.0: return None
-        q = ndimage.gaussian_filter1d(np.minimum(q, np.percentile(q, 99.5)), max(1, 0.004 * px)); q = q - q.mean(); c = np.correlate(q, q, "full")[len(q) - 1:]; c = c / max(1e-6, c[0]) * len(q) / np.maximum(1, len(q) - np.arange(len(q))); i0, i1 = int(dmin * px), min(int(dmax * px), int(0.75 * len(q)))
-        pk = [i for i in range(i0, i1 - 1) if c[i] >= c[i - 1] and c[i] >= c[i + 1] and c[i] > 0.28]
-        if not pk: per.append(None); continue
-        top = max(c[i] for i in pk); per.append((next(i for i in pk if c[i] > 0.8 * top) / px, float(top), sg))
-    if per[0] is None and per[1] is None: return None
-    ref = per[0] or per[1]; an, al = (per[0] or per[1])[0], (per[1] or per[0])[0]
-    if max(an, al) / min(an, al) > 4: return None
-    if ref[1] < 0.5: return None
-    v = im[m].astype(float); l_ = v.mean(1); base = np.median(v, 0); ju = np.median(v[l_ > np.percentile(l_, 93) - 1e-3], 0) if ref[2] > 0 else np.median(v[l_ < np.percentile(l_, 7) + 1e-3], 0)
-    return dict(ancho=round(an, 3), alto=round(al, 3), color=[int(x) for x in base], junta=[int(x) for x in ju], claridad=round(ref[1], 2))
+        b, c = np.roll(a, k, eje), np.roll(a, -k, eje); s = np.where(np.sign(a - b) == np.sign(a - c), np.sign(a - b) * np.minimum(np.abs(a - b), np.abs(a - c)), 0.0); m = vista & np.roll(vista, k, eje) & np.roll(vista, -k, eje); s = np.where(m, np.clip(s, -40, 40), 0.0); R.append(s); n = m.sum(1 - eje); P.append((np.where(n > 0.12 * m.shape[1 - eje], s.sum(1 - eje) / np.maximum(n, 1), 0.0), n > 0.12 * m.shape[1 - eje]))
+    return R, P
+
+
+def _peine(perfiles, px, dmin, dmax, arm=4):
+    """el paso de las juntas de todas las franjas a la vez, por sus armónicos: una fila de rayas finas cada d tiene fuerza en 1/d, 2/d, 3/d… Vale el paso más largo que los tiene todos → (paso en metros, claridad 0-1, signo) o None"""
+    mejor = None; D = np.exp(np.linspace(math.log(dmin * px), math.log(dmax * px), 900)); fr = (np.arange(1, arm + 1)[None] / D[:, None]).ravel()
+    for sg in (1, -1):
+        S = np.zeros(len(D)); T = 0.0
+        for p, v in perfiles:
+            q = np.clip(p * sg, 0, None); q = np.where(v, q - ndimage.median_filter(q, int(0.05 * px) | 1), 0.0); q = np.clip(q, 0, None)
+            if v.sum() < 0.2 * px or q.max() < 1.5: continue
+            q = np.minimum(q, np.percentile(q[v], 99)); q = np.where(q > 0.18 * q.max(), q, 0.0); x = np.where(q > 0)[0]
+            if len(x) < 3: continue
+            A = np.abs(np.exp(-2j * np.pi * fr[:, None] * x[None]) @ q[x]) / q[x].sum(); ve = np.where(v)[0]; B = np.abs(np.exp(-2j * np.pi * fr[:, None] * ve[None]) @ np.ones(len(ve))) / len(ve); h = np.clip(A - B, 0, 1).reshape(-1, arm); h = h.mean(1) * np.clip((np.ptp(x) / D - 0.6) / 0.8, 0, 1); w = float(np.sqrt(v.sum())); S += w * h; T += w   # (B: lo que saldría solo por el tamaño de la franja)
+        if not T: continue
+        S /= T; m_ = S.max(); i = max(i for i in range(1, len(S) - 1) if S[i] >= 0.72 * m_ and S[i] >= S[i - 1] and S[i] >= S[i + 1]) if m_ > 0.2 and any(S[i] >= 0.72 * m_ and S[i] >= S[i - 1] and S[i] >= S[i + 1] for i in range(1, len(S) - 1)) else None
+        if i is not None and (mejor is None or S[i] > mejor[1]): mejor = (float(D[i] / px), float(S[i]), sg, D / px, S)
+    return mejor
+
+
+def rejilla(im, vista, px, dmin=0.06, dmax=0.42): return rejillas([(im, vista)], px, dmin, dmax)
+
+
+def rejillas(F, px, dmin=0.06, dmax=0.42):
+    """azulejo liso con juntas, con todas las franjas de la cocina a la vez → dict(ancho, alto, color, junta, claridad) o None. El color sale solo de las piezas que se ven con sus juntas (no de lo que hay delante)"""
+    F = [(im, v, *_rayas(im, v, px)) for im, v in F if v.mean() > 0.12]
+    if not F: return None
+    e = [_peine([f[3][k] for f in F], px, dmin, dmax) for k in (0, 1)]
+    if e[0] is None and e[1] is None: return None
+    an, al = (e[0] or e[1]), (e[1] or e[0])
+    if max(an[1], al[1]) < 0.3 or max(an[0], al[0]) / min(an[0], al[0]) > 4: return None
+    if e[0] and e[1]:                                                         # la franja es baja y se ven pocas filas: si una medida sencilla (cuadrado, 1 × 2, 1 × 3) encaja casi igual de bien, es esa
+        for k in (1.0, 0.5, 2.0, 1 / 3, 3.0):
+            d = an[0] * k; q = np.abs(np.log(al[3] / d)) < 0.06
+            if q.any() and al[4][q].max() > 0.72 * al[1]: al = (d, al[1], al[2]); break
+    sg = an[2] if an[1] >= al[1] else al[2]; C, J = [], []
+    for im, v, R, P in F:
+        h, w = v.shape; pos = []
+        for k, (d, n) in enumerate(((an[0] * px, w), (al[0] * px, h))):         # dónde caen las juntas en esta franja
+            q = np.clip(P[k][0] * sg, 0, None); q = ndimage.maximum_filter1d(q, 3); f = max(np.arange(0, d, 1.0), key=lambda f: q[np.round(np.arange(f, n, d)).astype(int).clip(0, n - 1)].mean()); pos.append(np.arange(f, n, d))
+        ju = np.clip(R[0] * sg, 0, None), np.clip(R[1] * sg, 0, None); u_ = [np.percentile(j_[v], 97) if v.any() else 0 for j_ in ju]
+        for a in range(len(pos[0]) - 1):
+            for b in range(len(pos[1]) - 1):
+                x0, x1, y0, y1 = pos[0][a], pos[0][a + 1], pos[1][b], pos[1][b + 1]; g_ = int(0.18 * (x1 - x0)), int(0.18 * (y1 - y0)); z = (slice(int(y0) + g_[1], int(y1) - g_[1]), slice(int(x0) + g_[0], int(x1) - g_[0]))
+                if v[z].mean() < 0.9: continue
+                lado = [ju[0][int(y0) + 3:int(y1) - 3, max(0, int(round(x)) - 2):int(round(x)) + 3].max(1).mean() > 0.35 * u_[0] for x in (x0, x1)] + [ju[1][max(0, int(round(y)) - 2):int(round(y)) + 3, int(x0) + 3:int(x1) - 3].max(0).mean() > 0.35 * u_[1] for y in (y0, y1)]
+                if sum(lado) < 3: continue
+                c = im[z].reshape(-1, 3).astype(float)
+                if np.percentile(np.abs(c - np.median(c, 0)).mean(1), 80) > 22: continue
+                C.append(np.median(c, 0)); q = im[int(y0) + 3:int(y1) - 3, max(0, int(round(x0)) - 2):int(round(x0)) + 3].astype(float)
+                if lado[0] and q.size: l_ = q.mean(2) * sg; J.append(np.median(q[np.arange(len(q)), l_.argmax(1)], 0))
+    if len(C) >= 3:
+        C = np.array(C); l_ = C.mean(1); c = np.median(C[(l_ >= np.percentile(l_, 35)) & (l_ <= np.percentile(l_, 90))], 0) if len(C) > 5 else np.median(C, 0); ju = np.median(J, 0) if len(J) > 2 else c + sg * 70
+    else:
+        v = np.concatenate([f[0][f[1]] for f in F]).astype(float); l_ = v.mean(1); c = np.median(v, 0); ju = np.median(v[l_ > np.percentile(l_, 93) - 1e-3], 0) if sg > 0 else np.median(v[l_ < np.percentile(l_, 7) + 1e-3], 0)
+    return dict(ancho=round(an[0], 3), alto=round(al[0], 3), color=[int(x) for x in c], junta=[int(np.clip(x, 0, 250)) for x in ju], claridad=round(max(an[1], al[1]), 2), piezas=len(C))
 
 
 def dibujar_azulejo(r, n=512):
@@ -149,6 +188,15 @@ def encimeras(t, esc, cams, cajas=None):
     usados = set(); COC = any(o["tipo"] == "electrodomestico" and (o.get("estilo") in ("horno", "cocina", "lavavajillas", "nevera", "lavadora") or o["caja"]["z1"] > 1.4) for o in objs) or any(o["tipo"] == "lavabo" and o.get("estilo") == "fregadero" for o in objs)
     TOPE, AZU = [], []                                                       # píxeles de todas las encimeras y de todas las franjas de azulejo: es la misma cocina, el color sale de todas juntas
     RI, TOM = esc.pop("_rincones", None) or [], []
+    try: z_ = np.load(t.ruta("nube.npz")); X_, N_ = z_["xyz"], z_["n"]
+    except Exception: X_ = None
+
+    def frente_real(a, eu, nor, u0, u1):
+        """a cuánto de la pared está el plano de las puertas de ese tramo, por los puntos (o None)"""
+        if X_ is None: return None
+        p = X_[:, :2] - a; d, u = p @ nor, p @ eu; m = (d > 0.40) & (d < 0.80) & (u > u0 + 0.05) & (u < u1 - 0.05) & (X_[:, 2] > 0.15) & (X_[:, 2] < 0.80) & (np.abs(N_[:, :2] @ nor) > 0.8)
+        if m.sum() < 400: return None
+        H, E = np.histogram(d[m], bins=np.arange(0.40, 0.811, 0.01)); H = np.convolve(H, [1, 1, 1], "same"); i = int(np.argmax(H)); return float(np.median(d[m][np.abs(d[m] - E[i] - 0.005) < 0.015])) if H[i] > 0.3 * m.sum() else None
     for w in esc["paredes"]:
         a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"]) - a))); eu = (np.array(w["b"], float) - a) / L; nor = np.array([eu[1], -eu[0]]); I = []
         for o in objs:
@@ -179,14 +227,13 @@ def encimeras(t, esc, cams, cajas=None):
             colg = any(o["tipo"] in ("armario", "mueble_bajo", "estanteria") and o["caja"]["z0"] > 1.1 and abs((np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a) @ nor) < 0.6 and T_[0][0] - 0.3 < (np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a) @ eu < T_[-1][1] + 0.3 for o in objs)
             if not con_ap and not (COC and colg and all(0.80 < q[3]["caja"]["z1"] < 1.02 for q in T_)): continue   # (24 dic) el tramo sin aparatos, con armarios colgados encima, también es cocina
             if sum(q[1] - q[0] for q in T_) < 0.8: continue
-            hs = [q[3]["caja"]["z1"] for q in T_ if q[3]["tipo"] != "electrodomestico"] or [0.92]; zt = float(np.clip(np.median(hs), 0.84, 0.97)); pr = float(np.clip(np.median([q[2] for q in T_]), 0.56, 0.80)); u0, u1 = T_[0][0], max(q[1] for q in T_)
+            hs = [q[3]["caja"]["z1"] for q in T_ if q[3]["tipo"] != "electrodomestico"] or [0.92]; zt = float(np.clip(np.median(hs), 0.84, 0.97)); u0, u1 = T_[0][0], max(q[1] for q in T_); fr_ = frente_real(a, eu, nor, u0, u1); pr = float(np.clip(fr_ + 0.02 if fr_ else np.median([q[2] for q in T_]), 0.52, 0.80))   # (24 dic) la encimera sobresale 2 cm de las puertas
             esq = {q_[0] for q_ in fin[2:]}; u0 = fin[0] if u0 < (fin[0] + 0.05 if fin[0] else (0.65 if 0 in esq else 0.35)) else u0; u1 = fin[1] if L - u1 < (L - fin[1] + 0.05 if fin[1] < L else (0.65 if 1 in esq else 0.35)) else u1
             for q, z in zip(T_, T_[1:]):                                      # vecinos: sin pisarse
                 if q[1] > z[0]: q[1] = z[0] = (q[1] + z[0]) / 2
                 elif z[0] - q[1] < 0.12: q[1] = z[0] = (q[1] + z[0]) / 2 if "electrodomestico" not in (q[3]["tipo"], z[3]["tipo"]) else (z[0] if q[3]["tipo"] != "electrodomestico" else q[1])
-            fr_ = None
             for q in T_:
-                o = q[3]; b = o["caja"]; c = a + eu * (q[0] + q[1]) / 2 + nor * (pr - 0.02) / 2; o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=float(max(0.2, q[1] - q[0])), sy=float(pr - 0.02), yaw=float(math.atan2(eu[1], eu[0])), z0=0.0, z1=zt - 0.038); o["frente"] = "y0"; usados.add(id(o)); o["bajo_encimera"] = True   # (−y propio = hacia la habitación)
+                o = q[3]; b = o["caja"]; c = a + eu * (q[0] + q[1]) / 2 + nor * (pr - 0.02) / 2; o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=float(max(0.2, q[1] - q[0])), sy=float(pr - 0.02), yaw=float(math.atan2(eu[1], eu[0])), z0=0.0, z1=zt - 0.038); o["frente"] = "y0"; usados.add(id(o)); o["bajo_encimera"] = True; o["frente_medido"] = bool(fr_)   # (−y propio = hacia la habitación)
             hu = []
             for o in objs:
                 if o["tipo"] != "lavabo": continue
@@ -218,9 +265,8 @@ def encimeras(t, esc, cams, cajas=None):
             # azulejo: la franja entre la encimera y los muebles altos
             z1 = min([o["caja"]["z0"] for o in objs if o["tipo"] in ("armario", "estanteria", "mueble_bajo") and o["caja"]["z0"] > zt + 0.3 and abs((np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a) @ nor) < 0.5] + [zt + 0.52]); z1 = float(np.clip(z1, zt + 0.4, zt + 0.7))
             im, cob = g.textura_nitida(cams, np.array([*(a + eu * u0), zt + 0.02]), np.array([*eu, 0.0]), np.array([0, 0, 1.0]), u1 - u0, z1 - zt - 0.02, normal=np.array([*nor, 0.0]), px_m=360, max_cams=12)
-            if cob > 0.15:
-                h_ = im.shape[0] // 2; q = im[:h_][g.ULTIMA_MASCARA[:h_]]; q = q if len(q) > 3000 else im[g.ULTIMA_MASCARA]; AZU.append(q[:: max(1, len(q) // 20000)]); r = rejilla(im, g.ULTIMA_MASCARA, 360)   # el color, de la mitad de arriba: abajo están la tostadora, la cafetera…
-                if r: n_ = f"{w['nombre']}_azulejo{len(esc['encimeras'])}.png"; Image.fromarray(dibujar_azulejo(r)).save(t.ruta("texturas", n_)); e["azulejo"] = dict(r, img=n_, z1=z1); t.log(f"  azulejo de {100 * r['ancho']:.0f} × {100 * r['alto']:.0f} cm, {r}")
+            e["_z1"] = z1
+            if cob > 0.12: AZU.append((im, g.ULTIMA_MASCARA.copy()))
     E_ = esc["encimeras"]
     def moda(L):
         """el color que más se repite entre todos los trozos (lo demás son cosas puestas encima, sombras y reflejos)"""
@@ -238,11 +284,10 @@ def encimeras(t, esc, cams, cajas=None):
                 if c_ and gr > 3.0: k_ = c_[0][0]; m_ = catalogo.material(k_); [e.update(material=dict(m_, id=k_)) for e in E_]; t.log(f"  encimera de {k_} ({c_[0][1]:.2f}; grano {gr:.1f}), color {col}")
             except Exception as e__: t.log(f"  encimera: {e__}")
         for e in E_: e["color"] = list(col)
-    az = max((e["azulejo"] for e in E_ if e.get("azulejo")), key=lambda q: q["claridad"], default=None)
+    az = rejillas(AZU, 360) if AZU else None                                  # (24 dic) el mismo azulejo en todas las paredes: se mide con todas a la vez
+    for e in E_: e["_z1"] = e.pop("_z1", e["z"] + 0.5)
     if az:
-        c = moda(AZU); az = dict(az, color=c)
-        if sum(az["junta"]) - sum(c) < 60: az["junta"] = [int(min(235, v + 0.75 * (205 - v))) for v in c]
-        Image.fromarray(dibujar_azulejo(az)).save(t.ruta("texturas", az["img"])); t.log(f"  azulejo de toda la cocina: {az['color']}, junta {az['junta']}")
-        for e in E_:
-            if not e.get("azulejo"): e["azulejo"] = dict(az, z1=e["z"] + 0.5)
-            else: e["azulejo"].update({k: az[k] for k in ("ancho", "alto", "color", "junta", "img")})
+        if abs(sum(az["junta"]) - sum(az["color"])) < 60: az["junta"] = [int(min(235, v + 0.75 * (205 - v))) for v in az["color"]]
+        az["img"] = "azulejo_cocina.png"; Image.fromarray(dibujar_azulejo(az)).save(t.ruta("texturas", az["img"])); t.log(f"  azulejo de la cocina: {100 * az['ancho']:.0f} × {100 * az['alto']:.0f} cm, {az['color']}, junta {az['junta']} (claridad {az['claridad']}, {az['piezas']} piezas vistas enteras)")
+        for e in E_: e["azulejo"] = dict(az, z1=e["_z1"])
+    for e in E_: e.pop("_z1", None)
