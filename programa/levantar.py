@@ -149,3 +149,13 @@ def rasgos(K, gr, S, F, VIS):
         else: z += [-9.0] * 5
         R[a] = z + [vis]
     return R
+
+
+def afinada(b, gr, S, fotos=2, peso=0.8, acuerdo=0.5, minimo=0.35):
+    """la medida de un mueble ya elegido, según todas las fotos que lo levantan: la caja del medio de las que lo apoyan → (caja, cuántas fotos, acuerdo) o None si son pocas o no se ponen de acuerdo"""
+    import revisor as rv
+    L = [(q, pisan(b, q["caja"])[0]) for q in S if rv.vale(gr, q["l"]) >= 1 and math.hypot(q["caja"][0] - b[0], q["caja"][1] - b[1]) < 0.6 * (b[2] + b[3])]; L = [(q, u) for q, u in L if u > minimo]
+    if len({q["f"] for q, u in L}) < fotos: return None
+    w = np.array([q["s"] * q["p"] ** 2 * u for q, u in L])
+    if w.sum() < peso: return None
+    m = media([q["caja"] for q, u in L], w); a = float(np.average([pisan(m, q["caja"])[0] for q, u in L], weights=w)); return (al_eje(m, b[4]), len({q["f"] for q, u in L}), a) if a >= acuerdo else None

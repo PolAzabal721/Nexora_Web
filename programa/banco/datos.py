@@ -12,7 +12,7 @@ def cifrar(f, salida, vid):
     subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", os.path.join(AQUI, "dibujos_publica.pem"), "-in", k, "-out", os.path.join(salida, vid + ".clave")], check=True); os.remove(k)
 
 
-def huellas(sel, r, n=4, margenes=(0.15, 0.45)):
+def huellas(sel, r, n=2, margenes=(0.15,)):
     """cada caja candidata recortada en sus n mejores fotos, con poco y con más alrededor → lo que ve el modelo en cada recorte, (cajas, n, márgenes, 768) en media precisión, y qué foto es"""
     import torch, revisor as rv, verificador as ve
     from PIL import Image
