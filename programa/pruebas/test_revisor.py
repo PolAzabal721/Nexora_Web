@@ -46,3 +46,12 @@ def test_mezclar_respeta_el_giro_de_la_caja():
 
 def test_modelo_guardado():
     m = rv.modelo(); assert m and m["elegir"]["corte"] > .2 and max(max(a["f"]) for a in m["arboles"]) < len(rv.NOMBRES) + len(rv.MIRADA)
+
+
+def test_la_tapa_a_su_altura():
+    g = np.stack(np.meshgrid(np.arange(-.5, .5, .02), np.arange(-.3, .3, .02)), -1).reshape(-1, 2); X = np.c_[g, np.full(len(g), .592)]; N = np.tile([0, 0, 1.0], (len(X), 1)); b = dict(cx=0, cy=0, sx=1.0, sy=.6, yaw=0.0, z0=0, z1=.55)
+    assert rv.afinar_tapa(b, X, N) and abs(b["z1"] - .592) < .004; b = dict(b, z1=.9); assert not rv.afinar_tapa(b, X, N) and b["z1"] == .9
+
+
+def test_dar_fondo_hacia_la_pared():
+    o = dict(tipo="armario", caja=dict(cx=0, cy=1.0, sx=1.2, sy=.04, yaw=0.0, z0=1.4, z1=2.3)); assert rv.dar_fondo(o, np.array([[0, -1.0, 1.5]] * 3)) and abs(o["caja"]["sy"] - .30) < 1e-6 and abs(o["caja"]["cy"] - .15 - .98) < 1e-6

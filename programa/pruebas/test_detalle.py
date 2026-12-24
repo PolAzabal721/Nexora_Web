@@ -198,3 +198,8 @@ def test_cocina_a_juego_con_luz_fria_y_calida():
     O = [dict(id=k, tipo="armario", nombre=str(k), bajo_encimera=True, caja=dict(sx=1.2, sy=.6, z0=0, z1=.9), paneles=[fr(c, m), fr(c, m)]) for k, (c, m) in enumerate((([161, 126, 82], True), ([197, 173, 147], False), ([165, 128, 86], True)))]
     class T: log = staticmethod(lambda *a: None)
     ed.cocina_a_juego(T, dict(encimeras=[1], objetos=O)); C = {tuple(p["color"]) for o in O for p in o["paneles"]}; assert len(C) == 1 and all(o["madera"] for o in O)
+
+
+def test_dos_pomos_juntos_en_la_junta():
+    P = [dict(tipo="puerta", u0=0, u1=.5, v0=0, v1=1), dict(tipo="puerta", u0=.5, u1=1, v0=0, v1=1)]; f = ed.poner_tiradores(P, [dict(u=.5, v=.4, an=.11, al=.04, voto=.6)], 1.0, .7)
+    assert f == "pomo" and P[0]["tiradores"][0][0] > .85 and P[1]["tiradores"][0][0] < .15

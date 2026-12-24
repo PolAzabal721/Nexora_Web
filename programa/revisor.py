@@ -337,6 +337,23 @@ def mezclar(p, u, gr):
     return dict(cx=float(a[0] + a[1]) / 2, cy=float(a[2] + a[3]) / 2, sx=float(sy if lado else sx), sy=float(sx if lado else sy), yaw=float(p["yaw"]), z0=float(a[4]), z1=float(a[5]))
 
 
+def afinar_tapa(b, X, N, margen=0.10):
+    """la altura de la tapa (mesa, mueble bajo) es la de su plano de puntos horizontales, si se ve: las fotos solas la dejan 2-3 cm arriba o abajo"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); p = X - [b["cx"], b["cy"], 0]; q = (np.abs(c * p[:, 0] + s * p[:, 1]) < b["sx"] / 2 - 0.03) & (np.abs(-s * p[:, 0] + c * p[:, 1]) < b["sy"] / 2 - 0.03) & (np.abs(X[:, 2] - b["z1"]) < margen) & (np.abs(N[:, 2]) > 0.8)
+    if q.sum() < 60: return False
+    z = X[q, 2]; h, e = np.histogram(z, bins=np.arange(b["z1"] - margen, b["z1"] + margen + 0.011, 0.01)); h = np.convolve(h, [1, 1, 1], "same"); k = np.where(h > 0.45 * h.max())[0].max(); m = np.abs(z - (e[k] + 0.005)) < 0.02; P = p[q][m]
+    cel = len(np.unique(np.floor(np.c_[c * P[:, 0] + s * P[:, 1], -s * P[:, 0] + c * P[:, 1]] / 0.06).astype(int), axis=0)) / max(1.0, b["sx"] * b["sy"] / 0.0036)
+    if cel < 0.12: return False
+    b["z1"] = float(np.median(z[m])); return True
+
+
+def dar_fondo(o, C):
+    """un armario del que solo se midió el frente sale fino como un papel: se le da su fondo hacia atrás (al lado contrario de donde estaban las cámaras C), sin mover el frente"""
+    b = o["caja"]; f = {"estanteria": 0.24, "electrodomestico": 0.55}.get(o["tipo"], 0.30 if b["z0"] > 0.9 else 0.42); k = "sy" if b["sy"] <= b["sx"] else "sx"
+    if b[k] >= 0.55 * f: return False
+    e = np.array([-math.sin(b["yaw"]), math.cos(b["yaw"])]) if k == "sy" else np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]); s = -1.0 if float(np.median((C[:, :2] - [b["cx"], b["cy"]]) @ e)) > 0 else 1.0; d = (f - b[k]) / 2 * s; b["cx"] = float(b["cx"] + e[0] * d); b["cy"] = float(b["cy"] + e[1] * d); b[k] = f; return True
+
+
 def tipo_de(o, r, a):
     """qué clase de mueble es una caja del revisor"""
     gr = r["gr"][a]; alto, l, w = o["z1"], max(o["sx"], o["sy"]), min(o["sx"], o["sy"])
@@ -347,7 +364,7 @@ def tipo_de(o, r, a):
     return TIPO[gr]
 
 
-def revisar(t, objetos, cams, med, X, C, guardar=False):
+def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     """→ la lista de muebles revisada: quita los que las fotos no respaldan, añade los que faltaban y afina las medidas de los demás"""
     from comun import CFG
     import etapa_objetos as eo
@@ -385,6 +402,11 @@ def revisar(t, objetos, cams, med, X, C, guardar=False):
             try: eo.colores_detalle(n, X, C)
             except Exception: pass
         out.append(n)
+    for o in out:
+        if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and not o.get("balda") and not o.get("columna"): dar_fondo(o, r["V"].C)
+    if N is not None:
+        for o in out:
+            if o["tipo"] in ("mesa", "mesita", "mueble_bajo") or o["tipo"] in ("armario", "estanteria") and o["caja"]["z1"] < 1.35: afinar_tapa(o["caja"], X, N)
     if fuera or nuevos: t.log(f"revisor: {nuevos} muebles nuevos (" + ", ".join(o["nombre"] for o in out if o.get("fuentes") == ["revisor"]) + f"); quitados {len(fuera)} (" + ", ".join(o.get("nombre", o["tipo"]) for o in fuera) + ")")
     for o in fuera: eo._QUITADOS.append(dict(o["caja"]))
     return out

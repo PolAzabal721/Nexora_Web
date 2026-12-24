@@ -49,7 +49,7 @@ jobs:
           restore-keys: hf-gdino-sam-clip-v1
       - uses: actions/cache@v4   # ver las fotos es lo caro: las detecciones se guardan y las siguientes rondas van en minutos
         with:
-          path: programa/trabajos/arkit-${{ matrix.casa.video_id }}/*.pkl
+          path: trabajos/arkit-${{ matrix.casa.video_id }}/*.pkl   # (24 dic) la carpeta está en la raíz: con «programa/trabajos» nunca se guardaba nada
           key: det23dic-${{ matrix.casa.video_id }}-${{ github.run_id }}
           restore-keys: det23dic-${{ matrix.casa.video_id }}-
       - name: Librerías (CPU)

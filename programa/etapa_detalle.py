@@ -262,10 +262,21 @@ def tiradores_dino(img, W, H):
     return out
 
 
+def color_de_tapa(cams, o):
+    """color de la tapa de un mueble visto desde arriba, o None si casi no se ve"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); m = 0.03; p0 = esquina_mundo(b, -b["sx"] / 2 + m, -b["sy"] / 2 + m); im, cob = g.textura_nitida(cams, np.array([*p0, b["z1"]]), np.array([c, s, 0.0]), np.array([-s, c, 0.0]), b["sx"] - 2 * m, b["sy"] - 2 * m, normal=np.array([0, 0, 1.0]), px_m=160, max_cams=8); v = g.ULTIMA_MASCARA
+    if not cob or v.mean() < 0.2: return None
+    q = im[v].astype(float); k = np.round(q / 18).astype(int); u, n = np.unique(k, axis=0, return_counts=True); z = np.abs(k - u[n.argmax()]).max(1) <= 1; return [int(x) for x in np.median(q[z], 0)] if z.mean() > 0.18 else None
+
+
 def poner_tiradores(P, T, W, H, arco=None):
     """reparte los tiradores vistos entre las hojas del mueble; a las hojas sin tirador a la vista se les pone como a sus hermanas. → forma ("arco", "barra" o "pomo") o None si no se vio ninguno"""
     if not T: return None
-    med = lambda k, f: (lambda L: float(np.median(L)) if L else None)([f(q) for q in k]); hz = [q for q in T if q["an"] > 1.3 * q["al"]]; ve = [q for q in T if q["al"] > 1.3 * q["an"]]
+    J = [p["u1"] * W for p in P if p["tipo"] in ("puerta", "cristal") and any(q is not p and q["tipo"] in ("puerta", "cristal") and abs(q["u0"] - p["u1"]) * W < 0.03 and min(q["v1"], p["v1"]) - max(q["v0"], p["v0"]) > 0.3 for q in P)]; T2 = []
+    for q in T:                                                               # (24 dic) lo que cruza la junta de dos puertas no es un tirador: son dos pomos, uno en cada hoja
+        if q["an"] > 1.3 * q["al"] and q["an"] < 0.17 and any(abs(q["u"] - x) < 0.3 * q["an"] for x in J): d = min(0.045, q["al"], q["an"] / 2.4); T2 += [dict(q, u=q["u"] + k * (q["an"] / 2 - d / 2), an=d, al=d) for k in (-1, 1)]
+        else: T2.append(q)
+    T = T2; med = lambda k, f: (lambda L: float(np.median(L)) if L else None)([f(q) for q in k]); hz = [q for q in T if q["an"] > 1.3 * q["al"]]; ve = [q for q in T if q["al"] > 1.3 * q["an"]]
     ra, rv = med(hz, lambda q: q["al"] / q["an"]), med(ve, lambda q: q["an"] / q["al"]); forma = "pomo" if np.median([max(q["an"], q["al"]) for q in T]) < 0.065 else "arco" if (ra is not None and ra > 0.2) or (ra is None and rv is not None and rv > 0.24) or arco else "barra"
     con = []
     for p in P:
@@ -998,7 +1009,7 @@ def cortinas_vistas(t, esc, det, ims):
             C.append(q)
         for q in C:
             im, v, px = ims[w["nombre"]]; h_ = im.shape[0]; z = (slice(max(0, int(h_ - q["z1"] * px)), int(h_ - q["z0"] * px)), slice(max(0, int(q["u0"] * px)), int(q["u1"] * px))); m = v[z]; c_ = [int(x) for x in np.percentile(im[z][m], 72, axis=0)] if m.sum() > 50 else [200, 196, 188]; u = (q["u0"] + q["u1"]) / 2; p = a + eu * u + nor * 0.09   # (la mitad de la tela está en la sombra de sus pliegues)
-            N.append(dict(tipo="cortina", nombre="cortina", confianza=round(q["voto"], 2), detecciones=1, puntos=0, color=c_, opaca=max(c_) - min(c_) > 30 or sum(c_) / 3 < 150, texturas={}, desde_fotos=True, detras=1,
+            N.append(dict(tipo="cortina", nombre="cortina", confianza=round(q["voto"], 2), detecciones=1, puntos=0, color=c_, opaca=max(c_) - min(c_) > 34 or min(c_) < 178, texturas={}, desde_fotos=True, detras=1,
                           caja=dict(cx=float(p[0]), cy=float(p[1]), sx=float(q["u1"] - q["u0"]), sy=0.10, yaw=float(math.atan2(eu[1], eu[0])), z0=0.02 if q["z0"] < 0.45 else float(q["z0"]), z1=float(min(H - 0.05, q["z1"])))))
     if not N: return False
     if min(o["caja"]["z0"] for o in N) < 0.1:                                 # si una llega al suelo, las demás también (a esas las tapa un mueble por abajo)
@@ -1009,7 +1020,7 @@ def cortinas_vistas(t, esc, det, ims):
     if ig.sum() > 1:
         L_ = C_.mean(1)[ig]; i_ = np.argsort(L_); ac = np.cumsum(A_[ig][i_]); l_ = L_[i_][int(np.searchsorted(ac, 0.6 * ac[-1]))]; h_ = np.exp(np.average(X_[ig], axis=0, weights=A_[ig])); c_ = [int(v) for v in np.clip(h_ / h_.mean() * l_, 0, 246)]
         for o, k in zip(N, ig):
-            if k: o["color"] = list(c_); o["opaca"] = max(c_) - min(c_) > 30 or sum(c_) / 3 < 150
+            if k: o["color"] = list(c_); o["opaca"] = max(c_) - min(c_) > 34 or min(c_) < 178
         for w in esc["paredes"]:                                              # la galería va forrada de la misma tela, si es del mismo tono
             for q in w.get("galerias", []):
                 x_ = np.log(np.maximum(np.array(q["color"], float), 8)); x_ = x_ - x_.mean()
@@ -1151,11 +1162,19 @@ def ejecutar(t, esc, cams, crudo):
     for o in MA_:                                                             # muebles leídos hoja a hoja: el cuerpo es del color de sus hojas
         c_ = [p["color"] for p in o.get("paneles") or [] if p.get("color") and p["tipo"] != "hueco"]
         if c_: o["color_lados"] = o["color_frente"] = [int(v) for v in np.median(c_, 0)]
+    for o in objs:                                                            # (24 dic) la tapa, mirada desde arriba: el color que más se repite (encima hay cosas)
+        if o["tipo"] not in ("mueble_bajo", "armario") or o.get("bajo_encimera") or o.get("color_tapa") or not o.get("color_frente") or not 0.3 < o["caja"]["z1"] < 1.35: continue
+        try: c_ = color_de_tapa(cams, o)
+        except Exception as e_: t.log(f"tapa: {e_}"); continue
+        if c_ and (es_de_madera(c_) and not es_de_madera(o["color_frente"]) or _parecido(c_, o["color_frente"]) > 60 and not es_de_madera(o["color_frente"])): o["color_tapa"] = c_; t.log(f"{o.get('nombre', o['tipo'])}: tapa de otro color {c_}")
     for o in MA_:                                                             # dos muebles a juego: si en uno no se ve la tapa, la del otro
         if o.get("color_tapa") and es_de_madera(o["color_tapa"]): continue
         q = next((q for q in MA_ if q is not o and q.get("color_tapa") and _parecido(tono(q["color_lados"], 0), tono(o["color_lados"], 0)) < 45 and not es_de_madera(o["color_lados"]) and not es_de_madera(q["color_lados"])), None)
         if q: o["color_tapa"] = list(q["color_tapa"])
         else: o.pop("color_tapa", None)
+    for o in MA_:                                                             # dos muebles a juego (mismo color, los dos de puertas con marco): el mismo tirador
+        for q in MA_:
+            if q is not o and o.get("tirador") and q.get("tirador") and o["tirador"] != q["tirador"] and "pomo" in (o["tirador"], q["tirador"]) and not o.get("bajo_encimera") and _parecido(tono(q["color_lados"], 0), tono(o["color_lados"], 0)) < 45: o["tirador"] = q["tirador"] = "pomo"
     fo_ = [o["tirador"] for o in objs if o.get("tirador")]                    # los muebles de una misma cocina llevan el mismo tirador
     if fo_ and sum(bool(o.get("bajo_encimera")) for o in objs) > 1: k_ = max(set(fo_), key=fo_.count); [o.update(tirador=k_) for o in objs if o.get("tirador") or o.get("bajo_encimera") or (o["tipo"] == "armario" and o["caja"]["z0"] > 0.9)]
     maderas_a_juego(t, objs)

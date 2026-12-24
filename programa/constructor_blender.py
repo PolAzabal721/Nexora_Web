@@ -692,6 +692,10 @@ def exposicion_auto(objetivo=0.33):
     ev = max(-2.5, min(1.5, math.log2(objetivo / (sorted(L_)[len(L_) // 2])))); print(f"exposición automática: {ev:.2f} (luz media {sorted(L_)[len(L_) // 2]:.3f})"); return ev
 
 
+if CASA and E["render"].get("calibrar", True) and not os.environ.get("SIN_CALIBRAR"):
+    try: exec(open(os.path.join(AQUI_PROG, "calibrar.py"), encoding="utf8").read()); calibrar_con_fotos(prueba=int(os.environ.get("CAL_PRUEBA", 0)))
+    except Exception as e_:
+        import traceback; print("sin calibrar:", traceback.format_exc())
 EXPO_AUTO = exposicion_auto() if CASA and E["render"].get("exposicion_auto", True) else None
 if EXPO_AUTO is not None: sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.look = "None"; sc.view_settings.exposure = EXPO_AUTO
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(T, "escena.blend"))

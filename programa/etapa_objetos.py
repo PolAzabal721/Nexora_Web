@@ -505,7 +505,7 @@ def ejecutar(t):
     if CFG.get("revisor", False) and hay_propio and os.path.isdir(str(CFG.get("modelo_propio", ""))):   # (24 dic) contar los muebles otra vez, mirando todas las fotos a la vez
         try:
             import revisor
-            ix_ = dict(np.load(t.ruta("objetos_idx.npz"))); antes_ = {o["id"] for o in objetos}; objetos = revisor.revisar(t, objetos, cams, med, X, C); nue_ = [o for o in objetos if o["id"] not in antes_]
+            ix_ = dict(np.load(t.ruta("objetos_idx.npz"))); antes_ = {o["id"] for o in objetos}; objetos = revisor.revisar(t, objetos, cams, med, X, C, N=cj["n"] if "n" in cj.files else None); nue_ = [o for o in objetos if o["id"] not in antes_]
             if nue_:
                 if CFG.get("patas_geometria", True): patas_por_geometria(t, nue_, X, C)
                 if CFG.get("recortes", True): vistas_y_recortes(t, [o for o in nue_ if len(o["idx"]) > 60], X)

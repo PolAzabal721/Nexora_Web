@@ -36,7 +36,7 @@ def main(vid, fold, salida, modelo):
             detalle[-1].update(cajas_apple=inf.get("cajas_apple"), cajas_programa=inf.get("cajas_programa"), habitacion=inf.get("habitacion"))
             print(json.dumps(c), "->", notas[-1], round(time.time() - t1), "s", flush=True)
         r["notas"] = notas; r["detalle"] = detalle   # qué falta / sobra / sale con otro tipo en cada combinación
-        d_ = os.path.join(PROG, "trabajos", tid, "revisor_datos.pkl")          # (24 dic) lo que vio el revisor (solo números), para enseñarle después
+        d_ = os.path.join(CFG["trabajos"], tid, "revisor_datos.pkl")          # (24 dic) lo que vio el revisor (solo números), para enseñarle después
         if os.path.exists(d_) and notas and notas[0] is not None:
             import pickle, revisor
             z = pickle.load(open(d_, "rb")); z.update(gt=detalle[0]["cajas_apple"], prog=detalle[0]["cajas_programa"], otros=[o for o in detalle[0]["cajas_programa"] if o["tipo"] not in revisor.GR]); pickle.dump(z, open(os.path.join(salida, f"{vid}.pkl"), "wb"))

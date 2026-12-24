@@ -1,0 +1,129 @@
+# (24 dic) El dibujo se compara solo con las fotos y corrige sus colores: se dibuja en pequeño desde los mismos sitios que las fotos, se mira qué superficie cae en cada punto y, para cada
+# material, cuánto se aparta su color del de la foto (quitando la exposición de cada foto y el tono de la bombilla). Se corrige el material y se repite. Lo carga constructor_blender.py con exec.
+def _lineal(v): return np.where(v > 0.04045, ((v + 0.055) / 1.055) ** 2.4, v / 12.92)
+
+
+def _pixeles(ruta):
+    im = bpy.data.images.load(ruta, check_existing=False); w, h = im.size; v = np.empty(w * h * im.channels, np.float32); im.pixels.foreach_get(v); v = v.reshape(h, w, im.channels)[::-1, :, :3].copy(); bpy.data.images.remove(im); return v
+
+
+def _casillas(v, ny, nx):
+    h, w = v.shape[:2]; k = ((np.arange(h) * ny // h)[:, None] * nx + (np.arange(w) * nx // w)[None]).ravel(); n = np.maximum(1, np.bincount(k, minlength=ny * nx)); return np.stack([np.bincount(k, v[..., q].ravel(), ny * nx) / n for q in range(3)], -1).reshape(ny, nx, 3)
+
+
+def _principal(m): return next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m and m.use_nodes and m.node_tree else None
+
+
+def _calibrable(m):
+    b = _principal(m)
+    if b is None: return False
+    q = lambda k, d: b.inputs[k].default_value if k in b.inputs and not b.inputs[k].is_linked else d
+    return q("Metallic", 0) < 0.5 and q("Transmission Weight", 0) < 0.35 and q("Alpha", 1) > 0.85 and q("Emission Strength", 0) == 0
+
+
+def _color_base(m):
+    """(color lineal medio, clave): los materiales con la misma clave son el mismo acabado y se corrigen juntos"""
+    b = _principal(m); s = b.inputs["Base Color"]
+    if not s.is_linked: c = tuple(s.default_value)[:3]; return np.array(c), ("liso",) + tuple(round(v, 3) for v in c)
+    im = next((n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name != "Non-Color"), None); t = next((n for n in m.node_tree.nodes if n.type == "MIX" and n.blend_type == "MULTIPLY" and n.name != "CALIBRADO"), None); k = tuple(round(v, 3) for v in t.inputs[7].default_value[:3]) if t else (1, 1, 1)
+    try: c = media_lineal(bpy.path.abspath(im.filepath)) * np.array(k) if im else np.array([0.5] * 3)
+    except Exception: c = np.array([0.5] * 3)
+    return c, (im.name if im else "?",) + k
+
+
+def _factor(m, s):
+    """pone (o cambia) lo que multiplica al color del material"""
+    nt = m.node_tree; b = _principal(m); n = nt.nodes.get("CALIBRADO")
+    if n is None:
+        n = nt.nodes.new("ShaderNodeMix"); n.name = "CALIBRADO"; n.data_type = "RGBA"; n.blend_type = "MULTIPLY"; n.inputs[0].default_value = 1.0; e = b.inputs["Base Color"]
+        if e.is_linked: nt.links.new(e.links[0].from_socket, n.inputs[6])
+        else: n.inputs[6].default_value = tuple(e.default_value)
+        nt.links.new(n.outputs[2], e)
+    n.inputs[7].default_value = (*[float(v) for v in s], 1.0)
+
+
+def _mirada(c, nx, dg, mall):
+    """qué superficie hay en cada casilla de la foto c: (material, distancia, de frente)"""
+    ny = max(2, int(round(nx * c["h"] / c["w"]))); M = (Matrix([list(r) for r in c["R"]]) * c["escala"]).transposed() @ Matrix(((1, 0, 0), (0, -1, 0), (0, 0, -1))); M = M.normalized(); O = Vector(c["C"]); H = np.empty((ny, nx), object); D, N = np.zeros((ny, nx)), np.zeros((ny, nx))
+    for j in range(ny):
+        for i in range(nx):
+            d = M @ Vector((((i + 0.5) / nx * c["w"] - c["cx"]) / c["fx"], -((j + 0.5) / ny * c["h"] - c["cy"]) / c["fy"], -1.0)); d.normalize(); ok, p, n, k, ob, _ = sc.ray_cast(dg, O + d * 0.02, d)
+            if not ok: continue
+            if ob.name not in mall: mall[ob.name] = (ob.evaluated_get(dg).data, [s.material.name if s.material else None for s in ob.material_slots])
+            me, S = mall[ob.name]
+            try: H[j, i] = S[me.polygons[k].material_index]
+            except Exception: continue
+            D[j, i] = (p - O).length; N[j, i] = abs(n.dot(d))
+    return H, D, N, M
+
+
+def _dibujar_desde(c, M, ancho, ruta):
+    d = bpy.data.cameras.new("calibrar"); d.sensor_fit = "HORIZONTAL"; d.sensor_width = 36; d.lens = c["fx"] * 36 / c["w"]; d.shift_x = -(c["cx"] - c["w"] / 2) / c["w"]; d.shift_y = (c["cy"] - c["h"] / 2) / c["w"]; d.clip_start = 0.02; o = bpy.data.objects.new("calibrar", d); sc.collection.objects.link(o); o.matrix_world = Matrix.Translation(Vector(c["C"])) @ M.to_4x4()
+    sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = ancho, int(round(ancho * c["h"] / c["w"])); sc.render.filepath = ruta; bpy.ops.render.render(write_still=True); bpy.data.objects.remove(o); bpy.data.cameras.remove(d); v = _pixeles(ruta); os.remove(ruta); return v
+
+
+def _matiz(x, c):
+    """cuánto cambiar el tono: lo que va de naranja a azul es casi siempre la luz (bombilla o ventana), no la pintura; lo que va de verde a rosa, a medias. Lo que ya era neutro no se tiñe"""
+    u, v = np.array([1, 0, -1]) / math.sqrt(2), np.array([1, -2, 1]) / math.sqrt(6); d = 0.35 * float(x @ u) * u + 0.25 * float(x @ v) * v; t = np.log(np.maximum(c, 1e-3)); t = t - t.mean(); q = 0.10 if np.abs(t).max() < 0.12 else 0.25
+    if t[2] - t[0] < 0.05: d = d - max(0.0, float((t + d)[2] - (t + d)[0])) * np.array([-0.5, 0, 0.5])   # nada gris o cálido acaba azulado
+    return np.clip(d, -q, q)
+
+
+BLANCO = ("carpinteria", "rodapie", "m_techo")                                # lo que en una casa casi siempre es blanco: dice de qué color es la luz de las fotos
+
+
+def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0.8, prueba=0):
+    import time
+    ca = os.path.join(T, "camaras.json"); fo = os.path.join(T, "fotos")
+    if not (os.path.exists(ca) and os.path.isdir(fo)): print("sin fotos: no se calibran los colores"); return None
+    t0 = time.time(); C = json.load(open(ca, encoding="utf8")); dg = bpy.context.evaluated_depsgraph_get(); mall = {}; NX = 44; cand = [c for c in C[::max(1, len(C) // 90)] if os.path.exists(os.path.join(fo, c["nombre"]))]; vis = []
+    for c in cand:                                                            # las fotos que enseñan más superficies distintas
+        H, D, _, _ = _mirada(c, 14, dg, mall); q = {}
+        for h, d in zip(H.ravel(), D.ravel()):
+            if h and d > 0.35: q[h] = q.get(h, 0) + 1
+        vis.append(q if D[D > 0].size > 0.6 * D.size and np.median(D[D > 0]) > 0.6 else {})
+    acu, sel = {}, []
+    while len(sel) < min(nfotos + prueba, len(cand)):
+        g = [-1 if k in sel or not vis[k] else sum(math.log1p((acu.get(m, 0) + n) / 6) - math.log1p(acu.get(m, 0) / 6) for m, n in vis[k].items()) for k in range(len(cand))]; k = int(np.argmax(g))
+        if g[k] <= 0: break
+        sel.append(k)
+        for m, n in vis[k].items(): acu[m] = acu.get(m, 0) + n
+    if len(sel) < 3: print("pocas fotos buenas: no se calibran los colores"); return None
+    guarda = (sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces)
+    sc.render.engine = "CYCLES"; sc.render.resolution_percentage = 100; sc.cycles.samples = muestras; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.image_settings.file_format = "OPEN_EXR"
+    try: sc.render.image_settings.color_mode = "RGB"
+    except Exception: pass
+    F = []
+    for k in sel:                                                             # una vez: qué hay en cada casilla y de qué color sale en la foto
+        c = cand[k]; H, D, N, M = _mirada(c, NX, dg, mall); ny = H.shape[0]; P = _casillas(_lineal(_pixeles(os.path.join(fo, c["nombre"]))), ny, NX); ok = np.zeros((ny, NX), bool)
+        for j in range(1, ny - 1):
+            for i in range(1, NX - 1): h = H[j, i]; ok[j, i] = bool(h) and N[j, i] > 0.15 and all(q == h for q in (H[j, i + 1], H[j + 1, i], H[j, i - 1], H[j - 1, i])) and 0.0015 < P[j, i].min() and P[j, i].max() < 0.93
+        F.append((c, M, H, P, ok))
+    base, gru = {}, {}
+    for m in bpy.data.materials:
+        if m.users and _calibrable(m): c, k = _color_base(m); base[m.name] = c; gru[m.name] = k
+    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; EE = []; tinte = np.ones(3)
+    for v in range(vueltas + (1 if prueba else 0)):
+        M_, R_, P_, I_ = [], [], [], []
+        for i, (c, M, H, P, ok) in enumerate(F):
+            R = _casillas(_dibujar_desde(c, M, ancho, os.path.join(T, f"calibrar{i}.exr")), *H.shape); q = ok & (R.min(-1) > 1e-4); M_ += list(H[q]); R_.append(R[q]); P_.append(P[q]); I_ += [i] * int(q.sum())
+        M_, R_, P_, I_ = np.array(M_), np.concatenate(R_), np.concatenate(P_), np.array(I_); usa = np.array([m in base for m in M_]); lr, lp = np.log(R_), np.log(P_)
+        if v == 0:                                                            # el tono de la luz de las fotos: lo que tienen de color las cosas blancas (a medias: un poco de luz cálida es lo natural)
+            bl = np.array([any(m.startswith(b) for b in BLANCO) for m in M_])
+            if bl.sum() > 40: x = P_[bl] / (P_[bl] @ lum)[:, None]; tinte = np.clip(np.median(x, 0), 0.6, 1.6) ** 0.7
+            print(f"calibrar: {len(sel)} fotos, {len(M_)} puntos, tono de la luz {np.round(tinte, 2).tolist()} ({int(bl.sum())} puntos blancos), {time.time() - t0:.0f} s")
+        lp = lp - np.log(tinte); ex = np.zeros(len(F)); a = lp @ lum - contraste * (lr @ lum)
+        for i in range(len(F)):
+            q = (I_ == i) & usa; ex[i] = np.median(a[q]) if q.sum() > 15 else np.median(a[usa])
+        r = lp - ex[I_][:, None] - contraste * lr - (1 - contraste) * (lr - (lr @ lum)[:, None]); nf = np.arange(len(F)) < (len(F) - prueba); ap = usa & nf[I_]; med = lambda q: (float(np.median(np.abs(r[q] @ lum))), float(np.median(np.abs(r[q] - (r[q] @ lum)[:, None]).mean(1))))
+        EE.append((med(ap), med(usa & ~nf[I_]) if prueba and (usa & ~nf[I_]).any() else None)); print(f"  vuelta {v}: se aparta de las fotos {EE[-1][0][0]:.2f} en claridad y {EE[-1][0][1]:.2f} en color" + (f"; en {prueba} fotos no usadas {EE[-1][1][0]:.2f} y {EE[-1][1][1]:.2f}" if EE[-1][1] else "") + f" ({time.time() - t0:.0f} s)")
+        if v == vueltas: break
+        G = {}
+        for m, k in gru.items(): G.setdefault(k, []).append(m)
+        for k, L in G.items():
+            q = ap & np.isin(M_, L)
+            if q.sum() < 12: continue
+            x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0); l_ = float(x @ lum); cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))); s0 = S.get(k, np.ones(3)); s = s0 * np.exp(np.clip(l_, -0.9, 0.9) + cr); b = np.mean([base[m] for m in L], 0); s = np.clip(s, s0 * 0 + 0.3, 3.2); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
+            for m in L: _factor(bpy.data.materials[m], s)
+    sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda
+    print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))
