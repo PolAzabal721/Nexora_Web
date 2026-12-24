@@ -15,3 +15,13 @@
 - `propuestas/<negocio>/`: la web de cada negocio (`index.html` + `f/d` y `f/m` con los fotogramas), más `muestra.mp4`, `muestra.webp` y `movil.webp` para el desplegable. `propuestas/letras/`: solo las letras de cada rótulo.
 - Las 26 llevan `noindex` y la cinta «Propuesta de Nexora · no es la web oficial»; los formularios no envían nada. Usan el nombre y los datos públicos de negocios reales: si alguno pide que se quite, borrar su carpeta y su botón en `index.html` (y su ficha en `const PR`).
 - Probado en 12 tamaños simulados (de 320 a 1920 px).
+
+## 24 dic 2026: las 26 webs de «Propuestas», rehechas enteras
+- Sustituyen a las del 23 dic en las mismas carpetas (`propuestas/<negocio>/`), así que los enlaces no cambian. Cada una tiene portada, mecánica al bajar, letras y colores propios; ningún vídeo se repite entre dos webs.
+- Los fondos son grabaciones reales de archivo (Mixkit y Coverr, licencia libre comprobada clip a clip), algunas ampliadas con Real-ESRGAN. No son de los negocios: cada web lo dice en el bloque de Nexora del final.
+- No son vídeo, sino imágenes hechas con código: el mueble de Torres, la mesa de Simo, la barra de Handlebar y las prendas de M. Angeles.
+- `index.html`: mismos rótulos y persianas, con los colores, letras, frases y grabaciones nuevas.
+- Siguen con `noindex`, con la cinta «Propuesta de Nexora · no es la web oficial» y con formularios de muestra que no envían nada.
+- Pesan 314 MB en total (antes 109). GitHub Pages admite hasta 1 GB publicado: tenerlo en cuenta antes de añadir más vídeos.
+- Probado en 12 tamaños simulados, con todos los botones, y las 26 persianas abiertas una a una. Sin probar en móviles de verdad.
+- Detalle anterior a esto y sin tocar: a 320 px la tarjeta «Ventas de este mes» de la portada sobresale 4 px.
