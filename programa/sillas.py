@@ -7,6 +7,7 @@ from PIL import Image
 
 QUE = {
     "madera": ["a wooden dining chair with a slatted back", "a plain wooden chair"], "palillos": ["a Windsor chair with a spindle back", "a wooden chair with thin vertical spindles"],
+    "clasica": ["an antique mahogany dining chair with a carved shield back", "a Chippendale dining chair with a pierced splat back", "a traditional dark wood dining chair with an openwork back and a padded seat"],
     "tapizada": ["a wooden dining chair with a padded seat and padded back", "a dining chair with a wooden frame and an upholstered seat"],
     "alta": ["a fully upholstered dining chair with a tall straight back and four square wooden legs", "a high-back parsons chair with wooden legs"],
     "patin": ["a cantilever dining chair with a chrome frame", "a leather dining chair on a bent chrome tube base", "a modern high back leather dining chair with a chrome metal foot"],
@@ -31,7 +32,8 @@ def por_medidas(o, d):
     if z > 0.97:
         for k in ("concha", "moderna", "chapa"): d[k] = d[k] * 0.3
     if z < 0.70: d["alta"] = d["alta"] * 0.2; d["patin"] = d["patin"] * 0.4
-    for k, v in RARAS.items(): d[k] = d[k] * v
+    if z < 0.84: d["clasica"] = d.get("clasica", 0) * 0.3
+    for k, v in RARAS.items(): d[k] = d.get(k, 0) * v
     s = sum(d.values()) or 1; return {k: v / s for k, v in d.items()}
 
 

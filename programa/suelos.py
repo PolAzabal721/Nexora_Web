@@ -13,7 +13,10 @@ PESO = {"moqueta": 0.12, "vinilo": 0.3, "baldosa": 1.5, "cemento": 0.4, "marmol"
 
 def fotos_de_suelo(cams, X, B, n=6, dentro=None):
     """las fotos donde más suelo de ESTA habitación se ve → [(cámara, recorte (x0, y0, x1, y1))]"""
-    m = (np.abs(X[:, 2]) < 0.03) & (X[:, 0] > B["x0"] + .1) & (X[:, 0] < B["x1"] - .1) & (X[:, 1] > B["y0"] + .1) & (X[:, 1] < B["y1"] - .1); F = X[m]
+    en = (X[:, 0] > B["x0"] + .1) & (X[:, 0] < B["x1"] - .1) & (X[:, 1] > B["y0"] + .1) & (X[:, 1] < B["y1"] - .1) & (np.abs(X[:, 2]) < 0.13); F = X[en]
+    if len(F) < 200: return []
+    h, b = np.histogram(F[:, 2], bins=np.arange(-0.13, 0.131, 0.01)); h = np.convolve(h, [1, 1, 1], "same") * np.exp(-0.5 * ((b[:-1] + 0.005) / 0.07) ** 2); z0 = float(b[int(h.argmax())] + 0.005); z0 = 0.0 if abs(z0) < 0.02 else z0      # (24 dic) en una casa con moqueta gorda o la nube algo torcida el suelo queda unos centímetros más arriba o más abajo: no se encontraba y salía tarima por defecto
+    F = F[np.abs(F[:, 2] - z0) < 0.03]
     if len(F) < 200: return []
     F = F[np.random.default_rng(0).choice(len(F), min(1500, len(F)), replace=False)].astype(float)
     if dentro is not None: F = F[[dentro(p) for p in F]]

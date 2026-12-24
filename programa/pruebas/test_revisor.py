@@ -1,5 +1,5 @@
 """El revisor: de los recuadros de muchas fotos a las cajas 3D, y elegir sin repetir."""
-import os, sys, math, types
+import os, sys, math, types, json
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banco"))
 import revisor as rv
@@ -45,7 +45,7 @@ def test_mezclar_respeta_el_giro_de_la_caja():
 
 
 def test_modelo_guardado():
-    m = rv.modelo(); assert m and m["elegir"]["corte"] > .2 and max(max(a["f"]) for a in m["arboles"]) < len(rv.NOMBRES) + len(rv.MIRADA)
+    m = rv.modelo(); assert m and m["elegir"]["corte"] > .2 and max(max(a["f"]) for q in m.get("partes") or [m] for a in q["arboles"]) < len(rv.NOMBRES) + len(rv.MIRADA)
 
 
 def test_la_tapa_a_su_altura():
@@ -60,3 +60,22 @@ def test_dar_fondo_hacia_la_pared():
 def test_el_frente_va_en_su_plano():
     y, z = np.meshgrid(np.arange(-.5, .5, .015), np.arange(0, .9, .015)); X = np.c_[np.full(y.size, .60), y.ravel(), z.ravel()]; N = np.tile([1.0, 0, 0], (len(X), 1)); o = dict(tipo="armario", caja=dict(cx=.27, cy=0, sx=.54, sy=1.0, yaw=0.0, z0=0, z1=.9))
     assert rv.afinar_caras(o, X, N, np.array([[2.5, 0, 1.5]] * 3)) == 1 and abs(o["caja"]["cx"] + o["caja"]["sx"] / 2 - .60) < .006 and abs(o["caja"]["cx"] - o["caja"]["sx"] / 2) < .006
+
+
+def test_unir_mesas():
+    import revisor as rv
+    class T:
+        def log(s, x): s.x = x
+    m = lambda i, cx, cy, sx, sy, z1=.75, t="mesa": dict(id=i, tipo=t, nombre=f"mesa {i}", idx=[i], caja=dict(cx=cx, cy=cy, sx=sx, sy=sy, yaw=0.0, z0=0.0, z1=z1))
+    O = [m(1, 1.57, -.5, 1.62, 1.04), m(2, .31, -.4, 2.25, 1.0), m(3, 0, 3, 1, .6)]; assert rv.unir_mesas(T(), O) == 1 and len(O) == 2 and abs(max(o["caja"]["sx"] for o in O) - 3.195) < .01
+    O = [m(1, 0, 0, 1.6, .8), m(2, 1.4, .9, .8, 1.6)]; assert rv.unir_mesas(T(), O) == 0      # en ele: son dos
+    O = [m(1, 0, 0, 1.6, .8), m(2, 0, .8, 1.6, .8, z1=.45)]; assert rv.unir_mesas(T(), O) == 0      # una baja y una alta
+
+
+def test_lo_aprendido_se_guarda_igual():
+    """los árboles guardados en el archivo dan las mismas probabilidades que el modelo con el que se aprendió"""
+    import pytest; pytest.importorskip("sklearn"); sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banco", "entreno"))
+    import aprender_revisor as ar, revisor as rv
+    r = np.random.default_rng(0); X = r.normal(size=(600, 8)); y = (X[:, 0] * X[:, 1] + X[:, 2] > 0.2).astype(int); ms = [ar.aprende(X, y, s, 40) for s in range(2)]; j = json.loads(json.dumps(ar.a_json(ms)))
+    z = np.mean([m.decision_function(X) for m in ms], 0); p = rv.seguridad(j, X); assert np.abs(p - 1 / (1 + np.exp(-z))).max() < 1e-3
+    assert np.abs(rv.seguridad(dict(partes=[j, j]), X) - p).max() < 1e-9

@@ -1,1 +1,1 @@
-[{"detector": "propio"}, {"detector": "propio", "revisor": true, "revisor_guardar": true}]
+[{"detector": "propio", "revisor": false}, {"detector": "propio", "revisor": true, "revisor_guardar": true}]

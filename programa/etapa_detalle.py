@@ -981,6 +981,9 @@ def suelos_por_zonas(t, esc, cams):
     esc["suelo"]["zonas"] = [dict(S2, rect=list(z))]
 
 
+_PLANTA_SUELO = {}
+
+
 def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
     """zona: ((x0, x1, y0, y1), dentro o fuera) para mirar solo esa parte; S: dónde dejar el resultado (por defecto, esc["suelo"])"""
     import suelos as su, materiales as ma, catalogo, cocina
@@ -995,15 +998,19 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         return False
     F = su.fotos_de_suelo(cams, X, B, dentro=(lambda p: (not B.get("muros") or a_pared(p, B) > 0.05) and not en_alfombra(p) and (zona is None or en_zona(p, zona[0]) == zona[1])) if B.get("muros") or AL_ or zona else None)
     if not F: return
-    im, cob = g.textura_nitida(cams, np.array([B["x0"], B["y0"], 0.0]), ex, ey, W, D, normal=up, px_m=px, max_cams=14, tapan=g.estorban(esc["objetos"]) if CFG.get("tapan_muebles", True) else None); v = g.ULTIMA_MASCARA.copy(); h, w = v.shape; li = ma.suelo_libre(X, B, v, px)
-    if B.get("muros"):
-        from PIL import ImageDraw
-        z = Image.new("L", (w, h), 0); ImageDraw.Draw(z).polygon([((q[0] - B["x0"]) * px, h - (q[1] - B["y0"]) * px) for q in B["muros"]], fill=1); li &= np.asarray(z, bool)
-    for o in esc["objetos"]:                                                  # ni alfombras ni debajo de los muebles
-        if o["tipo"] in ("lampara_techo", "cuadro"): continue
-        for b in g.cajas_de(o):
-            E = np.array([esquina_mundo(b, sx * b["sx"] / 2, sy * b["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]) - [B["x0"], B["y0"]]; (x0, y0), (x1, y1) = E.min(0), E.max(0); li[max(0, int(h - y1 * px)):max(0, int(h - y0 * px)), max(0, int(x0 * px)):max(0, int(x1 * px))] = False
-    if CFG.get("suelo_como_nube", True): li &= ma.como_la_nube(im, X, np.load(t.ruta("nube.npz"))["rgb"], B, px)
+    k_ = (id(esc), px, len(esc["objetos"]), round(B["x0"], 3), round(B["y1"], 3))      # (24 dic) con dos suelos se miraba tres veces la misma planta: dos minutos cada una
+    if k_ not in _PLANTA_SUELO:
+        im, cob = g.textura_nitida(cams, np.array([B["x0"], B["y0"], 0.0]), ex, ey, W, D, normal=up, px_m=px, max_cams=14, tapan=g.estorban(esc["objetos"]) if CFG.get("tapan_muebles", True) else None); v = g.ULTIMA_MASCARA.copy(); h, w = v.shape; li = ma.suelo_libre(X, B, v, px)
+        if B.get("muros"):
+            from PIL import ImageDraw
+            z = Image.new("L", (w, h), 0); ImageDraw.Draw(z).polygon([((q[0] - B["x0"]) * px, h - (q[1] - B["y0"]) * px) for q in B["muros"]], fill=1); li &= np.asarray(z, bool)
+        for o in esc["objetos"]:                                                  # ni alfombras ni debajo de los muebles
+            if o["tipo"] in ("lampara_techo", "cuadro"): continue
+            for b in g.cajas_de(o):
+                E = np.array([esquina_mundo(b, sx * b["sx"] / 2, sy * b["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]) - [B["x0"], B["y0"]]; (x0, y0), (x1, y1) = E.min(0), E.max(0); li[max(0, int(h - y1 * px)):max(0, int(h - y0 * px)), max(0, int(x0 * px)):max(0, int(x1 * px))] = False
+        if CFG.get("suelo_como_nube", True): li &= ma.como_la_nube(im, X, np.load(t.ruta("nube.npz"))["rgb"], B, px)
+        _PLANTA_SUELO.clear(); _PLANTA_SUELO[k_] = (im, cob, v, h, w, li)
+    im, cob, v, h, w, li = _PLANTA_SUELO[k_]; li = li.copy()
     if zona:                                                                  # solo esa parte, con 5 cm de margen
         z_ = np.zeros((h, w), bool); q_ = [None if k is None else k - B[o_] for k, o_ in zip(zona[0], ("x0", "x0", "y0", "y0"))]; m_ = 0.05 if zona[1] else -0.05; a_, b_, c_, d_ = (0 if q_[0] is None else int((q_[0] + m_) * px), w if q_[1] is None else int((q_[1] - m_) * px), 0 if q_[2] is None else int((q_[2] + m_) * px), h if q_[3] is None else int((q_[3] - m_) * px)); z_[max(0, h - d_):max(0, h - c_), max(0, a_):max(0, b_)] = True; li &= z_ if zona[1] else ~z_
     T, n = ma.mejores_trozos(im, li, px, manda=True); col = S.get("color")
@@ -2008,7 +2015,7 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"molduras: {e_}")
     fr_ = [w["franja"] for w in esc["paredes"] if w.get("franja")]
     if len(fr_) >= 2: m_ = float(np.median([f["z"] for f in fr_])); fr_ = [f for f in fr_ if abs(f["z"] - m_) < 0.15]
-    if len(fr_) >= 2 and H - float(np.median([f["z"] for f in fr_])) < 0.17:      # (24 dic) una franja de un palmo pegada al techo no es pintura: es el techo, que está un poco más bajo de lo calculado
+    if len(fr_) >= 2 and H - float(np.median([f["z"] for f in fr_])) < 0.25:      # (24 dic) una franja de un palmo pegada al techo no es pintura: es el techo, que está un poco más bajo de lo calculado
         t.log(f"pared a dos colores desde {np.median([f['z'] for f in fr_]):.2f} m, con el techo a {H:.2f}: es el propio techo, no cuenta"); fr_ = []
         for m_ in [m_ for m_ in esc.get("molduras") or [] if m_["tipo"] == "techo"]: esc["molduras"].remove(m_)
     if len(fr_) < 2:

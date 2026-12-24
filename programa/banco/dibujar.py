@@ -22,10 +22,12 @@ def vistas(e, cams, n=5):
     _, p2, a2 = max(((s + 1.2 * (1 - math.cos(math.remainder(a - a1, 2 * math.pi))) + .3 * math.hypot(p[0] - p1[0], p[1] - p1[1]), p, a) for s, p, a in V if abs(math.remainder(a - a1, 2 * math.pi)) > math.radians(80)), key=lambda q: q[0])
     G = [dict(desde=[float(p[0]), float(p[1]), 1.6], hacia=[float(p[0] + 2.4 * math.cos(a)), float(p[1] + 2.4 * math.sin(a)), 0.75], lente=16) for p, a in ((p1, a1), (p2, a2))]
     C = np.array([[o["caja"]["cx"], o["caja"]["cy"], (o["caja"]["z0"] + o["caja"]["z1"]) / 2] for o in O]) if O else np.zeros((1, 3)); M = []
+    # (24 dic) solo fotos hechas desde dentro de lo dibujado: desde el pasillo solo se veía la espalda de la puerta, y con eso no se puede comparar nada
+    den = np.array([techos.dentro(c.C, B, 0.12) for c in cams])
     for c in cams: u, v, z = c.proyectar(C); M.append((z > .6) & (z < 6) & (u > .08 * c.w) & (u < .92 * c.w) & (v > .08 * c.h) & (v < .92 * c.h))
     M = np.array(M); nz = np.zeros(len(C)); I = []
     while len(I) < n:
-        ga = (M / (1 + nz) ** 1.5).sum(1).astype(float)
+        ga = (M / (1 + nz) ** 1.5).sum(1).astype(float); ga[~den] = ga[~den] * 0.02 if den.sum() >= n else ga[~den]
         for i in I: ga[max(0, i - len(cams) // 16):i + len(cams) // 16 + 1] = -1
         k = int(ga.argmax())
         if ga[k] < 0: break

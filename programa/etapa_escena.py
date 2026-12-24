@@ -214,6 +214,11 @@ def ejecutar(t):
                 t.mensaje(f"Planta real: {med['area']:.1f} m², {len(W_)} paredes, {sum(len(v) for v in VA.values())} pasos abiertos" + (f" ({por_} por donde entra la cámara)" if por_ else "") + (f"; {len(fuera)} mueble(s) de otra habitación" if fuera else ""))
         except Exception as e_:
             import traceback; MU = None; B = med["caja"]; t.log("planta: " + traceback.format_exc())
+    if CFG.get("cama_entera", True) and any(o["tipo"] == "cama" for o in objs):
+        try:
+            import camas
+            camas.completar(t, objs, np.load(t.ruta("nube.npz"))["xyz"], (lambda p: hb.distancia(p, MU) > 0.0) if MU else (lambda p: B["x0"] < p[0] < B["x1"] and B["y0"] < p[1] < B["y1"]), (lambda p: abs(hb.distancia(p, MU))) if MU else (lambda p: min(abs(p[0] - B["x0"]), abs(B["x1"] - p[0]), abs(p[1] - B["y0"]), abs(B["y1"] - p[1]))))
+        except Exception as e_: t.log(f"cama entera: {e_}")
     X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]; dpared = (lambda q: hb.distancia(q, MU)) if MU else (lambda q: min(q[0] - X0, X1 - q[0], q[1] - Y0, Y1 - q[1]))
     up = np.array([0, 0, 1.0])
     # paredes (u de izquierda a derecha mirando desde dentro)

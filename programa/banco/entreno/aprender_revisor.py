@@ -49,27 +49,36 @@ def etiquetas(r):
 def rasgos(r, mirada): return np.c_[r["F"], r["S"]] if mirada and r.get("S") is not None else r["F"]
 
 
-def aprende(X, y, semilla=0, n=120):
-    from sklearn.ensemble import GradientBoostingClassifier
-    return GradientBoostingClassifier(n_estimators=n, max_depth=3, learning_rate=0.05, subsample=0.6, min_samples_leaf=12, max_features=0.4, random_state=semilla).fit(X, y)
+def aprende(X, y, semilla=0, n=150):
+    """(24 dic) con 174 casas, árboles por histogramas: 72,6 → 73,2 en casas que no se usan para aprender"""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    return HistGradientBoostingClassifier(max_iter=n, learning_rate=0.05, max_leaf_nodes=10, min_samples_leaf=25, l2_regularization=2.0, max_features=0.4, random_state=semilla).fit(X, y)
 
 
 def a_json(ms):
     """varios modelos juntos (media de sus sumas) → una lista de árboles"""
-    A = []; base = 0.0
+    A = []; base = float(np.mean([m._baseline_prediction.ravel()[0] for m in ms]))
     for m in ms:
-        p = float(m.init_.class_prior_[1]); base += math.log(p / (1 - p)) / len(ms)
-        for e in m.estimators_[:, 0]: q = e.tree_; A.append(dict(f=[int(v) if v >= 0 else -1 for v in q.feature], t=[round(float(v), 5) for v in q.threshold], i=q.children_left.tolist(), d=q.children_right.tolist(), v=[round(float(v) / len(ms), 5) for v in q.value[:, 0, 0]]))
-    return dict(base=base, paso=float(ms[0].learning_rate), arboles=A)
+        for it in m._predictors: q = it[0].nodes; h = q["is_leaf"].astype(bool); A.append(dict(f=[-1 if z else int(v) for v, z in zip(q["feature_idx"], h)], t=[0.0 if z else float(v) for v, z in zip(q["num_threshold"], h)], i=[0 if z else int(v) for v, z in zip(q["left"], h)], d=[0 if z else int(v) for v, z in zip(q["right"], h)], v=[round(float(v) / len(ms), 5) if z else 0.0 for v, z in zip(q["value"], h)]))
+    return dict(base=base, paso=1.0, arboles=A)
 
 
-def cruzado(R, mirada, grupos=10, vueltas=3):
-    VV = list(R); P = {v: 0.0 for v in VV}
+def maestros(r):
+    """dos preguntas y se hace la media: ¿es un mueble de los apuntados?, y ¿está además bien puesto (se pisa con él más de un cuarto)? Así, de dos cajas del mismo mueble gana la mejor colocada"""
+    B = np.zeros(len(r["K"]), int)
+    for a, o in enumerate(r["K"]): B[a] = any(o["tipo"] in ev.EQUIV.get(q["tipo"], set()) and min(q["z1"], o["z1"]) - max(q["z0"], o["z0"]) >= 0.3 * min(q["z1"] - q["z0"], o["z1"] - o["z0"]) and _iou(q, o) > 0.25 for q in r["gt"])
+    return [np.asarray(r["Y"]).astype(int), B]
+
+
+def cruzado(R, mirada, grupos=10, vueltas=2):
+    VV = list(R); P = {v: 0.0 for v in VV}; Y = {v: maestros(R[v]) for v in VV}
     for e in range(vueltas):
         o = np.random.default_rng(1 + e).permutation(len(VV))
         for q in range(grupos):
-            te = [VV[i] for i in o[q::grupos]]; tr = [v for v in VV if v not in te]; m = aprende(np.concatenate([rasgos(R[v], mirada) for v in tr]), np.concatenate([R[v]["Y"] for v in tr]), e)
-            for v in te: P[v] = P[v] + m.predict_proba(rasgos(R[v], mirada))[:, 1] / vueltas
+            te = [VV[i] for i in o[q::grupos]]; s = set(te); tr = [v for v in VV if v not in s]; X = np.concatenate([rasgos(R[v], mirada) for v in tr])
+            for k in (0, 1):
+                m = aprende(X, np.concatenate([Y[v][k] for v in tr]), e)
+                for v in te: P[v] = P[v] + m.predict_proba(rasgos(R[v], mirada))[:, 1] / vueltas / 2
     return P
 
 
@@ -88,13 +97,13 @@ if __name__ == "__main__":
     R = leer(sys.argv[1]); print(len(R), "casas,", sum(len(r["K"]) for r in R.values()), "cajas"); hay = all(r.get("S") is not None for r in R.values()); sal = {}
     val = set(c["video_id"] for f in ("lista_val2.json", "lista_val3.json") for c in json.load(open(os.path.join(PROG, "banco", f))))
     for mir in ((False, True) if hay else (False,)):
-        P = cruzado(R, mir); mejor = max(((np.mean(list(medir(R, P, corte=c, repetir=l, pisado=p).values())), c, l, p) for c in (0.35, 0.4, 0.45, 0.5, 0.55) for l in (0.6, 0.9) for p in (0.25, 0.35)))
+        P = cruzado(R, mir); mejor = max(((np.mean(list(medir(R, P, corte=c, repetir=l, pisado=p).values())), c, l, p) for c in (0.25, 0.3, 0.35, 0.4, 0.45) for l in (0.8, 0.95) for p in (0.2, 0.25, 0.3)))
         # se guarda el centro de la zona buena, no el pico: con pocas casas el pico es suerte
         kw = dict(corte=mejor[1], repetir=mejor[2], pisado=mejor[3]); N = medir(R, P, **kw)
         for nom, q in (("casas que no vio el detector", True), ("casas con las que aprendió el detector", False)):
             L = [(N[v], R[v]["antes"]) for v in R if (v in val) == q]
             if L: a = np.array(L); print(f"{'con' if mir else 'sin'} mirada | {nom}: {a[:, 1].mean():.1f} → {a[:, 0].mean():.1f}  (suben {(a[:, 0] > a[:, 1] + .5).sum()}, bajan {(a[:, 0] < a[:, 1] - .5).sum()} de {len(a)})  {kw}")
-        ms = [aprende(np.concatenate([rasgos(r, mir) for r in R.values()]), np.concatenate([r["Y"] for r in R.values()]), s, 120) for s in range(3)]; d = dict(a_json(ms), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, rasgos=rv.NOMBRES + (rv.MIRADA if mir else [])); sal[mir] = d
+        X = np.concatenate([rasgos(r, mir) for r in R.values()]); Y = [maestros(r) for r in R.values()]; partes = [a_json([aprende(X, np.concatenate([y[k] for y in Y]), s) for s in range(3)]) for k in (0, 1)]; d = dict(partes=partes, casas=len(R), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, rasgos=rv.NOMBRES + (rv.MIRADA if mir else [])); sal[mir] = d
     m = sal[True] if True in sal else sal[False]
     if True in sal: m["sin_mirada"] = sal[False]
     if len(sys.argv) > 2: json.dump(m, open(os.path.join(PROG, "revisor_modelo.json"), "w"), separators=(",", ":")); print("guardado revisor_modelo.json", os.path.getsize(os.path.join(PROG, "revisor_modelo.json")) // 1024, "KB")

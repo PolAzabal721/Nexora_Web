@@ -96,6 +96,7 @@ def poner(t, esc, cams, detectar):
     for q in sorted(juntar(T), key=lambda q: -q["voto"] * min(3, q["veces"])):
         ya = "lampara_pie" if q["tipo"] == "lampara" else "planta" if q["tipo"] in ("planta", "jarron") else None
         if ya and any(o["tipo"] == ya and math.hypot(o["caja"]["cx"] - q["x"], o["caja"]["cy"] - q["y"]) < 0.55 + 0.3 * q["an"] for o in objs) or any(z["tipo"] == q["tipo"] and math.hypot(z["x"] - q["x"], z["y"] - q["y"]) < 0.35 + 0.3 * q["an"] for z in esc["_de_pie"]) or pisa(q): continue
+        if q["tipo"] == "marco" and not q["base"]: continue                   # (24 dic) un cuadro al que no se le ve tocar el suelo está colgado: uno detrás de un radiador salía apoyado y de metro y medio
         if q["tipo"] == "lampara":
             sig = max([o["id"] for o in objs] + [0]) + 1; r = min(0.45, q["an"]); os.makedirs(t.ruta("recortes"), exist_ok=True); Image.fromarray(np.ascontiguousarray(q["foto"])).save(t.ruta("recortes", "obj%02d.jpg" % sig), quality=93)
             objs.append(dict(id=sig, tipo="lampara_pie", nombre="lámpara de pie", confianza=round(q["voto"], 2), detecciones=q["veces"], puntos=0, desde_fotos=True, color=q["color"], base=0.0, caja=dict(cx=q["x"], cy=q["y"], sx=r, sy=r, yaw=0.0, z0=0.0, z1=min(H - 0.05, q["al"])))); L += 1

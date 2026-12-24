@@ -301,7 +301,8 @@ def modelo(ruta=None):
 
 
 def seguridad(m, F):
-    """probabilidad de que cada caja sea un mueble de verdad: suma de árboles pequeños (nodo: rasgo, corte, izquierda, derecha, valor)"""
+    """probabilidad de que cada caja sea un mueble de verdad: suma de árboles pequeños (nodo: rasgo, corte, izquierda, derecha, valor); si hay varias partes, la media de sus probabilidades"""
+    if m.get("partes"): return np.mean([seguridad(q, F) for q in m["partes"]], 0)
     z = np.full(len(F), float(m["base"]))
     for A in m["arboles"]:
         f, t, i, d, v = (np.array(A[k]) for k in ("f", "t", "i", "d", "v")); n = np.zeros(len(F), int)
@@ -412,6 +413,24 @@ def afinar_caras(o, X, N, C, margen=0.13):
     return hechas
 
 
+def unir_mesas(t, objs, hueco=0.12, lleno=0.75, dz=0.10):
+    """(24 dic) una mesa larga llena de cosas salía partida en dos o tres, una al lado de otra o medio pisadas: si tienen la misma altura y juntas hacen un rectángulo, son la misma"""
+    n = 0
+    while True:
+        me = None; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.55 and recto(o["caja"])]
+        for i, a in enumerate(M):
+            for b in M[i + 1:]:
+                if abs(a["caja"]["z1"] - b["caja"]["z1"]) > dz: continue
+                A, B = _aabb(a["caja"]), _aabb(b["caja"]); gx, gy = max(A[0], B[0]) - min(A[1], B[1]), max(A[2], B[2]) - min(A[3], B[3])
+                if max(gx, gy) > hueco: continue
+                U = (min(A[0], B[0]), max(A[1], B[1]), min(A[2], B[2]), max(A[3], B[3])); w, h = U[1] - U[0], U[3] - U[2]; f = ((A[1] - A[0]) * (A[3] - A[2]) + (B[1] - B[0]) * (B[3] - B[2]) - max(0, -gx) * max(0, -gy)) / (w * h)
+                if f >= lleno and max(w, h) < 4.2 and min(w, h) < 1.6 and (me is None or f > me[0]): me = (f, a, b, U)
+        if me is None: return n
+        _, a, b, U = me; a, b = (a, b) if a["caja"]["sx"] * a["caja"]["sy"] >= b["caja"]["sx"] * b["caja"]["sy"] else (b, a); a["caja"].update(cx=(U[0] + U[1]) / 2, cy=(U[2] + U[3]) / 2, sx=U[1] - U[0], sy=U[3] - U[2], yaw=0.0, z0=min(a["caja"]["z0"], b["caja"]["z0"]), z1=max(a["caja"]["z1"], b["caja"]["z1"]))
+        if a.get("idx") is not None and b.get("idx") is not None: a["idx"] = sorted(set(a["idx"]) | set(b["idx"]))
+        objs[:] = [o for o in objs if o is not b]; n += 1; t.log(f"{a.get('nombre', 'mesa')} y {b.get('nombre', 'mesa')} son la misma: {U[1] - U[0]:.2f} × {U[3] - U[2]:.2f} m")
+
+
 def tipo_de(o, r, a):
     """qué clase de mueble es una caja del revisor"""
     gr = r["gr"][a]; alto, l, w = o["z1"], max(o["sx"], o["sy"]), min(o["sx"], o["sy"])
@@ -467,6 +486,7 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     if N is not None:
         for o in out:
             if o["tipo"] in ("mesa", "mesita", "mueble_bajo") or o["tipo"] in ("armario", "estanteria") and o["caja"]["z1"] < 1.35: afinar_tapa(o["caja"], X, N)
+    if CFG.get("unir_mesas", True): unir_mesas(t, out)
     if fuera or nuevos: t.log(f"revisor: {nuevos} muebles nuevos (" + ", ".join(o["nombre"] for o in out if o.get("fuentes") == ["revisor"]) + f"); quitados {len(fuera)} (" + ", ".join(o.get("nombre", o["tipo"]) for o in fuera) + ")")
     for o in fuera: eo._QUITADOS.append(dict(o["caja"]))
     return out

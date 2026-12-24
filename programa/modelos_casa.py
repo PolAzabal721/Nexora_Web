@@ -477,6 +477,8 @@ def mesa_segun(o, ex, ey, z0, z1):
         else: P += [cil(nm + "_pata", (math.cos(a) * r * 0.55, math.sin(a) * r * 0.55, z1 - 0.03), (math.cos(a) * r * 0.8, math.sin(a) * r * 0.8, 0), 0.017, MA, r1=0.011) for a in (0.5, 0.5 + 2.094, 0.5 + 4.189)]
         return P
     if e == "tv_cristal": return mueble_tv_cristal(o, ex, ey, z0, z1)
+    if e == "puf": return puf(o, ex, ey, z0, z1)
+    if o.get("tablero_que") == "mantel" and e in (None, "patas", "mesa") and z1 > 0.55: return con_mantel(o, ex, ey, z0, z1)
     if e == "cristal":
         ah_ = o.get("vidrio") == "ahumado"; V = mat("vidrio_ahumado", (170, 171, 174), rough=0.02, transm=1.0) if ah_ else mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.16)
         if o.get("patas_que") in ("negras", "blancas", "madera"): MET = pata_de(nm, o, ct)
@@ -952,7 +954,11 @@ def chimenea_pro(n, q, m_foto):
 def ventana_foto(n, u0, u1, z0, z1, img, cerco=None):
     """ventana con su foto real (carpintería y jardín incluidos), algo luminosa, y un cerco con fondo alrededor"""
     m = bpy.data.materials.new(n + "_vista"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); e = nt.nodes.new("ShaderNodeEmission"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(img)
-    e.inputs["Strength"].default_value = 2.2; nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0]); BL = mat("carpinteria", (238, 237, 233), rough=0.3) if not cerco or sum(cerco) > 690 else acabado(n + "_cerco", cerco); y = 0.10; g = 0.05
+    e.inputs["Strength"].default_value = 2.2; nt.links.new(e.outputs[0], o.inputs[0]); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(lp.outputs["Is Diffuse Ray"], mx.inputs[0]); nt.links.new(t.outputs[0], mx.inputs[6]); nt.links.new(mx.outputs[2], e.inputs[0])
+    try: l_ = float(media_lineal(img) @ np.array([0.2126, 0.7152, 0.0722]))
+    except Exception: l_ = 0.4
+    mx.inputs[7].default_value = (l_ * 1.02, l_, l_ * 0.98, 1.0)              # (24 dic) lo que se ve es la foto; lo que alumbra es luz blanca: con la foto azulada de la casa de enfrente, las paredes salían lilas
+    BL = mat("carpinteria", (238, 237, 233), rough=0.3) if not cerco or sum(cerco) > 690 else acabado(n + "_cerco", cerco); y = 0.10; g = 0.05
     P = [malla(n + "_vista", [(u0, y, z0), (u1, y, z0), (u1, y, z1), (u0, y, z1)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]
     for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0 + g, u1 - g, z1 - g, z1)) + (((u0 + g, u1 - g, z0, z0 + g),) if z0 > 0.1 else ()): P.append(caja(n + "_cerco", a, b, -0.012, y + 0.02, c, d, BL, bev=0.004))
     return P

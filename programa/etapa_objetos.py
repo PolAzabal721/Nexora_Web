@@ -502,7 +502,7 @@ def ejecutar(t):
                 if ok_: objetos.append(dict(q, id=max([o["id"] for o in objetos] + [-1]) + 1, nombre=NOMBRE_ES["mesa"], fuentes=["fotos"], votos_tipo={}, puntos=0, color=[200, 204, 204], estilo="cristal", redonda=bool(max(q["caja"]["sx"], q["caja"]["sy"]) < 1.3 * min(q["caja"]["sx"], q["caja"]["sy"]) and verificador.elegir(f_, {"redonda": "a small round glass table", "cuadrada": "a rectangular glass table"})[0] == "redonda"), mirada=dict(mesa=round(p_, 2))))
             nombres_unicos(objetos)
         except Exception as e_: t.log(f"muebles sin puntos: {e_}")
-    if CFG.get("revisor", False) and hay_propio and os.path.isdir(str(CFG.get("modelo_propio", ""))):   # (24 dic) contar los muebles otra vez, mirando todas las fotos a la vez
+    if CFG.get("revisor", True) and hay_propio and os.path.isdir(str(CFG.get("modelo_propio", ""))):   # (24 dic) contar los muebles otra vez, mirando todas las fotos a la vez
         try:
             import revisor
             ix_ = dict(np.load(t.ruta("objetos_idx.npz"))); antes_ = {o["id"] for o in objetos}; objetos = revisor.revisar(t, objetos, cams, med, X, C, N=cj["n"] if "n" in cj.files else None); nue_ = [o for o in objetos if o["id"] not in antes_]

@@ -140,6 +140,13 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - `plantas._notas`: las frases se calculan una vez; el mismo resultado en menos tiempo.
 - **Medición del revisor terminada** (15:00): 174 casas con nota, 64,0 → 72,0; suben 109 y bajan 33. Eligiendo perfecto entre las cajas que ya se proponen: 89,8. Lo que más pesa: muebles sin ninguna caja (179), cajas tapadas por otra (134) y
   armarios de más (164 de 316 sobrantes).
+- **Revisor ENCENDIDO por defecto** (`revisor`, 24 dic 15:35): enseñado con las 174 casas y árboles por histogramas (`aprender_revisor.py`). Con casas que no se usan para aprender: no vistas 63,8 → 72,6 (136 casas); vistas por el detector
+  64,5 → 73,7 (38). Sube en los dos grupos. Para medir sin él hay que poner `"revisor": false` (hecho en `combis_revisor.json`). Lo guardado da lo mismo que lo aprendido (prueba `test_lo_aprendido_se_guarda_igual`; con los cortes redondeados, no).
+- Probado y descartado: elegir de uno en uno con un segundo modelo que mira lo ya elegido (72,8-73,0, no mejora a la regla de siempre); dejar que los armarios se pisen más o menos (±0,3).
+- `mesas`: puf y banquetas tapizadas (`modelos_mesas.puf`), mantel (`con_mantel`) y mesas partidas en trozos (`revisor.unir_mesas`). `sillas`: la clásica inglesa de comedor (`silla_clasica`).
+- `camas.completar` (`cama_entera`): una cama vista a trozos (1,03 × 1,38 m) se alarga hasta su medida hacia donde hay puntos o hacia la pared.
+- La ventana con su foto alumbra con luz blanca: con la foto azulada de la calle las paredes salían lilas. Un cuadro al que no se le ve tocar el suelo está colgado, no apoyado. El suelo se busca a su altura real (`fotos_de_suelo`).
+- `banco/dibujar.py`: las fotos para comparar se eligen solo entre las hechas desde dentro de la planta dibujada.
 - `banco/datos.py` + `banco-datos.yml` (se lanza con `banco/lanzar_datos.txt`): recoge de cada casa cámaras, recuadros, nube reducida, candidatas con sus huellas y fotos pequeñas, todo cifrado, para mejorar el reconocimiento sin volver a mirar los vídeos.
 - FALTA: medir si algo de esto cambia la nota del banco (no debería: es dibujo), y ver las doce casas de `lanzar_dibujos.txt` con el código nuevo.
 - En la máquina de esta sesión (8 GB) no caben a la vez la escena de una casa y otro proceso con GroundingDINO: el sistema los mata. Ir de uno en uno.

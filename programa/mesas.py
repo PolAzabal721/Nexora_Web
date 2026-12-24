@@ -8,6 +8,8 @@ FORMA = {"redonda": ["a round table", "a table with a circular top"], "ovalada":
 TABLERO = {"cristal": ["a glass table", "a table with a transparent glass top"], "ahumado": ["a table with a dark smoked glass top", "a black glass table"], "madera": ["a wooden table", "a table with a wood grain top"],
            "blanco": ["a table with a plain white top", "a white lacquered table"], "negro": ["a table with a matte black top"], "piedra": ["a table with a white marble top", "a table with a stone top"], "mantel": ["a table covered with a tablecloth"]}
 CRISTAL = ("cristal", "ahumado")
+PUF = {"puf": ["a leather ottoman", "a padded upholstered footstool", "an upholstered pouffe", "a storage ottoman bench with a cushioned top"], "mesa": ["a coffee table", "a low wooden table", "a glass coffee table", "a side table"], "otro": ["a cabinet", "a rug on the floor", "a cardboard box"]}
+FORRO = {"piel": ["a leather ottoman", "a leather footstool"], "tela": ["a fabric upholstered ottoman", "a velvet or linen footstool"]}
 
 
 def esquinas(o, P):
@@ -50,7 +52,13 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
         r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
         if not I_ and os.path.exists(r): I_ = [Image.open(r).convert("RGB")]
         if not I_: continue
-        M = M or verificador._siglip(); f, tb = plantas._notas(M, I_, FORMA), plantas._notas(M, I_, TABLERO); P = X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
+        M = M or verificador._siglip()
+        if o["caja"]["z1"] < 0.62 and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.6:      # (24 dic) un puf o una banqueta tapizada hace de mesa de centro y el detector la llama mesa
+            d = plantas._notas(M, I_, PUF)
+            if d["puf"] > 0.55 and d["puf"] > 1.5 * d["mesa"]:
+                q = plantas._notas(M, I_, FORRO); o["estilo"] = "puf"; o["material"] = "piel" if q["piel"] > 0.5 else "tela"; o["color"] = list(o.get("color_tablero") or o["color"]); f = plantas._notas(M, I_, FORMA); o["redonda"] = f["redonda"] > 0.6 and min(o["caja"]["sx"], o["caja"]["sy"]) > 0.72 * max(o["caja"]["sx"], o["caja"]["sy"])
+                t.log(f"{o.get('nombre', o['tipo'])}: es un puf ({d['puf']:.2f}) de {o['material']} ({q[o['material']]:.2f}){', redondo' if o['redonda'] else ''}"); continue
+        f, tb = plantas._notas(M, I_, FORMA), plantas._notas(M, I_, TABLERO); P = X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
         q, m, f2 = decidir(o, f, tb, esquinas(o, P) if P is not None else None); antes = o.get("estilo")
         if m in CRISTAL and con_tele(o, objs): o["estilo"] = "tv_cristal"; o["vidrio"] = m; o.pop("redonda", None)
         elif m in CRISTAL: o["estilo"] = "cristal"; o["redonda"] = q in ("redonda", "ovalada"); o["vidrio"] = m

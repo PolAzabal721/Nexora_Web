@@ -8,6 +8,33 @@ import verificador as ve
 from cojines import desgirar
 
 
+def completar(t, objs, X, dentro=None, dist=None):
+    """(24 dic) una cama de un metro por metro cuarenta no existe: solo se vio un trozo (desde la puerta, o tapada). Se alarga hasta los 1,95-2,05 m hacia donde la nube tiene puntos a la altura de la colcha o hacia la pared
+    más cercana, sin pisar otro mueble. dentro(p): ¿está en la habitación?; dist(p): metros a la pared. → cuántas se han completado"""
+    n = 0
+    for o in objs:
+        b = o["caja"]
+        if o["tipo"] != "cama" or max(b["sx"], b["sy"]) >= 1.72 or abs(math.remainder(b["yaw"], math.pi / 2)) > 0.09: continue
+        k = int(round(b["yaw"] / (math.pi / 2))) % 2; hx, hy = (b["sx"] / 2, b["sy"] / 2) if k == 0 else (b["sy"] / 2, b["sx"] / 2); c = np.array([b["cx"], b["cy"]]); z1 = b["z1"]; T = X[(X[:, 2] > max(0.22, z1 - 0.30)) & (X[:, 2] < z1 + 0.22)][:, :2] - c; me = None
+        for eje, sg in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            lar, an = (hx, hy) if eje == 0 else (hy, hx)
+            if not 0.38 <= an <= 1.05: continue                               # el ancho que quedaría no es de cama
+            for total in (1.95, 2.05, 1.85):
+                falta = total - 2 * lar; m = c.copy(); m[eje] += sg * (lar + falta / 2); q = T - (m - c); d = (np.abs(q[:, eje]) < falta / 2) & (np.abs(q[:, 1 - eje]) < an * 0.9); cel = len(np.unique(np.floor(q[d] / 0.1).astype(int), axis=0)) / max(1.0, falta * 2 * an * 0.9 / 0.01)
+                pt = [m + np.array([u * falta / 2, v * an * 0.8] if eje == 0 else [v * an * 0.8, u * falta / 2]) for u in (-0.9, 0, 0.9) for v in (-1, 0, 1)]
+                if dentro and not all(dentro(p) for p in pt): continue
+                if any(p_ is not o and p_["tipo"] not in ("alfombra", "lampara_techo", "cuadro", "cortina", "lampara_pie", "cama") and p_["caja"]["z1"] > 0.35 and any(_en(p, p_["caja"]) for p in pt) for p_ in objs): continue
+                fin = m.copy(); fin[eje] += sg * falta / 2; pa = float(dist(fin)) if dist else 9.0; s = min(1.0, cel / 0.5) + (0.45 if pa < 0.12 else 0.2 if pa < 0.3 else 0.0) + (0.05 if total == 1.95 else 0.0)
+                if (cel > 0.18 or pa < 0.15) and (me is None or s > me[0]): me = (s, eje, sg, total, cel, pa)
+        if me is None: continue
+        _, eje, sg, total, cel, pa = me; lar = hx if eje == 0 else hy; c[eje] += sg * (total / 2 - lar); q = [2 * hx, 2 * hy]; antes = tuple(q); q[eje] = total; b.update(cx=float(c[0]), cy=float(c[1]), sx=float(q[0] if k == 0 else q[1]), sy=float(q[1] if k == 0 else q[0])); o["completada"] = True; n += 1
+        t.log(f"{o.get('nombre', 'cama')}: solo se vio un trozo ({antes[0]:.2f} × {antes[1]:.2f} m): {q[0]:.2f} × {q[1]:.2f} (puntos {cel:.0%}, a {pa:.2f} m de la pared)")
+    return n
+
+
+def _en(p, b, m=0.0): c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = np.asarray(p, float) - [b["cx"], b["cy"]]; return abs(d @ [c, s]) < b["sx"] / 2 + m and abs(d @ [-s, c]) < b["sy"] / 2 + m
+
+
 def ejes(o):
     """centro en planta, eje de los pies (de la cabecera a los pies), eje a lo ancho, medio largo y medio ancho"""
     b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); n = {"x0": (-1, 0), "x1": (1, 0), "y0": (0, -1), "y1": (0, 1)}[o["frente"]]; p = np.array([c * n[0] - s * n[1], s * n[0] + c * n[1]]); L, A = (b["sx"] / 2, b["sy"] / 2) if n[0] else (b["sy"] / 2, b["sx"] / 2)
