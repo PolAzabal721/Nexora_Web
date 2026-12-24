@@ -265,6 +265,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_fijos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_camas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_alfombras.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_mesas.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_aparatos.py"), encoding="utf8").read())      # (24 dic) cafeteras, tostadora, microondas, altavoz, impresora
 exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
@@ -564,6 +565,10 @@ def plantilla(o):
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
     if tipo in PRO:
         piezas = PRO[tipo]()
+        if o.get("tablero_img"):                                              # (24 dic) el mantel o el hule, con su dibujo de verdad (tableros.py)
+            q_ = o["tablero_img"]; m_ = mat(f"obj{o['id']}_dibujo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=0.5, coat=0.12); girar_mapa(m_, q_.get("giro", 0))
+            for p_ in piezas:
+                if any(k_ in p_.name for k_ in ("_tablero", "_tab", "_mantel")): p_.data.materials.clear(); p_.data.materials.append(m_)
         girar(piezas, b)
         return piezas
     if tipo in ("mueble_bajo", "armario", "electrodomestico", "otro", "estanteria"):
@@ -780,7 +785,7 @@ def exposicion_auto(objetivo=0.33):
 
 
 if CASA and E["render"].get("calibrar", True) and not os.environ.get("SIN_CALIBRAR"):
-    try: exec(open(os.path.join(AQUI_PROG, "calibrar.py"), encoding="utf8").read()); calibrar_con_fotos(prueba=int(os.environ.get("CAL_PRUEBA", 0)))
+    try: exec(open(os.path.join(AQUI_PROG, "calibrar.py"), encoding="utf8").read()); calibrar_con_fotos(vueltas=int(os.environ.get("CAL_VUELTAS", 2)), prueba=int(os.environ.get("CAL_PRUEBA", 0)))
     except Exception as e_:
         import traceback; print("sin calibrar:", traceback.format_exc())
 EXPO_AUTO = exposicion_auto() if CASA and E["render"].get("exposicion_auto", True) else None

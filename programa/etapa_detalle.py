@@ -1037,6 +1037,15 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         if M_.get("color"):
             S["material"] = dict(M_, id=k); S["giro"] = 0.0
             if tipo == "tarima": a_, cl = su.direccion(im, li, px); a_ = a_ if cl > 1.6 else 0.0; a_ = 90 * round(a_ / 90) if abs(a_ - 90 * round(a_ / 90)) < 12 else a_; S["giro"] = float(a_ - (90 if catalogo.lista()[k]["veta"] == "v" else 0)); inf += f", tablas a {a_:.0f}°"
+            if tipo == "tarima" and cl > 1.6 and T and CFG.get("tablas_a_medida", True):      # (24 dic) si se ven las juntas, el suelo se monta con tablas de su ancho y con su cambio de tono (tablas.py)
+                try:
+                    import tablas
+                    q_ = tablas.medir(im, li, px, a_); c2 = catalogo.primero(catalogo.elegir(T, px, ("chapa",), color=S["color"])) if q_ else None
+                    if c2:
+                        A_, N_, la_ = tablas.pintar(q_["ancho"], q_["tono"], dict(c2[1], veta=catalogo.lista()[c2[0]]["veta"]), contraste=catalogo.contraste(T, px, c2[1]), ag=tablas.aguas(T, px, c2[1])); r1, r2 = t.ruta("texturas", f"suelo_tablas{suf}.jpg"), t.ruta("texturas", f"suelo_tablas{suf}_n.png"); Image.fromarray(A_).save(r1, quality=94); Image.fromarray(N_).save(r2)
+                        S["material"] = dict(color=os.path.abspath(r1), normal=os.path.abspath(r2), media=[int(x) for x in A_.reshape(-1, 3).mean(0)], m=la_, id=f"tablas de {c2[0]}"); S["giro"] = float(a_); S["tablas"] = q_; inf += f"; tablas de {100 * q_['ancho']:.0f} cm (destaca {q_['destaca']:.0f}, tono ± {100 * q_['tono']:.0f} %), montadas con {c2[0]}"
+                    else: inf += "; sin juntas claras" if not q_ else ""
+                except Exception as e_: t.log(f"tablas a medida: {e_}")
     S.pop("aguas", None)
     if tipo == "moqueta" and CFG.get("aguas", True):
         try:
@@ -1671,7 +1680,7 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_:
             import traceback; t.log("encimeras: " + traceback.format_exc())
         if CFG.get("islas", True):
-            try: cocina.islas(t, esc, cams, X, N, color_de_tapa)
+            try: cocina.islas(t, esc, cams, X, N, color_de_tapa, C)
             except Exception as e_: t.log(f"islas: {e_}")
     else: FOTOFR = {}
     coc = sorted((o for o in objs if o["tipo"] == "electrodomestico" and o["caja"]["z1"] < 1.4), key=lambda o: (o.get("estilo") not in ("horno", "cocina"), -max(est.get(o["id"], {}).get("cocina", 0), est.get(o["id"], {}).get("horno", 0)))); hay = 0
@@ -1833,12 +1842,17 @@ def ejecutar(t, esc, cams, crudo):
                 sillas.en_redondo(t, objs)
         except Exception as e_: t.log(f"mesas: {e_}")
     for o in objs if CFG.get("tablero_visto", True) else []:                  # (24 dic) el tablero de una mesa llena de cosas salía del color de las cosas: también se mira desde arriba
-        if o["tipo"] not in ("mesa", "mesita") or o.get("estilo") in ("cristal", "tv_cristal") or o.get("sin_puntos") or o.get("paneles") or not 0.25 < o["caja"]["z1"] < 1.2: continue
+        if o["tipo"] not in ("mesa", "mesita") or o.get("estilo") in ("cristal", "tv_cristal") or o.get("paneles") or not 0.25 < o["caja"]["z1"] < 1.2: continue
         try: c_ = color_de_tapa(cams, o)
         except Exception as e_: t.log(f"tablero: {e_}"); continue
         a_ = o.get("color_tablero") or o["color"]
         if c_: o["_tapa_vista"] = True
         if c_ and _parecido(c_, a_) > 40: o["color_tablero"] = c_; t.log(f"{o.get('nombre', o['tipo'])}: tablero {c_} (parecía {[int(v) for v in a_]})")
+    if CFG.get("mantel_dibujo", True):                                        # (24 dic) el dibujo del mantel, sacado de la foto
+        try:
+            import tableros
+            tableros.poner(t, objs, cams)
+        except Exception as e_: t.log(f"dibujo del tablero: {e_}")
     if CFG.get("patas_reales", True):                                         # (24 dic) las patas de las mesas: de qué son y qué forma tienen
         try:
             import patas
@@ -1887,6 +1901,12 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("detalle_huecos", True):
         try: det = detectar_en_paredes(t, ims)
         except Exception as e_: t.log(f"huecos: {e_}")
+    TP_ = {}
+    if CFG.get("puertas_fotos", True) and det:                                # (24 dic) las puertas que no salen en la pared enderezada se ven a la primera en las fotos sueltas
+        try:
+            import puertas_fotos
+            TP_ = puertas_fotos.poner(t, esc, cams, det, objs, cajas_en_foto)
+        except Exception as e_: t.log(f"puertas en las fotos: {e_}")
     de_dia = any((luz_en(ims[n_], q)[0] or 0) > 190 for n_, h_ in det.items() if n_ in ims for q in h_.get("ventana", []) if q["voto"] >= 0.3)
     AGUAS, PAREDES = {}, {}
     for w in esc["paredes"]:
@@ -1941,6 +1961,12 @@ def ejecutar(t, esc, cams, crudo):
                         if h_: q["manilla"] = h_
                         if c_: q["color"] = c_
                         t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, " + (f"{h_['tipo']} a la {'derecha' if h_['lado'] else 'izquierda'} a {h_['z']:.2f} m" if h_ else "sin manilla a la vista"))
+                    else:                                                     # en la pared casi no se ve: tal como sale en la foto donde se encontró
+                        z_ = next((z for (n_, u_), z in TP_.items() if n_ == w["nombre"] and abs(u_ - (q["u0"] + q["u1"]) / 2) < 0.2), None)
+                        if z_ is not None and min(z_.shape[:2]) >= 24:
+                            q["estilo"], s_ = puertas.estilo(np.ascontiguousarray(z_)); q["estilo"] = q["estilo"] if s_ > 0.45 else "plafones"; c_ = puertas.color(z_, np.ones(z_.shape[:2], bool), q["estilo"])
+                            if c_: q["color"] = c_
+                            t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, vista en una foto suelta")
                 except Exception as e_: t.log(f"puerta: {e_}")
         for k, c in enumerate(cua):
             dudoso = c["voto"] < float(CFG.get("cuadro_voto", 0.3))

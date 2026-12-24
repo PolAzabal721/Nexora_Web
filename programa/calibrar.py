@@ -98,7 +98,9 @@ def _sin_bombilla(b, luz):
 
 def _puede_ser_gris(m, k):
     """la madera clara con luz de bombilla cae en la misma raya que un gris: a lo que lleva veta no se le toca el color"""
-    t = (m + " " + " ".join(str(q) for q in k if isinstance(q, str))).lower(); return m.startswith(("obj", "encimera", "frente_liso")) and not any(q in t for q in ("mad", "roble", "nogal", "haya", "pino", "chapa", "veta", "wood", "mimbre", "yute"))
+    t = (m + " " + " ".join(str(q) for q in k if isinstance(q, str))).lower()
+    if m.startswith(("cosa", "marco_", "chimenea")): return not any(q in t for q in ("mad", "roble", "nogal", "haya", "pino", "chapa", "veta", "wood", "mimbre", "yute", "hoja", "tronco", "tierra", "fruta", "cara", "libro", "barro", "cesta"))      # (24 dic) el marco negro, la maceta gris y la losa de pizarra salían verdosos
+    return m.startswith(("obj", "encimera", "frente_liso")) and not any(q in t for q in ("mad", "roble", "nogal", "haya", "pino", "chapa", "veta", "wood", "mimbre", "yute"))
 
 
 SUELO_MIN = -0.25                                                             # el color del suelo ya se midió en trozos despejados: por ropa o trastos sin dibujar no se oscurece más que esto
@@ -180,10 +182,10 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             q = ap & np.isin(M_, L)
             if q.sum() < 12: continue
             d_ = r[q] @ lum; ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
-            l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel ya se midió sin brillos (en la foto refleja la ventana: aclararla la dejaba gris); los muebles, con su color medido, tampoco se van lejos
+            l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) or any(m.startswith("encimera") for m in L) and float(np.mean([base[m] for m in L])) < 0.13 else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel y la encimera oscura ya se midieron sin brillos (en la foto reflejan la ventana: aclararlas las dejaba grises); los muebles, con su color medido, tampoco se van lejos
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
             x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0); s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = s * min(1.0, 3.2 / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
-            if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f}; matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
+            if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f} (baila {ma_:.2f}, {int(q.sum())} puntos); matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda
     fa = {m: [round(float(v), 4) for v in S[k]] for m, k in gru.items() if k in S}; json.dump(dict(escena=fi, factores=fa), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))

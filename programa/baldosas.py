@@ -60,12 +60,13 @@ def pieza(im, vista, px, dmin=0.08, dmax=0.65, minimo=0.45):
             if mk.mean() < 0.6: continue
             t = np.stack([ndimage.map_coordinates(I[..., q], [Y, X], order=1, cval=0) for q in range(3)], -1); t[~mk] = np.nan; P.append(t)
     if len(P) < 2: return None
-    nit = [np.nanstd(np.diff(p.mean(-1), axis=1)) for p in P]; ref = P[int(np.argmax(nit))]; L = []
+    nit = [np.nanstd(np.diff(p.mean(-1), axis=1)) for p in P]; ref = P[int(np.argmax(nit))]; L = []; R_ = []
     for p in P:                                                               # lo que se parezca a la más nítida (fuera pies, alfombras…)
         ok = np.isfinite(p[..., 0]) & np.isfinite(ref[..., 0])
         if ok.sum() < 50: continue
         r_ = np.corrcoef(p.mean(-1)[ok], ref.mean(-1)[ok])[0, 1]
+        R_.append(float(np.nan_to_num(r_)))
         if r_ > 0.5: L.append((r_, p))
     if len(L) < 2: return None
     L = [p for _, p in sorted(L, key=lambda x: -x[0])[:9]]; T = np.nanmedian(np.stack(L), 0); T = np.where(np.isfinite(T), T, np.nanmean(T)); luz = np.percentile(G[M_], 60); T = np.clip(T * luz, 0, 255).astype(np.uint8)
-    return dict(textura=T, ancho=ex / px, alto=ey / px, giro=float(ang), parecido=round(v, 2), usadas=len(L))
+    return dict(textura=T, ancho=ex / px, alto=ey / px, giro=float(ang), parecido=round(v, 2), usadas=len(L), acuerdo=round(float(np.median(R_)), 2), piezas=len(R_))

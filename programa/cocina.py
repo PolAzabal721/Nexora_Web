@@ -462,7 +462,7 @@ def seguidas(E_, paredes, holgura=0.14):
     return E_
 
 
-def islas(t, esc, cams, X, N, tapa):
+def islas(t, esc, cams, X, N, tapa, C=None):
     """(24 dic) la isla, la barra o la península: un mueble suelto a la altura de la encimera y con su mismo tablero. Como no está pegado a una pared se dibujaba como un aparador de roble.
     tapa(cams, o) da el color de lo de arriba. Pone o["isla"] = {color, material} de la encimera y ajusta su altura (la cafetera de encima la subía)"""
     E = esc.get("encimeras") or []
@@ -476,6 +476,8 @@ def islas(t, esc, cams, X, N, tapa):
         h, k = np.histogram(z, bins=np.arange(0.70, 1.16, 0.01)); h = np.convolve(h, [1, 1, 1], "same"); z_ = float(k[int(h.argmax())] + 0.005)
         if h.max() < 0.25 * len(z) or abs(z_ - zt) > 0.10: continue           # (24 dic) una isla puede ir unos centímetros más baja que la cocina: con 6 cm de margen, una de 6,5 se dibujaba como un aparador de madera
         q = tapa(cams, dict(o, caja=dict(b, z1=z_)))
+        if q is None and C is not None:                                       # (24 dic) desde arriba apenas se ve (la isla de detrás de la mesa): el color de sus puntos
+            k_ = m & (np.abs(X[:, 2] - z_) < 0.02); q = [int(v) for v in np.median(np.asarray(C)[k_].astype(float), 0)] if k_.sum() > 300 else None
         if q is None: continue
         r = (sum(q) + 30) / (cz.sum() + 30); igual = np.abs(f(q) - f(cz)).max() < 0.05 and 0.5 < r < 2.0 or max(max(q), cz.max()) < 90
         t.log(f"{o.get('nombre')}: a la altura de la encimera ({z_:.2f} m), tablero {[int(v) for v in q]}" + (": es de la cocina (isla o barra)" if igual else f"; no es como la encimera {[int(v) for v in cz]}"))

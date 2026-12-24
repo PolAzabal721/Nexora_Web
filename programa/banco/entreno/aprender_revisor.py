@@ -71,21 +71,22 @@ def a_json(ms):
 
 
 def maestros(r):
-    """dos preguntas y se hace la media: ¿es un mueble de los apuntados?, y ¿está además bien puesto (se pisa con él más de un cuarto)? Así, de dos cajas del mismo mueble gana la mejor colocada"""
-    B = np.zeros(len(r["K"]), int)
-    for a, o in enumerate(r["K"]): B[a] = any(o["tipo"] in ev.EQUIV.get(q["tipo"], set()) and min(q["z1"], o["z1"]) - max(q["z0"], o["z0"]) >= 0.3 * min(q["z1"] - q["z0"], o["z1"] - o["z0"]) and _iou(q, o) > 0.25 for q in r["gt"])
-    return [np.asarray(r["Y"]).astype(int), B]
+    """tres preguntas y se hace la media: ¿es un mueble de los apuntados?, ¿está bien puesto (se pisan más de un cuarto)? y ¿muy bien puesto (más de la mitad)? Así, de dos cajas del mismo mueble gana la mejor colocada.
+    (24 dic) la tercera, con las cajas levantadas entre las candidatas: 74,7 → 75,2 en 30 casas por turnos"""
+    M = np.zeros(len(r["K"]))
+    for a, o in enumerate(r["K"]): M[a] = max([_iou(q, o) for q in r["gt"] if o["tipo"] in ev.EQUIV.get(q["tipo"], set()) and min(q["z1"], o["z1"]) - max(q["z0"], o["z0"]) >= 0.3 * min(q["z1"] - q["z0"], o["z1"] - o["z0"])] + [0.0])
+    return [np.asarray(r["Y"]).astype(int), (M > 0.25).astype(int)] + ([(M > 0.5).astype(int)] if r.get("L") is not None else [])
 
 
 def cruzado(R, mirada, grupos=10, vueltas=2, lev=False):
-    VV = list(R); P = {v: 0.0 for v in VV}; Y = {v: maestros(R[v]) for v in VV}
+    VV = list(R); P = {v: 0.0 for v in VV}; Y = {v: maestros(R[v]) for v in VV}; n = min(len(y) for y in Y.values())
     for e in range(vueltas):
         o = np.random.default_rng(1 + e).permutation(len(VV))
         for q in range(grupos):
             te = [VV[i] for i in o[q::grupos]]; s = set(te); tr = [v for v in VV if v not in s]; X = np.concatenate([rasgos(R[v], mirada, lev) for v in tr])
-            for k in (0, 1):
+            for k in range(n):
                 m = aprende(X, np.concatenate([Y[v][k] for v in tr]), e)
-                for v in te: P[v] = P[v] + m.predict_proba(rasgos(R[v], mirada, lev))[:, 1] / vueltas / 2
+                for v in te: P[v] = P[v] + m.predict_proba(rasgos(R[v], mirada, lev))[:, 1] / vueltas / n
     return P
 
 
@@ -113,7 +114,7 @@ if __name__ == "__main__":
         for nom, q in (("casas que no vio el detector", True), ("casas con las que aprendió el detector", False)):
             L = [(N[v], R[v]["antes"]) for v in R if (v in val) == q]
             if L: a = np.array(L); print(f"{'con' if le else 'sin'} levantadas, {'con' if mir else 'sin'} mirada | {nom}: {a[:, 1].mean():.1f} → {a[:, 0].mean():.1f}  (suben {(a[:, 0] > a[:, 1] + .5).sum()}, bajan {(a[:, 0] < a[:, 1] - .5).sum()} de {len(a)})  {kw}")
-        X = np.concatenate([rasgos(r, mir, le) for r in R.values()]); Y = [maestros(r) for r in R.values()]; partes = [a_json([aprende(X, np.concatenate([y[k] for y in Y]), s) for s in range(3)]) for k in (0, 1)]; d = dict(partes=partes, casas=len(R), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, levantadas=le, rasgos=rv.NOMBRES + rv.RELACION + (lv.RASGOS if le else []) + (rv.MIRADA if mir else [])); sal[le, mir] = d
+        X = np.concatenate([rasgos(r, mir, le) for r in R.values()]); Y = [maestros(r) for r in R.values()]; partes = [a_json([aprende(X, np.concatenate([y[k] for y in Y]), s) for s in range(3)]) for k in range(min(map(len, Y)))]; d = dict(partes=partes, casas=len(R), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, levantadas=le, rasgos=rv.NOMBRES + rv.RELACION + (lv.RASGOS if le else []) + (rv.MIRADA if mir else [])); sal[le, mir] = d
     for l in (False, True):
         if (l, True) in sal: sal[l, True]["sin_mirada"] = sal[l, False]
     m = sal[max(sal)]

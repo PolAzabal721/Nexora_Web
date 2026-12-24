@@ -226,6 +226,13 @@ def poner(t, esc, cams, detectar):
                 k_, v_ = plantas.que_cesta(q.get("fotos") or [q["foto"]])
                 if k_: d["clase"] = k_; t.log(f"cesta de {100 * d['an']:.0f} × {100 * d['al']:.0f} cm: {k_} ({v_:.2f}), color {d['color']}")
             except Exception as e_: t.log(f"qué cesta es: {e_}")
+        if q["tipo"] in ("cafetera", "tostadora", "microondas", "altavoz", "impresora") and CFG.get("aparatos", True):      # (24 dic) qué cafetera es y si es de acero
+            try:
+                import aparatos
+                r_ = aparatos.reconocer(q["tipo"], q.get("fotos") or [q["foto"]])
+                if r_:
+                    d["aparato"] = r_[0]; d.update(dict(acabado=r_[2]) if r_[2] else {}); t.log(f"{q['tipo']} de {100 * d['an']:.0f} × {100 * d['al']:.0f} cm: {r_[0]} ({r_[1]:.2f}), acabado {r_[2]} ({r_[3]:.2f})")
+            except Exception as e_: t.log(f"qué aparato es: {e_}")
         if q["tipo"] == "marco":
             r_ = None
             for z_ in q.get("fotos") or [q["foto"]]:                          # la primera foto en la que sus cuatro esquinas salen claras

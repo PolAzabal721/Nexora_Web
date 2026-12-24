@@ -38,12 +38,42 @@ def parece(cams, o, X):
     return plantas._notas(verificador._siglip(), F, PINTURA) if F else {}
 
 
+def _rejilla(o0, eu, ev, an, al, n=18, m=0.04):
+    u, v = np.linspace(m, an - m, max(3, int(n * math.sqrt(an / al)))), np.linspace(m, al - m, max(3, int(n * math.sqrt(al / an)))); U, V = np.meshgrid(u, v); return o0 + U.ravel()[:, None] * eu + V.ravel()[:, None] * ev
+
+
+def tapa_contra_frente(cams, o, cajas=(), fotos=60):
+    """(24 dic) la tapa y el frente de un mueble en las MISMAS fotos → (razón por canal, fotos, cuánto baila) o None. Una tapa blanca a la sombra o con cosas encima sale algo más oscura que su frente y baila mucho de una
+    foto a otra (la cómoda: de 0,49 a 1,13); una negra sale siempre igual de oscura (la isla: de 0,26 a 0,31)"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); T = _rejilla(np.array([b["cx"] - c * b["sx"] / 2 + s * b["sy"] / 2, b["cy"] - s * b["sx"] / 2 - c * b["sy"] / 2, b["z1"] + 0.004]), np.array([c, s, 0.0]), np.array([-s, c, 0.0]), b["sx"], b["sy"]); q = g.cara(b, o.get("frente") or "y0"); F = _rejilla(q[0] + q[5] * 0.006, *q[1:5]); cen = T.mean(0); R = []
+    for cm in sorted(cams, key=lambda k: float(np.linalg.norm(np.asarray(k.C) - cen)))[:3 * fotos][::3]:
+        C = np.asarray(cm.C, float)
+        if C[2] < b["z1"] + 0.12 or (C - F.mean(0)) @ q[5] < 0.15: continue
+        k, ua, va, _ = g.visibles(cm, T, 0.02, 0.04); m, ub, vb, _ = (None,) * 4 if k.sum() < 40 else g.visibles(cm, F, 0.02, 0.04); cm._prof = None
+        if m is None or m.sum() < 40: continue
+        if len(cajas): k[np.where(k)[0][g.cortado(C, T[k], cajas)]] = False; m[np.where(m)[0][g.cortado(C, F[m], cajas)]] = False
+        if k.sum() < 40 or m.sum() < 40: continue
+        im = cm.imagen(); A, B = np.median(g.muestrear(im, ua[k], va[k]), 0), np.median(g.muestrear(im, ub[m], vb[m]), 0); cm.libre()
+        if B.max() < 250 and B.min() > 20: R.append(A / B)
+    if len(R) < 3: return None
+    R = np.array(R); l = R.mean(1); return np.median(R, 0), len(R), float(np.percentile(l, 80) - np.percentile(l, 20))
+
+
+def tapa_oscura(t, cams, o, cajas=()):
+    """¿la tapa de este mueble claro es negra de verdad? → la deja apuntada con su color (y así no se pinta con el resto)"""
+    b = o["caja"]
+    if not 0.3 < b["z1"] < 1.35 or b["z0"] > 0.45: return False
+    r = tapa_contra_frente(cams, o, cajas)
+    if r is None or r[0].mean() > 0.5 or r[2] > 0.25: return False
+    c = np.array(o.get("color_frente") or o["color"], float) * r[0]; c = c.mean() + 0.4 * (c - c.mean()); o["color_tapa"] = [int(v) for v in c]; o["_tapa_oscura"] = True; t.log(f"{o.get('nombre')}: la tapa es oscura de verdad, × {r[0].mean():.2f} su frente en {r[1]} fotos → {o['color_tapa']}"); return True
+
+
 def _pintar(o, c):
     c = [int(v) for v in np.clip(c, 0, 244)]
     for e in ("color", "color_frente", "color_lados"):
         if o.get(e): o[e] = list(c)
     o["madera"] = False; o.pop("chapa", None); t = o.get("color_tapa")
-    if t and max(t) - min(t) < 0.16 * max(t) and sum(t) > 0.35 * sum(c): o["color_tapa"] = list(c)      # (24 dic) una tapa gris encima de un mueble blanco es blanca: a la sombra y con cosas encima. Si es de madera o negra, se queda
+    if t and not o.get("_tapa_oscura") and max(t) - min(t) < 0.16 * max(t) and sum(t) > 0.35 * sum(c): o["color_tapa"] = list(c)      # (24 dic) una tapa gris encima de un mueble blanco es blanca: a la sombra y con cosas encima. Si es de madera o negra, se queda
     for p in o.get("paneles") or []:
         if p.get("color") and p["tipo"] != "hueco": p["color"] = list(c); p["madera"] = False
 
@@ -64,6 +94,8 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
         t.log(f"{o.get('nombre')}: junto a la pared sale × {[round(float(v), 2) for v in q]} ({k} fotos)" + (f", claro {pa['claro']:.2f}, madera {pa['madera']:.2f}" if pa else "") + (": pintado de claro, no es madera" if ok else ""))
         if not ok: continue
         n += 1
+        try: tapa_oscura(t, cams, o, [q_["caja"] for q_ in esc["objetos"] if q_ is not o and q_["tipo"] not in ("alfombra", "cuadro", "lampara_techo")])
+        except Exception as e_: t.log(f"tapa y frente: {e_}")
         if cl < 1.15: o["_claro"] = [float(np.clip(cl, 0.92, 1.06) * v) for v in np.exp(0.6 * (l - l.mean()))]; _pintar(o, np.array([228, 226, 220.0]) * o["_claro"])      # como la pared, un poco más clara o más oscura
         else: m = np.array(c0, float); c = m.mean() + 0.3 * (m - m.mean()); _pintar(o, c * max(1.0, 214 / c.mean()))      # junto a una pared oscura: blanco roto
     return n
@@ -104,6 +136,7 @@ def rematar(t, esc):
     for o in esc["objetos"]:
         k = o.pop("_claro", None)
         if k and w is not None and w.min() > 150: _pintar(o, w * k); t.log(f"{o.get('nombre')}: pintado de {o['color']}")
+        o.pop("_tapa_oscura", None)
 
 
 def rodapie_y_pared(esc, cams, X, alto=None, fotos=40):

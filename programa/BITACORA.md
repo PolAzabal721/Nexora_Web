@@ -186,6 +186,15 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **24 dic, 22:45 — lo que enseñó el dibujo entero de 44358498 (foto, antes y ahora enviados a Pol).**
+  - **La tapa negra de la isla salía blanca** (`blancos.tapa_contra_frente`, `tapa_oscura`): al pintar de claro un mueble se pintaba también su tapa «gris a la sombra». Ahora se compara la tapa con el frente en las mismas fotos: la blanca a la sombra baila mucho de una foto a
+    otra (0,49 a 1,13), la negra sale siempre igual (0,26 a 0,31). Y `cocina.islas` mira los puntos de la nube cuando la tapa apenas se ve desde arriba: la isla de detrás de la mesa ya es isla, con la encimera de la cocina.
+  - **La mesita de madera salía blanca**: venía de «mesa de cristal» y a esas no se les miraba el tablero.
+  - **`tableros.py`: el dibujo del mantel.** Se endereza el tablero, se quita lo que tiene encima y se saca la pieza que se repite (`baldosas.pieza`); la media de las repeticiones sale nítida y casa por los cuatro lados (`costura`). En 14 casas: sale en la que lo tiene y en ninguna más.
+  - **`modelos_aparatos.py` y `aparatos.py`**: cafetera exprés, de cápsulas, de filtro e italiana, tostadora, microondas, altavoz e impresora con modelo de verdad (eran una caja con la foto borrosa delante). SigLIP dice cuál es y si es de acero, negra, blanca o de color.
+  - **`puertas_fotos.py`: puertas en las fotos sueltas.** Nueve de catorce casas se quedaban sin ninguna puerta: en la pared enderezada casi nunca salen enteras. El recuadro de una foto normal se lleva a la pared de detrás; vale lo que coincide desde dos sitios, mide como una puerta, no es un
+    armario ni una ventana y SigLIP dice que es una puerta. Lo visto una sola vez se confirma en otras dos fotos elegidas para eso. Las cristaleras pasan a ventana hasta el suelo.
+  - Calibración: una encimera oscura no se aclara por sus reflejos (salía gris: × 2,9). Tres vueltas en vez de dos: 0,24 → 0,23 en fotos no usadas; no compensa el tiempo.
 - **24 dic, 21:50 — teles en su sitio y a su medida (`levantar.teles`, `teles.levantadas`).** Una pantalla es tan fina que la misma tele, levantada desde dos fotos con un palmo de diferencia, no se pisaba consigo misma y salía cinco veces. Para saber si son la misma se
   engordan 35 cm; la medida es la de la caja sin engordar. 23 teles de Apple en 35 casas: bien puestas 19 → 22, a 13 → 6 cm de su sitio, ancho con hasta 55 cm de más → ±6 cm. Las que no están en el programa se añaden si salen en tres fotos (40776204: la pantalla de detrás
   del sillón, que Apple ni apunta). Una tele levantada ya no se vuelve a medir en la pared (allí quedaba a 17 cm de su sitio, medido en 12 casas dibujadas).
