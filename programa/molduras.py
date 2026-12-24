@@ -42,6 +42,7 @@ def poner(t, esc, PA, H):
     while T:
         g_ = max(([q for q in T if abs(q["z"] - c["z"]) < 0.075] for c in T), key=lambda L: sum({q["pared"]: q["largo"] for q in L}.values())); pe = {q["pared"]: q for q in sorted(g_, key=lambda q: q["largo"])}; L = list(pe.values()); w_ = [q["largo"] for q in L]; z = float(np.average([q["z"] for q in L], weights=w_)); la = sum(w_); T = [q for q in T if abs(q["z"] - z) >= 0.12]; li = libre(z)
         cl_ = [q["largo"] for q in L if q.get("fuerza", 0) >= 0.80]; ok = la >= max(1.1, 0.34 * li) and (len(L) >= 2 or la > 1.9) or len(cl_) >= 2 and sum(cl_) >= 0.75 and la >= 0.2 * li and not 1.32 < z < 1.95 or bool(M) and max([q.get("fuerza", 0) for q in L] or [0]) >= (0.70 if z < 0.36 else 0.80) and la >= max(0.45, 0.3 * li) and (0.55 < z < 1.25 or z < 0.36); al = [q["alto"] for q in L if q["alto"]]; c = [q["color"] for q in L if q["color"]]
+        if 1.25 < z < 1.85 and not (la >= 0.6 * li and la > 2.5): ok = False      # (24 dic) a esa altura no van molduras: suele ser el borde de un frente de cocina, un cabecero o lo de la habitación de al lado
         t.log(f"raya seguida a {z:.2f} m: {la:.1f} de {li:.1f} m de pared, en {len(L)} pared(es){'' if ok else ' — no llega'}")
         if not ok: continue
         if z < 0.36: ro = ro or dict(alto=round(float(np.average([q["arriba"] for q in L], weights=w_)), 3), largo=la); continue

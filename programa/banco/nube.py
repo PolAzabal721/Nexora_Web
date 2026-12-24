@@ -8,7 +8,13 @@ URL = "https://docs-assets.developer.apple.com/ml-research/datasets/arkitscenes/
 
 def bajar(url, dst):
     if os.path.exists(dst): return
-    os.makedirs(os.path.dirname(dst), exist_ok=True); urllib.request.urlretrieve(url, dst + ".tmp"); os.replace(dst + ".tmp", dst)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    for k in range(4):                                                        # (24 dic) los paquetes pesan 1 GB y a veces se corta: se repite antes de dar la casa por perdida
+        try: urllib.request.urlretrieve(url, dst + ".tmp"); break
+        except OSError:
+            if k == 3: raise
+            time.sleep(5 * (k + 1))
+    os.replace(dst + ".tmp", dst)
 
 
 def main(vid, fold, salida):

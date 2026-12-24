@@ -48,7 +48,10 @@ def poner(t, objs, cams, X, C=None, IX=None):
         if o["tipo"] == "silla":                                              # en las sillas se confunde el asiento claro con las patas: solo si no hay duda
             if d[q] > 0.75 and q != "madera": o["patas_que"] = q; o["color_patas"] = list(COLOR[q]); t.log(f"{nom}: patas {q} ({d[q]:.2f})")
             continue
-        if d["sin"] > 0.45 or o.get("cajones") or o.get("paneles") or o.get("estilo") == "cristal" or seg < 0.5: continue
+        if o.get("estilo") == "cristal":                                      # (24 dic) las de cristal llevan armazón cromado si no se ve claro otra cosa
+            if d[q] > 0.6 and q in ("negras", "blancas", "madera"): o["patas_que"] = q; o["color_patas"] = list(COLOR.get(q) or o.get("color_patas") or (150, 108, 70)); t.log(f"{nom}: armazón {q} ({d[q]:.2f})")
+            continue
+        if d["sin"] > 0.45 or o.get("cajones") or o.get("paneles") or seg < 0.5: continue
         f = r.get("forma") or {}; k = max(f, key=f.get) if f else "cuatro"
         if k == "cajones" and f[k] > 0.5: continue
         k = k if k in ("te", "caballete", "pedestal", "marco", "cruz") and f[k] > 0.42 and not (k == "te" and o["caja"]["z1"] < 0.6) else "cuatro"

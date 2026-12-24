@@ -94,3 +94,10 @@ def test_de_pie_dos_fotos_o_una_muy_clara():
     import de_pie
     q = lambda n, x, voto, base=True, tipo="planta": dict(tipo=tipo, x=x, y=1.0, an=0.5, al=1.2, voto=voto, color=[60, 90, 50], foto=None, lado=90, base=base, mira=0.0, maceta=None, n=n)
     R = de_pie.juntar([q(0, 1.0, 0.4), q(1, 1.15, 0.35), q(0, 3.0, 0.4), q(2, 4.2, 0.62, tipo="cesta")]); assert sorted((r["tipo"], r["veces"]) for r in R) == [("cesta", 1), ("planta", 2)]
+
+
+def test_un_cuadro_no_es_papel_pintado():
+    """(24 dic) un cuadro de rayas grande, sin marco, en una pared lisa: no se repite por toda la pared; un papel de rayas de verdad, sí"""
+    import aguas
+    r = np.random.default_rng(0); px = 100; h, w = 240, 320; ra = np.repeat(r.uniform(-0.25, 0.25, 160), 2)[None, :] * np.ones((h, 1)); lib = np.ones((h, w), bool); cuadro = np.zeros((h, w), np.float32); cuadro[60:190, 60:250] = ra[60:190, 60:250]; cuadro += r.normal(0, 0.004, (h, w))
+    f = aguas.marcado(ra.astype(np.float32), lib, px)[0]; assert aguas.cubre(ra.astype(np.float32), lib, px, f) > 0.9 and aguas.cubre(cuadro, lib, px, f) < 0.6

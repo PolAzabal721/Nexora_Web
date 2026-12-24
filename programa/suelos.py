@@ -64,3 +64,38 @@ def pintar_baldosa(an, al, color, junta, dibujo=None, px=420, nx=3, ny=3, semill
                 q = dibujo; y, x = r.integers(max(1, q.shape[0] - h + 1)), r.integers(max(1, q.shape[1] - w + 1)); q = q[y:y + h, x:x + w].astype(np.float32); q = q if q.shape[:2] == (h, w) else np.asarray(Image.fromarray(dibujo).resize((w, h))).astype(np.float32); z *= q / np.maximum(8, q.reshape(-1, 3).mean(0))
             z *= 1 + r.normal(0, 0.012); z[:e] = z[-e:] = junta; z[:, :e] = z[:, -e:] = junta; T[j * h:(j + 1) * h, i * w:(i + 1) * w] = z
     return np.clip(T, 0, 255).astype(np.uint8), w * nx / px, h * ny / px
+
+
+def _lab(c):
+    """rgb 0-255 → Lab (para medir diferencias de color como las ve el ojo)"""
+    c = np.asarray(c, float) / 255; c = np.where(c > 0.04045, ((c + 0.055) / 1.055) ** 2.4, c / 12.92) @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]]) / [0.9505, 1.0, 1.089]; f = np.where(c > 0.008856, np.cbrt(c), 7.787 * c + 16 / 116); return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def partir(im, li, px, celda=0.10, minimo=0.6):
+    """(24 dic) ¿hay dos suelos distintos (la cocina con baldosa y el salón con tarima)? Se separan los trozos libres en dos colores y se busca la línea recta (o la esquina) que los parte limpiamente
+    → dict(rect=(x0, x1, y0, y1) en metros desde abajo a la izquierda, con None donde llega a la pared; acierto; salto; trozos) o None. El rectángulo es el suelo más pequeño de los dos"""
+    from scipy.cluster.vq import kmeans2
+    n = max(3, int(celda * px)); h, w = li.shape; H, W = h // n, w // n; v = li[h - H * n:, :W * n].reshape(H, n, W, n).mean((1, 3)) > 0.85; k = int(v.sum())
+    if k * celda * celda < 2 * minimo: return None
+    a = np.asarray(im)[h - H * n:, :W * n].reshape(H, n, W, n, 3).transpose(0, 2, 1, 3, 4).reshape(H, W, n * n, 3); C = np.zeros((H, W, 3)); C[v] = _lab(np.median(a[v], 1)); F = C[v] * [0.45, 1.0, 1.0]                                       # la claridad cuenta menos: cambia con la luz
+    M, l = kmeans2(F, F[np.argsort(F @ np.linalg.svd(F - F.mean(0), full_matrices=False)[2][0])[[len(F) // 8, 7 * len(F) // 8]]], minit="matrix"); d = float(np.linalg.norm(M[0] - M[1])); s_ = float(np.median(np.linalg.norm(F - M[l], axis=1)))
+    if d < 11 or d < 2.2 * s_ or min(np.bincount(l, minlength=2)) * celda * celda < minimo: return None
+    E = np.zeros((H, W)); E[v] = np.where(l == 1, 1.0, -1.0); E = E[::-1]; vv = v[::-1]; S = np.pad(E.cumsum(0).cumsum(1), ((1, 0), (1, 0))); N = np.pad(vv.astype(float).cumsum(0).cumsum(1), ((1, 0), (1, 0))); q = lambda Z, y0, y1, x0, x1: Z[y1, x1] - Z[y0, x1] - Z[y1, x0] + Z[y0, x0]; me = None; tot = S[H, W]
+    def prueba(y0, y1, x0, x1, pena):
+        nonlocal me
+        nn = q(N, y0, y1, x0, x1)
+        if nn * celda * celda < minimo or (k - nn) * celda * celda < minimo: return
+        su = q(S, y0, y1, x0, x1); ac = (k + abs(su - (tot - su))) / (2 * k)      # dentro de un color y fuera del otro
+        if me is None or ac - pena > me[0]: me = (ac - pena, ac, y0, y1, x0, x1, nn)
+    for x in range(2, W - 1): prueba(0, H, 0, x, 0); prueba(0, H, x, W, 0)
+    for y in range(2, H - 1): prueba(0, y, 0, W, 0); prueba(y, H, 0, W, 0)
+    for x in range(3, W - 2):
+        for y in range(3, H - 2): prueba(0, y, 0, x, 0.03); prueba(0, y, x, W, 0.03); prueba(y, H, 0, x, 0.03); prueba(y, H, x, W, 0.03)
+    if me is None or me[1] < 0.90: return None
+    _, ac, y0, y1, x0, x1, nn = me; m = np.zeros((H, W), bool); m[y0:y1, x0:x1] = True; Cf = C[::-1]; r = max(2, int(round(0.4 / celda))); cerca = ndimage.binary_dilation(m, iterations=r) & ndimage.binary_dilation(~m, iterations=r) & vv; A, B = Cf[cerca & m], Cf[cerca & ~m]
+    salto = float(np.linalg.norm((np.median(A, 0) - np.median(B, 0)) * [0.45, 1, 1])) if min(len(A), len(B)) >= 4 else None      # junto a la línea el cambio es de golpe; la luz de una ventana cambia poco a poco
+    if salto is not None and salto < 0.55 * d: return None
+    if nn > k / 2 and (y0 == 0 and y1 == H or x0 == 0 and x1 == W):           # siempre el más pequeño (si es media planta, el otro lado)
+        if y0 == 0 and y1 == H: x0, x1 = (x1, W) if x0 == 0 else (0, x0)
+        else: y0, y1 = (y1, H) if y0 == 0 else (0, y0)
+    g_ = lambda v: round(float(v * celda), 2); return dict(rect=(g_(x0) if x0 else None, g_(x1) if x1 < W else None, g_(y0) if y0 else None, g_(y1) if y1 < H else None), acierto=round(float(ac), 3), salto=None if salto is None else round(salto, 1), distancia=round(d, 1), trozos=k)

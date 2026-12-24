@@ -37,7 +37,7 @@ _M = {}
 def tinte_lineal(col, base, luz=0.80):
     """por cuánto hay que multiplicar una textura de color medio «base» para que quede del color medido. (23 dic) el multiplicador se aplica en luz
     lineal pero se calculaba con los valores sRGB: el tinte se quedaba a la mitad y todas las maderas salían igual de grises"""
-    a, b = srgb(tuple(max(3, v) for v in col[:3])), srgb(tuple(max(3, v) for v in base[:3])); return tuple(max(0.02, min(6.0, luz * x / y)) for x, y in zip(a[:3], b[:3]))
+    a, b = srgb(tuple(max(3, v) for v in col[:3])), srgb(tuple(max(3, v) for v in base[:3])); q = [luz * x / y for x, y in zip(a[:3], b[:3])]; k = min(1.0, 6.0 / max(q)); return tuple(max(0.02, k * x) for x in q)      # (24 dic) si hay que subirla mucho, todos los canales a la vez: recortando solo el azul, unas butacas grises salían verdes
 
 
 _MEDIA = {}
@@ -255,6 +255,8 @@ exec(open(os.path.join(AQUI_PROG, "modelos_casa.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_cosas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_plantas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_sofas.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_sillas.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_cocina.py"), encoding="utf8").read())
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
 
@@ -336,7 +338,36 @@ def plano_planta(n, z, m, arriba):
     bm.to_mesh(me); bm.free(); me.materials.append(m); return link(bpy.data.objects.new(n, me))
 
 
+def recortar(Q, eje, k, mayor):
+    """el polígono Q, por un lado de una línea recta (Sutherland-Hodgman)"""
+    den = lambda p: p[eje] >= k if mayor else p[eje] <= k; out = []
+    for a, b in zip(Q, Q[1:] + Q[:1]):
+        if den(a) != den(b): f = (k - a[eje]) / (b[eje] - a[eje]); c = [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])]; c[eje] = k; corte = tuple(c)
+        if den(a): out.append(a)
+        if den(a) != den(b): out.append(corte)
+    return out
+
+
 plano_planta("suelo", 0.0, ms, True)
+for k_, z_ in enumerate(E["suelo"].get("zonas") or [] if CASA else []):       # (24 dic) el otro suelo de la planta (la cocina con baldosa), encima del primero, con su junquillo en la línea
+    m2, r_ = None, z_["rect"]
+    if z_.get("material") and not z_.get("pieza"): BIB["suelo_cat2"] = z_["material"]; ro_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(z_["tipo"], 0.45); m2 = mat("m_suelo2", color=z_["color"], rough=ro_, coat=0.12 if ro_ < 0.4 else 0.0, sheen=0.3 if ro_ == 1.0 else 0.0, pbr="suelo_cat2", pbr_color=True, pbr_tile=z_["material"]["m"], pbr_normal=0.9 if ro_ == 1.0 else 0.5); girar_mapa(m2, -z_.get("giro", 0)); con_aguas(m2, z_.get("aguas"))
+    elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=0.28, coat=0.2)
+    if m2 is None: continue
+    Q_ = list(PLANTA)
+    for i_, v_ in enumerate(r_):
+        if v_ is not None and Q_: Q_ = recortar(Q_, i_ // 2, v_, i_ % 2 == 0)
+    if len(Q_) < 3: continue
+    P0_, PLANTA = PLANTA, Q_
+    try: plano_planta("suelo_zona", 0.0012, m2, True)
+    finally: PLANTA = P0_
+    JU_ = mat("junquillo", (176, 172, 164), metal=1.0, rough=0.35)
+    for i_, v_ in enumerate(r_):                                              # el perfil que tapa la junta, solo donde hay suelo a los dos lados
+        if v_ is None: continue
+        e_ = i_ // 2; o_ = 1 - e_; C_ = sorted(a_[o_] + (v_ - a_[e_]) / (b_[e_] - a_[e_]) * (b_[o_] - a_[o_]) for a_, b_ in zip(PLANTA, PLANTA[1:] + PLANTA[:1]) if (a_[e_] > v_) != (b_[e_] > v_)); lo_, hi_ = r_[2 * o_], r_[2 * o_ + 1]
+        for a_, b_ in zip(C_[::2], C_[1::2]):
+            a_, b_ = a_ if lo_ is None else max(a_, lo_), b_ if hi_ is None else min(b_, hi_)
+            if b_ - a_ > 0.05: caja("junquillo", *((v_ - 0.016, v_ + 0.016, a_, b_) if e_ == 0 else (a_, b_, v_ - 0.016, v_ + 0.016)), 0.0, 0.0042, JU_, bev=0.0015)
 mt = mat("m_techo", tuple(E["techo"]["color_liso"]), rough=0.9) if CASA and E["techo"].get("color_liso") else mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
 plano_planta("techo", H, mt, False)
 # luz: área en el techo + mundo suave

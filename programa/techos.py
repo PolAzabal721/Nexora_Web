@@ -130,8 +130,10 @@ def poner(t, esc, cams, detectar):
         if not 0.06 < an < 1.7 or len(Q) < 2 and v < 0.5 or sum(q["voto"] for q in Q) < 0.75: continue
         if any(math.hypot(o["caja"]["cx"] - p[0], o["caja"]["cy"] - p[1]) < max(0.45, 0.5 * an + 0.25) and (o["tipo"] == "lampara_techo" or p[2] - al / 2 < o["caja"]["z1"] + 0.15) for o in ya): continue
         if an < 0.17 and H - p[2] > 0.25: continue                             # un foquito a medio metro del techo es un reflejo
+        if an >= 0.15 and len(Q) == 2 and v < 0.5 and H - p[2] > 0.3 and not any(q["z"] is not None and abs(q["z"] - t_) < 0.15 * t_ for q, t_ in zip(Q, [float(max(0.3, (p - q["c"]) @ q["d"])) for q in Q])): continue      # (24 dic) dos fotos dudosas de algo colgado que la distancia medida no ve: dos focos distintos o un reflejo
         z0, z1 = p[2] - al / 2, p[2] + al / 2
-        if all(q["corta"] for q in Q):                                        # cortada por arriba: se sabe hasta dónde baja, y lo alto se supone
+        if an < 0.15: z0, z1 = H - 0.07, H                                    # (24 dic) redonda y de menos de 15 cm: un foco metido en el techo, aunque el cálculo lo deje un palmo más abajo
+        if an >= 0.15 and all(q["corta"] for q in Q):                         # cortada por arriba: se sabe hasta dónde baja, y lo alto se supone
             z0 = float(np.median([q["c"][2] + q["db"][2] * np.hypot(*(p - q["c"])[:2]) / max(0.05, np.hypot(*q["db"][:2])) for q in Q])); z1 = max(z0 + 0.12, min(H, z0 + float(np.clip(0.75 * an, 0.15, 0.7))))
         z1 = H if z1 > H - 0.16 else z1; z0 = float(min(z0, H - 0.07)); f = max(en, key=lambda q: q["area"] * q["voto"])["foto"]; o = dict(id=sig, tipo="lampara_techo", nombre="lámpara de techo", confianza=round(v, 2), detecciones=len(Q), puntos=0, desde_fotos=True, cuelga=round(H - z0, 2), color=[240, 236, 228], caja=dict(cx=float(p[0]), cy=float(p[1]), sx=an, sy=an, yaw=0.0, z0=z0, z1=float(min(H, z1))))
         if an < 0.17 and z1 >= H - 0.02: o["estilo"] = "empotrado"

@@ -1,0 +1,120 @@
+# (24 dic) Más sillas (lo carga constructor_blender.py con exec): de respaldo alto tapizado, de patín, modernas de tela con patas finas, de palillos, de chapa y de concha lisa.
+# Antes todas las tapizadas eran la misma silla de madera con dos cojines: las de piel con pie de metal, que hay en media España, no se parecían. +y = respaldo, como en modelos_pro
+def lamina(n, cara, nu, nv, grosor, m, uv=(0.5, 0.5), sub=2, fino=0.25):
+    """panel blando curvado: cara(u, v) con u de −1 a 1 y v de 0 a 1 da la superficie de delante; por detrás va la misma, hacia dentro, con los cantos cerrados"""
+    vs, fs, I = [], [], lambda l_, i, j: l_ * (nu + 1) * (nv + 1) + j * (nu + 1) + i; e = 0.02
+    def nor(u, v): a, b = cara(min(1, u + e), v) - cara(max(-1, u - e), v), cara(u, min(1, v + e)) - cara(u, max(0, v - e)); return a.cross(b).normalized()
+    for l_ in (0, 1):
+        for j in range(nv + 1):
+            for i in range(nu + 1): u, v = -1 + 2 * i / nu, j / nv; p = cara(u, v); q = p if l_ == 0 else p - nor(u, v) * (grosor(u, v) if callable(grosor) else grosor * (1 - fino * v)); vs.append(tuple(q))
+    for j in range(nv):
+        for i in range(nu): fs += [(I(0, i, j), I(0, i + 1, j), I(0, i + 1, j + 1), I(0, i, j + 1)), (I(1, i, j + 1), I(1, i + 1, j + 1), I(1, i + 1, j), I(1, i, j))]
+    for i in range(nu): fs += [(I(0, i, nv), I(0, i + 1, nv), I(1, i + 1, nv), I(1, i, nv)), (I(0, i + 1, 0), I(0, i, 0), I(1, i, 0), I(1, i + 1, 0))]
+    for j in range(nv): fs += [(I(0, 0, j + 1), I(1, 0, j + 1), I(1, 0, j), I(0, 0, j)), (I(0, nu, j), I(1, nu, j), I(1, nu, j + 1), I(0, nu, j + 1))]
+    ob = malla(n, vs, fs, [m], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    if sub: s = ob.modifiers.new("s", "SUBSURF"); s.levels = sub; s.render_levels = sub
+    return ob
+
+
+def _curva(P, t):
+    """Catmull-Rom por los puntos P, t de 0 a 1"""
+    f = t * (len(P) - 1); i = min(int(f), len(P) - 2); r = f - i; p0, p1, p2, p3 = P[max(i - 1, 0)], P[i], P[i + 1], P[min(i + 2, len(P) - 1)]
+    return tuple(0.5 * (2 * p1[k] + (p2[k] - p0[k]) * r + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * r * r + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * r ** 3) for k in range(len(p1)))
+
+
+def _doblado(P, r=0.05, paso=6):
+    """polilínea con las esquinas redondeadas (tubo doblado)"""
+    out = [Vector(P[0])]
+    for a, b, c in zip(P, P[1:], P[2:]):
+        a, b, c = Vector(a), Vector(b), Vector(c); u, v = (a - b), (c - b); k = min(r, 0.49 * u.length, 0.49 * v.length); p, q = b + u.normalized() * k, b + v.normalized() * k
+        out += [p.lerp(b, t).lerp(b.lerp(q, t), t) for t in [i / paso for i in range(paso + 1)]]
+    return [tuple(p) for p in out + [Vector(P[-1])]]
+
+
+def metal_silla(o, nm):
+    c = o.get("color_patas"); q = o.get("patas_que")
+    if q == "negras" or (c and sum(c[:3]) < 200 and q != "metal"): return mat("metal_negro_silla", (24, 24, 26), rough=0.42, coat=0.2)
+    if q == "blancas": return mat("metal_blanco_silla", (232, 231, 228), rough=0.35, coat=0.3)
+    return mat("cromo_silla", (214, 215, 217), metal=1.0, rough=0.13)
+
+
+def silla_alta(o, ex, ey, z0, z1):
+    """tapizada entera, de respaldo alto y recto (tipo parsons), con cuatro patas cuadradas"""
+    nm = f"obj{o['id']}"; TE = tejido(o, nm, o["color"]); c = o.get("color_patas"); MA = metal_silla(o, nm) if o.get("patas_que") in ("metal", "negras", "blancas") else acabado(nm + "_patas", c if c and (es_madera(c) or sum(c[:3]) < 240) else (74, 50, 34))
+    w, f = min(0.245, max(0.20, ex)), min(0.27, max(0.22, ey)); hs = z0 + 0.47; z1 = min(z0 + 1.10, max(z1, z0 + 0.90)); A = z1 - hs + 0.09; P = []
+    P += cojin_cosido(nm + "_asiento", -w, w, -f, f - 0.055, hs - 0.105, hs - 0.012, TE, 0.030, 0.020, 0.006, None, 0.002, o["id"])
+    def cara(u, v): k = abs(u); return Vector((u * w * (1 - 0.05 * v * v), f - 0.075 + 0.085 * v ** 1.5 + 0.012 * (1 - k * k) - 0.010 * math.sin(math.pi * v), hs - 0.09 + A * v - 0.022 * k ** 6 * v ** 8))
+    P.append(lamina(nm + "_respaldo", cara, 14, 14, 0.062, TE, fino=0.35, sub=2))
+    for sx in (-1, 1): P += [caja(nm + "_pata", sx * (w - 0.026) - 0.019, sx * (w - 0.026) + 0.019, -f + 0.012, -f + 0.05, z0, hs - 0.10, MA, bev=0.003), cil(nm + "_pata", (sx * (w - 0.026), f - 0.075, hs - 0.09), (sx * (w - 0.022), f - 0.01, z0), 0.024, MA, r1=0.018, seg=20)]
+    return P
+
+
+def silla_patin(o, ex, ey, z0, z1):
+    """asiento y respaldo alto de una pieza, acolchados, sobre un tubo cromado que hace de muelle (cantilever)"""
+    nm = f"obj{o['id']}"; TE = tejido(o, nm, o["color"]); CR = metal_silla(o, nm); w, f = min(0.235, max(0.20, ex)), min(0.29, max(0.24, ey)); hs = z0 + 0.46; z1 = min(z0 + 1.12, max(z1, z0 + 0.88)); al = z1 - hs
+    pf = [(-f + 0.02, hs - 0.030), (-f + 0.045, hs - 0.004), (-0.10, hs + 0.004), (f - 0.20, hs - 0.012), (f - 0.105, hs + 0.012), (f - 0.062, hs + 0.10), (f - 0.050, hs + 0.40 * al), (f - 0.022, hs + 0.72 * al), (f + 0.030, z1)]
+    L = [0.0]
+    for i in range(1, 81): a, b = _curva(pf, (i - 1) / 80), _curva(pf, i / 80); L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    def por_largo(v):                                                         # el mismo paso de tela en el asiento y en el respaldo
+        s = v * L[-1]; i = min(79, max(0, next((k for k, x in enumerate(L) if x >= s), 80) - 1)); r = (s - L[i]) / max(1e-6, L[i + 1] - L[i]); return _curva(pf, (i + r) / 80)
+    def cara(u, v):
+        y, z = por_largo(v); k = abs(u); an = w * (1 - 0.10 * math.exp(-((v - 0.47) / 0.10) ** 2) - 0.10 * max(0, v - 0.72)); s = max(0.0, min(1.0, (v - 0.40) / 0.15))
+        return Vector((u * an, y - 0.016 * k ** 2.5 * s, z + 0.012 * k ** 3 * (1 - s) - 0.030 * k ** 5 * max(0, (v - 0.86) / 0.14)))
+    P = [lamina(nm + "_asiento", cara, 14, 34, lambda u, v: 0.052 if v < 0.42 else 0.052 - 0.020 * min(1, (v - 0.42) / 0.25), TE, sub=2)]
+    x = w - 0.020; r = 0.0125; yb, yd = f - 0.03, -f + 0.03; h = hs - 0.075
+    if o.get("patin") == "pletina":                                           # de pletina ancha
+        for sx in (-1, 1): P.append(caja(nm + "_pletina", sx * x - 0.022, sx * x + 0.022, yd, yb, z0, z0 + 0.009, CR, bev=0.002))
+    P.append(_tubo(nm + "_tubo", _doblado([(-x, 0.05, h), (-x, yd, h), (-x, yd + 0.012, z0 + r), (-x, yb, z0 + r), (x, yb, z0 + r), (x, yd + 0.012, z0 + r), (x, yd, h), (x, 0.05, h)], 0.062), r, CR, cerrado=False, seg=16)); P.append(caja(nm + "_base", -x - 0.008, x + 0.008, -f + 0.07, 0.10, h + 0.006, h + 0.020, mat("negro_mate", (22, 22, 23), rough=0.7), bev=0.003))
+    return P
+
+
+def silla_moderna(o, ex, ey, z0, z1):
+    """de tela o terciopelo, respaldo envolvente y cuatro patas finas de metal"""
+    nm = f"obj{o['id']}"; TE = tejido(o, nm, o["color"]); q = o.get("patas_que"); c = o.get("color_patas"); MA = acabado(nm + "_patas", c if c and es_madera(c) else (168, 124, 82)) if q == "madera" else metal_silla(o if q else {**o, "patas_que": "negras"}, nm)
+    w, f = min(0.27, max(0.22, ex)), min(0.28, max(0.23, ey)); hs = z0 + 0.47; z1 = min(z0 + 0.98, max(z1, z0 + 0.78)); al = z1 - hs; P = []
+    P.append(loft(nm + "_asiento", [(hs - 0.085, 0, -0.01, w * 0.86, f * 0.86, 3.2), (hs - 0.075, 0, -0.01, w * 0.94, f * 0.94, 3.2), (hs - 0.045, 0, -0.01, w, f, 3.2), (hs - 0.012, 0, -0.01, w * 0.985, f * 0.985, 3.2), (hs + 0.012, 0, -0.01, w * 0.90, f * 0.90, 3.2), (hs + 0.022, 0, -0.01, w * 0.6, f * 0.6, 3.2), (hs + 0.024, 0, -0.01, w * 0.2, f * 0.2, 3.2)], TE, seg=48, exp=3.2, sub=1))
+    B = math.radians(82)
+    def cara(u, v):                                                           # abraza por los lados y sube por detrás
+        a = u * B; k = abs(u); r1, r2 = (w + 0.012 + 0.020 * v), (f + 0.005 + 0.045 * v); return Vector((math.sin(a) * r1 * 0.985, math.cos(a) * r2 - 0.02, hs - 0.055 + (al + 0.055) * v * (1 - 0.62 * max(0, (k - 0.30) / 0.70) ** 1.7)))
+    P.append(lamina(nm + "_respaldo", cara, 26, 10, -0.045, TE, fino=0.30, sub=2))
+    for sx in (-1, 1):
+        for sy in (-1, 1): P.append(cil(nm + "_pata", (sx * (w - 0.055), sy * (f - 0.07), hs - 0.08), (sx * (w - 0.012), sy * (f - 0.015), z0), 0.0105 if q != "madera" else 0.017, MA, r1=0.0085 if q != "madera" else 0.011, seg=16))
+        P.append(cil(nm + "_barra", (sx * (w - 0.06), -f + 0.075, hs - 0.088), (sx * (w - 0.06), f - 0.075, hs - 0.088), 0.008, MA, seg=12))
+    return P
+
+
+def silla_palillos(o, ex, ey, z0, z1):
+    """de madera, con el asiento vaciado, palillos en el respaldo y patas torneadas (Windsor)"""
+    nm = f"obj{o['id']}"; MA = acabado(nm + "_m", o["color"]); w, f = min(0.235, max(0.19, ex)), min(0.235, max(0.19, ey)); hs = z0 + 0.45; z1 = min(z0 + 1.05, max(z1, z0 + 0.80)); P = []
+    P.append(loft(nm + "_asiento", [(hs - 0.034, 0, 0, w * 0.90, f * 0.90, 2.8), (hs - 0.022, 0, 0, w * 0.985, f * 0.985, 2.8), (hs - 0.006, 0, 0, w, f, 2.8), (hs + 0.002, 0, 0, w * 0.97, f * 0.97, 2.8), (hs - 0.004, 0, 0, w * 0.80, f * 0.80, 2.6), (hs - 0.008, 0, 0, w * 0.4, f * 0.4, 2.4), (hs - 0.008, 0, 0, w * 0.1, f * 0.1, 2.4)], MA, seg=48, exp=2.8, sub=1))
+    al = z1 - hs; ly = lambda x, z: f - 0.045 + 0.10 * (z - hs) / al - 0.06 * (x / w) ** 2; T_ = [(0, 0), (0.0095, 0), (0.0095, 0.12), (0.013, 0.34), (0.0125, 0.52), (0.0085, 0.80), (0.0075, 1.0), (0, 1.0)]
+    n_ = 7
+    for k in range(n_):
+        x0 = -w * 0.76 + 1.52 * w * k / (n_ - 1); x1 = x0 * 1.10; g_ = k in (0, n_ - 1); a, b = Vector((x0, ly(x0, hs) - 0.005, hs - 0.012)), Vector((x1, ly(x1, z1 - 0.05), z1 - 0.045)); L = (b - a).length; q = torno(nm + "_palillo", [(r * (1.45 if g_ else 0.85), z * L) for r, z in T_], MA, seg=14); q.rotation_mode = "QUATERNION"; q.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((b - a).normalized()); q.location = a; P.append(q)
+    def cara(u, v): x = u * w * 0.95; return Vector((x, ly(x, z1 - 0.035) - 0.010, z1 - 0.078 + 0.078 * v * (1 - 0.10 * u * u)))
+    P.append(lamina(nm + "_copete", cara, 16, 4, -0.018, MA, fino=0.1, sub=1)); pt = [(0, 0), (0.0095, 0), (0.012, 0.10), (0.0165, 0.36), (0.0125, 0.46), (0.0185, 0.52), (0.0175, 0.72), (0.0125, 0.94), (0.012, 1.0), (0, 1.0)]
+    for sx in (-1, 1):
+        for sy in (-1, 1): a, b = Vector((sx * (w + 0.012), sy * (f + 0.018), z0)), Vector((sx * w * 0.66, sy * f * 0.66, hs - 0.02)); L = (b - a).length; q = torno(nm + "_pata", [(r, z * L) for r, z in pt], MA, seg=18); q.rotation_mode = "QUATERNION"; q.rotation_quaternion = Vector((0, 0, 1)).rotation_difference((b - a).normalized()); q.location = a; P.append(q)
+        k = 0.40; x = sx * (w + 0.012 + (0.66 * w - w - 0.012) * k); y = f + 0.018 + (0.66 * f - f - 0.018) * k; P.append(cil(nm + "_trav", (x, -y, z0 + k * (hs - z0)), (x, y, z0 + k * (hs - z0)), 0.009, MA, seg=14))
+    P.append(cil(nm + "_trav", (-(w + 0.012 + (0.66 * w - w - 0.012) * 0.4), 0, z0 + 0.4 * (hs - z0)), ((w + 0.012 + (0.66 * w - w - 0.012) * 0.4), 0, z0 + 0.4 * (hs - z0)), 0.009, MA, seg=14)); return P
+
+
+def silla_chapa(o, ex, ey, z0, z1):
+    """de chapa pintada, tipo taller (Tolix): asiento con el canto doblado, pala ancha en el respaldo y patas abiertas"""
+    nm = f"obj{o['id']}"; c = o["color"]; MA = mat(nm + "_chapa", c, metal=1.0, rough=0.34) if max(c[:3]) - min(c[:3]) < 24 and 130 < sum(c[:3]) / 3 < 205 else mat(nm + "_chapa", c, rough=0.32, coat=0.45); w, f = min(0.22, max(0.18, ex)), min(0.22, max(0.18, ey)); hs = z0 + 0.45; z1 = min(z0 + 0.90, max(z1, z0 + 0.80)); al = z1 - hs; P = []
+    P.append(loft(nm + "_asiento", [(hs - 0.038, 0, 0, w, f, 6.0), (hs - 0.006, 0, 0, w, f, 6.0), (hs, 0, 0, w * 0.985, f * 0.985, 6.0), (hs - 0.002, 0, 0, w * 0.90, f * 0.90, 6.0), (hs - 0.006, 0, 0, w * 0.5, f * 0.5, 5.0), (hs - 0.006, 0, 0, w * 0.1, f * 0.1, 4.0)], MA, seg=56, exp=6.0, tapa_abajo=False, sub=1))
+    for sx in (-1, 1):
+        for sy in (-1, 1): a, b = (sx * (w - 0.026), sy * (f - 0.026), hs - 0.02), (sx * (w + 0.022), sy * (f + 0.022), z0); P.append(cil(nm + "_pata", a, b, 0.024, MA, r1=0.013, seg=6))
+    y = lambda z: f - 0.012 + 0.075 * (z - hs) / al
+    P.append(_tubo(nm + "_arco", _doblado([(-w + 0.012, y(hs) - 0.01, hs - 0.02), (-w + 0.022, y(hs + 0.5 * al), hs + 0.5 * al), (-w * 0.80, y(z1), z1 - 0.012), (w * 0.80, y(z1), z1 - 0.012), (w - 0.022, y(hs + 0.5 * al), hs + 0.5 * al), (w - 0.012, y(hs) - 0.01, hs - 0.02)], 0.10, 8), 0.0125, MA, cerrado=False, seg=14))
+    def cara(u, v): z = hs - 0.012 + (al + 0.002) * v; an = 0.060 + 0.020 * math.cos(math.pi * (v - 0.15)); return Vector((u * an, y(z) - 0.002 + 0.006 * (1 - u * u), z))
+    P.append(lamina(nm + "_pala", cara, 8, 12, -0.004, MA, fino=0.0, sub=1)); return P
+
+
+def silla_concha(o, ex, ey, z0, z1):
+    """la concha de plástico de siempre: lisa si no se ve acolchada, con patas de madera o de varilla"""
+    if o.get("tapizada") is None: o["tapizada"] = False
+    return silla_pro(o, ex, ey, z0, z1)
+
+
+SILLAS.update(alta=silla_alta, patin=silla_patin, moderna=silla_moderna, palillos=silla_palillos, chapa=silla_chapa, concha=silla_concha)

@@ -95,6 +95,13 @@ def tejida(E, px):
     G, c = ma.de_fotos([z * (r / m) for z, m, k in zip(N, M, v) if k > 0.6 * v.max()], px, lado=0.5, minimo=0.02, luz=lambda z, p: z, nitidos=0.92); return G, c, float(v.max())
 
 
+def a_su_color(G, c, color):
+    """(24 dic) la tela lleva la luz de donde se fotografió (oscura y de bombilla): se queda con su dibujo y se lleva al color medido del mueble. Teñirla luego en Blender la dejaba verdosa"""
+    li = lambda v: np.where(np.asarray(v, float) / 255 > 0.04045, ((np.asarray(v, float) / 255 + 0.055) / 1.055) ** 2.4, np.asarray(v, float) / 255 / 12.92); a, m, d = li(G), np.maximum(li(c), 1e-4), np.maximum(li(color), 1e-3); lu = np.array([0.2126, 0.7152, 0.0722])
+    q = float(np.abs(np.log((m / (m @ lu)) / (d / (d @ lu)))).max()); k = float(np.clip((q - 0.15) / 0.5, 0, 1)); r = (1 - k) * a / m + k * ((a @ lu) / (m @ lu))[..., None]      # cuanto más cambia el tono, más se fía solo de lo claro y lo oscuro del dibujo
+    o = np.clip(r * d, 0, 1); o = np.where(o > 0.0031308, 1.055 * o ** (1 / 2.4) - 0.055, 12.92 * o); G2 = (np.clip(o, 0, 1) * 255).astype(np.uint8); return G2, [int(v) for v in np.median(G2.reshape(-1, 3), 0)]
+
+
 def repartido(z, px):
     """¿el dibujo está por toda la muestra (estampado) o es una raya suelta (una costura, el canto del cojín)? 0 = una sola raya; 1 = igual por todas partes"""
     a = ma._luz(ma.sin_luz(z, px, 0.05)); b = ndimage.gaussian_filter(a, 0.004 * px); n = min(b.shape) // 3; e = [b[i * n:(i + 1) * n, j * n:(j + 1) * n].std() for i in range(3) for j in range(3)]
@@ -104,7 +111,7 @@ def repartido(z, px):
 def poner(t, objs, cams, X, IX, detectar, px=500):
     """a los asientos con dibujo en la tela: o["tela"] = dict(img, m, color)"""
     for o in objs:
-        if o.get("material") == "piel" or o["tipo"] not in ("sofa", "sillon", "silla") or IX is None or str(o["id"]) not in IX.files or o["tipo"] == "silla" and o.get("estilo") not in ("butaca", "tapizada"): continue
+        if o.get("material") == "piel" or o["tipo"] not in ("sofa", "sillon", "silla") or IX is None or str(o["id"]) not in IX.files or o["tipo"] == "silla" and o.get("estilo") not in ("butaca", "tapizada", "alta", "moderna"): continue
         P = X[IX[str(o["id"])]]; V = []
         if len(P) < 200: continue
         for c, r, z in vistas(o, cams, P):
@@ -113,7 +120,7 @@ def poner(t, objs, cams, X, IX, detectar, px=500):
         T = trozos(V, px); E = [z for z in T if repartido(z, px) > 0.25 and dibujo([z], px) > 0.045]; d = dibujo(E or T, px); G = None
         if E and len(E) >= 0.34 * len(T): G, c_, ni_ = tejida(E, px)
         t.log(f"{o.get('nombre')}: {len(V)} siluetas, {len(T)} trozos de tela, dibujo {100 * d:.1f} %" + (" → tejida" if G is not None else ""))
-        if G is not None: n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=0.5, color=c_, nitidez=round(ni_, 4))
+        if G is not None: G, c_ = a_su_color(G, c_, (o.get("colores") or [o["color"]])[0]); n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=0.5, color=c_, nitidez=round(ni_, 4))
     for o in objs:                                                            # dos sillas iguales: la misma tela (la que se vio mejor)
         if o["tipo"] != "silla" or not o.get("estilo") or o.get("material") == "piel": continue
         q = next((q for q in objs if q is not o and q.get("tela") and q["tela"].get("nitidez", 1) > (o.get("tela") or {}).get("nitidez", 0) and q["tipo"] == "silla" and q.get("estilo") == o["estilo"] and max(abs(q["caja"][k] - o["caja"][k]) for k in ("sx", "sy", "z1")) < 0.16 and max(abs(a - b) for a, b in zip(q["color"], o["color"])) < 90), None)

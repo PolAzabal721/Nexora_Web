@@ -1,0 +1,116 @@
+"""(24 dic) Qué silla es: de madera, de palillos, tapizada, de respaldo alto, de patín (el pie cromado que hace de muelle), de concha, de tela con patas finas, de chapa, de oficina, butaca o taburete.
+Mira hasta cuatro fotos de cada una con SigLIP y junta a las que rodean la misma mesa: suelen ser iguales, y lo que en una sola foto son dudas, entre cuatro queda claro.
+Antes cada silla iba por su cuenta con CLIP y en la misma mesa salían una de oficina, otra de madera y otra tapizada."""
+import math, os
+import numpy as np
+from PIL import Image
+
+QUE = {
+    "madera": ["a wooden dining chair with a slatted back", "a plain wooden chair"], "palillos": ["a Windsor chair with a spindle back", "a wooden chair with thin vertical spindles"],
+    "tapizada": ["a wooden dining chair with a padded seat and padded back", "a dining chair with a wooden frame and an upholstered seat"],
+    "alta": ["a fully upholstered dining chair with a tall straight back and square legs", "a high-back parsons chair"], "patin": ["a cantilever dining chair with a chrome frame", "a leather dining chair on a bent chrome tube base"],
+    "moderna": ["a modern fabric chair with a curved back and thin metal legs", "a velvet dining chair with black metal legs"], "concha": ["a molded plastic shell chair with wooden legs", "an Eames style plastic chair"],
+    "chapa": ["an industrial metal chair", "a Tolix chair"], "oficina": ["an office swivel chair on wheels", "a desk chair with a five-star base and casters"],
+    "butaca": ["an upholstered armchair", "a slipper chair or accent chair"], "taburete": ["a bar stool", "a stool without a backrest"], "mimbre": ["a wicker or rattan chair"]}
+ACOLCHADA = {"lisa": ["a chair with a smooth hard plastic shell"], "capitone": ["a chair with a tufted padded shell", "a chair with diamond quilted upholstery"]}
+RUEDAS = {"ruedas": ["an office chair with a five-star base on wheels", "a swivel chair with a gas lift and casters"], "patas": ["a chair with four legs in front of a desk", "a folding chair next to a desk", "a dining chair standing at a desk"]}      # al lado de un escritorio cualquier silla parece de oficina: se mira el pie
+ACOLCHADAS = ("butaca", "tapizada", "oficina", "alta", "patin", "moderna")      # las que van forradas: de piel o de tela
+IGUAL = {"mimbre": "madera"}                                                   # las que no tienen modelo propio se dibujan con el más parecido
+RARAS = {"chapa": 0.45, "mimbre": 0.7}                                        # hay pocas en las casas: hace falta verlas más claras
+
+
+def por_medidas(o, d):
+    """lo que no puede ser por tamaño"""
+    b = o["caja"]; corto = min(b["sx"], b["sy"]); d = dict(d); z = b["z1"]
+    if z > (0.92 if corto < 0.54 else 1.02) or corto < 0.40: d["butaca"] = d["butaca"] * 0.05
+    if z > 0.80 and not (b["z0"] > 0.3): d["taburete"] = d["taburete"] * 0.1
+    if z > 0.97:
+        for k in ("concha", "moderna", "chapa"): d[k] = d[k] * 0.3
+    if z < 0.70: d["alta"] = d["alta"] * 0.2; d["patin"] = d["patin"] * 0.4
+    for k, v in RARAS.items(): d[k] = d[k] * v
+    s = sum(d.values()) or 1; return {k: v / s for k, v in d.items()}
+
+
+def grupos(objs):
+    """las sillas de cada mesa: [[silla…]…]; las sueltas, cada una en su grupo"""
+    S = [o for o in objs if o["tipo"] == "silla"]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6]; G = {}
+    for s in S:
+        me = None
+        for m in M:
+            b = m["caja"]; c, n = math.cos(b["yaw"]), math.sin(b["yaw"]); dx, dy = s["caja"]["cx"] - b["cx"], s["caja"]["cy"] - b["cy"]; d = math.hypot(max(0, abs(dx * c + dy * n) - b["sx"] / 2), max(0, abs(-dx * n + dy * c) - b["sy"] / 2))
+            if d < 0.75 and (me is None or d < me[0]): me = (d, m["id"])
+        G.setdefault(("m", me[1]) if me else ("s", s["id"]), []).append(s)
+    return list(G.values())
+
+
+def juntar(D, suelo=0.02):
+    """D: [{clase: prob}] de sillas de la misma mesa → la probabilidad de que todas sean de cada clase (con un mínimo, para que una foto mala no mande)"""
+    if len(D) == 1: return dict(D[0])
+    K = list(D[0]); l = np.array([[math.log((1 - suelo * len(K)) * d[k] + suelo) for k in K] for d in D]).sum(0); p = np.exp(l - l.max()); p /= p.sum(); return dict(zip(K, map(float, p)))
+
+
+def mirar(t, S, cams, X, vistas=4):
+    """→ {id: ({clase: prob}, {lisa/capitone: prob}, fotos)}"""
+    import plantas, verificador
+    M = verificador._siglip(); out = {}
+    for o in S:
+        I_ = []
+        try: I_ = [f[0] for f in verificador.recortes(cams, o, X, n=vistas)]
+        except Exception as e: t.log(f"{o.get('nombre')}: fotos: {e}")
+        r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
+        if not I_ and os.path.exists(r): I_ = [Image.open(r).convert("RGB")]
+        if I_: out[o["id"]] = (plantas._notas(M, I_, QUE), plantas._notas(M, I_, ACOLCHADA), len(I_)); d = out[o["id"]][0]
+        if max(d, key=d.get) == "oficina":
+            r = plantas._notas(M, I_, RUEDAS)["ruedas"]; t.log(f"{o.get('nombre')}: ¿con ruedas? {r:.2f}")
+            if r < 0.5: d["oficina"] *= 0.1 if r < 0.25 else 0.4; s_ = sum(d.values()); d.update({k: v / s_ for k, v in d.items()})
+    return out
+
+
+def poner(t, objs, cams, X):
+    """pone o["estilo"] a cada silla (y o["tapizada"] a las de concha)"""
+    S = [o for o in objs if o["tipo"] == "silla"]
+    if not S: return
+    R = mirar(t, S, cams, X)
+    for G in grupos(objs):
+        g = [o for o in G if o["id"] in R]
+        if not g: continue
+        D = {o["id"]: por_medidas(o, R[o["id"]][0]) for o in g}; J = juntar([D[o["id"]] for o in g]); k = max(J, key=J.get)
+        if J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else "tapizada"      # sin nada claro, la de siempre
+        for o in G:
+            d = D.get(o["id"]); e = k
+            if d and len(g) > 1:                                              # una distinta de las demás solo si se ve clarísimo
+                q = max(d, key=d.get)
+                if q != k and d[q] > 0.80 and d[k] < 0.05: e = q
+            o["estilo"] = IGUAL.get(e, e); o["_silla"] = True; o["_juego"] = G[0]["id"] if e == k and len(G) > 1 else None
+            if e == "concha" and o["id"] in R: o["tapizada"] = bool(np.mean([R[p["id"]][1]["capitone"] for p in g]) > 0.6)
+        t.log(f"sillas {', '.join(str(o.get('nombre', o['id'])) for o in G)}: {k} ({J[k]:.2f}; cada una: " + " | ".join(", ".join(f"{a} {b:.2f}" for a, b in sorted(D[o['id']].items(), key=lambda z: -z[1])[:3]) for o in g) + ")")
+
+
+def a_juego(objs):
+    """las del mismo juego, con el mismo color, la misma tapicería, las mismas patas y el mismo tamaño: a cada una le da una luz distinta y salían de tonos distintos. → cuántas se han igualado"""
+    J, n = {}, 0
+    for o in objs:
+        if o["tipo"] == "silla" and o.get("_juego") is not None: J.setdefault(o["_juego"], []).append(o)
+    for G in J.values():
+        C = [o for o in G if o.get("color")]
+        if len(C) < 2: continue
+        A = np.array([o["color"][:3] for o in C], float); m = np.median(A, 0); f = lambda c: c / max(1.0, c.sum()) * 3
+        ok = [np.abs(f(c) - f(m)).max() < 0.30 and 0.45 < (c.sum() + 30) / (m.sum() + 30) < 2.2 for c in A]
+        if sum(ok) < 2: continue
+        L = [o for o, k in zip(C, ok) if k]; m = np.median([o["color"][:3] for o in L], 0)
+        for o in L: n += o["color"][:3] != [int(v) for v in m]; o["color"] = [int(v) for v in m]
+        for c in ("material", "patas_que", "tapizada", "sin_brazos"):
+            V = [o.get(c) for o in L]; v = max(set(V), key=lambda x: (V.count(x), x is not None))
+            for o in L:
+                if v is None: o.pop(c, None)
+                else: o[c] = v
+        P = [o["color_patas"][:3] for o in L if o.get("color_patas")]; B = [o["brillo"] for o in L if o.get("brillo") is not None]
+        if P:
+            q = [int(v) for v in np.median(P, 0)]
+            for o in L: o["color_patas"] = list(q)
+        if B and L[0].get("material") == "piel":
+            for o in L: o["brillo"] = float(np.median(B))
+        z = float(np.median([o["caja"]["z1"] for o in L]))
+        for o in L:
+            if abs(o["caja"]["z1"] - z) < 0.14: o["caja"]["z1"] = z
+    return n

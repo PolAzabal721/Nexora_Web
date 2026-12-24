@@ -1,0 +1,50 @@
+"""(24 dic) La forma y el tablero de cada mesa, mirando sus fotos: redonda, ovalada o de esquinas; de cristal claro o ahumado, de madera, lacada, de piedra o con mantel.
+La nube no sirve con el cristal (la luz lo atraviesa) y por eso una mesa redonda de cristal se dibujaba cuadrada."""
+import math, os
+import numpy as np
+from PIL import Image
+
+FORMA = {"redonda": ["a round table", "a table with a circular top"], "ovalada": ["an oval table"], "esquinas": ["a rectangular table", "a square table with four corners"]}
+TABLERO = {"cristal": ["a glass table", "a table with a transparent glass top"], "ahumado": ["a table with a dark smoked glass top", "a black glass table"], "madera": ["a wooden table", "a table with a wood grain top"],
+           "blanco": ["a table with a plain white top", "a white lacquered table"], "negro": ["a table with a matte black top"], "piedra": ["a table with a white marble top", "a table with a stone top"], "mantel": ["a table covered with a tablecloth"]}
+CRISTAL = ("cristal", "ahumado")
+
+
+def esquinas(o, P):
+    """parte de los puntos del tablero que cae en las cuatro esquinas de su caja (círculo ≈ 0; rectángulo ≈ 0,07) o None"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); q = P[P[:, 2] > b["z1"] - 0.06][:, :2] - [b["cx"], b["cy"]]; lx, ly = np.abs(q @ [c, s]) / (b["sx"] / 2), np.abs(q @ [-s, c]) / (b["sy"] / 2)
+    return float(((lx > 0.74) & (ly > 0.74) & (lx < 1.02) & (ly < 1.02)).sum() / len(q)) if len(q) > 200 else None
+
+
+def decidir(o, f, tb, esq=None):
+    """f y tb: lo que dicen las fotos; esq: lo que dice la nube → (forma, tablero)"""
+    b = o["caja"]; lar, cor = max(b["sx"], b["sy"]), max(1e-3, min(b["sx"], b["sy"])); f = dict(f); k = cor / lar; cr = tb["cristal"] + tb["ahumado"]
+    if k < 0.72: f["redonda"] *= 0.15
+    if k > 0.90 or k < 0.45: f["ovalada"] *= 0.3
+    if esq is not None and cr < 0.5:                                          # con cristal no hay puntos fiables: mandan las fotos
+        if esq > 0.035: f["redonda"] *= 0.25; f["ovalada"] *= 0.4
+        elif esq < 0.008: f["esquinas"] *= 0.35
+    s = sum(f.values()); f = {q: v / s for q, v in f.items()}; q = max(f, key=f.get); q = q if f[q] > 0.5 else "esquinas"; m = "cristal" if cr > 0.5 else max(tb, key=tb.get)
+    if m == "cristal" and tb["ahumado"] > 0.6 * cr: m = "ahumado"
+    return q, m, f
+
+
+def poner(t, objs, cams, X, IX=None, vistas=4):
+    import plantas, verificador
+    M = None
+    for o in objs:
+        if o["tipo"] not in ("mesa", "mesita") or o.get("cajones") or o.get("estilo") == "cajonera" or o.get("paneles"): continue
+        I_ = []
+        try: I_ = [f[0] for f in verificador.recortes(cams, o, X, n=vistas, sin_puntos=bool(o.get("sin_puntos")))]
+        except Exception as e: t.log(f"{o.get('nombre')}: fotos: {e}")
+        r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
+        if not I_ and os.path.exists(r): I_ = [Image.open(r).convert("RGB")]
+        if not I_: continue
+        M = M or verificador._siglip(); f, tb = plantas._notas(M, I_, FORMA), plantas._notas(M, I_, TABLERO); P = X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
+        q, m, f2 = decidir(o, f, tb, esquinas(o, P) if P is not None else None); antes = o.get("estilo")
+        if m in CRISTAL: o["estilo"] = "cristal"; o["redonda"] = q in ("redonda", "ovalada"); o["vidrio"] = m
+        else:
+            if o.get("estilo") in ("cristal", "redonda"): o.pop("estilo"); o.pop("redonda", None)
+            if q in ("redonda", "ovalada") and o.get("estilo") != "escritorio": o["estilo"] = "redonda"
+            if m in ("piedra", "mantel") and tb[m] > 0.5: o["tablero_que"] = m
+        t.log(f"{o.get('nombre', o['tipo'])}: {q} ({f2[q]:.2f}), tablero {m} ({tb[m]:.2f}); antes {antes}")

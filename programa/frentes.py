@@ -1,6 +1,7 @@
 """(24 dic) Leer mejor el frente de los muebles: tiradores que el detector no ve (brillan o son negros sobre la hoja), dos puertas que parecían una (dos tiradores juntos en el centro),
 dos cajones que parecían uno, hojas con el color estropeado por lo que tienen delante, y lo que en la foto es del mueble de al lado."""
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 from alfombras import _lab
 
@@ -161,3 +162,106 @@ def con_repaso(objs, rehacer):
     while rehacer:
         o = rehacer.pop(0)
         if id(o) not in hechos: hechos.add(id(o)); yield o
+
+
+def estantes(img, D, W, H, detectar):
+    """(24 dic) huecos abiertos con libros, discos o cosas en el frente de un armario. Antes, si las puertas no llenaban el frente, el armario salía con tres puertas lisas y sin nada.
+    D: lo que ya señaló el detector. → [(u0, u1, v0, v1)] (v desde abajo), sin solaparse"""
+    ar = lambda b: max(0, b[1] - b[0]) * max(0, b[3] - b[2]); cor = lambda a, b: ar((max(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), min(a[3], b[3])))
+    if not any("open shelf" in e and v > 0.26 and 0.05 < ar(b) < 0.93 for e, v, *b in D): return []
+    f = Image.fromarray(img); L = [(v * (1.0 if any(k in e for k in ("book", "record")) else 0.9), tuple(b)) for e, v, *b in detectar(f, ("vinyl records. books. shelf.",)) if v > 0.26]; L += [(0.85 * v, tuple(b)) for e, v, *b in D if "open shelf" in e and v > 0.26]
+    h, w = img.shape[:2]; g_ = np.asarray(img).astype(np.float32).mean(2); G = ndimage.gaussian_gradient_magnitude(g_, 1.2); PU = [tuple(b) for e, v, *b in D if ("door" in e or "drawer" in e) and v > 0.30 and ar(b) < 0.5]; out, CO = [], []
+
+    def lleno(b):                                                             # tiene cosas dentro: muchos cantos, o está claramente más oscuro que el mueble
+        z = (slice(int((1 - b[3]) * h) + 2, max(int((1 - b[3]) * h) + 4, int((1 - b[2]) * h) - 2)), slice(int(b[0] * w) + 2, max(int(b[0] * w) + 4, int(b[1] * w) - 2))); q, k = G[z], g_[z]
+        return q.size > 50 and (float(np.percentile(q, 60)) > 1.6 * max(2.0, float(np.percentile(G, 35))) or float(np.median(k)) < 0.6 * float(np.percentile(g_, 80)))
+    for v, b in sorted(L, key=lambda x: -x[0]):
+        an, al = (b[1] - b[0]) * W, (b[3] - b[2]) * H
+        if not (0.012 < ar(b) < 0.86) or an < 0.12 or al < 0.09 or an > 2.6: continue
+        dentro = [c for _, c in L if c != b and cor(b, c) > 0.8 * ar(c) and ar(c) < 0.62 * ar(b)]
+        if any(cor(c, d) < 0.2 * min(ar(c), ar(d)) for i, c in enumerate(dentro) for d in dentro[i + 1:]): CO.append(b); continue      # es el conjunto de varios estantes
+        if any(cor(b, c) > 0.25 * min(ar(b), ar(c)) for c in out) or any(cor(b, p) > 0.35 * min(ar(b), ar(p)) for p in PU) or not lleno(b): continue
+        out.append(b)
+    CO = [b for b in CO if sum(cor(b, c) for c in out) > 0.12 * ar(b) and not any(cor(b, p) > 0.3 * ar(p) for p in PU)]
+    if out and CO:                                                            # lo que queda del conjunto sin señalar también es estante, si tiene cosas
+        b = max(CO, key=ar); n = 60; M = np.zeros((n, n), bool); X, Y = b[0] + (np.arange(n) + .5) / n * (b[1] - b[0]), b[2] + (np.arange(n) + .5) / n * (b[3] - b[2])
+        for c in out + PU: M |= ((X > c[0] - 0.01) & (X < c[1] + 0.01))[None] & ((Y > c[2] - 0.01) & (Y < c[3] + 0.01))[:, None]
+        for _ in range(5):
+            r = _hueco_libre(M)
+            if r is None: break
+            y0, y1, x0, x1 = r; q = (float(b[0] + x0 / n * (b[1] - b[0])), float(b[0] + x1 / n * (b[1] - b[0])), float(b[2] + y0 / n * (b[3] - b[2])), float(b[2] + y1 / n * (b[3] - b[2]))); M[y0:y1, x0:x1] = True
+            if (q[1] - q[0]) * W < 0.13 or (q[3] - q[2]) * H < 0.12: break
+            if lleno(q): out.append(q)
+    return out
+
+
+def _hueco_libre(M):
+    """el rectángulo más grande sin marcar → (y0, y1, x0, x1)"""
+    h = np.zeros(M.shape[1], int); me = (0, None)
+    for y in range(M.shape[0]):
+        h = np.where(M[y], 0, h + 1); pila = []
+        for x in range(M.shape[1] + 1):
+            v = h[x] if x < M.shape[1] else 0; ini = x
+            while pila and pila[-1][1] >= v:
+                ini, hh = pila.pop(); a = hh * (x - ini)
+                if a > me[0]: me = (a, (y - hh + 1, y + 1, ini, x))
+            pila.append((ini, v))
+    return me[1]
+
+
+def vitrina(q, umbral=26):
+    """(24 dic) puerta con cristal: un marco liso de un color y, dentro, otra cosa (lo que hay detrás del cristal) → (izquierda, derecha, abajo, arriba) del marco, de 0 a 1, o None"""
+    h, w = q.shape[:2]; mn = min(h, w)
+    if mn < 50: return None
+    a = ndimage.gaussian_filter(q.astype(np.float32), (1.2, 1.2, 0)); r0, r1 = max(2, int(0.02 * mn)), max(5, int(0.075 * mn)); B = np.zeros((h, w), bool); B[r0:h - r0, r0:w - r0] = True; B[r1:h - r1, r1:w - r1] = False; c0 = np.median(a[B], 0); D = np.abs(a - c0).max(2)
+    if np.median(D[B]) > 13 or np.median(D[int(.3 * h):int(.7 * h), int(.3 * w):int(.7 * w)]) < umbral: return None
+    Py, Px = np.median(D[:, int(.25 * w):int(.75 * w)], 1), np.median(D[int(.25 * h):int(.75 * h)], 0); lim = int(0.42 * mn); out = []
+    for P in (Px, Px[::-1], Py[::-1], Py):
+        k = np.where(P[r1:lim] > 0.7 * umbral)[0]
+        if not len(k): return None
+        out.append((r1 + int(k[0])) / len(P))
+    return tuple(round(float(x), 3) for x in out)
+
+
+def _planta(b, m=0.0):
+    c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); return lambda x, y: (abs((x - b["cx"]) * c + (y - b["cy"]) * s) < b["sx"] / 2 + m) & (abs(-(x - b["cx"]) * s + (y - b["cy"]) * c) < b["sy"] / 2 + m)
+
+
+def pisan(a, b, n=24):
+    """qué parte de la planta de a cae sobre la de b"""
+    c, s = np.cos(a["yaw"]), np.sin(a["yaw"]); u, v = np.meshgrid((np.arange(n) + .5) / n - .5, (np.arange(n) + .5) / n - .5); x, y = a["cx"] + c * u * a["sx"] - s * v * a["sy"], a["cy"] + s * u * a["sx"] + c * v * a["sy"]; return float(_planta(b)(x, y).mean())
+
+
+def es_pared(X, b, fr, z0, z1):
+    """lo que hay encima del mueble, ¿es ya la pared de detrás? Lo dicen los puntos de la nube: en un mueble que sigue están en su frente; si no, en el fondo → True, False o None (no hay puntos)"""
+    import geometria as g
+    c = g.cara(dict(b, z1=max(z1, b["z0"] + 0.1)), fr); an, fo = (b["sx"], b["sy"]) if fr[0] == "y" else (b["sy"], b["sx"]); p0, eu, n = np.array(c[0], float), np.array(c[1], float), np.array(c[5], float); m = (X[:, 2] > z0) & (X[:, 2] < z1); Q = X[m] - p0; u, d = Q @ eu, Q @ n; d = d[(u > 0.05) & (u < an - 0.05) & (d > -fo - 0.35) & (d < 0.10)]
+    if len(d) < 60: return None
+    return bool((d < -0.72 * fo).mean() > 0.6 and (d > -0.08).mean() < 0.12)
+
+
+def crecer(t, o, cams, fr, H, objs, detectar, X=None):
+    """(24 dic) un mueble de obra (vitrina arriba, estantes, armario abajo) salía a trozos: la nube solo coge los estantes con libros. Se endereza su frente hasta el techo y se sigue mientras haya
+    puertas o estantes pegados; y si por abajo hay otro mueble, empieza donde acaba ese → True si cambia"""
+    import geometria as g
+    b = o["caja"]; ha = False
+    for q in objs:
+        c = q["caja"]
+        if q is o or q["tipo"] not in ("mueble_bajo", "mesa") or not b["z0"] - 0.05 < c["z1"] < b["z0"] + 0.62 * (b["z1"] - b["z0"]) or c["z0"] > b["z0"] + 0.1 or pisan(b, c) < 0.5: continue
+        t.log(f"{o.get('nombre')}: por debajo es de {q.get('nombre')}: empieza a {c['z1']:.2f} m (antes {b['z0']:.2f})"); b["z0"] = float(c["z1"]); ha = True; break
+    if b["z1"] > H - 0.25 or b["z1"] - b["z0"] < 0.35: return ha
+    zt = min(H - 0.02, b["z1"] + 0.85); b2 = dict(b, z1=zt); c = g.cara(b2, fr); im, cob = g.textura_nitida(cams, *c[:5], normal=c[5], px_m=300)
+    if not cob: return ha
+    v = g.ULTIMA_MASCARA; al = zt - b["z0"]; an = b["sx"] if fr[0] == "y" else b["sy"]; k = int((zt - b["z1"]) * 300)
+    if v[:k].mean() < 0.35: return ha                                          # lo de encima no se ve
+    D = detectar(Image.fromarray(im)); P = [(q[2] * al + b["z0"], q[3] * al + b["z0"], q[0], q[1], e_, s_) for e_, s_, *q in D if s_ > 0.27 and (("door" in e_ or "drawer" in e_ or "shelf" in e_) and (q[1] - q[0]) * an > 0.15 and (q[3] - q[2]) * al > 0.12)]; top = b["z1"]; cambia = True
+    while cambia:
+        cambia = False
+        for z0, z1, u0, u1, e_, s_ in P:
+            if z0 < top + 0.10 and z1 > top + 0.06 and z1 - z0 < 1.5:
+                if X is not None and es_pared(X, b, fr, top + 0.06, z1): continue      # (24 dic) una cómoda con un cuadro o una puerta detrás no es un armario hasta arriba
+                top = z1; cambia = True
+    TO = [q[3] * al + b["z0"] for e_, s_, *q in D if s_ > 0.38 and any(x in e_ for x in ("wardrobe", "sideboard", "cabinet")) and "door" not in e_ and q[1] - q[0] > 0.8 and q[3] < 0.985 and q[2] < 0.35]
+    if TO and top + 0.02 < max(TO) < top + 0.22 and top > b["z1"] + 0.06: top = max(TO)                        # la cornisa
+    if top < b["z1"] + 0.12: return ha
+    t.log(f"{o.get('nombre')}: sigue por arriba hasta {top:.2f} m (antes {b['z1']:.2f})"); b["z1"] = float(min(H - 0.01, top + 0.02)); return True

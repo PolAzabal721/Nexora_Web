@@ -231,8 +231,14 @@ def frentes_pro(o, ex, ey, z0, z1):
     elif colgado: zb = z0
     else:                                                                  # zócalo metido 4 cm
         zb = z0 + min(0.07, H_ * 0.1); P.append(caja(nm + "_zocalo", -W + 0.01, W - 0.01, -F + 0.045, F, z0, zb, CUE))
+    if o.get("isla"): et = 0.038
     zt = z1 - et; yb = F; yd = -F + g_                                      # yd: cara delantera del cuerpo
-    if not o.get("bajo_encimera"): P.append(caja(nm + "_tapa", -W, W, -F - (0.0 if colgado else 0.006), yb, zt, z1, TAP, bev=0.0025))
+    if o.get("isla"):                                                       # (24 dic) isla o barra: el mismo tablero que la encimera, con su vuelo
+        e_ = o["isla"]; c_ = e_["color"]
+        if e_.get("material"): BIB["encimera_cat"] = e_["material"]; MI = mat("encimera_cat", alb(c_), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e_["material"]["m"], pbr_normal=0.15)
+        else: MI = acabado(nm + "_tablero", c_, rough=0.3) if es_madera(c_) else mat("encimera_isla", alb(c_), rough=0.22, coat=0.35, bump=0.03)
+        P.append(caja(nm + "_tablero_isla", -W - 0.018, W + 0.018, -F - 0.022, F + 0.018, zt, z1, MI, bev=0.004))
+    elif not o.get("bajo_encimera"): P.append(caja(nm + "_tapa", -W, W, -F - (0.0 if colgado else 0.006), yb, zt, z1, TAP, bev=0.0025))
     e = 0.018
     for sx in (-1, 1): P.append(caja(nm + "_lateral", *sorted((sx * W, sx * (W - e))), yd, yb, zb, zt, CUE, bev=0.0015))
     P += [caja(nm + "_fondo", -W + e, W - e, yb - 0.012, yb, zb, zt, CUE), caja(nm + "_base", -W + e, W - e, yd, yb - 0.012, zb, zb + e, CUE)]
@@ -259,7 +265,12 @@ def frentes_pro(o, ex, ey, z0, z1):
         if p["tipo"] == "cristal": FM = mat(nm + "_cristal", (40, 44, 46), rough=0.05, coat=1.0)
         if p["tipo"] == "espejo": FM = mat("espejo", (235, 238, 238), metal=1.0, rough=0.02)
         fc = -F - (0.006 if o.get("con_marco") else 0.0)
-        if p.get("cuarteron") and min(x1 - x0, a1 - a0) > 0.16:               # bastidor de cuatro listones, moldura y tablero hundido
+        if p.get("cristal") and foto and p["tipo"] in ("puerta", "cajon"):    # (24 dic) vitrina: marco y, detrás del cristal, lo que se ve en la foto
+            l_, r_, b_, t_ = p["cristal"]; X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j; xa, xb, za_, zb_ = X0 + l_ * (X1 - X0), X1 - r_ * (X1 - X0), Z0 + b_ * (Z1 - Z0), Z1 - t_ * (Z1 - Z0); mo = 0.009
+            for q in ((X0, X1, Z0, za_), (X0, X1, zb_, Z1), (X0, xa, za_, zb_), (xb, X1, za_, zb_)): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FM, bev=0.002))
+            for q in ((xa, xb, za_, za_ + mo), (xa, xb, zb_ - mo, zb_), (xa, xa + mo, za_ + mo, zb_ - mo), (xb - mo, xb, za_ + mo, zb_ - mo)): P.append(caja(f"{nm}_moldura{k}", q[0], q[1], fc + 0.003, fc + 0.011, q[2], q[3], FM, bev=0.003))
+            uu = lambda x: (p["u0"] + (p["u1"] - p["u0"]) * (x - x0) / (x1 - x0)); vv = lambda z: (z - z0) / H_; P.append(malla(f"{nm}_vitrina{k}", [(xa, fc + 0.010, za_), (xb, fc + 0.010, za_), (xb, fc + 0.010, zb_), (xa, fc + 0.010, zb_)], [(0, 1, 2, 3)], [mat(f"{nm}_tras_cristal", c, img=foto, uv=True, rough=0.06, coat=1.0)], uvs=[(uu(xa), vv(za_)), (uu(xb), vv(za_)), (uu(xb), vv(zb_)), (uu(xa), vv(zb_))]))
+        elif p.get("cuarteron") and min(x1 - x0, a1 - a0) > 0.16:               # bastidor de cuatro listones, moldura y tablero hundido
             mg = min(0.09, max(0.035, p["cuarteron"] * min(x1 - x0, a1 - a0))); X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j
             for q in ((X0, X1, Z0, Z0 + mg), (X0, X1, Z1 - mg, Z1), (X0, X0 + mg, Z0 + mg, Z1 - mg), (X1 - mg, X1, Z0 + mg, Z1 - mg)): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FM, bev=0.002))
             P.append(caja(f"{nm}_tablero{k}", X0 + mg - 0.004, X1 - mg + 0.004, fc + 0.008, yd - 0.001, Z0 + mg - 0.004, Z1 - mg + 0.004, FM)); mo = 0.012
@@ -462,7 +473,13 @@ def mesa_segun(o, ex, ey, z0, z1):
         else: P += [cil(nm + "_pata", (math.cos(a) * r * 0.55, math.sin(a) * r * 0.55, z1 - 0.03), (math.cos(a) * r * 0.8, math.sin(a) * r * 0.8, 0), 0.017, MA, r1=0.011) for a in (0.5, 0.5 + 2.094, 0.5 + 4.189)]
         return P
     if e == "cristal":
-        V = mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.16)
+        ah_ = o.get("vidrio") == "ahumado"; V = mat("vidrio_ahumado", (74, 74, 76), rough=0.02, transm=1.0) if ah_ else mat("vidrio_mesa", (225, 238, 236), rough=0.02, transm=1.0); MET = mat("acero", (200, 198, 195), metal=1.0, rough=0.16)
+        if o.get("patas_que") in ("negras", "blancas", "madera"): MET = pata_de(nm, o, ct)
+        if o.get("redonda") and z1 > 0.62 and ex + ey > 0.7:                 # (24 dic) de comedor: tapa redonda de canto pulido sobre tubos cruzados
+            r = (ex + ey) / 2; T_ = torno(nm + "_tablero", [(0, 0), (r - 0.004, 0), (r, 0.003), (r, 0.009), (r - 0.004, 0.012), (0, 0.012)], V, c=(0, 0, z1 - 0.012), seg=128); T_.scale = (ex / r, ey / r, 1); P = [T_]
+            for k in range(3):
+                a = 0.4 + 2 * math.pi * k / 3; b_ = a + math.pi * 0.86; P += [cil(nm + "_pata", (math.cos(a) * r * 0.58, math.sin(a) * r * 0.58, z1 - 0.014), (math.cos(b_) * r * 0.60, math.sin(b_) * r * 0.60, 0.0), 0.0145, MET, seg=24), cil(nm + "_ventosa", (math.cos(a) * r * 0.58, math.sin(a) * r * 0.58, z1 - 0.016), (math.cos(a) * r * 0.58, math.sin(a) * r * 0.58, z1 - 0.0125), 0.026, MET, seg=24)]
+            return P
         if o.get("redonda"):                                                 # velador: tapa redonda con aro, columna y base de aro
             r = (ex + ey) / 2; P = [torno(nm + "_tablero", [(0, 0), (r - 0.012, 0), (r - 0.012, 0.01), (0, 0.01)], V, c=(0, 0, z1 - 0.012), seg=96), torno(nm + "_aro", [(r - 0.013, 0), (r, 0), (r, 0.018), (r - 0.013, 0.018), (r - 0.013, 0)], MET, c=(0, 0, z1 - 0.018), seg=96)]
             return P + [torno(nm + "_base", [(r * 0.74, 0), (r * 0.82, 0), (r * 0.82, 0.014), (r * 0.74, 0.014), (r * 0.74, 0)], MET, seg=96), caja(nm + "_brazo", -r * 0.8, r * 0.8, -0.012, 0.012, 0.002, 0.013, MET, bev=0.002), cil(nm + "_columna", (0, 0, 0.006), (0, 0, z1 - 0.014), 0.014, MET)]
@@ -498,6 +515,7 @@ def electro_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); alto = z1 - z0; c = o["color"]
     e = o.get("estilo") or ("nevera" if alto > 1.2 else "lavadora"); gris = max(c[:3]) - min(c[:3]) < 25 and 90 < sum(c[:3]) / 3 < 185
     CU = mat(nm + "_chapa", (190, 191, 192), metal=0.9, rough=0.32) if gris else mat(nm + "_chapa", alb(c), rough=0.3, coat=0.4)
+    if o.get("campana"): return campana_pro(o, ex, ey, z0, z1)                # (24 dic) con su forma
     NE = mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); CR = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); GO = mat("goma", (52, 52, 55), rough=0.6)
     P = [caja(nm + "_cuerpo", -W, W, -F + 0.03, F, z0 + 0.02, z1, CU, bev=0.006)]
     if o.get("foto_aparato") and os.path.exists(os.path.join(TEX, o["foto_aparato"])):   # (24 dic) el frente, con su foto enderezada: mandos, reloj, tambor y tiradores de verdad
@@ -923,7 +941,7 @@ def ventana_foto(n, u0, u1, z0, z1, img, cerco=None):
     m = bpy.data.materials.new(n + "_vista"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); e = nt.nodes.new("ShaderNodeEmission"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(img)
     e.inputs["Strength"].default_value = 2.2; nt.links.new(t.outputs[0], e.inputs[0]); nt.links.new(e.outputs[0], o.inputs[0]); BL = mat("carpinteria", (238, 237, 233), rough=0.3) if not cerco or sum(cerco) > 690 else acabado(n + "_cerco", cerco); y = 0.10; g = 0.05
     P = [malla(n + "_vista", [(u0, y, z0), (u1, y, z0), (u1, y, z1), (u0, y, z1)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]
-    for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0, u1, z1 - g, z1)) + (((u0, u1, z0, z0 + g),) if z0 > 0.1 else ()): P.append(caja(n + "_cerco", a, b, -0.012, y + 0.02, c, d, BL, bev=0.004))
+    for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0 + g, u1 - g, z1 - g, z1)) + (((u0 + g, u1 - g, z0, z0 + g),) if z0 > 0.1 else ()): P.append(caja(n + "_cerco", a, b, -0.012, y + 0.02, c, d, BL, bev=0.004))
     return P
 
 
@@ -946,6 +964,7 @@ def encimera_pro(n, e, L):
     m = acabado(n + "_tablero", c, rough=0.3) if es_madera(c) and not e.get("material") else mat(n + "_tablero", alb(c), rough=0.22, coat=0.35, bump=0.03); P = []; x = u0
     if e.get("material"): BIB["encimera_cat"] = e["material"]; m = mat("encimera_cat", alb(c), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e["material"]["m"], pbr_normal=0.15)
     for q in e.get("placas", []):                                            # la placa: cristal negro, con su foto si se vio
+        if str(q.get("clase", "")).startswith("gas"): P += placa_gas(f"{n}_placa{q['u0']:.2f}", q, z); continue      # (24 dic) de gas: con sus parrillas y mandos
         PL = mat(f"{n}_placa{q['u0']:.2f}", img=q["img"], uv=True, rough=0.10, coat=0.8) if q.get("img") else mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); NG = mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); P.append(caja(n + "_placa", q["u0"], q["u1"], -q["d1"], -q["d0"], z, z + 0.006, NG, bev=0.002)); zz = z + 0.0065
         if q.get("img"): P.append(malla(n + "_placafoto", [(q["u0"] + 0.002, -q["d1"] + 0.002, zz), (q["u1"] - 0.002, -q["d1"] + 0.002, zz), (q["u1"] - 0.002, -q["d0"] - 0.002, zz), (q["u0"] + 0.002, -q["d0"] - 0.002, zz)], [(0, 1, 2, 3)], [PL], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]))
         else:

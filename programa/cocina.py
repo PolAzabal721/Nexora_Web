@@ -49,12 +49,14 @@ def rejillas(F, px, dmin=0.06, dmax=0.42):
         for k in (1.0, 0.5, 2.0, 1 / 3, 3.0):
             d = an[0] * k; q = np.abs(np.log(al[3] / d)) < 0.06
             if q.any() and al[4][q].max() > 0.72 * al[1]: al = (d, al[1], al[2]); break
-    sg = an[2] if an[1] >= al[1] else al[2]; C, J = [], []
+    sg = an[2] if an[1] >= al[1] else al[2]; C, J, K = [], [], []
     for im, v, R, P in F:
         h, w = v.shape; pos = []
         for k, (d, n) in enumerate(((an[0] * px, w), (al[0] * px, h))):         # dónde caen las juntas en esta franja
             q = np.clip(P[k][0] * sg, 0, None); q = ndimage.maximum_filter1d(q, 3); f = max(np.arange(0, d, 1.0), key=lambda f: q[np.round(np.arange(f, n, d)).astype(int).clip(0, n - 1)].mean()); pos.append(np.arange(f, n, d))
         ju = np.clip(R[0] * sg, 0, None), np.clip(R[1] * sg, 0, None); u_ = [np.percentile(j_[v], 97) if v.any() else 0 for j_ in ju]
+        for x in np.round(pos[0]).astype(int): z_ = ju[0][:, max(0, x - 2):x + 3]; K += list(z_.max(1)[v[:, min(x, w - 1)]]) if z_.size else []      # cuánto se nota la junta de verdad, allí donde toca
+        for y in np.round(pos[1]).astype(int): z_ = ju[1][max(0, y - 2):y + 3]; K += list(z_.max(0)[v[min(y, h - 1)]]) if z_.size else []
         for a in range(len(pos[0]) - 1):
             for b in range(len(pos[1]) - 1):
                 x0, x1, y0, y1 = pos[0][a], pos[0][a + 1], pos[1][b], pos[1][b + 1]; g_ = int(0.18 * (x1 - x0)), int(0.18 * (y1 - y0)); z = (slice(int(y0) + g_[1], int(y1) - g_[1]), slice(int(x0) + g_[0], int(x1) - g_[0]))
@@ -68,7 +70,7 @@ def rejillas(F, px, dmin=0.06, dmax=0.42):
     if len(C) >= 3:
         C = np.array(C); l_ = C.mean(1); c = np.median(C[(l_ >= np.percentile(l_, 35)) & (l_ <= np.percentile(l_, 90))], 0) if len(C) > 5 else np.median(C, 0); ju = np.median(J, 0) if len(J) > 2 else c + sg * 70
     else:
-        v = np.concatenate([f[0][f[1]] for f in F]).astype(float); l_ = v.mean(1); c = np.median(v, 0); ju = np.median(v[l_ > np.percentile(l_, 93) - 1e-3], 0) if sg > 0 else np.median(v[l_ < np.percentile(l_, 7) + 1e-3], 0)
+        v = np.concatenate([f[0][f[1]] for f in F]).astype(float); l_ = v.mean(1); c = np.median(v, 0); ju = c + sg * float(np.clip(np.percentile(K, 60) if K else 25, 8, 0.35 * max(60.0, c.mean())))      # (24 dic) se cogía lo más oscuro de la franja, que era el grifo o la tostadora: juntas negras en un azulejo blanco
     return dict(ancho=round(an[0], 3), alto=round(al[0], 3), color=[int(x) for x in c], junta=[int(np.clip(x, 0, 250)) for x in ju], claridad=round(max(an[1], al[1]), 2), piezas=len(C))
 
 
@@ -291,3 +293,23 @@ def encimeras(t, esc, cams, cajas=None):
         az["img"] = "azulejo_cocina.png"; Image.fromarray(dibujar_azulejo(az)).save(t.ruta("texturas", az["img"])); t.log(f"  azulejo de la cocina: {100 * az['ancho']:.0f} × {100 * az['alto']:.0f} cm, {az['color']}, junta {az['junta']} (claridad {az['claridad']}, {az['piezas']} piezas vistas enteras)")
         for e in E_: e["azulejo"] = dict(az, z1=e["_z1"])
     for e in E_: e.pop("_z1", None)
+
+
+def islas(t, esc, cams, X, N, tapa):
+    """(24 dic) la isla, la barra o la península: un mueble suelto a la altura de la encimera y con su mismo tablero. Como no está pegado a una pared se dibujaba como un aparador de roble.
+    tapa(cams, o) da el color de lo de arriba. Pone o["isla"] = {color, material} de la encimera y ajusta su altura (la cafetera de encima la subía)"""
+    E = esc.get("encimeras") or []
+    if not E or X is None: return
+    zt = float(np.median([e["z"] for e in E])); cz = np.median([e["color"][:3] for e in E], 0).astype(float); f = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c)))
+    for o in esc["objetos"]:
+        b = o["caja"]
+        if o["tipo"] not in ("armario", "mueble_bajo") or o.get("bajo_encimera") or o.get("encastrado") or b["z0"] > 0.45 or not 0.76 < b["z1"] < 1.35 or min(b["sx"], b["sy"]) < 0.30: continue
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; m = (np.abs(d @ [c, s]) < b["sx"] / 2 - 0.04) & (np.abs(d @ [-s, c]) < b["sy"] / 2 - 0.04) & (np.abs(N[:, 2]) > 0.85) & (X[:, 2] > 0.70) & (X[:, 2] < 1.15); z = X[m, 2]
+        if len(z) < 60: continue
+        h, k = np.histogram(z, bins=np.arange(0.70, 1.16, 0.01)); h = np.convolve(h, [1, 1, 1], "same"); z_ = float(k[int(h.argmax())] + 0.005)
+        if h.max() < 0.25 * len(z) or abs(z_ - zt) > 0.06: continue
+        q = tapa(cams, dict(o, caja=dict(b, z1=z_)))
+        if q is None: continue
+        r = (sum(q) + 30) / (cz.sum() + 30); igual = np.abs(f(q) - f(cz)).max() < 0.05 and 0.5 < r < 2.0 or max(max(q), cz.max()) < 90
+        t.log(f"{o.get('nombre')}: a la altura de la encimera ({z_:.2f} m), tablero {[int(v) for v in q]}" + (": es de la cocina (isla o barra)" if igual else f"; no es como la encimera {[int(v) for v in cz]}"))
+        if igual: o["isla"] = dict(color=[int(v) for v in cz], material=next((e["material"] for e in E if e.get("material")), None)); b["z1"] = z_; o.pop("color_tapa", None)

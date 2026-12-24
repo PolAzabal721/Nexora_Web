@@ -23,6 +23,12 @@ def marcado(r, lib, px, lado=0.25):
     return (float(np.median(V)), len(V)) if V else (0.0, 0)
 
 
+def cubre(r, lib, px, f, lado=0.125):
+    """qué parte de lo que se ve de la pared lleva el dibujo: un papel o un estucado van de lado a lado; un cuadro o un póster sin marco, solo en su sitio"""
+    n = max(4, int(lado * px)); S = [float(np.percentile(q, 88) - np.percentile(q, 12)) / 2.35 > 0.4 * f for y in range(0, r.shape[0] - n + 1, n) for x in range(0, r.shape[1] - n + 1, n) if lib[y:y + n, x:x + n].mean() > 0.9 for q in (r[y:y + n, x:x + n],)]
+    return float(np.mean(S)) if S else 0.0
+
+
 def se_repite(r1, l1, r2, l2, px):
     """parecido (−1 a 1) entre lo que enseñan dos grupos de fotos en los mismos puntos, aunque estén movidas un par de centímetros"""
     k = max(1, int(0.015 * px)); a, b, m = (ndimage.uniform_filter(v.astype(np.float32), k)[::k, ::k] for v in (r1, r2, l1 & l2)); m = m > 0.98; me = 0.0
@@ -62,6 +68,7 @@ def medir(cams, origen, eu, ev, an, al, nor, im, libre, px, minimo):
     """→ (fuerza, parecido entre grupos de fotos, trozo repetible, lado en metros) o None"""
     r, l = resto(im, libre, px); f, n = marcado(r, l, px)
     if n < 4 or f < minimo: return (f, None, None, 0)
+    if cubre(r, l, px, f) < (0.80 if f > 0.07 else 0.60) or f > 0.07 and n < 14: return (f, 0.0, None, 0)      # (24 dic) un cuadro de rayas se tomó por papel pintado y se repitió por toda la casa
     k = max(3, len(cams) // 12); R = []
     for p in (0, 1):
         i2, c2 = g.textura_nitida([c for i, c in enumerate(cams) if (i // k) % 2 == p], origen, eu, ev, an, al, normal=nor, px_m=px, max_cams=8); R.append(resto(i2, g.ULTIMA_MASCARA & libre, px) if c2 > 0.05 else None)
@@ -93,7 +100,7 @@ def paredes(t, esc, cams, AG):
         if h and h["img"] and np.abs(np.array(w["color_liso"], float) - h["c"]).max() < 26: w["aguas"] = dict(img=h["img"], m=h["m"])
 
 
-def suelo(t, S, cams, origen, eu, ev, an, al, im, libre, px):
+def suelo(t, S, cams, origen, eu, ev, an, al, im, libre, px, suf=""):
     """una moqueta con manchas (las de pelo cambian de tono según se pisan): lo mismo, en el suelo"""
     q = medir(cams, origen, eu, ev, an, al, np.array([0, 0, 1.0]), im, libre, px, CFG.get("aguas_min_suelo", 0.03)); t.log(f"aguas del suelo: se marca un {100 * q[0]:.1f} %" + ("" if q[1] is None else f", se repite en otras fotos {q[1]:.2f}") + (f"; trozo de {q[3]:.2f} m" if q[2] is not None else ""))
-    if q[2] is not None: S["aguas"] = dict(img="aguas_suelo.jpg", m=round(q[3], 3)); guardar(q[2], t.ruta("texturas", "aguas_suelo.jpg"), q[3])
+    if q[2] is not None: S["aguas"] = dict(img=f"aguas_suelo{suf}.jpg", m=round(q[3], 3)); guardar(q[2], t.ruta("texturas", f"aguas_suelo{suf}.jpg"), q[3])
