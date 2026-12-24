@@ -51,6 +51,29 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - Probado por primera vez en un baño (47895739: nota rápida 21,1, vídeo muy de cerca, 3 muebles inventados) y una cocina (42899486: 67,6; le falta la mesa y dos sillas, que están en la habitación de al lado).
 - Las máscaras quedan en la caché de GitHub (`det23dic-`): la segunda pasada de cada casa será de minutos.
 
+### 24 dic, madrugada y mañana — Pol: «mejóralo a tope», «no pares»
+**Reconocimiento: el revisor** (`revisor.py`, `revisor_modelo.json`; apagado hasta acabar de medirlo)
+- Muchos muebles que «faltan» sí los ve el detector: se perdían al montarlos en 3D. El revisor junta los recuadros de todas las fotos, busca la caja que mejor cae sobre ellos y, con lo aprendido
+  en casas con los muebles apuntados, elige. Simulado con validación cruzada en 70 casas: no vistas 56,2 → 64,5; de siempre 62,7 → 69,4.
+- Medición oficial en GitHub (`banco-revisor.yml` y `banco-aprender.yml`, runs 51505133973 y 51507173272). A las 07:00: 25 casas de 62,3 a 70,2 (suben 17, bajan 5) y 13 casas nuevas de 69,4 a 75,4 (7 y 1).
+- `lista_val3.json`: 103 casas de validación solo para ENSEÑAR al revisor. El examen (`lista_val.json`) no se toca.
+- Al acabar: bajar los datos, volver a aprender con todas, medir en las no vistas y encenderlo solo si sube en los dos grupos.
+- En prueba: muebles en diagonal (`revisor_giros`) y unir los trozos de un mueble largo visto de cerca (`revisor_uniones`).
+
+**Dibujo** (todo se apaga desde la configuración, con el nombre entre paréntesis)
+- `habitacion.py`: planta y paredes de verdad (`planta_real`), pasos abiertos, y puerta por donde entra quien graba (`puerta_por_camara`).
+- `escala_real.py` + `tallas.json`: el tamaño sale de lo que miden los muebles, no de suponer techos de 2,50 m. Error medio de escala 8,5 % → 5,3 %. Si se conoce el techo, manda `altura_techo_usuario`.
+- `calibrar.py`: el dibujo se compara con las fotos y corrige sus colores (`quita_tono`: cuánto se quita el tono de la bombilla; con 0,7 la madera salía gris, ahora 0,42).
+- `materiales.py`, `suelos.py`, `catalogo.py`: suelo por la foto entera (92 % de acierto en 62 casas), textura del catálogo libre y color medido. `como_la_nube` y `geometria.cortado` evitan que el frente
+  de un armario salga pintado en el suelo (`suelo_como_nube`, `tapan_muebles`).
+- `alfombras.py`: su borde, su giro y su relleno (`alfombra_borde`). `cuadros.py`: borde exacto, marco aparte (ancho, color, dorado) y espejos que reflejan. `frentes.py`: tiradores que faltaban, puertas y
+  cajones que iban pegados (`partir_hojas`), hojas que casan (`alinear_hojas`), armario de espejos (`frente_espejo`) y lo del vecino, para el vecino (`dar_al_vecino`).
+- `cojines.py`, `camas.py`, `sofas.py`, `telas.py`: cojines y almohadas reales, brazos y cabecero de la cama, plazas del sofá por sus juntas, tela con dibujo sacada de la foto.
+- `cosas.py` + `modelos_cosas.py`: lo que hay encima de los muebles (plantas, marcos, monitor, teclado, libros, cajas, cafetera…) (`cosas_encima`).
+- `cocina.py`: cocina en L, azulejo medido con todas las paredes, frentes en su plano, caldera, todo a juego.
+- Lámparas de 8 tipos con SigLIP (`lamparas_estilo`), butaca sin brazos, sofá nuevo, escritorio con sus cajones, galería de cortinas y cercos de puerta con su color.
+- Casas de prueba: 45662987 (salón, a tamaño real), 48018361 (dormitorio), 42899486 (cocina) y 47895739 (baño).
+
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 

@@ -24,15 +24,15 @@ def tinte(col, base):
     return tinte_lineal(col, base)
 
 
-def torno(n, perfil, m, c=(0, 0, 0), seg=24):
+def torno(n, perfil, m, c=(0, 0, 0), seg=24, tapas=True):
     me = bpy.data.meshes.new(n); bm = bmesh.new(); anillos = []
     for r, z in perfil:
         anillos.append([bm.verts.new((c[0] + r * math.cos(2 * math.pi * i / seg), c[1] + r * math.sin(2 * math.pi * i / seg), c[2] + z)) for i in range(seg)])
     for a, b in zip(anillos, anillos[1:]):
         for i in range(seg): bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
-    try:
-        bm.faces.new(anillos[0][::-1]); bm.faces.new(anillos[-1])
-    except Exception: pass
+    if tapas and perfil[0] != perfil[-1]:                                     # (un aro o una pantalla no llevan tapa: salía un disco cerrado)
+        try: bm.faces.new(anillos[0][::-1]); bm.faces.new(anillos[-1])
+        except Exception: pass
     bm.to_mesh(me); bm.free(); ob = link(bpy.data.objects.new(n, me)); me.materials.append(m)
     for p in me.polygons: p.use_smooth = True
     return ob

@@ -24,7 +24,7 @@ def apoyos(esc):
     S = []
     for o in esc["objetos"]:
         b = o["caja"]
-        if o["tipo"] in ("mueble_bajo", "armario", "estanteria", "mesa", "mesita") and 0.2 < b["z1"] < 1.65 and not o.get("bajo_encimera"): S.append(dict(cx=b["cx"], cy=b["cy"], sx=b["sx"], sy=b["sy"], yaw=b["yaw"], z=b["z1"], de=o["id"]))
+        if o["tipo"] in ("mueble_bajo", "armario", "estanteria", "mesa", "mesita") and 0.2 < b["z1"] < 1.65 and not o.get("bajo_encimera"): S.append(dict(cx=b["cx"], cy=b["cy"], sx=b["sx"], sy=b["sy"], yaw=b["yaw"], z=b["z1"], de=o["id"], tras={"y0": (0, 1), "y1": (0, -1), "x0": (1, 0), "x1": (-1, 0)}.get(o.get("frente")) if o["tipo"] not in ("mesa", "mesita") or o.get("estilo") == "escritorio" else None))
     for i, e in enumerate(esc.get("encimeras") or []):
         w = next((w for w in esc["paredes"] if w["nombre"] == e["pared"]), None)
         if not w: continue
@@ -87,11 +87,18 @@ def ver(c, S, detectar, ocupado=lambda p: False):
             if abs(d[2]) < 1e-6: continue
             t = (sup["z"] - c.C[2]) / d[2]
             if t <= 0.2: continue
-            p = c.C + d * t; lu, lv = local(sup, p); m = 0.06
+            p = c.C + d * t; lu, lv = local(sup, p); m = 0.05 + 0.12 * an_ * t / c.fx
             if abs(lu) > sup["sx"] / 2 + m or abs(lv) > sup["sy"] / 2 + m: continue
             zc = float((np.asarray(c.R) @ (p - c.C))[2])                       # distancia de la foto a la base
             if prof and min(abs(p_ - zc) for p_ in prof) > 0.12 + 0.06 * zc: continue
             if mej is None or t < mej[0]: mej = (t, i, p, zc)
+        if mej is None and prof:                                              # mirando casi de canto, el plano no afina: manda la distancia medida
+            for z_ in sorted(prof):
+                p = c.C + d * z_
+                for i, sup in enumerate(S[:-1]):
+                    lu, lv = local(sup, p)
+                    if abs(p[2] - sup["z"]) < 0.13 and abs(lu) < sup["sx"] / 2 + 0.10 and abs(lv) < sup["sy"] / 2 + 0.10: mej = (z_, i, p, z_); break
+                if mej: break
         if mej is None: continue
         t, i, p, zc = mej; an = an_ * zc / c.fx; n = np.array([c.C[0] - p[0], c.C[1] - p[1]]); n /= max(1e-6, np.hypot(*n)); fo = an * q[5]; fo = float(np.clip(fo, *FONDO[q[0]])) if q[0] in FONDO else fo
         e = c.C[:2] - p[:2]; dt = rayo(c, desgirar((cen[0], a[1] + 0.02 * al_), c.w, c.h, k)); pc = p[:2] - n * fo / 2; r = ((pc - c.C[:2]) @ -n) / max(1e-6, dt[:2] @ -n); zt = float(c.C[2] + dt[2] * r); al = zt - S[i]["z"]
@@ -110,6 +117,21 @@ def ver(c, S, detectar, ocupado=lambda p: False):
     c.libre(); return [q for q in R if id(q) not in fu]
 
 
+def cuadro_recto(im):
+    """(24 dic) un cuadro apoyado, visto de lado: su silueta (SAM), sus cuatro esquinas y a escuadra → imagen, o None"""
+    import telas, cuadros
+    from scipy import ndimage
+    h, w = im.shape[:2]
+    if min(h, w) < 40: return None
+    M = telas.silueta(im, (1, 1, w - 2, h - 2)); lab, n = ndimage.label(ndimage.binary_opening(M, iterations=2))
+    if not n: return None
+    M = lab == 1 + int(np.argmax(ndimage.sum_labels(np.ones_like(lab), lab, range(1, n + 1)))); ys, xs = np.where(M)
+    if M.mean() < 0.35: return None
+    P = np.c_[xs, ys].astype(float); E = np.array([P[np.argmin(P[:, 0] + P[:, 1])], P[np.argmax(P[:, 0] - P[:, 1])], P[np.argmax(P[:, 0] + P[:, 1])], P[np.argmin(P[:, 0] - P[:, 1])]]); a = 0.5 * abs(np.dot(E[:, 0], np.roll(E[:, 1], 1)) - np.dot(E[:, 1], np.roll(E[:, 0], 1)))
+    if not 0.82 < M.sum() / max(1.0, a) < 1.12: return None                  # la silueta no es un rectángulo visto de lado
+    c = E.mean(0); return cuadros.enderezar(im, c + (E - c) * 0.985)
+
+
 def familia(a, b): return a == b or any(a in f and b in f for f in FAMILIA)
 
 
@@ -117,7 +139,7 @@ def juntar(T, minimo=2, claro=0.46):
     """la misma cosa en varias fotos es una; lo que solo sale en una foto, únicamente si está muy claro"""
     G = []
     for q in sorted(T, key=lambda q: -q["voto"]):
-        r = next((r for r in G if r[0]["apoyo"] == q["apoyo"] and familia(r[0]["tipo"], q["tipo"]) and math.hypot(np.median([x["u"] for x in r]) - q["u"], np.median([x["v"] for x in r]) - q["v"]) < 0.07 + 0.55 * min(r[0]["an"], q["an"]) and all(x["foto_n"] != q["foto_n"] for x in r)), None)
+        r = next((r for r in G if r[0]["apoyo"] == q["apoyo"] and familia(r[0]["tipo"], q["tipo"]) and math.hypot(np.median([x["u"] for x in r]) - q["u"], np.median([x["v"] for x in r]) - q["v"]) < 0.07 + (0.3 if q["tipo"] == "marco" else 0.55) * min(r[0]["an"], q["an"]) and all(x["foto_n"] != q["foto_n"] for x in r)), None)
         if r: r.append(q)
         else: G.append([q])
     out = []
@@ -135,7 +157,7 @@ def colocar(C, S):
     for q in sorted(C, key=lambda q: (-q["veces"], -q["voto"])):
         s = S[q["apoyo"]]; r = max(q["an"], q["fo"]) / 2; mu, mv = max(0.0, s["sx"] / 2 - r * 0.9), max(0.0, s["sy"] / 2 - min(r, q["fo"] / 2 + 0.02)); q["u"], q["v"] = float(np.clip(q["u"], -mu, mu)), float(np.clip(q["v"], -mv, mv)); ok = True
         for _ in range(6):
-            p = next((p for p in out if p["apoyo"] == q["apoyo"] and math.hypot(p["u"] - q["u"], p["v"] - q["v"]) < 0.42 * (min(p["an"], 1.2 * p["fo"]) + min(q["an"], 1.2 * q["fo"]))), None)
+            p = next((p for p in out if p["apoyo"] == q["apoyo"] and p["tipo"] != "marco" and q["tipo"] != "marco" and math.hypot(p["u"] - q["u"], p["v"] - q["v"]) < 0.42 * (min(p["an"], 1.2 * p["fo"]) + min(q["an"], 1.2 * q["fo"]))), None)
             if p is None: break
             d = np.array([q["u"] - p["u"], q["v"] - p["v"]]); d = d / max(1e-6, np.hypot(*d)) if np.hypot(*d) > 1e-3 else np.array([1.0, 0]); f = 0.44 * (min(p["an"], 1.2 * p["fo"]) + min(q["an"], 1.2 * q["fo"])); n = np.array([p["u"], p["v"]]) + d * f; q["u"], q["v"] = float(np.clip(n[0], -mu, mu)), float(np.clip(n[1], -mv, mv))
         else: ok = False
@@ -158,12 +180,25 @@ def poner(t, esc, cams, detectar):
         s = S[q["apoyo"]]; c, k = math.cos(s["yaw"]), math.sin(s["yaw"]); x, y = s["cx"] + c * q["u"] - k * q["v"], s["cy"] + k * q["u"] + c * q["v"]
         if any(math.hypot(x - a, y - b) < 0.10 + 0.5 * r and (tp == "planta" and q["tipo"] in ("planta", "jarron") or tp == "tele" and q["tipo"] in ("monitor", "portatil", "marco", "altavoz") or tp == "lampara_pie" and q["tipo"] in ("jarron", "botella", "vela", "tarro")) for a, b, tp, r in ya): continue
         bien.append(q)
+    for q in bien:                                                            # un cuadro grande de pie está apoyado en la pared, y mira hacia fuera
+        s = S[q["apoyo"]]; tr = s.get("tras")
+        if not tr: continue
+        fuera = s["yaw"] + math.atan2(-tr[1], -tr[0]) + math.pi / 2; de = abs(math.remainder(q["mira"] - fuera, 2 * math.pi))
+        if q["tipo"] == "marco" and q["al"] > 0.2 or q["tipo"] == "monitor" and de < 0.7: q["mira"] = fuera
+        if q["tipo"] == "marco" and q["al"] > 0.2: k_ = q["fo"] / 2 + 0.05 + 0.10 * q["al"] * 0.5; q["u"], q["v"] = (tr[0] * (s["sx"] / 2 - k_), q["v"]) if tr[0] else (q["u"], tr[1] * (s["sy"] / 2 - k_)); q["fijo"] = True
     bien = colocar(bien, S); esc["cosas"] = []
     for n, q in enumerate(bien):
         s = S[q["apoyo"]]; c, k = math.cos(s["yaw"]), math.sin(s["yaw"]); rel = (q["mira"] - s["yaw"]) % (2 * math.pi); yaw = s["yaw"] + round(rel / (math.pi / 2)) * math.pi / 2 if q["tipo"] in ("microondas", "cafetera", "impresora", "monitor", "altavoz", "teclado", "libros", "tostadora") else q["mira"]
         d = dict(tipo=q["tipo"], x=round(s["cx"] + c * q["u"] - k * q["v"], 3), y=round(s["cy"] + k * q["u"] + c * q["v"], 3), z=round(s["z"], 3), an=round(q["an"], 3), al=round(q["al"], 3), fo=round(q["fo"], 3), yaw=round(float(yaw), 3), color=q["color"], de=s["de"], veces=q["veces"], voto=round(q["voto"], 2))
         if q.get("maceta"): d["maceta"] = q["maceta"]
         if q.get("an_maceta"): d["an_maceta"] = round(q["an_maceta"], 3)
+        if q["tipo"] == "marco":
+            try: r_ = cuadro_recto(np.ascontiguousarray(q["foto"]))
+            except Exception as e_: r_ = None; t.log(f"cuadro apoyado: {e_}")
+            if r_ is not None:
+                import cuadros
+                e_ = r_.shape[0] / d["al"]; M_ = cuadros.marco(np.asarray(Image.fromarray(r_).resize((max(60, int(r_.shape[1] * 500 / e_)), max(60, int(r_.shape[0] * 500 / e_)))))  , 500); d["an"] = round(d["al"] * r_.shape[1] / r_.shape[0], 3) if 0.4 < r_.shape[1] / r_.shape[0] < 2.6 else d["an"]; q["foto"] = r_
+                if M_: d["marco_ancho"], d["color"], d["marco_metal"] = round(M_["ancho"], 3), M_["color"], M_["metal"]; k_ = int(M_["ancho"] * e_) + 1; q["foto"] = r_[k_:-k_, k_:-k_] if min(r_.shape[:2]) > 3 * k_ else r_
         if q["tipo"] in ("microondas", "cafetera", "impresora", "marco", "reloj", "caja", "altavoz", "libros", "tostadora") and q["lado"] >= 34: d["img"] = f"cosa{n}.jpg"; Image.fromarray(np.ascontiguousarray(q["foto"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", d["img"]), quality=92)
         esc["cosas"].append(d)
     t.log(f"cosas encima de los muebles: {len(esc['cosas'])} de {len(C)} ({len(I)} fotos): " + ", ".join(f"{d['tipo']} {100 * d['an']:.0f}×{100 * d['al']:.0f} cm" for d in esc["cosas"]))

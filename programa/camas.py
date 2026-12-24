@@ -95,3 +95,32 @@ def poner(t, o, cams, P, C, detectar):
             elif not alto: d.pop("piecero", None)
             else: d["piecero"] = float(np.clip(alto, zc + 0.10, zc + 0.6)); d.setdefault("color_brazos", [int(x) for x in np.median(C[m], 0)])
     t.log(f"cama: {len(d['almohadas'])} almohadas a la vista " + ", ".join(f"({q['u']:+.2f}, {q['v']:+.2f} m) {q['color']}" for q in d["almohadas"]) + f"; cabecero {'de ' + format(d.get('alto_cabecero', 0), '.2f') + ' m' if d.get('con_cabecero') else 'no'}, piecero {format(d['piecero'], '.2f') + ' m' if d.get('piecero') else 'no'}")
+
+
+def mayor_rectangulo(M):
+    """el rectángulo más grande dentro de una máscara (pila de alturas) → (f0, f1, c0, c1), f1 y c1 sin incluir"""
+    h, w = M.shape; H = np.zeros(w, int); mej = (0, 0, 0, 0, 0)
+    for r in range(h):
+        H = np.where(M[r], H + 1, 0); P = []
+        for c in range(w + 1):
+            a = H[c] if c < w else 0; ini = c
+            while P and P[-1][1] >= a:
+                i, k = P.pop(); s = k * (c - i)
+                if s > mej[0]: mej = (s, r - k + 1, r + 1, i, c)
+                ini = i
+            P.append((ini, a))
+    return mej[1:]
+
+
+def colcha_limpia(im, ok, px, brazos=None):
+    """(24 dic) im: la cama vista desde arriba (la cabecera arriba); ok: lo que se ve de verdad. → (trozo limpio, x0, y0, ancho, alto en metros desde la esquina de abajo a la izquierda) o None.
+    Fuera lo que no es colcha: el brazo rojo que asoma, la pata de un mueble o una sombra dura; lo demás de la cama se cubre repitiendo ese trozo en espejo"""
+    from scipy import ndimage
+    n = max(2, int(0.025 * px)); h, w = im.shape[0] // n, im.shape[1] // n; z = im[:h * n, :w * n].astype(np.float32).reshape(h, n, w, n, 3).transpose(0, 2, 1, 3, 4).reshape(h, w, -1, 3); v = ok[:h * n, :w * n].reshape(h, n, w, n).mean((1, 3)) > 0.98
+    if v.sum() < 60: return None
+    md, me = np.median(z, 2), z.mean(2); L = ndimage.uniform_filter(me.mean(-1), 3); t = np.median(L[v]); mal = (L < 0.62 * t) | (L > 1.7 * t); s = me.sum(-1); tono = me / np.maximum(1, s[..., None])
+    g = ndimage.uniform_filter(tono, (5, 5, 0)); tm = np.median(tono[v], 0); mal |= np.abs(g - tm).max(-1) > 0.10                                              # una zona entera de otro color (los hilos de un cuadro escocés se promedian)
+    if brazos is not None and max(brazos) - min(brazos) > 0.4 * max(brazos): b = np.array(brazos, float); b /= b.sum(); mal |= (np.abs(md / np.maximum(1, md.sum(-1, keepdims=True)) - b).max(-1) < 0.13) & (np.median(np.abs(z - md[:, :, None]), 2).max(-1) < 18)
+    M = v & ~ndimage.binary_dilation(mal & v, iterations=1); f0, f1, c0, c1 = mayor_rectangulo(M)
+    if min(f1 - f0, c1 - c0) * n < 0.35 * px or (f1 - f0) * (c1 - c0) * n * n < 0.16 * px * px: return None
+    r = im[f0 * n:f1 * n, c0 * n:c1 * n]; return np.ascontiguousarray(r), c0 * n / px, (im.shape[0] - f1 * n) / px, (c1 - c0) * n / px, (f1 - f0) * n / px

@@ -35,8 +35,8 @@ def huella(trozos):
     return np.concatenate(out)
 
 
-def elegir(trozos, px, tipos, sin=()):
-    """trozos (h × w × 3) a px por metro; tipos: («chapa», …) → [(id, parecido)] de más a menos, o [] si no hay con qué"""
+def elegir(trozos, px, tipos, sin=(), color=None):
+    """trozos (h × w × 3) a px por metro; tipos: («chapa», …); color: el medido → [(id, parecido)] de más a menos, o [] si no hay con qué"""
     L = lista(); k = int(LADO * PXM); T = []
     for z in trozos:
         n = min(int(LADO * px), *np.asarray(z).shape[:2])
@@ -48,6 +48,8 @@ def elegir(trozos, px, tipos, sin=()):
     gr = float(np.median([a.std() for a in T])) * 1.25                        # (las fotos, movidas, tienen algo menos de grano que la muestra)
     e = huella(T).mean(0); e = e / np.linalg.norm(e); c = [(i, float(_C["e"][i] @ e / np.linalg.norm(_C["e"][i]))) for i, r in L.items() if r["tipo"] in tipos and i in _C["e"] and i not in sin]
     c = [(i, v - 0.022 * min(1.6, abs(np.log((L[i].get("grano", gr) + 1.0) / (gr + 1.0))))) for i, v in c]   # parecidos casi iguales: manda que tenga el mismo grano (una haya lisa no es un roble veteado)
+    if color is not None:                                                     # a igual dibujo, la que ya es de ese tono: un olivo oscuro aclarado a la fuerza no parece roble
+        x = np.log(np.maximum(np.asarray(color, float), 8)); dif = lambda i: (lambda y: float(np.abs((y - y.mean()) - (x - x.mean())).max() + 0.45 * abs(y.mean() - x.mean())))(np.log(np.maximum(np.asarray(L[i]["media"], float), 8))) if L[i].get("media") else 0.4; c = [(i, v - 0.075 * min(0.9, dif(i))) for i, v in c]
     return sorted(c, key=lambda q: -q[1])
 
 

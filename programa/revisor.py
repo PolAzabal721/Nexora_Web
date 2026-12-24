@@ -5,6 +5,7 @@
 #   3) con lo aprendido en casas con los muebles apuntados por Apple (revisor_modelo.json, banco/entreno/aprender_revisor.py), elige las cajas que explican lo que se ve sin repetir ninguna.
 import json, math, os, pickle
 import numpy as np
+from comun import CFG
 
 ID = {0: "cabinet", 1: "refrigerator", 2: "shelf", 3: "stove", 4: "bed", 5: "sink", 6: "washer", 7: "toilet", 8: "bathtub", 9: "oven", 10: "dishwasher", 11: "fireplace", 12: "stool", 13: "chair", 14: "table", 15: "tv_monitor", 16: "sofa"}
 CLS = {"chair": (12, 13), "table": (14,), "sofa": (16,), "cabinet": (0, 2), "bed": (4,), "electro": (1, 3, 6, 9, 10)}
@@ -102,12 +103,13 @@ def situar(V, X, rec, uv, z, DZ, celda=16):
     return out
 
 
-def ajustar(V, F, Q, S, p, gr, ini=None, peso=0.35):
-    """la caja que, vista en las fotos F, mejor cae sobre los recuadros Q (nota S), sin alejarse mucho de lo que mide un mueble así ni del punto p → (caja, IoU de cada foto) o None"""
+def ajustar(V, F, Q, S, p, gr, ini=None, peso=0.35, giros=False):
+    """la caja que, vista en las fotos F, mejor cae sobre los recuadros Q (nota S), sin alejarse mucho de lo que mide un mueble así ni del punto p → (caja, IoU de cada foto, coste) o None.
+    giros: probar también con el mueble en diagonal (una mesa girada, la tele en una esquina), con el giro libre"""
     from scipy.optimize import least_squares
     (la, an), sg, (hz, shz), _ = MED[gr]; W = V.sub(F); w = np.sqrt(S)[:, None]; esc = np.maximum(20, (Q[:, 2:] - Q[:, :2]).mean(1))[:, None] * 0.12; mu = np.log([la, an]); mejor = None; alto = 2 if gr != "cabinet" else 1
 
-    def caja(x): return (x[0], x[1], math.exp(x[2]), math.exp(x[3]), 0.0, x[4], x[4] + math.exp(x[5]))
+    def caja(x): return (x[0], x[1], math.exp(x[2]), math.exp(x[3]), x[6] if len(x) > 6 else 0.0, x[4], x[4] + math.exp(x[5]))
 
     def res(x):
         r, _, ok = recuadros(W, caja(x)); e = ((r - Q) / esc) * w; e[~ok] = 3.0; e = e.ravel(); a, b = max(x[2], x[3]), min(x[2], x[3])
@@ -117,11 +119,13 @@ def ajustar(V, F, Q, S, p, gr, ini=None, peso=0.35):
     else:
         I = [[p[0], p[1], a, b, 0.0, math.log(hz)] for a, b in (((mu[0], mu[1]), (mu[1], mu[0])) if mu[0] - mu[1] > 0.1 else ((mu[0], mu[1]),))]
         if gr == "cabinet" and p[2] > 1.25: I += [[*i[:4], 1.4, math.log(0.75)] for i in I]
+    if giros:                                                                 # dos diagonales, con el largo hacia un lado o hacia el otro
+        x = I[0]; I = [[*x[:2], a, b, *x[4:6], g_] for g_ in (math.pi / 4, -math.pi / 4) for a, b in ((max(x[2], x[3]), min(x[2], x[3])),)]
     for x0 in I:
-        try: r = least_squares(res, x0, method="trf", max_nfev=40, x_scale=[0.2, 0.2, 0.2, 0.2, 0.1, 0.2])
+        try: r = least_squares(res, x0, method="trf", max_nfev=40, x_scale=[0.2, 0.2, 0.2, 0.2, 0.1, 0.2] + [0.3] * (len(x0) - 6))
         except Exception: continue
         if mejor is None or r.cost < mejor[1]: mejor = (caja(r.x), r.cost)
-    return None if mejor is None else (mejor[0], iou(recuadros(W, mejor[0])[0], Q))
+    return None if mejor is None else (mejor[0], iou(recuadros(W, mejor[0])[0], Q), float(mejor[1]))
 
 
 def cajas(V, dets, B, gr, smin=0.35, nmin=2, vueltas=2):
@@ -161,11 +165,44 @@ def cajas(V, dets, B, gr, smin=0.35, nmin=2, vueltas=2):
         for e, k, q in zip(E, suyos, R):
             if len(k) < nmin: continue
             k = np.array(k); k = k[np.argsort(-SS[k])][:40]; a = ajustar(V, FF[k], QQ[k], SS[k], e["b"][:2], gr, ini=e["b"])
-            if a: N.append(dict(b=a[0], iou=float(np.average(a[1], weights=SS[k])), n=int((a[1] > 0.45).sum()), s=float(SS[k].mean()), ns=float(SS[k][a[1] > 0.45].sum())))
+            if a and _ == vueltas - 1 and CFG.get("revisor_giros", True) and len(k) >= 5 and np.average(a[1], weights=SS[k]) < 0.86:      # (24 dic) ¿encaja mejor en diagonal? Tiene que notarse: menos error y mejor caída sobre los recuadros
+                g_ = ajustar(V, FF[k], QQ[k], SS[k], a[0][:2], gr, ini=a[0], giros=True)
+                if g_ and g_[2] < 0.80 * a[2] and np.average(g_[1], weights=SS[k]) > np.average(a[1], weights=SS[k]) + 0.03 and 8 < abs(math.degrees(math.remainder(g_[0][4], math.pi / 2))): a = g_
+            if a: N.append(dict(b=a[0], iou=float(np.average(a[1], weights=SS[k])), n=int((a[1] > 0.45).sum()), s=float(SS[k].mean()), ns=float(SS[k][a[1] > 0.45].sum()), k=k, coste=a[2]))
         E = []
         for e in sorted(N, key=lambda e: -e["ns"]):
             if not any(pisar(e["b"], q["b"])[0] > 0.45 for q in E): E.append(e)
+    if CFG.get("revisor_uniones", True) and len(E) > 1: E += uniones(V, E, FF, QQ, SS, gr)
+    for e in E: e.pop("k", None); e.pop("coste", None)
     return E
+
+
+def uniones(V, E, FF, QQ, SS, gr, tope=8):
+    """(24 dic) un mueble largo visto de cerca sale a trozos: cada foto coge una parte y salen varias cajas en fila. Si dos cajas vecinas casi nunca salen a la vez en la misma foto, se prueba con una sola
+    que explique los recuadros de las dos; se añade como otra candidata (las partes se quedan: ya elegirá el que decide)"""
+    lar = {"chair": 0.75, "table": 3.0, "sofa": 3.6, "cabinet": 4.0, "bed": 2.3, "electro": 0.8}[gr]; L = list(E); U = []; prob = set()
+    for _ in range(2):
+        P = []
+        for i, a in enumerate(L):
+            for j in range(i):
+                b = L[j]; c = tuple(sorted((id(a), id(b))))
+                if c in prob or "k" not in a or "k" not in b: continue
+                d = math.hypot(a["b"][0] - b["b"][0], a["b"][1] - b["b"][1]); m = (max(a["b"][2:4]) + max(b["b"][2:4])) / 2
+                if d > m + 0.35 or min(a["b"][6], b["b"][6]) - max(a["b"][5], b["b"][5]) < 0.4 * min(a["b"][6] - a["b"][5], b["b"][6] - b["b"][5]): continue
+                fa, fb = set(FF[a["k"]].tolist()), set(FF[b["k"]].tolist())
+                if len(fa & fb) > 0.2 * min(len(fa), len(fb)): continue        # salen juntas: son dos
+                P.append((d, a, b)); prob.add(c)
+        N = []
+        for d, a, b in sorted(P, key=lambda q: q[0])[:tope]:
+            k = np.array(sorted(set(a["k"].tolist()) | set(b["k"].tolist()))); q = np.concatenate([_planta(a["b"]), _planta(b["b"])]); x0, y0, x1, y1 = *q.min(0), *q.max(0)
+            if max(x1 - x0, y1 - y0) > lar: continue
+            k = k[np.argsort(-SS[k])][:50]; r = ajustar(V, FF[k], QQ[k], SS[k], ((x0 + x1) / 2, (y0 + y1) / 2), gr, ini=((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, 0.0, min(a["b"][5], b["b"][5]), max(a["b"][6], b["b"][6])))
+            if not r or np.average(r[1], weights=SS[k]) < 0.5: continue
+            if any(pisar(r[0], e["b"])[0] > 0.82 for e in L + N): continue
+            N.append(dict(b=r[0], iou=float(np.average(r[1], weights=SS[k])), n=int((r[1] > 0.45).sum()), s=float(SS[k].mean()), ns=float(SS[k][r[1] > 0.45].sum()), k=k, coste=r[2]))
+        U += N; L += N
+        if not N: break
+    return U
 
 
 # ------------------------------------------------------------------ 2) qué se sabe de cada caja
@@ -293,7 +330,7 @@ def candidatas(V, rec, X, B, objetos):
     """cajas del programa + cajas del revisor. rec: recuadros (f, clase, nota, caja)"""
     uv, z, DZ = lejos(V, X); dets = situar(V, X, rec, uv, z, DZ); K = [dict(tipo=o["tipo"], **{k: float(o["caja"][k]) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}, de="P", obj=o) for o in objetos if o["tipo"] in GR]
     for gr in CLS:
-        for e in cajas(V, dets, B, gr): b = e["b"]; K.append(dict(tipo=TIPO[gr], cx=float(b[0]), cy=float(b[1]), sx=float(b[2]), sy=float(b[3]), yaw=0.0, z0=float(b[5]), z1=float(b[6]), de="U", iou=e["iou"], n=e["n"], s=e["s"]))
+        for e in cajas(V, dets, B, gr): b = e["b"]; K.append(dict(tipo=TIPO[gr], cx=float(b[0]), cy=float(b[1]), sx=float(b[2]), sy=float(b[3]), yaw=float(b[4]), z0=float(b[5]), z1=float(b[6]), de="U", iou=e["iou"], n=e["n"], s=e["s"]))
     return dict(mirar(V, dets, X, B, K, uv, z, DZ), V=V)
 
 
