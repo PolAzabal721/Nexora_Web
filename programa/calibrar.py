@@ -73,7 +73,15 @@ BLANCO = ("carpinteria", "rodapie", "m_techo")                                # 
 
 
 def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0.8, prueba=0):
-    import time
+    import time, hashlib
+    fi = hashlib.md5(open(os.path.join(T, "escena.json"), "rb").read()).hexdigest(); gu = os.path.join(T, "calibrado.json")
+    if os.path.exists(gu) and not prueba:                                     # la misma escena ya se comparó: se ponen los mismos colores
+        try: d = json.load(open(gu))
+        except Exception: d = {}
+        if d.get("escena") == fi:
+            for m, s in d["factores"].items():
+                if m in bpy.data.materials and _calibrable(bpy.data.materials[m]): _factor(bpy.data.materials[m], s)
+            print(f"colores ya comparados con las fotos: {len(d['factores'])} materiales"); return d
     ca = os.path.join(T, "camaras.json"); fo = os.path.join(T, "fotos")
     if not (os.path.exists(ca) and os.path.isdir(fo)): print("sin fotos: no se calibran los colores"); return None
     t0 = time.time(); C = json.load(open(ca, encoding="utf8")); dg = bpy.context.evaluated_depsgraph_get(); mall = {}; NX = 44; cand = [c for c in C[::max(1, len(C) // 90)] if os.path.exists(os.path.join(fo, c["nombre"]))]; vis = []
@@ -126,4 +134,4 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0); l_ = float(x @ lum); cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))); s0 = S.get(k, np.ones(3)); s = s0 * np.exp(np.clip(l_, -0.9, 0.9) + cr); b = np.mean([base[m] for m in L], 0); s = np.clip(s, s0 * 0 + 0.3, 3.2); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda
-    print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))
+    fa = {m: [round(float(v), 4) for v in S[k]] for m, k in gru.items() if k in S}; json.dump(dict(escena=fi, factores=fa), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))

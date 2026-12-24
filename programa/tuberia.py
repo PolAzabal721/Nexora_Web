@@ -3,7 +3,7 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # el Python portátil no añade la carpeta del script
 import os, sys, traceback, time
 from comun import CFG, Trabajo, AQUI
-import etapa_fotos, etapa_colmap, etapa_medidas, etapa_objetos, etapa_escena, etapa_revision, etapa_visor, etapa_fichas, etapa_escala
+import etapa_fotos, etapa_colmap, etapa_medidas, etapa_objetos, etapa_escena, etapa_revision, etapa_visor, etapa_fichas, etapa_escala, escala_real
 
 
 def ruta_blender():
@@ -48,6 +48,8 @@ def procesar(tid):
             obj = etapa_objetos.ejecutar(t)
             if etapa_escala.ejecutar(t, obj):   # la altura del techo supuesta no cuadraba con las mesas: volver a medir
                 etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t)
+            try: escala_real.corregir(t)                                      # (24 dic) el tamaño de verdad, por lo que miden los muebles
+            except Exception as e_: t.log(f"tamaño real: {e_}")
         t.guardar_estado(fase="texturas reales", progreso=60)
         if not hecho(t, "escena.json"):
             etapa_escena.ejecutar(t)
