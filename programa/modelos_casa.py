@@ -206,7 +206,7 @@ def tirador_arco(nm, x, y, z, largo, horizontal, m, s=0.030, an=0.013, gr=0.0045
 def frentes_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); H_ = z1 - z0
     foto = o.get("texturas", {}).get(fr); base = o.get("color_frente") or o.get("color_lados") or o["color"]
-    cl = o.get("color_lados") or base; mad = o.get("madera"); ab = any(p["tipo"] == "hueco" for p in o.get("paneles") or []); CUE = acabado(nm + "_cuerpo", cl, madera=None if mad is None else (mad or (ab and max(cl) - min(cl) > 0.12 * max(cl)))); ct = o.get("color_tapa"); TAP = acabado(nm + "_tapa", *((ct, 0.38) if ct and (es_madera(ct) or not (es_madera(base) if mad is None else mad)) else (cl, 0.38, CUE.name.endswith("_mad"))))   # tapa gris en un mueble de madera: era lo que había encima
+    cl = o.get("color_lados") or base; mad = o.get("madera"); ab = any(p["tipo"] == "hueco" for p in o.get("paneles") or []); CUE = acabado(nm + "_cuerpo", cl, madera=es_madera(cl) if o.get("casco") else None if mad is None else (mad or (ab and max(cl) - min(cl) > 0.12 * max(cl)))); ct = o.get("color_tapa"); TAP = acabado(nm + "_tapa", *((ct, 0.38) if ct and (es_madera(ct) or not (es_madera(base) if mad is None else mad)) else (cl, 0.38, CUE.name.endswith("_mad"))))   # tapa gris en un mueble de madera: era lo que había encima
     MET = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); OSC = mat("junta", (28, 26, 24), rough=0.9)
     tirador = tirador_arco if o.get("tirador") == "arco" else globals()["tirador"]
     P = []; z0c, cajas = cajas_patas(W, F, z0, z1, o.get("patas"))
@@ -465,6 +465,38 @@ def alfombra_pro(o, ex, ey, z0, z1):
     for p in ob.data.polygons:
         for li in p.loop_indices: c = ob.data.vertices[ob.data.loops[li].vertex_index].co; uvl.data[li].uv = ((c.x + ex) / (2 * ex), (c.y + ey) / (2 * ey))
     return [ob]
+
+
+def cortina_tela(o, ex, ey, z0, z1, H):
+    """(24 dic) cortina de tela recogida: pliegues hondos (8-11 cm cada uno), fruncida arriba, algo más abierta abajo y con su barra, o colgada detrás de la galería"""
+    nm = f"obj{o['id']}"; rnd = random.Random(17 + o["id"]); L = 2 * max(ex, ey); m = mat(f"{nm}_tela", o["color"], rough=0.92, sheen=0.5, pbr="lino", pbr_tile=0.16, pbr_normal=0.45)
+    n = max(2, round(L / 0.095)); an = [rnd.uniform(0.8, 1.2) for _ in range(n)]; an = [v * L / sum(an) for v in an]; pr = [rnd.uniform(0.036, 0.052) for _ in range(n)]; giro = [rnd.uniform(-0.25, 0.25) for _ in range(n)]
+    me = bpy.data.meshes.new(nm); bm = bmesh.new(); R = 14; nz = 26; filas = []
+    for k in range(nz + 1):
+        s_ = k / nz; z = z0 + (z1 - z0) * s_; f_ = []; u = -L / 2; ab = 1.0 + 0.05 * (1 - s_) ** 2; hondo = 0.62 + 0.38 * min(1.0, (1 - s_) * 5)
+        for i in range(n):
+            for j in range(R + (i == n - 1)):
+                w = j / R; onda = math.sin(2 * math.pi * w); c = math.sin(math.pi * w)
+                x = u + an[i] * (w + 0.17 * math.sin(4 * math.pi * w) * hondo) + giro[i] * 0.02 * c * (1 - s_) ** 1.5; y = -(pr[i] * onda * hondo + 0.008 * math.sin(3.1 * s_ + i) * c)
+                f_.append(bm.verts.new((x * ab, y, z + (0.004 * math.sin(i * 1.7) if k == 0 else 0))))
+            u += an[i]
+        filas.append(f_)
+    uv = bm.loops.layers.uv.new(); nx = len(filas[0]) - 1
+    for k in range(nz):
+        for j in range(nx):
+            q = bm.faces.new((filas[k][j], filas[k][j + 1], filas[k + 1][j + 1], filas[k + 1][j]))
+            for lo_, (a, b) in zip(q.loops, ((j, k), (j + 1, k), (j + 1, k + 1), (j, k + 1))): lo_[uv].uv = (a / nx, b / nz)
+    bm.to_mesh(me); bm.free(); ob = link(bpy.data.objects.new(nm + "_cortina", me)); me.materials.append(m); so = ob.modifiers.new("g", "SOLIDIFY"); so.thickness = 0.003; su = ob.modifiers.new("s", "SUBSURF"); su.levels = 1; su.render_levels = 1
+    for p in me.polygons: p.use_smooth = True
+    P = [ob]
+    if not o.get("con_galeria"): BA = mat("barra_cortina", (92, 90, 88), metal=0.85, rough=0.32); P += [cil(nm + "_barra", (-L / 2 - 0.08, 0, z1 + 0.015), (L / 2 + 0.08, 0, z1 + 0.015), 0.012, BA)] + [torno(f"{nm}_rem{k}", [(0, -0.022), (0.013, -0.018), (0.022, 0), (0.013, 0.018), (0, 0.022)], BA, c=(k * (L / 2 + 0.085), 0, z1 + 0.015)) for k in (-1, 1)]
+    return P
+
+
+def galeria_tela(n, L, z0, z1, color, vuelo=0.17):
+    """la tabla forrada de tela que tapa el riel de las cortinas; en coordenadas de pared: x a lo largo, y negativa hacia dentro"""
+    m = mat("galeria_tela", color, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.16, pbr_normal=0.4)
+    return [caja(f"{n}_frente", -0.02, L + 0.02, -vuelo, -vuelo + 0.018, z0, z1, m, bev=0.004), caja(f"{n}_tapa", -0.02, L + 0.02, -vuelo, 0, z1 - 0.018, z1, m, bev=0.003), caja(f"{n}_vivo", -0.02, L + 0.02, -vuelo - 0.004, -vuelo + 0.002, z0, z0 + 0.012, m, bev=0.003)]
 
 
 def cuadro_pared(n, p, uv, m_marco, m_foto, e=0.02, an=0.02):

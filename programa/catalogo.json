@@ -4,853 +4,975 @@
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 3.2
 },
 {
 "id": "angli_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.3
 },
 {
 "id": "ash_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.8
 },
 {
 "id": "bamboo_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.4
 },
 {
 "id": "black_oak_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 4.0
 },
 {
 "id": "black_walnut_veneer_02",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 5.7
 },
 {
 "id": "black_walnut_veneer_03",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 2.3
 },
 {
 "id": "cherry_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.3
 },
 {
 "id": "european_walnut_veneer_04",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.5
 },
 {
 "id": "european_walnut_veneer_05",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 3.3
 },
 {
 "id": "flamed_black_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 2.3
 },
 {
 "id": "grey_lati_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 3.4
 },
 {
 "id": "grey_oak_veneer_01",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.5
 },
 {
 "id": "grey_oak_veneer_02",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 4.8
 },
 {
 "id": "mocha_oak_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 2.0
 },
 {
 "id": "oak_veneer_01",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.8300000429153442,
-"veta": "v"
+"veta": "v",
+"grano": 7.0
 },
 {
 "id": "oak_veneer_02",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.0
 },
 {
 "id": "oak_veneer_03",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.5
 },
 {
 "id": "oak_veneer_04",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.0
 },
 {
 "id": "oak_veneer_05",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 2.5
 },
 {
 "id": "okoume_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.3
 },
 {
 "id": "olive_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 5.3
 },
 {
 "id": "red_oak_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.7
 },
 {
 "id": "romantic_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.2
 },
 {
 "id": "rosewood_veneer_02",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 3.5
 },
 {
 "id": "sapele_veneer_02",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.8
 },
 {
 "id": "silver_oak_veneer_01",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 2.3
 },
 {
 "id": "silver_oak_veneer_02",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 2.5
 },
 {
 "id": "smoke_speckled_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 8.6
 },
 {
 "id": "teak_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 4.9
 },
 {
 "id": "walnut_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.7999999523162842,
-"veta": "v"
+"veta": "v",
+"grano": 4.3
 },
 {
 "id": "washed_grey_oak_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.5
 },
 {
 "id": "white_maple_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 1.0,
-"veta": "h"
+"veta": "h",
+"grano": 1.4
 },
 {
 "id": "white_oak_veneer",
 "fuente": "ph",
 "tipo": "chapa",
 "m": 0.5,
-"veta": "v"
+"veta": "v",
+"grano": 4.1
 },
 {
 "id": "WoodFloor007",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 14.6
 },
 {
 "id": "WoodFloor010",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 8.8
 },
 {
 "id": "WoodFloor008",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 24.1
 },
 {
 "id": "WoodFloor039",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.9,
-"veta": "v"
+"veta": "v",
+"grano": 3.1
 },
 {
 "id": "WoodFloor040",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.9,
-"veta": "v"
+"veta": "v",
+"grano": 7.2
 },
 {
 "id": "WoodFloor041",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.9,
-"veta": "v"
+"veta": "v",
+"grano": 25.6
 },
 {
 "id": "WoodFloor045",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.3,
-"veta": "h"
+"veta": "h",
+"grano": 5.4
 },
 {
 "id": "WoodFloor046",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.3,
-"veta": "h"
+"veta": "h",
+"grano": 13.9
 },
 {
 "id": "WoodFloor047",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.3,
-"veta": "h"
+"veta": "h",
+"grano": 4.6
 },
 {
 "id": "WoodFloor048",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.3,
-"veta": "h"
+"veta": "h",
+"grano": 26.8
 },
 {
 "id": "WoodFloor051",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 1.8,
-"veta": "h"
+"veta": "h",
+"grano": 8.8
 },
 {
 "id": "WoodFloor056",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 3.2,
-"veta": "h"
+"veta": "h",
+"grano": 9.2
 },
 {
 "id": "WoodFloor061",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 5.7
 },
 {
 "id": "WoodFloor062",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 6.0
 },
 {
 "id": "WoodFloor064",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 9.9
 },
 {
 "id": "WoodFloor065A",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 3.2
 },
 {
 "id": "WoodFloor066A",
 "fuente": "acg",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 2.1
 },
 {
 "id": "laminate_floor",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 6.0
 },
 {
 "id": "laminate_floor_02",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 1.6999999284744263,
-"veta": "h"
+"veta": "h",
+"grano": 5.9
 },
 {
 "id": "laminate_floor_03",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 2.0799996852874756,
-"veta": "v"
+"veta": "v",
+"grano": 7.8
 },
 {
 "id": "oak_wood_planks",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 1.2000000476837158,
-"veta": "h"
+"veta": "h",
+"grano": 6.0
 },
 {
 "id": "old_wooden_floor_01",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 8.0
 },
 {
 "id": "dark_wooden_planks",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 2.0,
-"veta": "h"
+"veta": "h",
+"grano": 11.9
 },
 {
 "id": "hinoki_planks",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 1.8899999856948853,
-"veta": "h"
+"veta": "h",
+"grano": 13.0
 },
 {
 "id": "rectangular_parquet",
 "fuente": "ph",
 "tipo": "tarima",
 "m": 2.25,
-"veta": "v"
+"veta": "v",
+"grano": 10.3
 },
 {
 "id": "WoodFloor052",
 "fuente": "acg",
 "tipo": "espiga",
 "m": 1.8,
-"veta": ""
+"veta": "",
+"grano": 10.7
 },
 {
 "id": "WoodFloor053",
 "fuente": "acg",
 "tipo": "espiga",
 "m": 1.8,
-"veta": ""
+"veta": "",
+"grano": 10.1
 },
 {
 "id": "WoodFloor058",
 "fuente": "acg",
 "tipo": "espiga",
 "m": 2.4,
-"veta": ""
+"veta": "",
+"grano": 13.3
 },
 {
 "id": "herringbone_parquet",
 "fuente": "ph",
 "tipo": "espiga",
 "m": 3.4000000953674316,
-"veta": ""
+"veta": "",
+"grano": 10.1
 },
 {
 "id": "WoodFloor012",
 "fuente": "acg",
 "tipo": "espiga",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 6.9
 },
 {
 "id": "WoodFloor014",
 "fuente": "acg",
 "tipo": "espiga",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 13.3
 },
 {
 "id": "WoodFloor054",
 "fuente": "acg",
 "tipo": "parque",
 "m": 1.6,
-"veta": ""
+"veta": "",
+"grano": 9.5
 },
 {
 "id": "WoodFloor017",
 "fuente": "acg",
 "tipo": "parque",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 13.9
 },
 {
 "id": "WoodFloor033",
 "fuente": "acg",
 "tipo": "parque",
 "m": 2.55,
-"veta": ""
+"veta": "",
+"grano": 5.5
 },
 {
 "id": "WoodFloor030",
 "fuente": "acg",
 "tipo": "parque",
 "m": 2.55,
-"veta": ""
+"veta": "",
+"grano": 7.1
 },
 {
 "id": "WoodFloor069",
 "fuente": "acg",
 "tipo": "parque",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 9.0
 },
 {
 "id": "WoodFloor071",
 "fuente": "acg",
 "tipo": "parque",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 10.2
 },
 {
 "id": "Carpet001",
 "fuente": "acg",
 "tipo": "moqueta",
 "m": 0.6,
-"veta": ""
+"veta": "",
+"grano": 2.3
 },
 {
 "id": "Carpet011",
 "fuente": "acg",
 "tipo": "moqueta",
 "m": 0.35,
-"veta": ""
+"veta": "",
+"grano": 4.3
 },
 {
 "id": "Carpet012",
 "fuente": "acg",
 "tipo": "moqueta",
 "m": 0.35,
-"veta": ""
+"veta": "",
+"grano": 8.6
 },
 {
 "id": "Carpet013",
 "fuente": "acg",
 "tipo": "moqueta",
 "m": 0.45,
-"veta": ""
+"veta": "",
+"grano": 15.4
 },
 {
 "id": "Carpet014",
 "fuente": "acg",
 "tipo": "moqueta",
 "m": 0.5,
-"veta": ""
+"veta": "",
+"grano": 3.8
 },
 {
 "id": "Carpet015",
 "fuente": "acg",
 "tipo": "moqueta",
 "m": 0.4,
-"veta": ""
+"veta": "",
+"grano": 5.3
 },
 {
 "id": "Carpet016",
 "fuente": "acg",
 "tipo": "moqueta",
 "m": 1.7,
-"veta": ""
+"veta": "",
+"grano": 3.8
 },
 {
 "id": "linoleum_brown",
 "fuente": "ph",
 "tipo": "vinilo",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 4.2
 },
 {
 "id": "Terrazzo019S",
 "fuente": "acg",
 "tipo": "vinilo",
 "m": 0.4,
-"veta": ""
+"veta": "",
+"grano": 7.7
 },
 {
 "id": "Terrazzo019M",
 "fuente": "acg",
 "tipo": "vinilo",
 "m": 0.65,
-"veta": ""
+"veta": "",
+"grano": 8.1
 },
 {
 "id": "Terrazzo019L",
 "fuente": "acg",
 "tipo": "vinilo",
 "m": 0.8,
-"veta": ""
+"veta": "",
+"grano": 8.4
 },
 {
 "id": "Concrete040",
 "fuente": "acg",
 "tipo": "vinilo",
 "m": 1.4,
-"veta": ""
+"veta": "",
+"grano": 7.5
 },
 {
 "id": "Concrete049",
 "fuente": "acg",
 "tipo": "vinilo",
 "m": 1.1,
-"veta": ""
+"veta": "",
+"grano": 18.8
 },
 {
 "id": "Granite001A",
 "fuente": "acg",
 "tipo": "piedra",
 "m": 0.45,
-"veta": ""
+"veta": "",
+"grano": 10.9
 },
 {
 "id": "Granite002A",
 "fuente": "acg",
 "tipo": "piedra",
 "m": 0.45,
-"veta": ""
+"veta": "",
+"grano": 12.1
 },
 {
 "id": "Granite003A",
 "fuente": "acg",
 "tipo": "piedra",
 "m": 0.8,
-"veta": ""
+"veta": "",
+"grano": 15.2
 },
 {
 "id": "Granite004A",
 "fuente": "acg",
 "tipo": "piedra",
 "m": 0.6,
-"veta": ""
+"veta": "",
+"grano": 17.6
 },
 {
 "id": "Granite005A",
 "fuente": "acg",
 "tipo": "piedra",
 "m": 0.5,
-"veta": ""
+"veta": "",
+"grano": 7.6
 },
 {
 "id": "Granite006A",
 "fuente": "acg",
 "tipo": "piedra",
 "m": 0.5,
-"veta": ""
+"veta": "",
+"grano": 12.0
 },
 {
 "id": "Granite007A",
 "fuente": "acg",
 "tipo": "piedra",
 "m": 0.7,
-"veta": ""
+"veta": "",
+"grano": 24.7
 },
 {
 "id": "Marble001",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 3.2
 },
 {
 "id": "Marble002",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 20.2
 },
 {
 "id": "Marble004",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 2.5
 },
 {
 "id": "Marble006",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 58.2
 },
 {
 "id": "Marble007",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 10.6
 },
 {
 "id": "Marble009",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 61.8
 },
 {
 "id": "Marble011",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 20.6
 },
 {
 "id": "Marble012",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 10.9
 },
 {
 "id": "Marble014",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 6.6
 },
 {
 "id": "Marble015",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 0.9
 },
 {
 "id": "Marble017",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 31.9
 },
 {
 "id": "Marble018",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 3.7
 },
 {
 "id": "Marble019",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 3.9
 },
 {
 "id": "Marble020",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 4.5
 },
 {
 "id": "Marble021",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 2.6
 },
 {
 "id": "Marble023",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 28.7
 },
 {
 "id": "Marble024",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 1.8
 },
 {
 "id": "Marble025",
 "fuente": "acg",
 "tipo": "marmol",
 "m": 1.5,
-"veta": ""
+"veta": "",
+"grano": 1.0
 },
 {
 "id": "Terrazzo001",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.8,
-"veta": ""
+"veta": "",
+"grano": 15.3
 },
 {
 "id": "Terrazzo002",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.9,
-"veta": ""
+"veta": "",
+"grano": 18.5
 },
 {
 "id": "Terrazzo003",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.9,
-"veta": ""
+"veta": "",
+"grano": 37.9
 },
 {
 "id": "Terrazzo004",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.9,
-"veta": ""
+"veta": "",
+"grano": 11.5
 },
 {
 "id": "Terrazzo005",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.7,
-"veta": ""
+"veta": "",
+"grano": 28.6
 },
 {
 "id": "Terrazzo011",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.9,
-"veta": ""
+"veta": "",
+"grano": 21.7
 },
 {
 "id": "Terrazzo012",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.9,
-"veta": ""
+"veta": "",
+"grano": 22.3
 },
 {
 "id": "Terrazzo013",
 "fuente": "acg",
 "tipo": "terrazo",
 "m": 0.9,
-"veta": ""
+"veta": "",
+"grano": 31.8
 },
 {
 "id": "Concrete030",
 "fuente": "acg",
 "tipo": "cemento",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 7.4
 },
 {
 "id": "Concrete032",
 "fuente": "acg",
 "tipo": "cemento",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 7.6
 },
 {
 "id": "Concrete036",
 "fuente": "acg",
 "tipo": "cemento",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 8.8
 },
 {
 "id": "Concrete042A",
 "fuente": "acg",
 "tipo": "cemento",
 "m": 2.0,
-"veta": ""
+"veta": "",
+"grano": 5.7
 },
 {
 "id": "Concrete034",
 "fuente": "acg",
 "tipo": "cemento",
 "m": 1.1,
-"veta": ""
+"veta": "",
+"grano": 2.5
 }
 ]

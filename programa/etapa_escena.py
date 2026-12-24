@@ -188,11 +188,16 @@ def ejecutar(t):
     CRUDO.clear()
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])
     if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs, med)
-    B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}
+    B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}; RI_ = []
     if CFG.get("planta_real", True):                                         # (24 dic) la forma y el tamaño de verdad; la caja de medidas.json es más grande a propósito (para detectar)
         try:
             import habitacion as hb
-            z_ = np.load(t.ruta("nube.npz")); PL = hb.planta(z_["xyz"], z_["n"], cams, B, H, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO])
+            z_ = np.load(t.ruta("nube.npz"))
+            if CFG.get("rincones", True):
+                import cocina
+                RI_ = cocina.rincones(objs, z_["xyz"], z_["n"])
+                if RI_: t.log("rincones de cocina: " + ", ".join(f"{q['sx']:.2f} × {q['sy']:.2f} m (encimera vista {q['visto']:.0%})" for q in RI_))
+            PL = hb.planta(z_["xyz"], z_["n"], cams, B, H, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO] + RI_)
             if PL and PL["calidad"]["area"] > 1.5 and PL["calidad"]["camara"] > 0.3:
                 W_ = hb.muros(PL); MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, W_, H); xs, ys = [w["a"][0] for w in W_], [w["a"][1] for w in W_]; vieja = dict(B)
                 B = dict(x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), muros=MU); med = dict(med, caja=B, caja_deteccion=vieja, planta=[w["a"] for w in W_], ancho=B["x1"] - B["x0"], fondo=B["y1"] - B["y0"], area=PL["calidad"]["area"])
@@ -403,9 +408,11 @@ def ejecutar(t):
                render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-1.0))
     if CFG.get("detalle", True):   # (23 dic) juntas, estilos, camas, ventanas, puertas, cuadros y paredes lisas
         import etapa_detalle
+        if RI_: esc["_rincones"] = RI_
         try: etapa_detalle.ejecutar(t, esc, cams, CRUDO)
         except Exception as e_:
             import traceback; t.log("detalle: " + traceback.format_exc())
+            esc.pop("_luz", None); esc["techo"].pop("_medido", None); esc.pop("_rincones", None)
             for o in objs: o.pop("_gan", None)   # si algo falla, la escena se guarda igual
     t.escribir("escena.json", esc); t.escribir("objetos.json", objs)
     t.mensaje(f"Escena lista: {len(objs)} muebles, {len(puntos)} puntos de vista 360")

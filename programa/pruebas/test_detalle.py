@@ -166,3 +166,35 @@ def test_tiradores_donde_estan_y_hermanas_igual():
     assert ed.poner_tiradores(P, T, 1.0, 0.8) == "arco"; assert P[0]["tiradores"][0][2] is True and P[1]["tiradores"][0][0] == .5     # cajones: horizontal; el que no se ve, centrado
     a, b = P[2]["tiradores"][0], P[3]["tiradores"][0]; assert a[2] is False and a[0] > .85 and b[0] < .15 and abs(a[1] - b[1]) < .01                                   # dos puertas juntas: tiradores enfrentados
     assert ed.poner_tiradores(P, [], 1, .8) is None
+
+
+def test_paneles_oscuros_no_son_ventanas():
+    im = np.full((400, 300, 3), 190, np.uint8); v = np.ones((400, 300), bool); im[80:180, 40:140] = 95; im[80:180, 180:280] = 235   # un panel gris liso y una ventana con luz
+    ven = [dict(u0=.25, u1=.875, z0=1.375, z1=2.0, voto=.34), dict(u0=1.125, u1=1.75, z0=1.375, z1=2.0, voto=.34)]
+    F = ed.paneles_oscuros((im, v, 160), ven); assert len(F) == 1 and ven[0].get("_panel") and not ven[1].get("_panel") and F[0]["color"] == [95, 95, 95]
+    assert ed.paneles_oscuros((im, v, 160), [dict(u0=.25, u1=.875, z0=1.375, z1=2.0, voto=.34)], de_dia=False) == []      # de noche todas las ventanas son oscuras
+
+
+def test_la_misma_pintura_en_sombra_sale_mas_oscura_y_mas_viva():
+    L = [131, 107, 85]
+    assert all(ed.es_la_misma_pintura(L, c) for c in ([94, 68, 41], [141, 123, 85], [128, 110, 89])); assert not ed.es_la_misma_pintura([215, 210, 200], [150, 110, 80]) and not ed.es_la_misma_pintura([215, 212, 205], [120, 140, 165])
+    P = [dict(nombre=str(k), _crudo=c, color_liso=c, l=l) for k, (c, l) in enumerate((([131, 107, 85], 4.4), ([94, 68, 41], 1.4), ([128, 110, 89], 4.0), ([70, 100, 160], 2.0)))] + [dict(nombre="x", color_liso=[1, 1, 1], l=1)]
+    assert ed.repartir_pinturas(P, lambda w: w["l"]) == 2 and P[0]["_crudo"] == P[1]["_crudo"] == P[2]["_crudo"] == P[4]["_crudo"] and P[3]["_crudo"] == [70, 100, 160]
+
+
+def test_la_galeria_sigue_por_el_mirador():
+    import math
+    W = [dict(nombre="a", a=[0, 0], b=[2, 0]), dict(nombre="b", a=[2, 0], b=[2, -.6]), dict(nombre="c", a=[2, -.6], b=[0, -.6]), dict(nombre="d", a=[0, -.6], b=[0, 0])]
+    def cor(p, eu, an): nor = (eu[1], -eu[0]); return dict(tipo="cortina", caja=dict(cx=p[0] + .09 * nor[0], cy=p[1] + .09 * nor[1], sx=an, sy=.1, yaw=math.atan2(eu[1], eu[0]), z0=.02, z1=2.0))
+    N = [cor((1.75, 0), (1, 0), .4), cor((2, -.2), (0, -1), .3)]
+    class T: log = staticmethod(lambda *a: None)
+    esc = dict(paredes=W, medidas=dict(alto=2.5)); im = np.full((400, 320, 3), 90, np.uint8)
+    ed.galeria_de_cortinas(T, esc, N, {"a": dict(u0=1.5, u1=1.95, z0=2.0, z1=2.35, voto=.4)}, {"a": (im, np.ones((400, 320), bool), 160)})
+    assert W[0]["galerias"][0]["u1"] == 2 and W[1]["galerias"][0]["u0"] == 0 and all(o["con_galeria"] for o in N) and not W[3].get("galerias")
+
+
+def test_cocina_a_juego_con_luz_fria_y_calida():
+    fr = lambda c, m: dict(tipo="puerta", color=c, madera=m, u0=0, u1=1, v0=0, v1=1)
+    O = [dict(id=k, tipo="armario", nombre=str(k), bajo_encimera=True, caja=dict(sx=1.2, sy=.6, z0=0, z1=.9), paneles=[fr(c, m), fr(c, m)]) for k, (c, m) in enumerate((([161, 126, 82], True), ([197, 173, 147], False), ([165, 128, 86], True)))]
+    class T: log = staticmethod(lambda *a: None)
+    ed.cocina_a_juego(T, dict(encimeras=[1], objetos=O)); C = {tuple(p["color"]) for o in O for p in o["paneles"]}; assert len(C) == 1 and all(o["madera"] for o in O)

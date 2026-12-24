@@ -2,6 +2,7 @@
 # Construye la habitación desde escena.json (paredes, suelo y techo con fotos reales proyectadas; muebles con plantillas
 # medidas en la nube de puntos y texturas reales), exporta las mallas para la revisión y hace los renders 360.
 import bpy, bmesh, json, math, os, sys, random
+import numpy as np
 from mathutils import Vector, Matrix
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -39,6 +40,24 @@ def tinte_lineal(col, base, luz=0.80):
     a, b = srgb(tuple(max(3, v) for v in col[:3])), srgb(tuple(max(3, v) for v in base[:3])); return tuple(max(0.02, min(6.0, luz * x / y)) for x, y in zip(a[:3], b[:3]))
 
 
+_MEDIA = {}
+
+
+def media_lineal(ruta):
+    """color medio de una textura, en luz lineal. (24 dic) con la media sRGB, una moqueta de motas azules y mostaza salía lila"""
+    if ruta not in _MEDIA:
+        im = bpy.data.images.load(ruta, check_existing=True); a = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(a); a = a.reshape(-1, im.channels)[::7, :3]
+        _MEDIA[ruta] = np.where(a > 0.04045, ((a + 0.055) / 1.055) ** 2.4, a / 12.92).mean(0)
+    return _MEDIA[ruta]
+
+
+def tinte_y_gris(color, ruta, luz=0.80):
+    """→ (por cuánto se multiplica la textura para que dé el color medido, cuánto de su propio color se quita antes): si la muestra es de otro tono, solo presta el dibujo y no el color"""
+    m = np.maximum(media_lineal(ruta), 1e-3); c = np.array(srgb(tuple(max(3, v) for v in color[:3]))[:3]); l_ = np.array([0.2126, 0.7152, 0.0722])
+    d = float(np.abs(np.log((m / (m @ l_)) / (c / (c @ l_)))).max()); q = min(1.0, max(0.0, (d - 0.12) / 0.45)); m2 = (1 - q) * m + q * float(m @ l_)
+    return tuple(float(max(0.02, min(6.0, luz * x / y))) for x, y in zip(c, m2)), q
+
+
 BIB = {}
 try:
     BIB = json.load(open(E.get("biblioteca", ""), encoding="utf8")).get("materiales", {})
@@ -49,10 +68,12 @@ except Exception:
 def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile=(1, 1), bump=0.0, sheen=0.0, emit=0.0, alpha=1.0, transm=0.0, coat=0.0, tint=None, ext="EXTEND",
         pbr=None, pbr_color=False, pbr_tile=1.0, pbr_normal=1.0):
     k = (n, img)
+    if k in _M: return _M[k]
+    gris = 0.0
     if pbr and pbr in BIB and pbr_color and not img:   # color de la textura PBR teñido al color real
         img = BIB[pbr]["color"]; tile = (pbr_tile, pbr_tile); uv = False
-        media = BIB[pbr].get("media", (128, 128, 128)); tint = tinte_lineal(color, media)
-    if k in _M: return _M[k]
+        try: tint, gris = tinte_y_gris(color, img)
+        except Exception as e_: print("tinte:", e_); tint = tinte_lineal(color, BIB[pbr].get("media", (128, 128, 128)))
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new
     o = nt.nodes.new("ShaderNodeOutputMaterial"); b = nt.nodes.new("ShaderNodeBsdfPrincipled"); L(b.outputs[0], o.inputs[0])
     b.inputs["Base Color"].default_value = srgb(color); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal
@@ -71,6 +92,8 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
             mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / tile[0], 1 / tile[1], 1 / tile[1])
             L(tc.outputs["Object"], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0]); tx.projection = "BOX"; tx.projection_blend = 0.2
         src = tx.outputs[0]
+        if gris > 0.02:
+            bw = nt.nodes.new("ShaderNodeRGBToBW"); L(src, bw.inputs[0]); mg = nt.nodes.new("ShaderNodeMix"); mg.data_type = "RGBA"; mg.inputs[0].default_value = gris; L(src, mg.inputs[6]); L(bw.outputs[0], mg.inputs[7]); src = mg.outputs[2]
         if tint:   # llevar la textura de la plantilla al color real medido
             mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.blend_type = "MULTIPLY"; mx.inputs[0].default_value = 1.0
             L(src, mx.inputs[6]); mx.inputs[7].default_value = (tint[0], tint[1], tint[2], 1); src = mx.outputs[2]
@@ -240,7 +263,7 @@ for p in E["paredes"]:
     if not CASA: continue
     for k, v in enumerate(vent):
         en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"])) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
-        lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 60 * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
+        lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
         ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo")), p["a"], p["b"])
     for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233))), p["a"], p["b"])
@@ -253,6 +276,8 @@ for p in E["paredes"]:
         cuadro_pared(f"cuadro_{p['nombre']}{k}", ((p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"]), eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
                      acabado(f"marco_{p['nombre']}{k}", c.get("marco", (40, 38, 36))), mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.25, coat=0.5))
     if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos, RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
+    for k_, q_ in enumerate(p.get("galerias") or []): en_pared([ob_ for ob_ in galeria_tela(f"galeria_{p['nombre']}_{k_}", q_["u1"] - q_["u0"], q_["z0"], q_["z1"], tuple(q_["color"]))], [p["a"][0] + (p["b"][0] - p["a"][0]) / L_ * q_["u0"], p["a"][1] + (p["b"][1] - p["a"][1]) / L_ * q_["u0"]], p["b"])
+    for k_, q_ in enumerate(p.get("paneles") or []): en_pared([caja(f"panel_{p['nombre']}_{k_}", q_["u0"], q_["u1"], -0.012, 0, q_["z0"], q_["z1"], mat(f"panel_{p['nombre']}_{k_}", tuple(q_["color"]), rough=0.12, coat=0.6), bev=0.002)], p["a"], p["b"])
     if p.get("franja"):   # pared a dos colores, con su moldura
         fz = p["franja"]["z"]; mf = mat("franja", tuple(p["franja"]["color"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
         en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])
@@ -312,6 +337,11 @@ for k_, (xa, xb, ya, yb) in enumerate(rectangulos_de_luz(PLANTA)):
     luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (xb - xa) * 0.6; luz.size_y = (yb - ya) * 0.6
     luz.energy = 6 * (xb - xa) * (yb - ya); luz.color = (1, 0.985, 0.965) if CASA else (1, 0.96, 0.9)   # (los colores ya vienen de las fotos, con su luz: una luz cálida los teñía dos veces)
     lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, H - 0.02)
+    if CASA:                                                                  # relleno suave a media altura, sin sombras: en una casa la luz rebota por todas partes y debajo de una encimera no está negro
+        rl = bpy.data.lights.new("relleno", "POINT"); rl.energy = 1.5 * (xb - xa) * (yb - ya); rl.shadow_soft_size = 0.8; rl.use_shadow = False
+        try: rl.cycles.cast_shadow = False
+        except Exception: pass
+        ro = link(bpy.data.objects.new("luz_relleno", rl)); ro.location = ((xa + xb) / 2, (ya + yb) / 2, 1.25); ro.visible_camera = ro.visible_glossy = False
 # luz de día por cada ventana (donde hay cortinas), como en el modelo a mano
 for o_ in E["objetos"]:
     if o_["tipo"] != "cortina" or (CASA and any(w_.get("ventanas") for w_ in E["paredes"])): continue   # (con ventanas de verdad, la luz entra por ellas)
@@ -448,6 +478,7 @@ def plantilla(o):
         fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
         PRO.update(lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_pro))
+        if o.get("opaca") and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
     if tipo in PRO:
         piezas = PRO[tipo]()
@@ -643,6 +674,26 @@ for ob in COL["muebles"].objects:
     d["v"] += vs; d["f"] += [(a + base, b + base, c + base) for a, b, c in tr]
     e.to_mesh_clear()
 json.dump({str(k): v for k, v in por.items()}, open(os.path.join(T, "mallas", "mallas.json"), "w"))
+def exposicion_auto(objetivo=0.33):
+    """(24 dic) el brillo, como lo ajusta una cámara: se dibuja la habitación en pequeño desde los puntos de vista y se mira cuánta luz hay (sin contar las ventanas)"""
+    antes = (sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine); L_ = []
+    try:
+        sc.render.engine = "CYCLES"; sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 192, 96, 100; sc.cycles.samples = 24; sc.cycles.use_denoising = False; sc.render.image_settings.file_format = "OPEN_EXR"
+        for i, p in enumerate(E["puntos"][:3]):
+            cd = bpy.data.cameras.new("medidor"); cd.type = "PANO"
+            try: cd.panorama_type = "EQUIRECTANGULAR"
+            except Exception: cd.cycles.panorama_type = "EQUIRECTANGULAR"
+            c = link(bpy.data.objects.new("medidor", cd)); c.location = p["pos"]; c.rotation_euler = (math.pi / 2, 0, 0); sc.camera = c; r_ = os.path.join(T, f"medidor{i}.exr"); sc.render.filepath = r_; bpy.ops.render.render(write_still=True)
+            im = bpy.data.images.load(r_); px = list(im.pixels); w_, h_ = im.size; k = im.channels; l_ = sorted(0.2126 * px[j] + 0.7152 * px[j + 1] + 0.0722 * px[j + 2] for y in range(int(h_ * 0.18), int(h_ * 0.86)) for x in range(w_) for j in ((y * w_ + x) * k,)); L_.append(sum(l_[int(0.02 * len(l_)):int(0.90 * len(l_))]) / max(1, int(0.88 * len(l_)))); bpy.data.images.remove(im); bpy.data.objects.remove(c); os.remove(r_)
+    except Exception as e_: print("sin exposición automática", e_)
+    sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine = antes
+    L_ = [x for x in L_ if x > 1e-5]
+    if not L_: return None
+    ev = max(-2.5, min(1.5, math.log2(objetivo / (sorted(L_)[len(L_) // 2])))); print(f"exposición automática: {ev:.2f} (luz media {sorted(L_)[len(L_) // 2]:.3f})"); return ev
+
+
+EXPO_AUTO = exposicion_auto() if CASA and E["render"].get("exposicion_auto", True) else None
+if EXPO_AUTO is not None: sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.look = "None"; sc.view_settings.exposure = EXPO_AUTO
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(T, "escena.blend"))
 print("ESCENA OK", len(por))
 if MODO == "solo_escena":
@@ -667,7 +718,7 @@ for lk in (("AgX - Punchy", "Punchy") if CASA else ()) + ("AgX - Medium High Con
     try: sc.view_settings.look = lk; break
     except Exception: pass
 if CASA and E["render"].get("revelado", "neutro") == "neutro":   # el revelado neutro respeta los colores medidos (AgX vira la madera a rosa y lava los contrastes)
-    try: sc.view_settings.look = "None"; sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.exposure -= 0.3
+    try: sc.view_settings.look = "None"; sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.exposure = EXPO_AUTO if EXPO_AUTO is not None else sc.view_settings.exposure - 0.3
     except Exception: sc.view_settings.view_transform = "AgX"
 def elegir_vista_ficha(o, nombres, cams_):
     """De las fotos donde sale el mueble, la que lo enseña más entero (sin otro mueble delante en el modelo),

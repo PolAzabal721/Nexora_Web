@@ -8,7 +8,7 @@ from comun import CFG
 
 TIPOS = {"tarima": ["a wooden plank floor", "a laminate wood floor"], "espiga": ["a herringbone parquet floor"], "baldosa": ["a ceramic tile floor with grout lines", "large floor tiles", "a stone tile floor"], "moqueta": ["a carpeted floor", "a wall-to-wall carpet"],
          "vinilo": ["a speckled vinyl floor", "a linoleum floor"], "marmol": ["a polished marble floor"], "terrazo": ["a terrazzo floor"], "cemento": ["a smooth concrete floor"]}
-PESO = {"moqueta": 0.12, "vinilo": 0.3, "baldosa": 1.5}                      # el modelo dice «moqueta» de más en cuanto la foto está movida
+PESO = {"moqueta": 0.12, "vinilo": 0.3, "baldosa": 1.5, "cemento": 0.4, "marmol": 0.7, "terrazo": 0.7}                      # el modelo dice «moqueta» de más en cuanto la foto está movida
 
 
 def fotos_de_suelo(cams, X, B, n=6, dentro=None):

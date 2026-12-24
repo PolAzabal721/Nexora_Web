@@ -45,7 +45,10 @@ def elegir(trozos, px, tipos, sin=()):
         if a.shape[0] < k: a = np.pad(a, ((0, k - a.shape[0]),) * 2, mode="reflect") if a.shape[0] > k // 2 else np.tile(a, (3, 3))[:k, :k]
         T.append(np.rot90(a) if any(t in ("chapa", "tarima") for t in tipos) and not veta_vertical(a) else a)
     if not T: return []
-    e = huella(T).mean(0); e = e / np.linalg.norm(e); c = [(i, float(_C["e"][i] @ e / np.linalg.norm(_C["e"][i]))) for i, r in L.items() if r["tipo"] in tipos and i in _C["e"] and i not in sin]; return sorted(c, key=lambda q: -q[1])
+    gr = float(np.median([a.std() for a in T])) * 1.25                        # (las fotos, movidas, tienen algo menos de grano que la muestra)
+    e = huella(T).mean(0); e = e / np.linalg.norm(e); c = [(i, float(_C["e"][i] @ e / np.linalg.norm(_C["e"][i]))) for i, r in L.items() if r["tipo"] in tipos and i in _C["e"] and i not in sin]
+    c = [(i, v - 0.022 * min(1.6, abs(np.log((L[i].get("grano", gr) + 1.0) / (gr + 1.0))))) for i, v in c]   # parecidos casi iguales: manda que tenga el mismo grano (una haya lisa no es un roble veteado)
+    return sorted(c, key=lambda q: -q[1])
 
 
 def _acg(id_, res="2K"):

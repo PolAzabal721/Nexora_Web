@@ -147,7 +147,7 @@ def _detalle(img):
     a = img.astype(np.float32).mean(2)[::2, ::2]; return float((a[1:-1, 1:-1] * 4 - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:]).var())
 
 
-def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6):
+def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03):
     """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
     centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color."""
     W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
@@ -156,7 +156,7 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
         if (c.C - cen) @ normal < 0.05: continue                             # cámara detrás del plano: ve la otra cara (la pared desde el pasillo)
         d = cen - c.C; dist = np.linalg.norm(d); fr = abs(d @ normal) / dist
         if fr < 0.3: continue
-        ok, u, v, z = visibles(c, Xs); c._prof = None
+        ok, u, v, z = visibles(c, Xs, margen); c._prof = None
         if ok.mean() < 0.12: continue
         pun.append([fr ** 1.5 * ok.mean() ** 1.5 / (0.6 + dist), c])
     if not pun: return np.zeros((H, W, 3), np.uint8), 0.0
@@ -165,7 +165,7 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
     pun.sort(key=lambda x: -x[0]); acc = np.zeros((len(X), 3), np.float32); pes = np.zeros(len(X), np.float32)
     from scipy import ndimage
     for _, c in pun[:max_cams]:
-        ok, u, v, z = visibles(c, X)
+        ok, u, v, z = visibles(c, X, margen)
         if ok.mean() < 0.02: c.libre(); continue
         col = np.zeros((len(X), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()
         com = ok & (pes > 0.5)
@@ -197,3 +197,21 @@ def rellenar(img):
         wt = np.clip(b, 0, 1); f = a / np.maximum(b, 1e-6) * wt + up * (1 - wt)
     return f
 
+
+def foto_frontal(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=400, minimo=0.95):
+    """(24 dic) una superficie pequeña con cosas que sobresalen (los tiradores de un horno), desde UNA sola foto: la más de frente, cercana y nítida que la vea entera y sin nada
+    delante. Mezclar fotos la dejaba a trozos. → (imagen, qué tan de frente) o (None, 0)"""
+    W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + .5) / px_m, (np.arange(H)[::-1] + .5) / px_m); X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, 400).astype(int)]; cen = X.mean(0); L = []
+    for c in cams:
+        d = cen - c.C; dist = np.linalg.norm(d); fr = -(d @ normal) / dist
+        if fr < 0.5: continue
+        u, v, z = c.proyectar(Xs); den = ((z > 0) & (u >= 1) & (v >= 1) & (u < c.w - 2) & (v < c.h - 2)).mean()
+        if den < minimo: continue
+        vi = visibles(c, Xs + normal * 0.02)[0].mean(); c._prof = None
+        if vi > 0.8: L.append([fr ** 3 * vi ** 2 / (0.8 + dist), c, fr])
+    if not L: return None, 0.0
+    L = sorted(L, key=lambda q: -q[0])[:14]; N = [_detalle(q[1].imagen()) for q in L]; m = np.median(N) + 1e-6
+    for q, n in zip(L, N): q[0] *= min(2.0, n / m) ** 0.7
+    _, c, fr = max(L, key=lambda q: q[0]); u, v, z = c.proyectar(X); im = np.clip(muestrear(c.imagen(), u, v) * getattr(c, "gan", 1.0), 0, 255).reshape(H, W, 3).astype(np.uint8)
+    for q in L: q[1].libre()
+    return im, float(fr)
