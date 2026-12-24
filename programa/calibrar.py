@@ -88,12 +88,17 @@ def _matiz(x, c):
 
 
 def _sin_bombilla(b, luz):
-    """(24 dic) b: el color de un acabado (lineal); luz: el tono entero de la luz de las fotos. Un negro o un gris con luz de bombilla sale marrón (sillas negras (31, 24, 18), una cocina antracita (92, 81, 68)): si al quitarle
-    toda la luz se queda casi sin color, es que no lo tenía → por cuánto multiplicarlo, o None si tiene color de verdad (la madera, una tela beis)"""
+    """(24 dic) b: el color de un acabado (lineal); luz: el tono entero de la luz de las fotos. Un negro o un gris con luz de bombilla sale marrón (sillas negras (31, 24, 18), una cocina antracita (92, 81, 68)). Si quitándole
+    esa luz, entera o en parte (algunos colores ya llegan medio corregidos), se queda sin color, es que no lo tenía → por cuánto multiplicarlo; None si tiene color de verdad (la madera, un granate, un beis)"""
     if luz[0] / luz[2] < 1.15: return None
-    lum = np.array([0.2126, 0.7152, 0.0722]); b = np.maximum(np.asarray(b, float), 1e-4); w = b / luz; w = w * (b @ lum) / (w @ lum); v = 255 * np.where(w > 0.0031308, 1.055 * np.clip(w, 0, 1) ** (1 / 2.4) - 0.055, 12.92 * w); d, m = float(v.max() - v.min()), float(v.max())
-    q = float(np.clip((d - 7) / 12, 0, 1)) if m < 75 else float(np.clip((d / m - 0.08) / 0.10, 0, 1))      # cuánto color de verdad se le deja
-    return None if q >= 1 else ((w @ lum + (w - w @ lum) * q) / b) ** (1 - 0.3 * q)
+    lum = np.array([0.2126, 0.7152, 0.0722]); b = np.maximum(np.asarray(b, float), 1e-4); W = b / luz ** np.linspace(0, 1.05, 22)[:, None]; W = W * (b @ lum) / (W @ lum)[:, None]; v = 255 * np.where(W > 0.0031308, 1.055 * np.clip(W, 0, 1) ** (1 / 2.4) - 0.055, 12.92 * W); d, m = v.max(1) - v.min(1), v.max(1); c = d / np.maximum(m, 1); i = int(np.argmin(c))
+    q = float(np.clip((d[i] - 9) / 8, 0, 1)) if m[i] < 75 else float(np.clip((c[i] - 0.065) / 0.06, 0, 1))      # 0: era gris o negro; 1: tiene su color
+    return None if q >= 1 or i == 0 else ((b @ lum) * (0.8 * (1 - q)) + b * (1 - 0.8 * (1 - q))) / b          # se le deja una quinta parte del calor: del todo gris se ve frío
+
+
+def _puede_ser_gris(m, k):
+    """la madera clara con luz de bombilla cae en la misma raya que un gris: a lo que lleva veta no se le toca el color"""
+    t = (m + " " + " ".join(str(q) for q in k if isinstance(q, str))).lower(); return m.startswith(("obj", "encimera", "frente_liso")) and not any(q in t for q in ("mad", "roble", "nogal", "haya", "pino", "chapa", "veta", "wood", "mimbre", "yute"))
 
 
 SUELO_MIN = -0.25                                                             # el color del suelo ya se midió en trozos despejados: por ropa o trastos sin dibujar no se oscurece más que esto
@@ -155,7 +160,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
                 G_ = {}; lz_ = np.clip(np.median(x, 0), 0.6, 1.45); lz_ = lz_ / float(lz_ @ lum)
                 for m, k in gru.items(): G_.setdefault(k, []).append(m)
                 for k, L in G_.items():
-                    s_ = _sin_bombilla(np.mean([base[m] for m in L], 0), lz_) if any(m.startswith(("obj", "encimera", "frente_liso")) for m in L) else None
+                    s_ = _sin_bombilla(np.mean([base[m] for m in L], 0), lz_) if all(_puede_ser_gris(m, k) for m in L) else None
                     if s_ is not None: S[k] = s_; NEUTRO.add(k); [_factor(bpy.data.materials[m], s_) for m in L]
                 if NEUTRO: print(f"  {len(NEUTRO)} acabados grises o negros que la bombilla ponía marrones")
             print(f"calibrar: {len(sel)} fotos, {len(M_)} puntos, tono de la luz {np.round(tinte, 2).tolist()} ({int(bl.sum())} puntos blancos), {time.time() - t0:.0f} s")

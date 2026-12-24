@@ -24,6 +24,6 @@ def test_una_pared_crema_no_acaba_verde_ni_azul():
 
 def test_el_negro_con_bombilla_es_negro_y_la_madera_sigue_siendo_madera():
     s = open(RUTA, encoding="utf8").read(); i = s.index("def _sin_bombilla("); j = s.index("\n\n\n", i); d = dict(np=np, math=math); exec(s[i:j], d); f = d["_sin_bombilla"]; lin = lambda c: ((np.array(c) / 255 + .055) / 1.055) ** 2.4; luz = np.array([1.34, .953, .605]); luz = luz / (luz @ [.2126, .7152, .0722])
-    croma = lambda x: (x.max() - x.min()) / x.max()
-    for c in ((31, 24, 18), (92, 81, 68), (101, 91, 80)): b = lin(c); n = b * f(b, luz); assert croma(n) < .5 * croma(b) and abs(n @ [.2126, .7152, .0722] - b @ [.2126, .7152, .0722]) < .1 * b.max()
-    assert f(lin((170, 120, 70)), luz) is None and f(lin((186, 41, 61)), luz) is None and f(lin((92, 81, 68)), np.ones(3)) is None      # madera, granate; y con luz blanca no se toca nada
+    for c in ((31, 24, 18), (92, 81, 68), (101, 91, 80), (108, 102, 95)):      # el último ya llegaba medio corregido: con toda la luz quitada salía verdoso
+        b = lin(c); n = b * f(b, luz); assert (n.max() - n.min()) < .5 * (b.max() - b.min()) and n[0] >= n[1] >= n[2] and abs(n @ [.2126, .7152, .0722] - b @ [.2126, .7152, .0722]) < .1 * b.max()
+    assert f(lin((170, 120, 70)), luz) is None and f(lin((186, 41, 61)), luz) is None and f(lin((92, 81, 68)), np.ones(3)) is None and f(lin((120, 120, 121)), luz) is None      # madera, granate; con luz blanca, o si ya es gris, no se toca nada
