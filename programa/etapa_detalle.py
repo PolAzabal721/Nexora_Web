@@ -1639,7 +1639,7 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"piel sin brillos: {e_}")
     if CFG.get("sofa_medido", True):
         import sofas
-        try: sofas.preparar(t, objs, X, IX)                                   # (24 dic) lado largo, respaldo y chaise longue
+        try: sofas.preparar(t, objs, X, IX, cams)                             # (24 dic) lado largo, respaldo y chaise longue
         except Exception as e_: t.log(f"sofás: {e_}")
         for o in objs:
             if o["tipo"] in ("sofa", "sillon"):
@@ -2244,6 +2244,12 @@ def ejecutar(t, esc, cams, crudo):
             aguas.paredes(t, esc, cams, AGUAS)
         except Exception as e_: t.log(f"aguas: {e_}")
     esc["techo"].pop("_medido", None)
+    if CFG.get("choques", True):                                              # (24 dic, Pol: «papeleras atravesando objetos») nada atraviesa nada
+        try:
+            import choques
+            from techos import dentro as dentro_
+            choques.separar(t, esc, lambda x, y: dentro_((x, y), esc["medidas"]["caja"], 0.0))
+        except Exception as e_: t.log(f"choques: {e_}")
     for o in objs: [o.pop(q, None) for q in ("_gan", "_sin_brillo", "_plano", "_tapa_vista", "_razon", "_entero", "_tir_vistos", "caja_vista")]
     t.mensaje(f"Detalle: {sum(len(w.get('ventanas', [])) for w in esc['paredes'])} ventanas, {sum(len(w.get('puertas', [])) for w in esc['paredes'])} puertas, {sum(len(w.get('cuadros', [])) for w in esc['paredes'])} cuadros, {len(lis)} paredes lisas")
     return esc

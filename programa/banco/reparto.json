@@ -1,0 +1,126 @@
+{
+ "normas": [
+  "Una vivienda está en un solo grupo (lo comprueba pruebas/test_reparto.py).",
+  "Enseñar y medir: el revisor aprende con unas y se mide en las otras, por turnos; la nota que se da es siempre la de casas que no se usaron para aprender.",
+  "Examen (38 casas): no se usa para ajustar nada. Se mira una sola vez, al final. Eran 40: el 24 de diciembre se sacaron dos que se habían usado para probar el dibujo.",
+  "Dibujo: seis casas nuevas por ronda, en el orden de lista_dibujo.json. Primero se dibujan y se apuntan los fallos sin tocar nada; luego se arregla la causa; y se comprueba en la ronda siguiente, con otras seis. Una casa mirada queda gastada.",
+  "Una regla nueva no se enciende hasta que mejora en casas distintas de las que sirvieron para hacerla; aquí se apunta con cuáles se hizo y en cuáles se comprobó."
+ ],
+ "grupos": {
+  "enseñar_y_medir": [
+   "lista.json",
+   "lista_val2.json",
+   "lista_val3.json"
+  ],
+  "examen": [
+   "lista_val.json"
+  ],
+  "dibujo": [
+   "lista_dibujo.json"
+  ]
+ },
+ "dibujo": {
+  "gastadas_antes_del_plan": [
+   "42899714",
+   "44358518",
+   "45662987",
+   "42899486",
+   "47333927",
+   "47895739",
+   "48018361",
+   "41125696",
+   "44358498",
+   "42445991",
+   "42898862",
+   "45260856",
+   "45662970",
+   "47331972",
+   "47333456",
+   "47430483",
+   "48458456",
+   "47895783"
+  ],
+  "rondas": [
+   {
+    "ronda": 1,
+    "fecha": "2026-12-24",
+    "casas": [
+     "44358693",
+     "47430800",
+     "48018399",
+     "42898212",
+     "41069076",
+     "42447258"
+    ],
+    "estado": "dibujándose",
+    "fallos": []
+   }
+  ]
+ },
+ "reglas": {
+  "alturas": {
+   "hecha_con": [
+    "40776204",
+    "41069080",
+    "41069162",
+    "41159586",
+    "41159850",
+    "41254555",
+    "42897939",
+    "42898714",
+    "42898728",
+    "42898752",
+    "42899139",
+    "42899486",
+    "43649614",
+    "43649681",
+    "43828250",
+    "43896354",
+    "44358368",
+    "44358397",
+    "45261289",
+    "45663218",
+    "47115358",
+    "47204757",
+    "47204820",
+    "47331423",
+    "47334489",
+    "47429788",
+    "47429799",
+    "47430251",
+    "47669925",
+    "47670291",
+    "47670315",
+    "48018243",
+    "48018508"
+   ],
+   "comprobada_en": [
+    "42445935",
+    "45261323",
+    "47204566",
+    "47332397",
+    "47332624",
+    "48018010"
+   ],
+   "resultado": "tapa a más de 12 cm: 35 % → 11 % en las de hacerla, 38 % → 21 % en las nuevas (24 muebles)"
+  },
+  "sofa_por_puntos": {
+   "hecha_con": [],
+   "comprobada_en": [
+    "las 32 casas con la dirección apuntada por Apple"
+   ],
+   "resultado": "sofás bien orientados 22 → 23 de 25"
+  },
+  "choques": {
+   "hecha_con": [
+    "las casas gastadas antes del plan"
+   ],
+   "comprobada_en": [],
+   "resultado": "falta: ronda 1"
+  }
+ },
+ "examen_quitadas": {
+  "48018361": "se usó para probar el dibujo el 23 y el 24 de diciembre",
+  "45662987": "se usó para probar el dibujo el 23 y el 24 de diciembre"
+ }
+}

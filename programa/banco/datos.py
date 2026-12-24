@@ -34,20 +34,30 @@ def huellas(sel, r, n=4, margenes=(0.15, 0.45)):
     return S, Q
 
 
-def empaquetar(t, gt, prog, f, puntos=120000, lado=384, calidad=62):
+def empaquetar(t, gt, prog, f, puntos=120000, lado=512, calidad=62):
     """t: el trabajo ya hecho (medidas y muebles); gt, prog: las cajas de Apple y las del programa → el zip f"""
-    import geometria as g, revisor as rv
+    import geometria as g, revisor as rv, levantar as lv, escala_real
     from comun import CFG
     from PIL import Image
     cams = g.camaras(t); med = t.leer("medidas.json"); todas = cams[::max(1, round(len(cams) / int(CFG.get("revisor_fotos", 180))))]; cj = np.load(t.ruta("nube.npz")); X, C, N = cj["xyz"], cj["rgb"], cj["n"] if "n" in cj.files else None
     rec = rv.recuadros_de(t, todas); objs = [{k: v for k, v in o.items() if k != "idx"} for o in t.leer("objetos_antes.json", None) or t.leer("objetos.json")]; Xs = X[::max(1, len(X) // 150000)].astype(float)
-    r = rv.candidatas(rv.Vistas(todas), rec, Xs, med["caja"], objs); emb, fot = huellas(todas, r); i = np.random.default_rng(0).permutation(len(X))[:puntos]
+    ex = {}
+    esc_, du_, _ = escala_real.estimar(objs, [c.C[2] for c in cams], med["alto"]); print(f"escala × {esc_:.3f} ± {du_:.1%}", flush=True)
+    for k_, f_ in (("rec_v", lambda: rv.recuadros_de(t, todas, volteada=True)), ("lev", lambda: lv.levantar(todas, rec, esc_, int(CFG.get("levantar_fotos", 60))))):      # (24 dic) la foto en un espejo, y cada recuadro levantado a su caja 3D (BoxerNet)
+        t1 = time.time()
+        try: ex[k_] = f_()
+        except Exception: traceback.print_exc(); ex[k_] = None
+        print(k_, round(time.time() - t1), "s", flush=True)
+    CFG.update(revisor_votar=True, revisor_teles=True)
+    r = rv.candidatas(rv.Vistas(todas), rec, Xs, med["caja"], objs, lev=(ex.get("lev") or [None])[0]); print("cajas", {q: sum(o["de"] == q for o in r["K"]) for q in "PUVB"}, flush=True); ex["escala"] = (esc_, du_); emb, fot = huellas(todas, r); i = np.random.default_rng(0).permutation(len(X))[:puntos]
     d = dict(V={k: getattr(r["V"], k) for k in rv.Vistas.CAMPOS}, nombres=[c.nombre for c in todas], rec=rec, med=med, X=X[i].astype(np.float32), rgb=C[i].astype(np.uint8), n=None if N is None else (N[i] * 127).round().astype(np.int8), objetos=objs, gt=gt, prog=prog,
-             K=[{a: b for a, b in o.items() if a != "obj"} for o in r["K"]], emb=emb, emb_foto=fot, **{k: r[k] for k in ("gr", "G", "O", "I", "F", "VIS", "me", "ll", "ss", "ff", "Q")})
+             K=[{a: b for a, b in o.items() if a != "obj"} for o in r["K"]], emb=emb, emb_foto=fot, **ex, **{k: r[k] for k in ("gr", "G", "O", "I", "F", "VIS", "me", "ll", "ss", "ff", "Q")})
     with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("datos.pkl", pickle.dumps(d))
         for n_, c in enumerate(todas):
-            im = Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB"); im.thumbnail((lado, lado), Image.LANCZOS); b = io.BytesIO(); im.save(b, "JPEG", quality=calidad); z.writestr(zipfile.ZipInfo(f"{n_:03d}.jpg"), b.getvalue(), zipfile.ZIP_STORED)
+            D = c.profundidad()                                               # (24 dic) y a qué distancia está cada cosa, en milímetros de verdad según las cámaras
+            if D is not None: b = io.BytesIO(); Image.fromarray(np.clip(D * float(c.d.get("escala", 1.0)) * 1000, 0, 65535).astype(np.uint16)).save(b, "PNG"); z.writestr(zipfile.ZipInfo(f"{n_:03d}.png"), b.getvalue(), zipfile.ZIP_STORED)
+            c.libre(); im = Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB"); im.thumbnail((lado, lado), Image.LANCZOS); b = io.BytesIO(); im.save(b, "JPEG", quality=calidad); z.writestr(zipfile.ZipInfo(f"{n_:03d}.jpg"), b.getvalue(), zipfile.ZIP_STORED)
     return len(r["K"])
 
 

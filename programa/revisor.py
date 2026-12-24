@@ -357,8 +357,8 @@ def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
 TIPO = {"chair": "silla", "table": "mesa", "sofa": "sofa", "cabinet": "armario", "bed": "cama", "electro": "electrodomestico", "tv": "tele"}
 
 
-def candidatas(V, rec, X, B, objetos):
-    """cajas del programa (P) + cajas del revisor (U, juntando recuadros por la nube) + cajas por votación (V, votar.py). rec: recuadros (f, clase, nota, caja)"""
+def candidatas(V, rec, X, B, objetos, lev=None):
+    """cajas del programa (P) + cajas del revisor (U, juntando recuadros por la nube) + cajas por votación (V, votar.py) + cajas levantadas foto a foto y juntadas (B, levantar.py). rec: recuadros (f, clase, nota, caja); lev: lo que da levantar.levantar"""
     uv, z, DZ = lejos(V, X); dets = situar(V, X, rec, uv, z, DZ); K = [dict(tipo=o["tipo"], **{k: float(o["caja"][k]) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}, de="P", obj=o) for o in objetos if grupo(o["tipo"])]
     def pon(gr, e, de): b = e["b"]; K.append(dict(tipo=TIPO[gr], cx=float(b[0]), cy=float(b[1]), sx=float(b[2]), sy=float(b[3]), yaw=float(b[4]), z0=float(b[5]), z1=float(b[6]), de=de, iou=e["iou"], n=e["n"], s=e["s"]))
     for gr in CLS:
@@ -369,18 +369,23 @@ def candidatas(V, rec, X, B, objetos):
             ya = [bx(o) for o in K if grupo(o["tipo"]) == gr]
             for e in vo.votar(V, dets, B, gr):
                 if not any(vo.repetida(e["b"], q) for q in ya): pon(gr, e, "V")
+    if lev:
+        import levantar as lv
+        for e in [e for e in lv.fundir(lev) if e["n"] > 1 or e["peso"] > 0.25][:int(CFG.get("levantadas_max", 70))]:
+            if not any(grupo(o["tipo"]) == e["gr"] and lv.pisan(bx(o), e["b"])[0] > 0.88 for o in K): pon(e["gr"], dict(b=e["b"], iou=e["acuerdo"], n=e["n"], s=e["s"]), "B")
     return dict(mirar(V, dets, X, B, K, uv, z, DZ), V=V)
 
 
 # ------------------------------------------------------------------ dentro del programa
-def recuadros_de(t, cams, minimo=0.1):
-    """el detector propio, sin máscaras y con exigencia muy baja, en todas las fotos elegidas (con caché) → [(nº de foto, clase, nota, caja en píxeles de la foto)]"""
+def recuadros_de(t, cams, minimo=0.1, volteada=False):
+    """el detector propio, sin máscaras y con exigencia muy baja, en todas las fotos elegidas (con caché) → [(nº de foto, clase, nota, caja en píxeles de la foto)]. volteada: mirando cada foto en un espejo (lo que falla
+    por casualidad falla en otro sitio)"""
     import torch
     from PIL import Image
     import etapa_objetos as eo
     from comun import CFG
     from transformers import RTDetrImageProcessor, RTDetrV2ForObjectDetection
-    ruta = str(CFG.get("modelo_propio", "")); fi = f"{os.path.basename(ruta)}|{len(cams)}|{cams[0].nombre}|{cams[-1].nombre}"; ca = t.ruta("recuadros_rt.pkl"); D = pickle.load(open(ca, "rb")) if os.path.exists(ca) else {}
+    ruta = str(CFG.get("modelo_propio", "")); fi = f"{os.path.basename(ruta)}|{len(cams)}|{cams[0].nombre}|{cams[-1].nombre}"; ca = t.ruta("recuadros_rv.pkl" if volteada else "recuadros_rt.pkl"); D = pickle.load(open(ca, "rb")) if os.path.exists(ca) else {}
     if D.get("firma") != fi:
         dev = "cuda" if torch.cuda.is_available() else "cpu"
         if "rtdetr" in eo._MODELOS: pr, m = eo._MODELOS["rtdetr"][:2]
@@ -388,10 +393,42 @@ def recuadros_de(t, cams, minimo=0.1):
         L = []
         for i in range(0, len(cams), 4):
             im = [Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB") for c in cams[i:i + 4]]
+            if volteada: im = [q.transpose(Image.FLIP_LEFT_RIGHT) for q in im]
             with torch.no_grad(): R = pr.post_process_object_detection(m(**pr(images=im, return_tensors="pt").to(dev)), threshold=minimo, target_sizes=torch.tensor([[c.h, c.w] for c in cams[i:i + 4]]))
             L += [[(int(l), round(float(s), 3), [round(float(x), 1) for x in b]) for l, s, b in zip(q["labels"], q["scores"], q["boxes"])] for q in R]
+        if volteada: L = [[(l, s, [round(c.w - b[2], 1), b[1], round(c.w - b[0], 1), b[3]]) for l, s, b in q] for q, c in zip(L, cams)]
         D = dict(firma=fi, L=L); pickle.dump(D, open(ca, "wb"))
     return [(f, l, s, np.array(b, float)) for f, L in enumerate(D["L"]) for l, s, b in L if s >= 0.2]
+
+
+DINO = "chair. stool. table. desk. sofa. armchair. cabinet. wardrobe. shelf. bed. refrigerator. oven. stove. dishwasher. washing machine. television. monitor."
+DE_DINO = {"chair": 13, "stool": 12, "table": 14, "desk": 14, "sofa": 16, "armchair": 16, "cabinet": 0, "wardrobe": 0, "shelf": 2, "bed": 4, "refrigerator": 1, "oven": 9, "stove": 3, "dishwasher": 10, "washing machine": 6, "television": 15, "monitor": 15}
+
+
+def desgirar(b, W, H, k):
+    """una caja de la foto ya girada k cuartos (W × H) → la misma en la foto como estaba"""
+    u0, v0, u1, v1 = b
+    for _ in range(k): u0, v0, u1, v1 = H - v1, u0, H - v0, u1; W, H = H, W
+    return u0, v0, u1, v1
+
+
+def recuadros_dino(t, cams, fotos=45):
+    """(24 dic) otro detector (GroundingDINO), que se equivoca en otras cosas, en unas cuantas fotos puestas derechas → (recuadros como los de recuadros_de, qué fotos se han mirado)"""
+    import torch, verificador as ve, etapa_detalle as ed
+    from PIL import Image
+    from transformers import AutoProcessor, AutoModelForZeroShotObjectDetection
+    sel = sorted(set(np.linspace(0, len(cams) - 1, min(fotos, len(cams))).round().astype(int).tolist())); fi = f"{len(cams)}|{cams[0].nombre}|{cams[-1].nombre}|{fotos}"; ca = t.ruta("recuadros_gd.pkl"); D = pickle.load(open(ca, "rb")) if os.path.exists(ca) else {}
+    if D.get("firma") != fi:
+        dev = "cuda" if torch.cuda.is_available() else "cpu"; G = "IDEA-Research/grounding-dino-base"; L = []
+        if not ed._GD: ed._GD.update(p=AutoProcessor.from_pretrained(G), m=ed.acelera(AutoModelForZeroShotObjectDetection.from_pretrained(G).to(dev).eval()))
+        for f in sel:
+            c = cams[f]; k = ve.giro(c); im = Image.fromarray(np.ascontiguousarray(np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k))); W, H = im.size
+            with torch.no_grad(): e = ed._GD["p"](images=im, text=DINO, return_tensors="pt", size=dict(shortest_edge=480, longest_edge=800)).to(dev); q = ed._GD["p"].post_process_grounded_object_detection(ed._GD["m"](**e), e.input_ids, threshold=0.15, text_threshold=0.15, target_sizes=[(H, W)])[0]
+            for b, l, s in zip(q["boxes"].tolist(), q.get("text_labels", q.get("labels")), q["scores"].tolist()):
+                n = next((v for z, v in DE_DINO.items() if str(l).startswith(z)), None); n = next((v for z, v in DE_DINO.items() if z in str(l)), None) if n is None else n
+                if n is not None: L.append((f, n, round(float(s), 3), [round(float(x), 1) for x in desgirar(b, W, H, k)]))
+        D = dict(firma=fi, L=L); pickle.dump(D, open(ca, "wb"))
+    return [(f, l, s, np.array(b, float)) for f, l, s, b in D["L"]], sel
 
 
 def recto(o): return abs(math.remainder(o["yaw"], math.pi / 2)) < 0.09

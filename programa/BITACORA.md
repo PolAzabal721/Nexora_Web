@@ -170,6 +170,22 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - FALTA: medir si algo de esto cambia la nota del banco (no debería: es dibujo), y ver las doce casas de `lanzar_dibujos.txt` con el código nuevo.
 - En la máquina de esta sesión (8 GB) no caben a la vez la escena de una casa y otro proceso con GroundingDINO: el sistema los mata. Ir de uno en uno.
 
+- **24 dic, 18:30 — PLAN DE CASAS** (Pol: «no lo vayas a hacer todo el rato con las mismas casas, haz un plan organizado, no vaya a ser que se las aprenda de memoria»; «vale y no pares»). El % ya se medía en casas que no se usan para aprender; el
+  dibujo no: se arreglaba siempre sobre las mismas 5-6. Desde ahora `banco/reparto.json` dice qué casa se usa para qué y `pruebas/test_reparto.py` lo vigila: (1) enseñar y medir, por turnos (183); (2) dibujo: seis casas NUEVAS por ronda, en el orden de
+  `lista_dibujo.json` (59, de 1.439 viviendas sin estrenar; las elige `banco/elegir_dibujo.py`), se miran una vez y quedan gastadas; (3) cada regla se comprueba en casas distintas de las que sirvieron para hacerla; (4) examen, sin tocar hasta el final: 38,
+  porque dos de las 40 (48018361 y 45662987) se habían usado para probar el dibujo y se han sacado.
+- **Lo que vio Pol en 44358498** (17:58): «el sofá del revés, papeleras atravesando objetos y muebles con la altura mal calculada».
+  - Sofá: el respaldo se ponía hacia la pared más cercana y la regla buena (dónde están los puntos altos, `sofas.orientar`) no se usaba nunca porque ya venía puesto. Arreglado, y además `sofas.por_fotos`: si en las fotos se le ve el asiento desde donde
+    debería verse la espalda, se gira. Contra la dirección que apunta Apple (eje 0 de su caja), 22 → 23 de 25 sofás bien.
+  - `alturas.py` (`alturas_medidas`): dónde empieza y acaba de verdad cada mueble, por su cara de pie (de golpe deja de haber puntos) y su tapa. La caja del detector se llevaba lo de encima. A más de 12 cm: 35 % → 11 % (123 muebles de las 30 casas con las
+    que se hizo) y 38 % → 21 % (24 muebles de 5 casas nuevas); lo colgado empezaba 20 cm más abajo → 3 cm.
+  - `choques.py` (`choques`): al final, nada atraviesa nada; se aparta lo que pesa menos sin salirse de la habitación. Pasaba en casi todas las casas dibujadas.
+- También: `catalogo.primero` (si una web de texturas no responde, la siguiente parecida), baldosa jaspeada tanto como se ve, escaleras que no llegan a ningún sitio fuera (`no_puede_ser_escalera`), franjas de pared que solo son luz (`franja_es_luz`), el mismo
+  tirador en toda la cocina, claridad de la pared por el rodapié visto en las fotos (`blancos.rodapie_y_pared`), apliques por sus dos haces de luz (`apliques_encendidos`), aparatos nunca marrones (`color_de_aparato`).
+- **`levantar.py` — BoxerNet (Meta).** De una foto y un recuadro da la caja 3D del mueble. Desde el 17 nov 2026 su licencia (BOXER License) permite usarlo en trabajos que se cobran; la de sus ojos (DINOv3 License) también. No se copia nada aquí: se baja la
+  primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
+  `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
+
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.
 

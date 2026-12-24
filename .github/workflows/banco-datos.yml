@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: banco-datos
+  group: banco-datos-lev
   cancel-in-progress: false
 jobs:
   lista:
@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 150
     strategy:
       fail-fast: false
-      max-parallel: 5   # la web de Nexora y Pillao usan la misma cola (caben 20): dejar sitio
+      max-parallel: 9   # la web de Nexora y Pillao usan la misma cola (caben 20): dejar sitio
       matrix:
         casa: ${{ fromJSON(needs.lista.outputs.casas) }}
     steps:
@@ -53,8 +53,10 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: ~/.cache/huggingface
-          key: hf-gdino-sam-siglip-v2
-          restore-keys: hf-gdino-sam-clip-v1
+          key: hf-gdino-sam-siglip-boxer-v1
+          restore-keys: |
+            hf-gdino-sam-siglip-v2
+            hf-gdino-sam-clip-v1
       - uses: actions/cache@v4
         with:
           path: trabajos/arkit-${{ matrix.casa.video_id }}/*.pkl   # lo ya detectado en otra pasada
@@ -66,7 +68,7 @@ jobs:
       - name: Librerías (CPU)
         run: |
           pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet "transformers>=4.48" numpy scipy pillow
+          pip install --quiet "transformers>=4.48" numpy scipy pillow opencv-python-headless
       - name: Casa ${{ matrix.casa.video_id }}
         working-directory: programa
         run: python -u banco/datos.py ${{ matrix.casa.video_id }} ${{ matrix.casa.fold }} "$RUNNER_TEMP/resultado" "$RUNNER_TEMP/rtdetr_u15" 2>&1 | grep -v "Loading weights" | tail -40

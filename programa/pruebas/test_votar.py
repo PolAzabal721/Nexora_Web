@@ -27,3 +27,9 @@ def test_relacion_y_modelo_guardado():
     K = [dict(tipo="armario", cx=0, cy=0, sx=2.0, sy=.6, yaw=0, z0=0, z1=.9, de="P"), dict(tipo="armario", cx=-.5, cy=0, sx=.8, sy=.5, yaw=0, z0=0, z1=.9, de="V")]; G = np.array([[.9, .8, .7], [0, .5, 0]]); O = np.array([[0, 1.0], [1.0, 0]])
     E = rv.relacion(K, ["cabinet", "cabinet"], G, O); n = rv.RELACION; assert E.shape == (2, len(n)) and E[1, n.index("dentro_de")] == 1 and E[0, n.index("tiene_dentro")] == 1 and E[1, 0] == 1 and E[1, n.index("propio")] == 0 and E[1, n.index("pisadas_mejores")] == 1
     m = rv.modelo(); r = dict(F=np.random.default_rng(0).random((4, len(rv.NOMBRES) + len(n))), S=np.random.default_rng(1).random((4, len(rv.MIRADA)))); p = rv.nota_de(m, r); assert p.shape == (4,) and (p >= 0).all() and rv.nota_de(m, dict(r, S=None)).shape == (4,)
+
+
+def test_desgirar_deshace_el_giro():
+    import verificador as ve
+    b = (100, 50, 300, 210)
+    for k in range(4): W, H = (640, 480) if k % 2 == 0 else (480, 640); q = ve.girar_caja(b, 640, 480, k); assert np.allclose(rv.desgirar(q, W, H, k), b)

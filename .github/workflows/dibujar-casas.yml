@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: dibujar-casas
+  group: dibujar-casas-rondas
   cancel-in-progress: false
 jobs:
   lista:
@@ -20,7 +20,7 @@ jobs:
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'
           import json, re
-          F = {c["video_id"]: c["fold"] for f in ("lista.json", "lista_val2.json", "lista_val3.json") for c in json.load(open("programa/banco/" + f))}
+          F = {c["video_id"]: c["fold"] for f in ("lista.json", "lista_val2.json", "lista_val3.json", "lista_dibujo.json") for c in json.load(open("programa/banco/" + f))}
           V = [v for l in open("programa/banco/lanzar_dibujos.txt", encoding="utf8") if not l.startswith("#") for v in re.findall(r"\b\d{8}\b", l)]
           print("casas=" + json.dumps([dict(video_id=v, fold=F[v]) for v in V if v in F]))
           PY
@@ -31,7 +31,7 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      max-parallel: 4   # la web de Nexora y Pillao usan la misma cola (caben 20): dejar sitio
+      max-parallel: 6   # la web de Nexora y Pillao usan la misma cola (caben 20): dejar sitio
       matrix:
         casa: ${{ fromJSON(needs.lista.outputs.casas) }}
     steps:

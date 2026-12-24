@@ -150,11 +150,6 @@
   "fold": "Validation"
  },
  {
-  "video_id": "48018361",
-  "clase": "sin_clasificar",
-  "fold": "Validation"
- },
- {
   "video_id": "47115550",
   "clase": "sin_clasificar",
   "fold": "Validation"
@@ -181,11 +176,6 @@
  },
  {
   "video_id": "41254386",
-  "clase": "sin_clasificar",
-  "fold": "Validation"
- },
- {
-  "video_id": "45662987",
   "clase": "sin_clasificar",
   "fold": "Validation"
  },

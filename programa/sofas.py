@@ -118,10 +118,40 @@ def orientar(o, P=None):
     """(24 dic) el lado largo de un sofá va a lo largo de su x y el respaldo detrás; los que añade el revisor venían cruzados (0,8 de largo por 1,9 de fondo) y se dibujaban como un sofá en L raro → True si lo ha girado"""
     b = o["caja"]; giro = False
     if max(b["sx"], b["sy"]) >= 1.2 and b["sy"] > 1.1 * b["sx"]: b["sx"], b["sy"] = b["sy"], b["sx"]; b["yaw"] = float((b["yaw"] + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi); o.pop("partes", None); o.pop("respaldo", None); giro = True
-    if P is not None and len(P) > 300 and ("respaldo" not in o or giro):      # el respaldo está donde hay puntos altos
+    if P is not None and len(P) > 300 and ("respaldo" not in o or giro or o.get("respaldo_por") == "pared"):      # el respaldo está donde hay puntos altos
         c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = P[:, :2] - [b["cx"], b["cy"]]; ly = (-d[:, 0] * s + d[:, 1] * c) / (b["sy"] / 2); al = P[:, 2] > max(0.52, b["z1"] - 0.30); a, z = int((al & (ly > 0.2)).sum()), int((al & (ly < -0.2)).sum())
-        if a + z > 60 and max(a, z) > 1.6 * min(a, z): o["respaldo"] = 1 if a > z else -1
+        if a + z > 60 and max(a, z) > 1.6 * min(a, z): o["respaldo"] = 1 if a > z else -1; o["respaldo_por"] = "puntos"      # (24 dic, Pol: «el sofá del revés») antes no se miraba nunca, porque ya venía puesto por la pared más cercana
     return giro
+
+
+CARA = {"delante": ["the front of a sofa with its seat cushions", "a sofa facing the camera"], "detras": ["the back of a sofa seen from behind", "a sofa facing away from the camera", "the rear side of a couch"]}
+
+
+def cuadra(desde, delante, frente):
+    """desde: desde dónde se hizo cada foto (vector del mueble a la cámara); delante: probabilidad de que en esa foto se le vea de frente → cuánto apoyan entre todas que mire hacia «frente» (negativo: mira al revés)"""
+    f = np.asarray(frente, float) / np.linalg.norm(frente); s = 0.0
+    for d, p in zip(desde, delante): d = np.asarray(d, float)[:2]; s += float(d @ f / max(1e-6, np.linalg.norm(d))) * math.tanh(math.log(max(1e-6, p) / max(1e-6, 1 - p)) - 0.1)
+    return s
+
+
+def por_fotos(t, o, cams, X, n=8):
+    """(24 dic, Pol: «el sofá del revés») ¿se le ve el asiento desde donde debería, o la espalda? En 20 sofás medidos por Apple las fotos apoyan a los 18 bien puestos y llevan la contraria a los 2 que no. Solo se da la vuelta si lo dicen claro"""
+    import verificador, plantas
+    from PIL import Image
+    import os
+    if len(o.get("partes") or []) > 1: return None                            # en un sofá en L ya manda su forma
+    b = o["caja"]; I, D = [], []
+    for _, i, q, _ok in verificador.mejores(cams, b, X, n):
+        c = cams[i]; k = verificador.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); q = verificador.girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]; m = 0.15 * max(q[2] - q[0], q[3] - q[1]); r = [int(max(0, q[0] - m)), int(max(0, q[1] - m)), int(min(W, q[2] + m)), int(min(H, q[3] + m))]
+        if min(r[2] - r[0], r[3] - r[1]) >= 24: I.append(Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy())); D.append(np.asarray(c.C)[:2] - [b["cx"], b["cy"]])
+    if len(I) < 2: return None
+    p = plantas._por_foto(verificador._siglip(), I, CARA)[:, 0]; fr = cojines.ejes(o)[2]; s = cuadra(D, p, fr); la = np.array([-fr[1], fr[0]]); L = {0: s, 180: -s}
+    if max(b["sx"], b["sy"]) < 1.35 * min(b["sx"], b["sy"]): L[90] = cuadra(D, p, la); L[-90] = -L[90]      # casi cuadrado: el respaldo puede estar en cualquiera de los cuatro lados
+    k = max(L, key=L.get)
+    if k == 0 or L[k] < 0.5 or L[k] - s < 1.0: return s
+    if k == 180: o["respaldo"] = -o.get("respaldo", 1)
+    else: b["yaw"] = float((b["yaw"] + math.radians(k) + math.pi) % (2 * math.pi) - math.pi); b["sx"], b["sy"] = b["sy"], b["sx"]
+    t.log(f"{o.get('nombre')}: en las fotos se le ve del otro lado ({s:+.2f} como estaba, {L[k]:+.2f} girado {abs(k)}°, {len(I)} fotos): se gira"); return L[k]
 
 
 def con_chaise(o, q):
@@ -134,11 +164,14 @@ def con_chaise(o, q):
     fr, tr = lambda t: g_ * (V / 2 - t), V; pr = sorted((fr(0.0), fr(2 * ey))); ch = sorted((fr(0.0), fr(tr))); return dict(b, cx=float(b["cx"] + c * m - s * yc), cy=float(b["cy"] + s * m + c * yc), sx=float(L), sy=float(V)), [[float(-L / 2), float(L / 2), *map(float, pr)], [float(a - m), float(z - m), *map(float, ch)]]
 
 
-def preparar(t, objs, X, IX):
+def preparar(t, objs, X, IX, cams=None):
     """los sofás, con su lado largo y su respaldo donde toca, y la chaise longue (que el detector da como otro sillón) unida al sofá"""
     S = [o for o in objs if o["tipo"] in ("sofa", "sillon")]; P = lambda o: X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
     for o in S:
         if orientar(o, P(o)): t.log(f"{o.get('nombre')}: girado: {o['caja']['sx']:.2f} de largo × {o['caja']['sy']:.2f} de fondo")
+        if cams is not None and CFG.get("sofa_por_fotos", True):
+            try: por_fotos(t, o, cams, X)
+            except Exception as e_: t.log(f"hacia dónde mira el sofá: {e_}")
     for o in sorted(S, key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
         if len(o.get("partes") or []) > 1 or not any(o is q for q in objs): continue
         for q in S:

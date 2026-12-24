@@ -188,6 +188,11 @@ def ejecutar(t):
     CRUDO.clear()
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])
     if CFG.get("partir_escalonados", True): objs = partir_escalonados(t, objs, med)
+    if CFG.get("alturas_medidas", True):                                      # (24 dic, Pol) dónde empieza y dónde acaba de verdad cada mueble: la caja del detector se lleva lo que hay encima
+        try:
+            import alturas
+            z_ = np.load(t.ruta("nube.npz")); alturas.corregir(t, objs, z_["xyz"], z_["n"] if "n" in z_.files else None, med["alto"])
+        except Exception as e_: t.log(f"alturas: {e_}")
     for o in objs: o["caja_vista"] = dict(o["caja"])                          # (24 dic) dónde se vio: luego las sillas se ordenan alrededor de la mesa y sus fotos ya no caerían en su sitio
     B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}; RI_ = []
     if CFG.get("planta_real", True):                                         # (24 dic) la forma y el tamaño de verdad; la caja de medidas.json es más grande a propósito (para detectar)
@@ -412,7 +417,7 @@ def ejecutar(t):
                 for lim, k, sg in ((X0, 0, -1), (X1, 0, 1), (Y0, 1, -1), (Y1, 1, 1)):
                     if abs(d[k]) > 0.5 and np.sign(d[k]) == sg: best = min(best, abs((lim - p[k]) / d[k]))
                 return best
-            o["respaldo"] = 1 if dist_pared(uy) < dist_pared(-uy) else -1
+            o["respaldo"] = 1 if dist_pared(uy) < dist_pared(-uy) else -1; o["respaldo_por"] = "pared"      # de momento: si está en medio de la sala no vale; lo miran sofas.orientar (los puntos altos) y sofas.por_fotos
     puntos = puntos_de_grabacion(t, cams, med)
     if MU: puntos = [q for q in puntos if hb.distancia(q["pos"], MU) > 0.25] or [dict(pos=[*max(((c.C[0], c.C[1]) for c in cams), key=lambda c: hb.distancia(c, MU)), puntos[0]["pos"][2] if puntos else 1.5])]
     import biblioteca
