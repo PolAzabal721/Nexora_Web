@@ -1,5 +1,5 @@
 # Etapa 4: separar los muebles de la nube (lo que no es pared/suelo/techo), medirlos y saber qué son (CLIP)
-import math, os, json
+import math, os, json, re
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -502,6 +502,19 @@ def ejecutar(t):
                 if ok_: objetos.append(dict(q, id=max([o["id"] for o in objetos] + [-1]) + 1, nombre=NOMBRE_ES["mesa"], fuentes=["fotos"], votos_tipo={}, puntos=0, color=[200, 204, 204], estilo="cristal", redonda=bool(max(q["caja"]["sx"], q["caja"]["sy"]) < 1.3 * min(q["caja"]["sx"], q["caja"]["sy"]) and verificador.elegir(f_, {"redonda": "a small round glass table", "cuadrada": "a rectangular glass table"})[0] == "redonda"), mirada=dict(mesa=round(p_, 2))))
             nombres_unicos(objetos)
         except Exception as e_: t.log(f"muebles sin puntos: {e_}")
+    if CFG.get("revisor", False) and hay_propio and os.path.isdir(str(CFG.get("modelo_propio", ""))):   # (24 dic) contar los muebles otra vez, mirando todas las fotos a la vez
+        try:
+            import revisor
+            ix_ = dict(np.load(t.ruta("objetos_idx.npz"))); antes_ = {o["id"] for o in objetos}; objetos = revisor.revisar(t, objetos, cams, med, X, C); nue_ = [o for o in objetos if o["id"] not in antes_]
+            if nue_:
+                if CFG.get("patas_geometria", True): patas_por_geometria(t, nue_, X, C)
+                if CFG.get("recortes", True): vistas_y_recortes(t, [o for o in nue_ if len(o["idx"]) > 60], X)
+            for o in objetos:
+                if o["id"] not in antes_: o["nombre"] = NOMBRE_ES.get(o["tipo"], o["tipo"]); q_ = o.pop("idx"); ix_.update({str(o["id"]): np.array(q_, np.int32)} if len(q_) else {})
+                else: o["nombre"] = re.sub(r" \d+$", "", o["nombre"])
+            np.savez_compressed(t.ruta("objetos_idx.npz"), **{k: v for k, v in ix_.items() if int(k) in {o["id"] for o in objetos}}); nombres_unicos(objetos)
+        except Exception as e_:
+            import traceback; t.log("revisor: " + traceback.format_exc())
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
     # la pared detrás de estas cajas igual que detrás de los muebles
     est_ = list(_QUITADOS)

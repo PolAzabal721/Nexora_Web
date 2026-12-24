@@ -1,0 +1,48 @@
+"""El revisor: de los recuadros de muchas fotos a las cajas 3D, y elegir sin repetir."""
+import os, sys, math, types
+import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banco"))
+import revisor as rv
+
+
+def camara(ang, r=2.6, alto=1.5, a=(0, 0, .45)):
+    C = np.array([r * math.cos(ang), r * math.sin(ang), alto]); z = np.array(a) - C; z = z / np.linalg.norm(z); x = np.cross(z, [0, 0, 1.0]); x /= np.linalg.norm(x); y = np.cross(z, x); R = np.stack([x, y, z])
+    return types.SimpleNamespace(R=R, t=-R @ C, C=C, w=640, h=480, fx=520.0, fy=520.0, cx=320.0, cy=240.0, k1=0, k2=0, p1=0, p2=0, d=dict(escala=1.0))
+
+
+V = rv.Vistas([camara(a) for a in np.linspace(0, 2 * math.pi, 12, endpoint=False)])
+
+
+def vistos(b, l, s=.9):
+    r, _, ok = rv.recuadros(V, b); return [(f, l, s, r[f], np.array([b[0], b[1], (b[5] + b[6]) / 2])) for f in range(12) if ok[f]]
+
+
+def test_la_caja_sale_de_los_recuadros():
+    b = (.1, -.2, 1.2, .7, 0.0, 0.0, .74); D = vistos(b, 14); k = np.arange(len(D)); a = rv.ajustar(V, np.array([d[0] for d in D]), np.array([d[3] for d in D]), np.array([d[2] for d in D]), (.25, 0.0, .4), "table")
+    assert a[1].min() > .9 and np.abs(np.array(a[0])[[0, 1, 2, 3, 6]] - np.array(b)[[0, 1, 2, 3, 6]]).max() < .06
+
+
+def test_dos_sillas_pegadas_son_dos():
+    B = dict(x0=-3, x1=3, y0=-3, y1=3); A = [(-.3, 0, .5, .5, 0.0, 0.0, .85), (.3, 0, .5, .5, 0.0, 0.0, .85)]; E = rv.cajas(V, sum([vistos(b, 13) for b in A], []), B, "chair")
+    assert len(E) == 2 and abs(sorted(e["b"][0] for e in E)[0] + .3) < .06 and abs(sorted(e["b"][0] for e in E)[1] - .3) < .06
+
+
+def test_area_comun_y_pisar():
+    assert abs(rv.pisar((0, 0, 1, 1, 0, 0, 1), (.5, 0, 1, 1, 0, 0, 1))[0] - 1 / 3) < 1e-6 and abs(rv.pisar((0, 0, 2, 2, .3, 0, 1), (0, 0, 1, 1, .3, 0, 1))[1] - 1) < 1e-6
+    assert rv.pisar((0, 0, 1, 1, 0, 0, .9), (0, 0, 1, 1, 0, 1.4, 2.2)) == (0.0, 0.0)   # el armario de arriba no pisa al de abajo
+
+
+def test_elegir_no_repite():
+    G = np.array([[1, 1, 1, 0], [1, 1, .9, 0], [0, 0, 0, 1.0]]); O = np.zeros((3, 3)); O[0, 1] = O[1, 0] = .1; S = rv.elegir(dict(G=G, O=O), np.array([.9, .85, .7])); assert S == [0, 2]
+
+
+def test_los_arboles_se_leen_igual():
+    m = dict(base=0.0, paso=1.0, arboles=[dict(f=[0, -1, -1], t=[.5, -2, -2], i=[1, -1, -1], d=[2, -1, -1], v=[0, -2.0, 2.0])]); p = rv.seguridad(m, np.array([[.2], [.8]])); assert p[0] < .13 and p[1] > .87
+
+
+def test_mezclar_respeta_el_giro_de_la_caja():
+    p = dict(cx=0, cy=0, sx=1.0, sy=.4, yaw=math.pi / 2, z0=0, z1=.8); u = dict(cx=0, cy=0, sx=.4, sy=1.2, yaw=0.0, z0=0, z1=.8); m = rv.mezclar(p, u, "cabinet"); assert abs(m["sx"] - 1.1) < .02 and abs(m["sy"] - .4) < .02 and m["yaw"] == p["yaw"]
+
+
+def test_modelo_guardado():
+    m = rv.modelo(); assert m and m["elegir"]["corte"] > .2 and max(max(a["f"]) for a in m["arboles"]) < len(rv.NOMBRES) + len(rv.MIRADA)

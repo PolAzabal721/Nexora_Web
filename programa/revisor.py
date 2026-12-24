@@ -1,0 +1,390 @@
+# (24 dic) EL REVISOR. El detector ve en las fotos muchos muebles que luego se pierden al montar la casa en 3D (sillas pegadas que se quedan en una, la mesa de debajo de la tele,
+# el puf de al lado del sofá, la mesita metida en el hueco de un sofá en L…). El revisor cuenta los muebles por su cuenta, solo con los recuadros del detector en todas las fotos:
+#   1) junta los recuadros que son el mismo mueble visto desde sitios distintos y busca la caja 3D que, proyectada en cada foto, mejor cae sobre ellos;
+#   2) mira cada caja (las suyas y las del programa): en cuántas fotos se ve, en cuántas la reconoce el detector, si los rayos de las fotos la atraviesan, si hay puntos dentro…;
+#   3) con lo aprendido en casas con los muebles apuntados por Apple (revisor_modelo.json, banco/entreno/aprender_revisor.py), elige las cajas que explican lo que se ve sin repetir ninguna.
+import json, math, os, pickle
+import numpy as np
+
+ID = {0: "cabinet", 1: "refrigerator", 2: "shelf", 3: "stove", 4: "bed", 5: "sink", 6: "washer", 7: "toilet", 8: "bathtub", 9: "oven", 10: "dishwasher", 11: "fireplace", 12: "stool", 13: "chair", 14: "table", 15: "tv_monitor", 16: "sofa"}
+CLS = {"chair": (12, 13), "table": (14,), "sofa": (16,), "cabinet": (0, 2), "bed": (4,), "electro": (1, 3, 6, 9, 10)}
+#        medida típica (largo, ancho), cuánto varía (en logaritmo), altura (típica, cuánto varía) y radio para juntar recuadros
+MED = {"chair": ((.52, .50), .18, (.85, .25), .36), "table": ((1.05, .65), .45, (.62, .25), .55), "sofa": ((1.55, .88), .38, (.80, .20), .65),
+       "cabinet": ((.95, .48), .55, (1.10, .60), .55), "bed": ((1.95, 1.45), .25, (.80, .30), .90), "electro": ((.60, .60), .12, (.95, .40), .42)}
+GR = {"silla": "chair", "mesa": "table", "mesita": "table", "sofa": "sofa", "sillon": "sofa", "armario": "cabinet", "mueble_bajo": "cabinet", "estanteria": "cabinet", "cama": "bed", "electrodomestico": "electro"}
+CASI = {("chair", "sofa"): .7, ("sofa", "chair"): .7, ("sofa", "bed"): .6, ("bed", "sofa"): .6, ("table", "cabinet"): .6, ("cabinet", "table"): .6, ("cabinet", "electro"): .6, ("electro", "cabinet"): .6}
+GRUPO = {l: g for g, L in CLS.items() for l in L}
+
+
+# ------------------------------------------------------------------ cámaras y cajas (todo a la vez, con numpy)
+class Vistas:
+    """las cámaras elegidas, para proyectar de golpe en todas las fotos (en metros)"""
+    CAMPOS = ("R", "t", "f", "c", "k", "wh", "C", "esc")
+
+    def __init__(s, cams):
+        s.R = np.array([c.R for c in cams]); s.t = np.array([c.t for c in cams]); s.f = np.array([[c.fx, c.fy] for c in cams]); s.c = np.array([[c.cx, c.cy] for c in cams]); s.k = np.array([[c.k1, c.k2, c.p1, c.p2] for c in cams])
+        s.wh = np.array([[c.w, c.h] for c in cams], float); s.C = np.array([c.C for c in cams]); s.esc = np.array([float(c.d.get("escala", 1.0)) for c in cams])
+
+    def sub(s, i):
+        q = object.__new__(Vistas)
+        for a in s.CAMPOS: setattr(q, a, getattr(s, a)[i])
+        return q
+
+    def proy(s, X):
+        """X (n,3) → en qué punto de cada foto cae (F,n,2) y a cuántos metros (F,n)"""
+        Y = np.einsum("fij,nj->fni", s.R, X) + s.t[:, None]; z = Y[..., 2]; zz = np.where(z < 1e-3, 1e-3, z); x, y = Y[..., 0] / zz, Y[..., 1] / zz; r2 = np.minimum(x * x + y * y, 3.0); k1, k2, p1, p2 = (s.k[:, i:i + 1] for i in range(4)); ra = 1 + k1 * r2 + k2 * r2 * r2
+        xd = x * ra + 2 * p1 * x * y + p2 * (r2 + 2 * x * x); yd = y * ra + p1 * (r2 + 2 * y * y) + 2 * p2 * x * y
+        return np.stack([s.f[:, :1] * xd + s.c[:, :1], s.f[:, 1:] * yd + s.c[:, 1:]], -1), z * s.esc[:, None]
+
+
+_SX, _SY = np.array([-1, -1, -1, -1, 1, 1, 1, 1]) / 2, np.array([-1, -1, 1, 1, -1, -1, 1, 1]) / 2
+
+
+def esquinas(b):
+    cx, cy, sx, sy, yaw, z0, z1 = b; c, s = math.cos(yaw), math.sin(yaw); x, y = _SX * sx, _SY * sy; return np.stack([cx + c * x - s * y, cy + s * x + c * y, np.array([z0, z1] * 4)], -1)
+
+
+def recuadros(V, b):
+    """la caja b vista en cada foto → recuadro recortado a la foto (F,4), qué parte cae dentro y si está delante"""
+    uv, z = V.proy(esquinas(b)); lo, hi = uv.min(1), uv.max(1); L, A = np.clip(lo, 0, V.wh), np.clip(hi, 0, V.wh); return np.c_[L, A], np.maximum(0, A - L).prod(1) / np.maximum(1e-6, (hi - lo).prod(1)), (z > 0.1).all(1)
+
+
+def iou(a, b):
+    i = np.maximum(0, np.minimum(a[..., 2:], b[..., 2:]) - np.maximum(a[..., :2], b[..., :2])).prod(-1); A, B = np.maximum(0, a[..., 2:] - a[..., :2]).prod(-1), np.maximum(0, b[..., 2:] - b[..., :2]).prod(-1); return i / np.maximum(1e-6, A + B - i)
+
+
+def bx(o): return (o["cx"], o["cy"], o["sx"], o["sy"], o["yaw"], o["z0"], o["z1"])
+
+
+def _planta(b): c, s = math.cos(b[4]), math.sin(b[4]); return np.array([[b[0] + c * x - s * y, b[1] + s * x + c * y] for x, y in ((-b[2] / 2, -b[3] / 2), (b[2] / 2, -b[3] / 2), (b[2] / 2, b[3] / 2), (-b[2] / 2, b[3] / 2))])
+
+
+def _comun(P, Q):
+    """área común de dos polígonos convexos (P recortado por los lados de Q, los dos antihorarios)"""
+    L = [tuple(p) for p in P]
+    for i in range(len(Q)):
+        a, b = Q[i], Q[(i + 1) % len(Q)]; d = lambda p: (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]); S = []
+        for j in range(len(L)):
+            p, q = L[j], L[(j + 1) % len(L)]; dp, dq = d(p), d(q)
+            if dp >= 0: S.append(p)
+            if dp * dq < 0: k = dp / (dp - dq); S.append((p[0] + k * (q[0] - p[0]), p[1] + k * (q[1] - p[1])))
+        L = S
+        if len(L) < 3: return 0.0
+    return abs(sum(L[i][0] * L[(i + 1) % len(L)][1] - L[(i + 1) % len(L)][0] * L[i][1] for i in range(len(L)))) / 2
+
+
+def pisar(a, b):
+    """→ (IoU en planta, parte del pequeño que está dentro del otro); 0 si uno está encima del otro"""
+    if min(a[6], b[6]) - max(a[5], b[5]) < 0.25 * min(a[6] - a[5], b[6] - b[5]) or math.hypot(a[0] - b[0], a[1] - b[1]) > (math.hypot(a[2], a[3]) + math.hypot(b[2], b[3])) / 2: return 0.0, 0.0
+    i = _comun(_planta(a), _planta(b)); A, B = a[2] * a[3], b[2] * b[3]; return i / max(1e-6, A + B - i), i / max(1e-6, min(A, B))
+
+
+# ------------------------------------------------------------------ 1) de los recuadros a las cajas
+def lejos(V, X, celda=16):
+    """a cuántos metros está lo más cercano en cada casilla de cada foto (inf si no hay nada)"""
+    uv, z = V.proy(X); D = []
+    for f in range(len(z)):
+        n, m = int(V.wh[f, 0] // celda + 1), int(V.wh[f, 1] // celda + 1); q = (z[f] > 0.05) & (uv[f] >= 0).all(1) & (uv[f] < V.wh[f]).all(1); c = (uv[f][q] / celda).astype(int); a = np.full(n * m, np.inf); np.minimum.at(a, c[:, 1] * n + c[:, 0], z[f][q]); D.append(a.reshape(m, n))
+    return uv, z, D
+
+
+def situar(V, X, rec, uv, z, DZ, celda=16):
+    """cada recuadro (f, clase, nota, caja) → el punto 3D de lo que se ve en su centro, en primer plano (o None)"""
+    out = []; por = {}
+    for d in rec: por.setdefault(d[0], []).append(d)
+    for f, L in por.items():
+        q = np.where((z[f] > 0.05) & (uv[f] >= 0).all(1) & (uv[f] < V.wh[f]).all(1))[0]; c = (uv[f][q] / celda).astype(int); q = q[z[f][q] < DZ[f][c[:, 1], c[:, 0]] * 1.06 + 0.03]; u = uv[f][q]
+        for _, l, s, b in L:
+            m, h = (b[:2] + b[2:]) / 2, (b[2:] - b[:2]) / 2; j = q[(np.abs(u - m) < h * 0.72).all(1)]
+            if len(j) < 8: out.append((f, l, s, b, None)); continue
+            d = np.linalg.norm(X[j] - V.C[f], axis=1); o = np.argsort(d); d, j = d[o], j[o]; hi = np.searchsorted(d, d + 0.45); k = np.where(hi - np.arange(len(d)) >= max(6, 0.22 * len(d)))[0]   # primer plano: el tramo más cercano con bastantes puntos
+            out.append((f, l, s, b, np.median(X[j[k[0]:hi[k[0]]]], 0) if len(k) else np.median(X[j], 0)))
+    return out
+
+
+def ajustar(V, F, Q, S, p, gr, ini=None, peso=0.35):
+    """la caja que, vista en las fotos F, mejor cae sobre los recuadros Q (nota S), sin alejarse mucho de lo que mide un mueble así ni del punto p → (caja, IoU de cada foto) o None"""
+    from scipy.optimize import least_squares
+    (la, an), sg, (hz, shz), _ = MED[gr]; W = V.sub(F); w = np.sqrt(S)[:, None]; esc = np.maximum(20, (Q[:, 2:] - Q[:, :2]).mean(1))[:, None] * 0.12; mu = np.log([la, an]); mejor = None; alto = 2 if gr != "cabinet" else 1
+
+    def caja(x): return (x[0], x[1], math.exp(x[2]), math.exp(x[3]), 0.0, x[4], x[4] + math.exp(x[5]))
+
+    def res(x):
+        r, _, ok = recuadros(W, caja(x)); e = ((r - Q) / esc) * w; e[~ok] = 3.0; e = e.ravel(); a, b = max(x[2], x[3]), min(x[2], x[3])
+        z = x[4] / 0.05 if gr != "cabinet" else (x[4] / 0.15 if x[4] < 0.6 else (x[4] - 1.4) / 0.2 + 1 / peso)   # apoyado en el suelo, o colgado
+        return np.concatenate([np.sign(e) * np.sqrt(2 * (np.sqrt(1 + e * e) - 1)), peso * np.array([(a - mu[0]) / sg * 2, (b - mu[1]) / sg * 2, z, (x[4] + math.exp(x[5]) - hz) / shz * alto, (x[0] - p[0]) / 0.35, (x[1] - p[1]) / 0.35])])
+    if ini is not None: I = [[ini[0], ini[1], math.log(max(0.1, ini[2])), math.log(max(0.1, ini[3])), ini[5], math.log(max(0.1, ini[6] - ini[5]))]]
+    else:
+        I = [[p[0], p[1], a, b, 0.0, math.log(hz)] for a, b in (((mu[0], mu[1]), (mu[1], mu[0])) if mu[0] - mu[1] > 0.1 else ((mu[0], mu[1]),))]
+        if gr == "cabinet" and p[2] > 1.25: I += [[*i[:4], 1.4, math.log(0.75)] for i in I]
+    for x0 in I:
+        try: r = least_squares(res, x0, method="trf", max_nfev=40, x_scale=[0.2, 0.2, 0.2, 0.2, 0.1, 0.2])
+        except Exception: continue
+        if mejor is None or r.cost < mejor[1]: mejor = (caja(r.x), r.cost)
+    return None if mejor is None else (mejor[0], iou(recuadros(W, mejor[0])[0], Q))
+
+
+def cajas(V, dets, B, gr, smin=0.35, nmin=2, vueltas=2):
+    """los muebles de un grupo que explican sus recuadros → [dict(b, iou, n, s, vis)]"""
+    from scipy.optimize import linear_sum_assignment
+    r = MED[gr][3]; K = sorted((d for d in dets if d[1] in CLS[gr] and d[2] >= smin and d[4] is not None and B["x0"] - 0.6 < d[4][0] < B["x1"] + 0.6 and B["y0"] - 0.6 < d[4][1] < B["y1"] + 0.6), key=lambda d: -d[2]); U = []
+    for d in K:                                                               # el mismo mueble dos veces en la misma foto
+        if not any(q[0] == d[0] and iou(q[3][None], d[3][None])[0] > 0.6 for q in U): U.append(d)
+    K = U; cen, mi = [], []
+    for k, d in enumerate(K):                                                 # cada recuadro, con el grupo que tiene al lado (dos de la misma foto son dos muebles)
+        for j in sorted(range(len(cen)), key=lambda j: np.hypot(*(cen[j][:2] - d[4][:2])))[:4]:
+            if np.hypot(*(cen[j][:2] - d[4][:2])) > r: j = None; break
+            if any(K[m][0] == d[0] for m in mi[j]): continue
+            mi[j].append(k); cen[j] = np.median([K[m][4] for m in mi[j]], 0); break
+        else: j = None
+        if j is None: cen.append(np.array(d[4])); mi.append([k])
+    otra = True
+    while otra:                                                               # grupos vecinos que nunca salen juntos: el mismo
+        otra = False
+        for a in range(len(mi)):
+            for b in range(a + 1, len(mi)):
+                if mi[a] and mi[b] and np.hypot(*(cen[a][:2] - cen[b][:2])) < 0.8 * r:
+                    fa, fb = {K[m][0] for m in mi[a]}, {K[m][0] for m in mi[b]}
+                    if len(fa & fb) <= 0.1 * min(len(fa), len(fb)): mi[a] += mi[b]; mi[b] = []; cen[a] = np.median([K[m][4] for m in mi[a]], 0); otra = True
+    FF, QQ, SS = np.array([d[0] for d in K], int), np.array([d[3] for d in K]).reshape(-1, 4), np.array([d[2] for d in K]); E = []
+    for j in range(len(mi)):
+        if len({K[m][0] for m in mi[j]}) < nmin: continue
+        k = np.array(mi[j][:40]); a = ajustar(V, FF[k], QQ[k], SS[k], cen[j], gr)
+        if a: E.append(dict(b=a[0]))
+    for _ in range(vueltas):                                                  # reparto de los recuadros entre las cajas y otra vez a ajustar
+        if not E: break
+        R = [recuadros(V, e["b"]) for e in E]; suyos = [[] for _ in E]; N = []
+        for f in np.unique(FF):
+            i = np.where(FF == f)[0]; M = np.array([iou(R[a][0][f][None], QQ[i]) if R[a][2][f] and R[a][1][f] > 0.15 else np.zeros(len(i)) for a in range(len(E))])
+            for a, b in zip(*linear_sum_assignment(-M)):
+                if M[a, b] > 0.3: suyos[a].append(i[b])
+        for e, k, q in zip(E, suyos, R):
+            if len(k) < nmin: continue
+            k = np.array(k); k = k[np.argsort(-SS[k])][:40]; a = ajustar(V, FF[k], QQ[k], SS[k], e["b"][:2], gr, ini=e["b"])
+            if a: N.append(dict(b=a[0], iou=float(np.average(a[1], weights=SS[k])), n=int((a[1] > 0.45).sum()), s=float(SS[k].mean()), ns=float(SS[k][a[1] > 0.45].sum())))
+        E = []
+        for e in sorted(N, key=lambda e: -e["ns"]):
+            if not any(pisar(e["b"], q["b"])[0] > 0.45 for q in E): E.append(e)
+    return E
+
+
+# ------------------------------------------------------------------ 2) qué se sabe de cada caja
+NOMBRES = ["del_programa", *CLS, "fuerza", "l_fuerza", "fotos", "l_fotos", "visible", "razon", "me_max", "me_3", "me_media", "angulo", "distancia", "da", "pasa", "rayos", "relleno", "tapa", "encima", "otro_igual", "otro_distinto", "clase", "otra_clase",
+           "t_largo", "t_ancho", "l_largo", "l_ancho", "z0", "z1", "alto", "a_la_pared", "fuera", "iou", "nota", "n", "candidatas",
+           "a_mesa", "a_sofa", "sillas_cerca", "a_silla", "peso"]
+# preguntas de la mirada de cerca (SigLIP2): lo que puede ser un recorte
+PREGUNTAS = {"chair": ["a chair", "an office chair", "a stool", "a bar stool", "an armchair"], "table": ["a dining table", "a coffee table", "a side table", "a desk", "a glass table"], "sofa": ["a sofa", "a corner sofa", "an ottoman or footstool"],
+             "cabinet": ["a cabinet", "a wardrobe with doors", "kitchen base cabinets with a countertop", "wall-mounted kitchen cupboards", "a chest of drawers", "a sideboard", "a built-in closet", "a kitchen island"], "shelf": ["a bookcase full of things", "a wall shelf"],
+             "bed": ["a bed"], "electro": ["a refrigerator", "an oven", "a stove", "a washing machine", "a dishwasher", "a kitchen range hood", "a microwave"], "puerta": ["an open door", "a closed interior door", "a doorway with a door frame", "a shower door"],
+             "pared": ["a plain painted wall", "the corner of a wall", "a tiled wall", "a ceiling", "the floor of a room"], "espejo": ["a mirror on the wall"], "ventana": ["a window", "a curtain", "a window blind"], "bano": ["a bathroom sink", "a toilet", "a bathtub"],
+             "tele": ["a television", "a computer monitor"], "otro": ["a radiator", "a fireplace", "a piano", "a staircase", "a plant in a pot", "a lamp", "a cardboard box", "a pile of clothes", "a rug", "a picture on the wall", "boxes and clutter"]}
+MIRADA = list(PREGUNTAS)
+
+
+def vale(gr, l): return 1.0 if l in CLS[gr] else CASI.get((gr, GRUPO.get(l)), 0.0)
+
+
+def mirar(V, dets, X, B, K, uv, z, DZ, celda=16):
+    """K: cajas candidatas (dict con tipo, medidas y «de»: P del programa, U del revisor) → dict con lo que explica cada una (G), cómo se pisan (O) y sus rasgos (F)"""
+    n, nf = len(K), len(DZ); ff, ll, ss = np.array([d[0] for d in dets], int), np.array([d[1] for d in dets], int), np.array([d[2] for d in dets], float); bb = np.array([d[3] for d in dets], float).reshape(-1, 4); gr = [GR[o["tipo"]] for o in K]
+    T = {h: np.array([vale(h, l) for l in range(len(ID))]) for h in CLS}; Q, VIS, F = np.zeros((n, len(dets)), np.float32), np.zeros((n, nf), np.float32), []; b_ = [bx(o) for o in K]; REC = []
+    for a, b in enumerate(b_):
+        r, fr, ok = recuadros(V, b); REC.append((r, ok))
+        if len(dets): Q[a] = np.where(ok[ff], iou(r[ff], bb), 0)
+        zz = V.proy(esquinas(b))[1]
+        for f in np.where(ok & (fr > 0.3))[0]:
+            x0, y0, x1, y1 = (r[f] / celda).astype(int); w = DZ[f][y0:y1 + 1, x0:x1 + 1]; w = w[np.isfinite(w)]; VIS[a, f] = fr[f] * (float((w > zz[f].min() * 0.92 - 0.1).mean()) if len(w) > 3 else 0.5)
+    G = np.stack([ss * T[h][ll] * np.clip((Q[a] - 0.35) / 0.4, 0, 1) for a, h in enumerate(gr)]) if n and len(dets) else np.zeros((n, len(dets))); me = np.zeros((n, nf)); O, I = np.zeros((n, n)), np.zeros((n, n))
+    for f in range(nf):
+        i = ff == f
+        if i.any() and n: me[:, f] = G[:, i].max(1)
+    for a in range(n):
+        for c in range(a + 1, n):
+            u, m = pisar(b_[a], b_[c]); I[a, c] = I[c, a] = u
+            if {gr[a], gr[c]} != {"chair", "table"}: O[a, c] = O[c, a] = m     # (una silla metida bajo la mesa es lo normal)
+    for a, (o, b, h) in enumerate(zip(K, b_, gr)):
+        v = VIS[a]; ok = np.where(me[a] > 0.25)[0]; cen = np.array([b[0], b[1], (b[5] + b[6]) / 2]); d = cen - V.C[ok]; l = np.maximum(1e-6, np.linalg.norm(d, axis=1)); d = d / l[:, None]; ang = float(np.degrees(np.arccos(np.clip((d @ d.T).min(), -1, 1)))) if len(ok) > 1 else 0.0; dist = float(np.median(l)) if len(ok) else 9.0
+        zz = V.proy(esquinas(b))[1]; H = [0.0, 0.0, 0.0]
+        for f in np.argsort(-v)[:24]:                                         # ¿las miradas dan en la caja, o la atraviesan y siguen?
+            if v[f] < 0.15 or not REC[a][1][f]: continue
+            x0, y0, x1, y1 = REC[a][0][f]; mx, my = (x1 - x0) * 0.18, (y1 - y0) * 0.18; w = DZ[f][int((y0 + my) / celda):int((y1 - my) / celda) + 1, int((x0 + mx) / celda):int((x1 - mx) / celda) + 1]; w = w[np.isfinite(w)]
+            if len(w) < 4: continue
+            lo, hi = zz[f].min(), zz[f].max(); H[0] += float(((w > lo * 0.95 - 0.08) & (w < hi * 1.03 + 0.1)).mean()); H[1] += float((w >= hi * 1.03 + 0.1).mean()); H[2] += 1
+        c, s = math.cos(b[4]), math.sin(b[4]); p = X[(np.abs(X[:, 0] - b[0]) < 0.6 * (b[2] + b[3]) + 0.1) & (np.abs(X[:, 1] - b[1]) < 0.6 * (b[2] + b[3]) + 0.1)] - cen; lx, ly = c * p[:, 0] + s * p[:, 1], -s * p[:, 0] + c * p[:, 1]; q = (np.abs(lx) < b[2] / 2 + 0.04) & (np.abs(ly) < b[3] / 2 + 0.04); lx, ly, zq = lx[q], ly[q], p[q, 2] + cen[2]
+        ncel = max(1.0, (b[2] / 0.08 + 1) * (b[3] / 0.08 + 1)); cel = lambda m_: len(np.unique(np.floor(np.c_[lx[m_], ly[m_]] / 0.08).astype(int), axis=0)) / ncel if m_.any() else 0.0; m1 = (zq > b[5] + 0.08) & (zq < b[6] + 0.06)
+        ot = [I[a, k] for k in range(n) if K[k]["de"] != o["de"] and gr[k] == h] + [0.0]; od = [I[a, k] for k in range(n) if K[k]["de"] != o["de"] and gr[k] != h] + [0.0]; Gx = {g_: float((ss * np.isin(ll, CLS[g_]) * np.clip((Q[a] - 0.35) / 0.4, 0, 1)).sum()) for g_ in CLS}; mio, otra = Gx[h], max(x for g_, x in Gx.items() if g_ != h)
+        (la, an), sg = MED[h][:2]; l1, l2 = math.log(max(0.05, b[2], b[3])), math.log(max(0.05, min(b[2], b[3]))); sup, nfo, nv = float(G[a].sum()), int(len(ok)), float(v.sum()); nn = max(1.0, H[2]); me_ = np.sort(me[a])
+        F.append([o["de"] == "P", *(h == g_ for g_ in CLS), sup, math.log1p(sup), nfo, math.log1p(nfo), nv, nfo / max(1.0, nv), float(me_[-1]) if nf else 0.0, float(me_[-3:].mean()) if nf else 0.0, float((me[a] * v).sum() / max(0.5, nv)), ang, dist, H[0] / nn, H[1] / nn, H[2],
+                  cel(m1), cel(np.abs(zq - b[6]) < 0.06), min(3.0, float(((zq > b[6] + 0.12) & (zq < b[6] + 0.5)).sum()) / max(1, m1.sum())), max(ot), max(od), mio / (mio + otra + 0.3), otra, (l1 - math.log(la)) / sg, (l2 - math.log(an)) / sg, l1, l2, b[5], b[6], max(0.05, b[6] - b[5]),
+                  min(abs(b[0] - B["x0"]), abs(B["x1"] - b[0]), abs(b[1] - B["y0"]), abs(B["y1"] - b[1])), max(0, B["x0"] - b[0], b[0] - B["x1"], B["y0"] - b[1], b[1] - B["y1"]), o.get("iou", 0.5), o.get("s", 0.5), o.get("n", 0), n])
+    F = np.array(F, float).reshape(n, len(NOMBRES) - 5); F = np.c_[F, vecinos(K, gr, G)]
+    return dict(K=K, gr=gr, G=G, O=O, I=I, F=F, VIS=VIS, me=me, ll=ll, ss=ss, ff=ff, Q=Q)
+
+
+def vecinos(K, gr, G):
+    """las sillas van con una mesa, la mesita con el sofá…: a qué distancia está lo que suele ir al lado, y cuánto se ve esta caja comparada con las más vistas de la casa"""
+    n = len(K); gr = np.array(gr); sup = G.sum(1); xy = np.array([[o["cx"], o["cy"]] for o in K]).reshape(n, 2); C = np.zeros((n, 5)); alto = np.sort(sup)[-3:].mean() if n else 1.0
+    for a in range(n):
+        d = np.hypot(*(xy - xy[a]).T); d[a] = 99; me, so, si = ((gr == h) & (sup > 2) for h in ("table", "sofa", "chair")); C[a] = [d[me].min() if me.any() else 9.0, d[so].min() if so.any() else 9.0, (d[si] < 1.3).sum(), d[si].min() if si.any() else 9.0, sup[a] / max(1.0, alto)]
+    return C
+
+
+def miradas(t, cams, r, cuales=None, n=2):
+    """cada caja, recortada en sus dos mejores fotos y puesta derecha: ¿a qué se parece? → (cajas, MIRADA) con la probabilidad de cada cosa (−1 si no se ha mirado)"""
+    import torch, verificador as ve
+    from PIL import Image
+    V = r["V"]; M = ve._siglip(); L = [q for k in MIRADA for q in PREGUNTAS[k]]; I, de = [], []; S = np.full((len(r["K"]), len(MIRADA)), -1.0)
+    if "stx_revisor" not in M: M["stx_revisor"] = M["sp"](text=["This is a photo of " + q + "." for q in L], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+    for a in (range(len(r["K"])) if cuales is None else cuales):
+        q, _, _ = recuadros(V, bx(r["K"][a])); ar = (q[:, 2:] - q[:, :2]).prod(1) / V.wh.prod(1); v = r["VIS"][a] * np.sqrt(np.minimum(ar, 0.45)) * (1 + 0.5 * np.minimum(1, r["me"][a])); E = []
+        for f in np.argsort(-v):
+            if v[f] <= 0 or len(E) == n: break
+            if all(abs(f - e) > 3 for e in E): E.append(int(f))
+        for f in E:
+            c = cams[f]; k = ve.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); p = ve.girar_caja(tuple(q[f]), c.w, c.h, k); H, W = im.shape[:2]; m = 0.15 * max(p[2] - p[0], p[3] - p[1]); x = [int(max(0, p[0] - m)), int(max(0, p[1] - m)), int(min(W, p[2] + m)), int(min(H, p[3] + m))]
+            if min(x[2] - x[0], x[3] - x[1]) >= 16: I.append(Image.fromarray(im[x[1]:x[3], x[0]:x[2]].copy())); de.append(a)
+    P = []
+    for i in range(0, len(I), 16):
+        with torch.no_grad(): P.append(M["sm"](input_ids=M["stx_revisor"], **M["sp"](images=I[i:i + 16], return_tensors="pt").to(M["sdev"])).logits_per_image.softmax(-1).cpu().numpy())
+    if not P: return S
+    P = np.concatenate(P); de = np.array(de); i0 = 0; T = np.zeros((len(P), len(MIRADA)))
+    for j, k in enumerate(MIRADA): T[:, j] = P[:, i0:i0 + len(PREGUNTAS[k])].sum(1); i0 += len(PREGUNTAS[k])
+    for a in np.unique(de): S[a] = T[de == a].mean(0)
+    return S
+
+
+# ------------------------------------------------------------------ 3) elegir
+_MOD = {}
+
+
+def modelo(ruta=None):
+    ruta = ruta or os.path.join(os.path.dirname(os.path.abspath(__file__)), "revisor_modelo.json")
+    if ruta not in _MOD: _MOD[ruta] = json.load(open(ruta, encoding="utf8")) if os.path.exists(ruta) else None
+    return _MOD[ruta]
+
+
+def seguridad(m, F):
+    """probabilidad de que cada caja sea un mueble de verdad: suma de árboles pequeños (nodo: rasgo, corte, izquierda, derecha, valor)"""
+    z = np.full(len(F), float(m["base"]))
+    for A in m["arboles"]:
+        f, t, i, d, v = (np.array(A[k]) for k in ("f", "t", "i", "d", "v")); n = np.zeros(len(F), int)
+        while True:
+            h = f[n] >= 0
+            if not h.any(): break
+            n = np.where(h, np.where(F[np.arange(len(F)), np.maximum(f[n], 0)] <= t[n], i[n], d[n]), n)
+        z += float(m["paso"]) * v[n]
+    return 1 / (1 + np.exp(-z))
+
+
+def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
+    """de más segura a menos, sin pisarse y restando lo que ya explican las elegidas"""
+    n = len(pr); G, O = r["G"], r["O"]; tot = G.sum(1); cur = np.zeros(G.shape[1]); S = []; libre = np.ones(n, bool)
+    while libre.any():
+        nuevo = np.where(tot < 0.5, 1.0, np.maximum(G - cur[None], 0).sum(1) / np.maximum(1e-6, tot)); v = pr * (1 - repetir * (1 - nuevo)); v[~libre] = -1; a = int(v.argmax())
+        if v[a] < corte: break
+        S.append(a); libre[a] = False; cur = np.maximum(cur, G[a]); libre &= O[a] < pisado
+    return S
+
+
+TIPO = {"chair": "silla", "table": "mesa", "sofa": "sofa", "cabinet": "armario", "bed": "cama", "electro": "electrodomestico"}
+
+
+def candidatas(V, rec, X, B, objetos):
+    """cajas del programa + cajas del revisor. rec: recuadros (f, clase, nota, caja)"""
+    uv, z, DZ = lejos(V, X); dets = situar(V, X, rec, uv, z, DZ); K = [dict(tipo=o["tipo"], **{k: float(o["caja"][k]) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}, de="P", obj=o) for o in objetos if o["tipo"] in GR]
+    for gr in CLS:
+        for e in cajas(V, dets, B, gr): b = e["b"]; K.append(dict(tipo=TIPO[gr], cx=float(b[0]), cy=float(b[1]), sx=float(b[2]), sy=float(b[3]), yaw=0.0, z0=float(b[5]), z1=float(b[6]), de="U", iou=e["iou"], n=e["n"], s=e["s"]))
+    return dict(mirar(V, dets, X, B, K, uv, z, DZ), V=V)
+
+
+# ------------------------------------------------------------------ dentro del programa
+def recuadros_de(t, cams, minimo=0.1):
+    """el detector propio, sin máscaras y con exigencia muy baja, en todas las fotos elegidas (con caché) → [(nº de foto, clase, nota, caja en píxeles de la foto)]"""
+    import torch
+    from PIL import Image
+    import etapa_objetos as eo
+    from comun import CFG
+    from transformers import RTDetrImageProcessor, RTDetrV2ForObjectDetection
+    ruta = str(CFG.get("modelo_propio", "")); fi = f"{os.path.basename(ruta)}|{len(cams)}|{cams[0].nombre}|{cams[-1].nombre}"; ca = t.ruta("recuadros_rt.pkl"); D = pickle.load(open(ca, "rb")) if os.path.exists(ca) else {}
+    if D.get("firma") != fi:
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+        if "rtdetr" in eo._MODELOS: pr, m = eo._MODELOS["rtdetr"][:2]
+        else: pr, m = RTDetrImageProcessor.from_pretrained(ruta), RTDetrV2ForObjectDetection.from_pretrained(ruta).to(dev).eval()
+        L = []
+        for i in range(0, len(cams), 4):
+            im = [Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB") for c in cams[i:i + 4]]
+            with torch.no_grad(): R = pr.post_process_object_detection(m(**pr(images=im, return_tensors="pt").to(dev)), threshold=minimo, target_sizes=torch.tensor([[c.h, c.w] for c in cams[i:i + 4]]))
+            L += [[(int(l), round(float(s), 3), [round(float(x), 1) for x in b]) for l, s, b in zip(q["labels"], q["scores"], q["boxes"])] for q in R]
+        D = dict(firma=fi, L=L); pickle.dump(D, open(ca, "wb"))
+    return [(f, l, s, np.array(b, float)) for f, L in enumerate(D["L"]) for l, s, b in L if s >= 0.2]
+
+
+def recto(o): return abs(math.remainder(o["yaw"], math.pi / 2)) < 0.09
+
+
+def _aabb(o):
+    c, s = abs(math.cos(o["yaw"])), abs(math.sin(o["yaw"])); hx, hy = (o["sx"] * c + o["sy"] * s) / 2, (o["sx"] * s + o["sy"] * c) / 2; return np.array([o["cx"] - hx, o["cx"] + hx, o["cy"] - hy, o["cy"] + hy, o["z0"], o["z1"]])
+
+
+def mezclar(p, u, gr):
+    """el mismo mueble medido con la nube (p) y con los recuadros de las fotos (u): la media de las dos medidas se parece más a la real que cualquiera de ellas (81 casas de Apple)"""
+    k = {"sofa": 0.75, "chair": 0.25}.get(gr, 0.5)
+    if not recto(p):                                                          # girado: se queda con su giro y se centra un poco
+        d = {k_: float(p[k_]) for k_ in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}; d["cx"] += 0.5 * (u["cx"] - p["cx"]); d["cy"] += 0.5 * (u["cy"] - p["cy"])
+        if gr == "chair": m = (u["sx"] + u["sy"]) / 2; d["sx"], d["sy"] = 0.4 * p["sx"] + 0.6 * m, 0.4 * p["sy"] + 0.6 * m
+        d["z1"] = 0.5 * (p["z1"] + u["z1"]); return d
+    a = k * _aabb(p) + (1 - k) * _aabb(u); lado = abs(math.sin(p["yaw"])) > 0.5; sx, sy = a[1] - a[0], a[3] - a[2]
+    return dict(cx=float(a[0] + a[1]) / 2, cy=float(a[2] + a[3]) / 2, sx=float(sy if lado else sx), sy=float(sx if lado else sy), yaw=float(p["yaw"]), z0=float(a[4]), z1=float(a[5]))
+
+
+def tipo_de(o, r, a):
+    """qué clase de mueble es una caja del revisor"""
+    gr = r["gr"][a]; alto, l, w = o["z1"], max(o["sx"], o["sy"]), min(o["sx"], o["sy"])
+    if gr == "cabinet":
+        s = {c: float((r["ss"] * (r["ll"] == c) * np.clip((r["Q"][a] - 0.35) / 0.4, 0, 1)).sum()) for c in (0, 2)}; return "estanteria" if s[2] > 1.2 * s[0] else ("mueble_bajo" if alto < 1.05 and o["z0"] < 0.4 else "armario")
+    if gr == "table": return "mesita" if l < 0.62 and alto < 0.65 else "mesa"
+    if gr == "sofa": return "sillon" if l < 1.2 else "sofa"
+    return TIPO[gr]
+
+
+def revisar(t, objetos, cams, med, X, C, guardar=False):
+    """→ la lista de muebles revisada: quita los que las fotos no respaldan, añade los que faltaban y afina las medidas de los demás"""
+    from comun import CFG
+    import etapa_objetos as eo
+    m = modelo(); guardar = guardar or CFG.get("revisor_guardar"); Xs = X[::max(1, len(X) // 150000)].astype(float); todas = cams[::max(1, round(len(cams) / int(CFG.get("revisor_fotos", 180))))]; rec = recuadros_de(t, todas)
+
+    def datos(paso, mirada):
+        sel = todas[::paso]; r = candidatas(Vistas(sel), [(f // paso, l, s, b) for f, l, s, b in rec if f % paso == 0], Xs, med["caja"], objetos); r["fotos"] = len(sel)
+        if mirada and r["K"] and CFG.get("revisor_mirada", True):
+            try: r["S"] = miradas(t, sel, r)
+            except Exception as e_: t.log(f"revisor sin mirada de cerca: {e_}")
+        return r
+    if guardar: q = datos(1, True); pickle.dump({k: ([{a: b for a, b in o.items() if a != "obj"} for o in v] if k == "K" else v) for k, v in q.items() if k != "V"}, open(t.ruta("revisor_datos.pkl"), "wb"))
+    if m is None: t.log("revisor: falta revisor_modelo.json"); return objetos
+    paso = max(1, round(len(todas) / int(m.get("fotos", 90)))); r = q if guardar and paso == 1 else datos(paso, bool(m.get("mirada"))); K = r["K"]   # tantas fotos como cuando aprendió
+    if not K: return objetos
+    F = np.c_[r["F"], r["S"]] if m.get("mirada") and r.get("S") is not None else r["F"]; pr = seguridad(m if not m.get("mirada") or r.get("S") is not None else m["sin_mirada"], F); S = elegir(r, pr, **m["elegir"]); quedan = {id(K[a]["obj"]): a for a in S if K[a]["de"] == "P"}; out = []; fuera = []; nuevos = 0
+    pareja = lambda a: max((b for b in range(len(K)) if K[b]["de"] != K[a]["de"] and r["gr"][b] == r["gr"][a] and r["I"][a, b] > 0.25), key=lambda b: r["G"][b].sum(), default=None)
+    for o in objetos:
+        if o["tipo"] not in GR: out.append(o); continue
+        a = quedan.get(id(o))
+        if a is None: fuera.append(o); continue
+        b = pareja(a)
+        if b is not None and CFG.get("revisor_mezcla", True): o["caja"].update(mezclar(K[a], K[b], r["gr"][a]))
+        o["seguridad"] = round(float(pr[a]), 2); out.append(o)
+    sig = max([o["id"] for o in objetos] + [-1]) + 1
+    for a in S:
+        if K[a]["de"] == "P": continue
+        o = K[a]; q = None; b = max((b for b in range(len(K)) if K[b]["de"] == "P" and r["gr"][b] == r["gr"][a] and any(K[b]["obj"] is f for f in fuera) and (r["I"][a, b] > 0.2 or r["O"][a, b] > 0.45)), key=lambda b: r["I"][a, b], default=None)
+        if b is not None and max(K[b]["sx"], K[b]["sy"]) < 1.6 * max(o["sx"], o["sy"]): q = K[b]["obj"]   # es uno que ya estaba, mejor medido: conserva sus puntos, sus fotos y su estilo (si el de antes eran dos juntos, no)
+        cj = {k: float(o[k]) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}
+        if q is not None: q["caja"].update(mezclar(K[b], cj, r["gr"][a]) if r["I"][a, b] > 0.4 else cj); q["seguridad"] = round(float(pr[a]), 2); out.append(q); fuera = [f for f in fuera if f is not q]; continue
+        c, s = math.cos(cj["yaw"]), math.sin(cj["yaw"]); p = X - [cj["cx"], cj["cy"], 0]; den = np.where((np.abs(c * p[:, 0] + s * p[:, 1]) < cj["sx"] / 2 + 0.02) & (np.abs(-s * p[:, 0] + c * p[:, 1]) < cj["sy"] / 2 + 0.02) & (X[:, 2] > max(0.04, cj["z0"] - 0.02)) & (X[:, 2] < cj["z1"] + 0.03))[0]
+        tp = tipo_de(o, r, a); n = dict(id=sig, tipo=tp, nombre=eo.NOMBRE_ES.get(tp, tp), fuentes=["revisor"], confianza=round(float(pr[a]), 2), seguridad=round(float(pr[a]), 2), detecciones=int(o["n"]), votos_tipo={}, puntos=int(len(den)), caja=cj, color=[int(v) for v in np.median(C[den], 0)] if len(den) > 20 else [170, 165, 158], idx=den.tolist()); sig += 1; nuevos += 1
+        if len(den) > 60:
+            try: eo.colores_detalle(n, X, C)
+            except Exception: pass
+        out.append(n)
+    if fuera or nuevos: t.log(f"revisor: {nuevos} muebles nuevos (" + ", ".join(o["nombre"] for o in out if o.get("fuentes") == ["revisor"]) + f"); quitados {len(fuera)} (" + ", ".join(o.get("nombre", o["tipo"]) for o in fuera) + ")")
+    for o in fuera: eo._QUITADOS.append(dict(o["caja"]))
+    return out
