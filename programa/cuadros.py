@@ -107,3 +107,31 @@ def cambia(cams, origen, eu, up, an, al, normal, px=90):
         if len(I) == 5: break
     N = [np.corrcoef(I[a][1].ravel(), I[b][1].ravel())[0, 1] for a in range(len(I)) for b in range(a) if I[a][1].std() > 2 and I[b][1].std() > 2]
     return (float(np.median(N)) if N else None), len(I)
+
+
+def anillo(im, vista, px, margen):
+    """(24 dic) de qué color sale la pared justo alrededor del cuadro, en esa misma foto → color o None"""
+    h, w = im.shape[:2]; k = max(3, int(0.6 * margen * px)); m = np.zeros((h, w), bool); m[:k] = m[-k:] = True; m[:, :k] = m[:, -k:] = True; m &= vista
+    if m.sum() < 0.25 * 2 * k * (h + w): return None
+    q = np.asarray(im)[m].astype(float); c = np.median(q, 0); z = np.abs(q - c).max(1) < 0.22 * max(40.0, c.max())
+    return [float(v) for v in np.median(q[z], 0)] if z.mean() > 0.5 else None
+
+
+def con_luz(im, ganancia):
+    """la lámina, llevada a la luz de la pared ya medida (lo muy claro se aprieta en vez de quemarse)"""
+    x = np.asarray(im, np.float32) / 255; x = np.where(x > 0.04045, ((x + 0.055) / 1.055) ** 2.4, x / 12.92) * np.asarray(ganancia, np.float32); x = np.where(x > 0.75, 0.75 + 0.25 * (1 - np.exp(-(x - 0.75) / 0.25)), x)
+    return (255 * np.clip(np.where(x > 0.0031308, 1.055 * np.maximum(x, 1e-6) ** (1 / 2.4) - 0.055, 12.92 * x), 0, 1)).round().astype(np.uint8)
+
+
+def a_la_luz(paredes, ruta):
+    """(24 dic) un cuadro fotografiado a contraluz salía pardo sobre una pared ya blanca: lo que haya que aclarar la pared de alrededor en esa foto, se aclara también el cuadro. ruta(nombre) → archivo de su lámina"""
+    n = 0; lin = lambda c: np.array([((v / 255 + 0.055) / 1.055) ** 2.4 if v > 10.3 else v / 255 / 12.92 for v in np.maximum(np.asarray(c, float), 3)])
+    for w in paredes:
+        for c in w.get("cuadros") or []:
+            a = c.pop("_anillo", None)
+            if not a or not w.get("color_liso") or w.get("pieza") or w.get("franja") and (c["z0"] + c["z1"]) / 2 > w["franja"]["z"]: continue
+            g_ = lin(w["color_liso"]) / lin(a); g_ = np.maximum(g_ / max(1.0, g_.max() / 6.0), 0.45)      # si hay que aclarar demasiado, se aclara menos pero sin perder el tono
+            if np.abs(np.log(g_)).max() < 0.12: continue
+            f = ruta(c["textura"]); Image.fromarray(con_luz(np.asarray(Image.open(f).convert("RGB")), g_)).save(f, quality=94); n += 1
+            if c.get("marco") and max(c["marco"]) > 60: c["marco"] = [int(v) for v in con_luz(np.array([[c["marco"]]], np.uint8), g_)[0, 0]]
+    return n

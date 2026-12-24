@@ -137,12 +137,28 @@ def mesa_pro(o, ex, ey, z0, z1):
     return P
 
 
+def piel(n, c, gastada=1.0):
+    """(24 dic) piel: brillo suave y desigual, poro fino y arrugas largas y finas como las que deja el uso"""
+    m = mat(n, c, rough=0.40, coat=0.14, pbr="cuero_blanco", pbr_color=False, pbr_tile=0.42, pbr_normal=0.7); nt = m.node_tree
+    if nt.nodes.get("ARRUGAS"): return m
+    L = nt.links.new; b = next(q for q in nt.nodes if q.type == "BSDF_PRINCIPLED"); tc = nt.nodes.new("ShaderNodeTexCoord"); su = None
+    for esc_, det, dist, fz in ((4.2, 3.0, 1.6, 0.55), (13.0, 4.0, 0.9, 0.35)):   # crestas: donde el ruido cruza su mitad sale una arruga
+        nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = esc_; nz.inputs["Detail"].default_value = det; nz.inputs["Distortion"].default_value = dist; L(tc.outputs["Object"], nz.inputs["Vector"])
+        r = nt.nodes.new("ShaderNodeMath"); r.operation = "SUBTRACT"; r.inputs[1].default_value = 0.5; L(nz.outputs[0], r.inputs[0]); a = nt.nodes.new("ShaderNodeMath"); a.operation = "ABSOLUTE"; L(r.outputs[0], a.inputs[0])
+        k = nt.nodes.new("ShaderNodeMapRange"); k.inputs["From Min"].default_value = 0.0; k.inputs["From Max"].default_value = 0.075; k.inputs["To Min"].default_value = 0.0; k.inputs["To Max"].default_value = fz; k.interpolation_type = "SMOOTHSTEP"; L(a.outputs[0], k.inputs["Value"])
+        if su is None: su = k.outputs[0]
+        else: q = nt.nodes.new("ShaderNodeMath"); q.operation = "ADD"; L(su, q.inputs[0]); L(k.outputs[0], q.inputs[1]); su = q.outputs[0]
+    bp = nt.nodes.new("ShaderNodeBump"); bp.name = "ARRUGAS"; bp.inputs["Strength"].default_value = 0.36 * gastada; bp.inputs["Distance"].default_value = 0.005; L(su, bp.inputs["Height"]); nr = b.inputs["Normal"]
+    if nr.is_linked: L(nr.links[0].from_socket, bp.inputs["Normal"])
+    L(bp.outputs[0], nr); return m
+
+
 # ------------------------------------------------------------------ sofá (recto o en L) acolchado, con cabezales y cojines de colores reales
 def sofa_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"
     cols = o.get("colores") or [o["color"]]
     tela = cols[0]
-    te_ = o.get("tela"); TELA = mat(f"{nm}_tela", tela, img=te_["img"], tile=(te_["m"], te_["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(tela, te_["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te_ else \
+    te_ = o.get("tela"); TELA = piel(f"{nm}_piel", tela) if o.get("material") == "piel" else mat(f"{nm}_tela", tela, img=te_["img"], tile=(te_["m"], te_["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(tela, te_["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te_ else \
         mat(f"{nm}_tela", tela, rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8) if "tela_sofa" in BIB else \
         mat(f"{nm}_tela", tela, img=tex("tela_sofa.jpg"), tile=(0.30, 0.30), rough=0.9, sheen=0.6, bump=0.25, tint=tinte(tela, (177, 171, 158)))
     COJ = [mat(f"{nm}_cojin{k}", c, rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8) for k, c in enumerate(cols[1:4] or [tela])]

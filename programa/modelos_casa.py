@@ -311,17 +311,22 @@ def silla_madera(o, ex, ey, z0, z1):
 
 
 def silla_oficina(o, ex, ey, z0, z1):
-    nm = f"obj{o['id']}"; T_ = mat(nm + "_tela", o["color"], rough=0.95, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.2, pbr_normal=0.7)
-    NE = mat("plastico_negro", (26, 26, 28), rough=0.45); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); hs = z0 + 0.47; z1 = max(z1, hs + 0.38)
+    """giratoria de cinco ruedas; (24 dic) con brazos si los lleva, con reposacabezas si es alta, de piel o de tela, y la base negra o de aluminio según se vea"""
+    nm = f"obj{o['id']}"; T_ = piel(nm + "_piel", o["color"]) if o.get("material") == "piel" else mat(nm + "_tela", o["color"], rough=0.95, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.2, pbr_normal=0.7); cp = o.get("color_patas") or (30, 30, 32)
+    NE = mat("plastico_negro", (26, 26, 28), rough=0.45); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); BA = mat("aluminio_silla", (196, 197, 199), metal=1.0, rough=0.32) if sum(cp[:3]) > 330 and max(cp[:3]) - min(cp[:3]) < 40 else NE; hs = z0 + 0.47; z1 = min(z0 + 1.32, max(z1, hs + 0.38))
     w = min(max(ex, 0.23), 0.27); P = [cil(nm + "_piston", (0, 0, z0 + 0.09), (0, 0, hs - 0.05), 0.022, CR), cil(nm + "_funda", (0, 0, z0 + 0.08), (0, 0, z0 + 0.24), 0.032, NE)]
     for k in range(5):
         a = 2 * math.pi * k / 5 + 0.3; x, y = 0.30 * math.cos(a), 0.30 * math.sin(a)
-        P.append(cil(nm + "_brazo", (0, 0, z0 + 0.12), (x, y, z0 + 0.075), 0.026, NE, r1=0.014))
+        P.append(cil(nm + "_brazo", (0, 0, z0 + 0.12), (x, y, z0 + 0.075), 0.026, BA, r1=0.014))
         for s in (-1, 1):
             dx, dy = -math.sin(a) * 0.014 * s, math.cos(a) * 0.014 * s; P.append(cil(nm + "_rueda", (x + dx * 0.35, y + dy * 0.35, z0 + 0.028), (x + dx, y + dy, z0 + 0.028), 0.028, NE, seg=20))
     P.append(blando_pro(nm + "_asiento", -w, w, -w, w * 0.92, hs - 0.05, hs + 0.045, T_, 0.05, 0.004, 0.08)); P.append(caja(nm + "_bajo", -w * 0.6, w * 0.6, -w * 0.6, w * 0.6, hs - 0.075, hs - 0.045, NE, bev=0.01))
-    alto = z1 - hs; r = blando_pro(nm + "_resp", -w * 0.92, w * 0.92, -0.035, 0.035, -alto * 0.42, alto * 0.42, T_, 0.05, 0.004, 0.08); r.location = (0, w + 0.03, hs + alto * 0.57); r.rotation_euler = (math.radians(-9), 0, 0)
-    P += [r, cil(nm + "_soporte", (0, w * 0.5, hs - 0.06), (0, w + 0.05, hs - 0.02), 0.018, NE), cil(nm + "_soporte", (0, w + 0.05, hs - 0.03), (0, w + 0.075, hs + alto * 0.5), 0.018, NE)]
+    alto = z1 - hs; cab = z1 - z0 > 1.16; hr = alto * (0.40 if not cab else 0.34); r = blando_pro(nm + "_resp", -w * 0.92, w * 0.92, -0.035, 0.035, -hr, hr, T_, 0.05, 0.004, 0.08); r.location = (0, w + 0.03, hs + 0.07 + hr); r.rotation_euler = (math.radians(-9), 0, 0); P.append(r)
+    if cab: q = blando_pro(nm + "_cabeza", -w * 0.70, w * 0.70, -0.04, 0.04, -alto * 0.10, alto * 0.10, T_, 0.05, 0.004, 0.05); q.location = (0, w + 0.03 + 0.16 * alto, z1 - alto * 0.10); q.rotation_euler = (math.radians(-9), 0, 0); P += [q, cil(nm + "_soporte", (0, w + 0.05 + 0.08 * alto, hs + 0.07 + 1.5 * hr), (0, w + 0.05 + 0.15 * alto, z1 - alto * 0.12), 0.016, NE)]
+    P += [cil(nm + "_soporte", (0, w * 0.5, hs - 0.06), (0, w + 0.05, hs - 0.02), 0.018, NE), cil(nm + "_soporte", (0, w + 0.05, hs - 0.03), (0, w + 0.075, hs + alto * 0.5), 0.018, NE)]
+    if not o.get("sin_brazos", True):
+        for s in (-1, 1):
+            x = s * (w + 0.045); P += [blando_pro(nm + "_codo", x - 0.030, x + 0.030, -w * 0.62, w * 0.55, hs + 0.205, hs + 0.232, NE, 0.012, 0.0), cil(nm + "_poste", (x, -w * 0.30, hs + 0.21), (x, -w * 0.10, hs - 0.055), 0.013, BA), cil(nm + "_poste", (x, w * 0.35, hs + 0.21), (x, -w * 0.05, hs - 0.055), 0.013, BA), cil(nm + "_poste", (x, -w * 0.08, hs - 0.055), (s * w * 0.5, -w * 0.08, hs - 0.06), 0.013, BA)]
     return P
 
 
@@ -353,6 +358,7 @@ def butaca_pro(o, ex, ey, z0, z1):
 def tejido(o, nm, color, **kw):
     """la tapicería: si en las fotos se vio con dibujo, su propia tela (tejida con trozos de foto); si no, el lino de la biblioteca teñido con su color"""
     te = o.get("tela")
+    if o.get("material") == "piel": return piel(nm + "_piel", color)
     if te: return mat(nm + "_tela", color, img=te["img"], tile=(te["m"], te["m"]), rough=0.92, sheen=0.4, tint=tinte_lineal(color, te["color"], 1.0), pbr="tela_cojin", pbr_tile=0.3, pbr_normal=0.6)
     return mat(nm + "_tela", color, **{**dict(rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.3, pbr_normal=0.8), **kw})
 
@@ -699,9 +705,21 @@ def rodapie_alto(n, L, huecos, z0, H, m, mol):
     return P
 
 
+def moldura_pared(n, L, huecos, z, alto, m, tipo="alta", H=2.6):
+    """(24 dic) listón con su perfil a una altura de la pared (cortado en puertas y ventanas), o la escayola en curva del rincón con el techo"""
+    if tipo == "techo": h = min(0.16, max(0.05, H - z + alto / 2)); PF = [(0, -h), (-0.010, -h), (-0.014, -0.90 * h)] + [(-0.014 - (0.86 * h - 0.014) * (1 - math.cos(a)), -0.90 * h + (0.90 * h - 0.012) * math.sin(a)) for a in [math.pi / 2 * i / 7 for i in range(1, 8)]] + [(-h, -0.010), (-h, 0), (0, 0)]; z = H - 0.0005
+    else: a = alto / 2; PF = [(0, -a), (-0.008, -a), (-0.011, -0.55 * a), (-0.017, -0.35 * a), (-0.024, 0.10 * a), (-0.024, 0.42 * a), (-0.018, 0.70 * a), (-0.010, a), (0, a)]
+    P = []; x = 0.0
+    for u0, u1 in sorted((max(0, h_[0] - 0.05), min(L, h_[1] + 0.05)) for h_ in huecos if h_[2] - 0.04 < (z if tipo != "techo" else H - 0.05) < h_[3] + 0.04) + [(L, L)]:
+        if u0 - x > 0.03:
+            k = len(PF); V = [(q, y, z + t) for q in (x, u0) for y, t in PF]; P.append(malla(n, V, [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)] + [tuple(range(k))[::-1], tuple(range(k, 2 * k))], [m]))
+        x = max(x, u1)
+    return P
+
+
 def sofa_recto(o, ex, ey, z0, z1):
     """(24 dic) sofá o sillón de una pieza: faldón, brazos, respaldo con su armazón y un cojín de respaldo por plaza; los cojines del asiento se parten donde se parten en la foto"""
-    nm = f"obj{o['id']}"; cols = o.get("colores") or [o["color"]]; te = o.get("tela"); TELA = mat(f"{nm}_tela", cols[0], img=te["img"], tile=(te["m"], te["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(cols[0], te["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te else mat(f"{nm}_tela", cols[0], rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8)
+    nm = f"obj{o['id']}"; cols = o.get("colores") or [o["color"]]; te = o.get("tela"); TELA = piel(f"{nm}_piel", cols[0]) if o.get("material") == "piel" else mat(f"{nm}_tela", cols[0], img=te["img"], tile=(te["m"], te["m"]), rough=0.9, sheen=0.5, tint=tinte_lineal(cols[0], te["color"], 1.0), pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.6) if te else mat(f"{nm}_tela", cols[0], rough=0.9, sheen=0.6, pbr="tela_sofa", pbr_color=True, pbr_tile=0.35, pbr_normal=0.8)
     d = o.get("sofa") or {}; sgn = o.get("respaldo", 1); fondo = 2 * ey; L = 2 * ex; alto = z1 - z0; yf = ey if sgn > 0 else -ey; Y = lambda a, b: (yf - b, yf - a) if sgn > 0 else (yf + a, yf + b)
     zb = z0 + min(0.20, max(0.05, d.get("z_faldon", 0.07))); zs = z0 + min(0.36, max(zb - z0 + 0.10, d.get("z_asiento", min(0.30, alto * 0.33)))); za = min(z0 + 0.54, max(z0 + 0.40, zs + 0.155)); z1 = max(z1, za + 0.22); ab = 0.20 if L > 1.5 else 0.16 if L > 1.05 else 0.12; ha = min(z1 - 0.06, za + 0.17); P = []
     P.append(blando_pro(f"{nm}_faldon", -ex + 0.015, ex - 0.015, *Y(0.02, fondo - 0.03), zb, zs + 0.01, TELA, 0.022, 0.002)); P.append(blando_pro(f"{nm}_armazon", -ex + 0.03, ex - 0.03, *Y(0.0, 0.15), zb + 0.02, z1 - 0.045, TELA, 0.055, 0.003))
@@ -762,8 +780,12 @@ def lampara_segun(o, ex, ey, z0, z1):
     r = min(0.23 if mesa else 0.26, max(0.12, min(ex, ey) if min(ex, ey) > 0.08 else max(ex, ey) * 0.7)); hp = min(0.32, alto * (0.42 if mesa else 0.22)); c = o.get("color", (236, 230, 220))
     ME = mat("metal_lampara", (190, 184, 174), metal=1.0, rough=0.22); PT = mat(f"{nm}_pantalla", c, emit=0.9 if sum(c) > 480 else 0.25, rough=0.85); z = zb + alto - hp; rb = r * (0.62 if mesa else 0.52); k = alto - hp - 0.03
     VI = mat("cristal_lampara", (236, 242, 242), rough=0.02, transm=1.0); CP = mat(nm + "_cuerpo", o.get("color_cuerpo", (226, 222, 214)), rough=0.25, coat=0.5) if cu == "ceramica" else acabado(nm + "_cuerpo_mad", o.get("color_cuerpo", (150, 108, 70)), madera=True) if cu == "madera" else ME
-    P = [torno(nm + "_base", [(0, 0), (rb, 0), (rb, 0.012), (rb * 0.82, 0.022), (0.012, 0.03)], ME if cu != "madera" else CP, c=(0, 0, zb), seg=40), cil(nm + "_mastil", (0, 0, zb + 0.02), (0, 0, z + hp * 0.5), 0.007 if cu == "cristal" or mesa else 0.012, ME if cu != "madera" else CP)]
-    if mesa: P.append(torno(nm + "_cuerpo", [(0.016, 0.0), (0.040, k * 0.10), (0.030, k * 0.30), (0.052, k * 0.72), (0.030, k * 0.86), (0.012, k * 0.92)] if cu == "cristal" else [(0.012, 0.0), (0.045, k * 0.12), (0.062, k * 0.38), (0.04, k * 0.68), (0.014, k * 0.85), (0.010, k)], VI if cu == "cristal" else CP, c=(0, 0, zb + 0.03), seg=8 if cu == "cristal" else 32))
+    if cu == "tripode":                                                       # (24 dic) tres patas de madera que se abren desde su cabezal
+        MP = acabado(nm + "_patas_mad", o.get("color_cuerpo", (168, 128, 88)), madera=True); zt = zb + max(0.35 * alto, k - 0.06); ab = min(0.30, max(0.12, 0.24 * alto)); P = [torno(nm + "_cabezal", [(0, 0), (0.034, 0), (0.040, 0.05), (0.018, 0.07), (0, 0.07)], mat("negro_lampara", (30, 30, 32), rough=0.4), c=(0, 0, zt - 0.03), seg=28), cil(nm + "_mastil", (0, 0, zt), (0, 0, z + hp * 0.5), 0.008, ME)]
+        for i in range(3): a = 2 * math.pi * i / 3 + 0.5; P.append(cil(nm + "_pata", (0.026 * math.cos(a), 0.026 * math.sin(a), zt + 0.01), (ab * math.cos(a), ab * math.sin(a), zb), 0.014, MP, r1=0.011))
+    else: P = [torno(nm + "_base", [(0, 0), (rb, 0), (rb, 0.012), (rb * 0.82, 0.022), (0.012, 0.03)], ME if cu != "madera" else CP, c=(0, 0, zb), seg=40), cil(nm + "_mastil", (0, 0, zb + 0.02), (0, 0, z + hp * 0.5), 0.007 if cu == "cristal" or mesa else 0.012, ME if cu != "madera" else CP)]
+    if cu == "tripode": pass
+    elif mesa: P.append(torno(nm + "_cuerpo", [(0.016, 0.0), (0.040, k * 0.10), (0.030, k * 0.30), (0.052, k * 0.72), (0.030, k * 0.86), (0.012, k * 0.92)] if cu == "cristal" else [(0.012, 0.0), (0.045, k * 0.12), (0.062, k * 0.38), (0.04, k * 0.68), (0.014, k * 0.85), (0.010, k)], VI if cu == "cristal" else CP, c=(0, 0, zb + 0.03), seg=8 if cu == "cristal" else 32))
     elif cu == "cristal": n_ = max(6, int(k / 0.075)); P.append(esferas(nm + "_cuentas", [(0, 0, zb + 0.05 + (k - 0.04) * (i + 0.5) / n_, 1.0) for i in range(n_)], min(0.040, k / n_ * 0.5), VI, seg=16))
     elif cu == "madera": P.append(cil(nm + "_palo", (0, 0, zb + 0.02), (0, 0, z + 0.02), 0.019, CP, r1=0.014))
     rt = 0.91 if o.get("pantalla", "recta") == "recta" else 0.66; P.append(torno(nm + "_pantalla", [(r, 0), (r * rt, hp), (r * rt - 0.002, hp), (r - 0.002, 0), (r, 0)], PT, c=(0, 0, z), seg=48))

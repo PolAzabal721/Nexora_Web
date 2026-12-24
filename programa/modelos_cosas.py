@@ -57,6 +57,8 @@ def cosa(k, d):
         elif w > 0.10:                                                        # un cuenco grande en una mesa: fruta
             FR = [(204, 62, 40), (226, 160, 40), (120, 150, 52), (222, 196, 70)]
             for i in range(6): r = min(0.037, w * 0.30); a = 2 * math.pi * i / 5; q = (0, 0, h * 0.62 + r * 1.05) if i == 5 else (w * 0.46 * math.cos(a), w * 0.46 * math.sin(a), h * 0.42 + r); P.append(torno(nm + "_fruta", [(0, -r)] + [(r * math.sin(b), -r * math.cos(b)) for b in [math.pi * j / 12 for j in range(1, 12)]] + [(0, r * 0.92)], mat(f"fruta{(i + k) % 4}", FR[(i + k) % 4], rough=0.35, coat=0.2), c=q, seg=24))
+    elif t == "papelera":                                                     # (24 dic) cubo algo más ancho por arriba, hueco
+        P = [torno(nm, [(0, 0.004), (0.80 * w, 0), (w, h), (w - 0.004, h), (0.80 * w - 0.004, 0.008), (0.001, 0.008)], mat(nm, c, rough=0.4, coat=0.2, metal=0.7 if max(c) - min(c) < 16 and 110 < sum(c) / 3 < 200 else 0.0), seg=40)]
     elif t == "cesta":
         MI = acabado(nm, c if es_madera(c) else (178, 140, 96), madera=True) if not viva or es_madera(c) else mat(nm, c, rough=0.8); e = 0.012; P = [caja(nm + "_fondo", -w * 0.86, w * 0.86, -f * 0.86, f * 0.86, 0, 0.012, MI)]
         for j in range(max(3, int(h / 0.028))): z = 0.014 * 1.0 + j * h / max(3, int(h / 0.028)); q = 0.86 + 0.14 * z / h; g_ = h / max(3, int(h / 0.028)) * 0.52; P += [cil(nm + "_mimbre", (sx * w * q, -f * q, z + g_), (sx * w * q, f * q, z + g_), g_, MI, seg=10) for sx in (-1, 1)] + [cil(nm + "_mimbre", (-w * q, sy * f * q, z + g_), (w * q, sy * f * q, z + g_), g_, MI, seg=10) for sy in (-1, 1)]

@@ -302,6 +302,10 @@ for p in E["paredes"]:
     if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos, RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
     for k_, q_ in enumerate(p.get("galerias") or []): en_pared([ob_ for ob_ in galeria_tela(f"galeria_{p['nombre']}_{k_}", q_["u1"] - q_["u0"], q_["z0"], q_["z1"], tuple(q_["color"]))], [p["a"][0] + (p["b"][0] - p["a"][0]) / L_ * q_["u0"], p["a"][1] + (p["b"][1] - p["a"][1]) / L_ * q_["u0"]], p["b"])
     for k_, q_ in enumerate(p.get("paneles") or []): en_pared([caja(f"panel_{p['nombre']}_{k_}", q_["u0"], q_["u1"], -0.012, 0, q_["z0"], q_["z1"], mat(f"panel_{p['nombre']}_{k_}", tuple(q_["color"]), rough=0.12, coat=0.6), bev=0.002)], p["a"], p["b"])
+    if not p.get("pieza"):                                                    # (24 dic) molduras a media pared, de colgar cuadros y escayola del techo (molduras.py)
+        for k_, q_ in enumerate(E.get("molduras") or []):
+            if p.get("franja") and abs(p["franja"]["z"] - q_["z"]) < 0.12: continue
+            en_pared(moldura_pared(f"moldura_{p['nombre']}_{k_}", L_, huecos, q_["z"], q_["alto"], acabado("moldura_mad", q_["madera"]) if q_.get("madera") else RODAPIE, q_["tipo"], H), p["a"], p["b"])
     if p.get("franja"):   # pared a dos colores, con su moldura
         fz = p["franja"]["z"]; mf = mat("franja", tuple(p["franja"]["color"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
         en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])

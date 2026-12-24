@@ -418,8 +418,9 @@ ESTILOS = {
 _CLIP = {}
 
 
-def estilos_clip(t, objs):
-    import torch
+def estilos_clip(t, objs, cams=None, X=None):
+    """de qué estilo es cada mueble, por sus fotos. (24 dic) mira hasta tres vistas y hace la media: con una sola, una silla de oficina vista por el asiento parecía tapizada"""
+    import torch, verificador
     from transformers import CLIPModel, CLIPProcessor
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     if not _CLIP:
@@ -427,10 +428,15 @@ def estilos_clip(t, objs):
     out = {}
     for o in objs:
         T_ = ESTILOS.get(o["tipo"]); r = t.ruta("recortes", "obj%02d.jpg" % o["id"])
-        if not T_ or not os.path.exists(r): continue
+        if not T_: continue
+        I_ = [Image.open(r).convert("RGB")] if os.path.exists(r) else []
+        if cams is not None and X is not None and CFG.get("estilo_vistas", 3) > 1:
+            try: I_ += [f[0] for f in verificador.recortes(cams, o, X, n=int(CFG.get("estilo_vistas", 3)))]
+            except Exception as e_: t.log(f"{o.get('nombre')}: vistas para el estilo: {e_}")
+        if not I_: continue
         tx = [(k, s) for k, L in T_.items() for s in L]
         with torch.no_grad():
-            e = _CLIP["p"](text=["a photo of " + s for _, s in tx], images=[Image.open(r).convert("RGB")], return_tensors="pt", padding=True).to(dev); pr = _CLIP["m"](**e).logits_per_image.softmax(-1)[0].cpu().numpy()
+            e = _CLIP["p"](text=["a photo of " + s for _, s in tx], images=I_, return_tensors="pt", padding=True).to(dev); pr = _CLIP["m"](**e).logits_per_image.softmax(-1).mean(0).cpu().numpy()
         d = {k: float(sum(p for (q, _), p in zip(tx, pr) if q == k)) for k in T_}; out[o["id"]] = d
     return out
 
@@ -444,6 +450,7 @@ def decidir_estilo(o, d, P=None):
         elif b["z1"] < 0.62 and not d: return "taburete"
         if (b["z1"] < 0.74 and corto >= 0.36 or corto >= 0.54 and b["z1"] < 0.92 and d.get("butaca", 0) > 0.25) and d.get("tapizada", 0) + d.get("butaca", 0) > 0.6: return "butaca"   # tapizada y baja (una silla de comedor pasa de 80 cm), o ancha
         d.setdefault("madera", 0.01)
+        if d.get("oficina", 0) < 0.5 and max([v for k, v in d.items() if k != "oficina"] or [0]) > 0.18: d["oficina"] = 0      # (24 dic) una silla normal delante de un escritorio se le parece: con dudas, no
     if o["tipo"] in ("mesa", "mesita"):
         if corto / max(larg, 1e-3) < 0.82: d["redonda"] = 0
         elif P is not None:                                                  # planta del tablero: el círculo ocupa el 78 % de su caja, el cuadrado casi todo
@@ -462,12 +469,27 @@ def decidir_estilo(o, d, P=None):
 def con_o_sin_brazos(t, objs):
     """(24 dic) las butacas, ¿llevan brazos? Lo dice SigLIP mirando su foto"""
     import torch, verificador
-    B_ = [o for o in objs if o["tipo"] == "silla" and o.get("estilo") == "butaca" and os.path.exists(t.ruta("recortes", "obj%02d.jpg" % o["id"]))]
+    B_ = [o for o in objs if o["tipo"] == "silla" and o.get("estilo") in ("butaca", "oficina") and os.path.exists(t.ruta("recortes", "obj%02d.jpg" % o["id"]))]
     if not B_: return
-    M = verificador._siglip(); TX = ["an upholstered chair without armrests", "a slipper chair with a curved back and no arms", "an armchair with armrests", "a tub armchair"]; x = M["sp"](text=[f"This is a photo of {q}." for q in TX], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+    M = verificador._siglip(); TX = ["an upholstered chair without armrests", "a slipper chair with a curved back and no arms", "an armchair with armrests", "a tub armchair", "an office chair without armrests", "a small swivel desk chair with no arms", "an office chair with armrests", "an executive office chair with arms"]; x = M["sp"](text=[f"This is a photo of {q}." for q in TX], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
     with torch.no_grad(): z = M["sm"](input_ids=x, **M["sp"](images=[Image.open(t.ruta("recortes", "obj%02d.jpg" % o["id"])).convert("RGB") for o in B_], return_tensors="pt").to(M["sdev"])).logits_per_image.cpu().numpy().astype(float)
-    p = np.exp(z - z.max(1, keepdims=True)); p = p[:, :2].sum(1) / p.sum(1)
-    for o, q in zip(B_, p): o["sin_brazos"] = bool(q > 0.55); t.log(f"{o.get('nombre')}: butaca {'sin' if o['sin_brazos'] else 'con'} brazos ({q:.2f})")
+    p = []
+    for o, q in zip(B_, z): k = 4 if o["estilo"] == "oficina" else 0; q = np.exp(q[k:k + 4] - q[k:k + 4].max()); p.append(float(q[:2].sum() / q.sum()))
+    for o, q in zip(B_, p): o["sin_brazos"] = bool(q > 0.55); t.log(f"{o.get('nombre')}: {o['estilo']} {'sin' if o['sin_brazos'] else 'con'} brazos ({q:.2f})")
+
+
+def de_que_es(t, objs, tipos=("sofa", "sillon")):
+    """(24 dic) sofás, sillones, butacas y sillas tapizadas: ¿piel o tela? Un sofá de piel dibujado como si fuera de lino no se parece en nada: la piel brilla y se arruga"""
+    import torch, verificador
+    B_ = [o for o in objs if o["tipo"] in tipos and (o["tipo"] != "silla" or o.get("estilo") in ("butaca", "tapizada", "oficina")) and os.path.exists(t.ruta("recortes", "obj%02d.jpg" % o["id"]))]
+    if not B_: return
+    M = verificador._siglip(); n_ = {"sofa": "sofa", "sillon": "armchair", "silla": "chair"}; TX = [f"a {k}" for q in ("sofa", "armchair", "chair") for k in (f"shiny leather {q}", f"worn leather {q}", f"fabric upholstered {q}", f"velvet {q}", f"{q} covered with a blanket", f"linen {q}")]
+    x = M["sp"](text=[f"This is a photo of {q}." for q in TX], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"])
+    with torch.no_grad(): z = M["sm"](input_ids=x, **M["sp"](images=[Image.open(t.ruta("recortes", "obj%02d.jpg" % o["id"])).convert("RGB") for o in B_], return_tensors="pt").to(M["sdev"])).logits_per_image.cpu().numpy().astype(float)
+    for o, q in zip(B_, z):
+        k = ("sofa", "sillon", "silla").index(o["tipo"]) * 6; q = np.exp(q[k:k + 6] - q[k:k + 6].max()); q = float(q[:2].sum() / q.sum())
+        if q > 0.62: o["material"] = "piel"; o.pop("tela", None)
+        t.log(f"{o.get('nombre')}: {'piel' if q > 0.62 else 'tela'} ({q:.2f})")
 
 
 def colores_silla(o, P, Q, gan=None):
@@ -664,7 +686,7 @@ def franjas(im, vista, quitar, H, px=160):
         elif mejor and abs(f - mejor[0]) <= 0.03 * mejor[0] and r - mejor[2] == 1: mejor = (mejor[0], mejor[1], r)
     if mejor:
         r = (mejor[1] + mejor[2] + 1) // 2; q = per[r + 3:h - 2]; q = q[np.isfinite(q[:, 0])]
-        if len(q) > 3 and np.median(np.abs(q - np.median(q, 0)).mean(1)) < 0.45 * mejor[0]: rod = dict(alto=round(z(r), 3), color=[int(v) for v in np.median(q, 0)])
+        if len(q) > 3 and np.median(np.abs(q - np.median(q, 0)).mean(1)) < 0.45 * mejor[0]: rod = dict(alto=round(z(r), 3), color=[int(v) for v in np.median(q, 0)], largo=round(float(np.median(n[r + 3:h - 2])) / px, 2))
     alt = [r for r in range(int(0.02 * h), int(0.34 * h)) if np.isfinite(dif[r])]
     if len(alt) > 0.2 * h:
         g_ = np.array([dif[r] for r in alt]); cor = [i for i in range(8, len(alt) - 8) if np.median(g_[:i]) > 24 and np.median(g_[i:]) < 14 and np.median(g_[max(0, i - 6):i]) > 18]
@@ -860,7 +882,7 @@ def suelo_de_verdad(t, esc, cams):
     if CFG.get("suelo_como_nube", True): li &= ma.como_la_nube(im, X, np.load(t.ruta("nube.npz"))["rgb"], B, px)
     T, n = ma.mejores_trozos(im, li, px, manda=True); S = esc["suelo"]; col = S.get("color")
     P = su.tipo_de_suelo(F, T, px)
-    if AL_: P["moqueta"] *= 0.15                                              # una alfombra con su borde encima: debajo casi nunca hay moqueta, y es la alfombra lo que el modelo está viendo
+    if AL_: P["moqueta"] *= 0.5                                              # una alfombra con su borde encima: debajo casi nunca hay moqueta, y es la alfombra lo que el modelo está viendo
     tipo = max(P, key=P.get)
     if T:                                                                     # el color, del material que más se repite (sin lo más oscuro, que es sombra)
         q = np.concatenate([z.reshape(-1, 3) for z in T]).astype(float); l_ = q.mean(1); col = np.median(q[(l_ >= np.percentile(l_, 35)) & (l_ <= np.percentile(l_, 90))], 0); m_ = col.mean(); col = [int(x) for x in m_ + (col - m_) * min(1.0, 0.62 * m_ / max(1.0, col.max() - col.min()))]
@@ -985,7 +1007,7 @@ def lamparas(t, esc):
 
 LAMPARAS = {"plafon": ["a flush mount ceiling light"], "pantalla": ["a pendant lamp with a fabric shade", "a pendant lamp with a metal shade"], "globo": ["a glass globe pendant lamp"], "farol": ["a paper lantern lamp"], "arana": ["a crystal chandelier with candle arms"], "cesta": ["a round crystal bead basket chandelier", "a glowing crystal bowl ceiling lamp"],
             "brazos": ["a chandelier with several arms and small lampshades"], "ventilador": ["a ceiling fan with lights"], "focos": ["a bar of ceiling spotlights"], "tulipas": ["a ceiling lamp with several glass shades on a bar"]}
-CUERPOS = {"cristal": ["a lamp with a crystal glass stem"], "metal": ["a lamp with a thin metal pole"], "madera": ["a lamp with a wooden base"], "ceramica": ["a lamp with a ceramic base"]}
+CUERPOS = {"tripode": ["a tripod floor lamp with three legs"], "cristal": ["a lamp with a crystal glass stem"], "metal": ["a lamp with a thin metal pole"], "madera": ["a lamp with a wooden base"], "ceramica": ["a lamp with a ceramic base"]}
 PANTALLAS = {"recta": ["a lamp with a cylindrical drum shade"], "conica": ["a lamp with a conical shade"]}
 
 
@@ -1077,6 +1099,13 @@ def repartir_pinturas(paredes, largo):
     for g_ in G:
         o_ = sorted([w for w in g_ if max(w["_crudo"]) < 247] or g_, key=lambda w: sum(w["_crudo"])); ac = np.cumsum([largo(w) for w in o_]); c = list(o_[int(np.searchsorted(ac, ac[-1] * float(CFG.get("pintura_clara", 0.66))))]["_crudo"])      # (24 dic) la misma pintura en la pared en sombra sale más oscura: manda una bien iluminada, sin llegar a la quemada
         for w in g_: w["_crudo"] = list(c); w["color_liso"] = pintura(c)
+    if len(G) > 1:                                                            # (24 dic) un trozo corto de pared (la jamba de un mirador, un rincón) a contraluz sale mucho más oscuro: con el mismo matiz, es la pintura de las demás
+        P_ = max(G, key=lambda g_: sum(largo(w) for w in g_)); mz = lambda c: (lambda l_: l_ - l_.mean())(np.log(np.maximum(np.array(c, float), 6)))
+        for g_ in G:
+            if g_ is P_ or sum(largo(w) for w in g_) > 1.3 or sum(g_[0]["_crudo"]) > sum(P_[0]["_crudo"]): continue
+            a_, b_ = mz(P_[0]["_crudo"]), mz(g_[0]["_crudo"])
+            if np.abs(b_).max() < 0.22 and np.abs(a_ - b_).max() < 0.16:
+                for w in g_: w["_crudo"] = list(P_[0]["_crudo"]); w["color_liso"] = pintura(w["_crudo"])
     if G:
         c = max(G, key=lambda g_: sum(largo(w) for w in g_))[0]["_crudo"]
         for w in paredes:
@@ -1336,15 +1365,23 @@ def ejecutar(t, esc, cams, crudo):
             import techos
             techos.poner(t, esc, cams, cajas_en_frente)
         except Exception as e_: t.log(f"lámparas del techo: {e_}")
+    if CFG.get("de_pie", True):                                              # y las de pie, las plantas grandes, cestas, papeleras y cuadros apoyados en el suelo
+        try:
+            import de_pie
+            de_pie.poner(t, esc, cams, cajas_en_frente)
+        except Exception as e_: t.log(f"de pie en el suelo: {e_}")
     objs = esc["objetos"]
     pts = lambda o: X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
     est = {}
     if CFG.get("detalle_estilos", True):
-        try: est = estilos_clip(t, objs)
+        try: est = estilos_clip(t, objs, cams, X)
         except Exception as e_: t.log(f"estilos: {e_}")
     if CFG.get("lamparas_estilo", True):
         try: estilos_lampara(t, objs, X, C, IX)
         except Exception as e_: t.log(f"lámparas: {e_}")
+    if CFG.get("piel_o_tela", True):
+        try: de_que_es(t, objs)
+        except Exception as e_: t.log(f"piel o tela: {e_}")
     if CFG.get("sofa_medido", True):
         import sofas
         for o in objs:
@@ -1469,6 +1506,9 @@ def ejecutar(t, esc, cams, crudo):
                     o["color_lados"] = color_de_cantos(np.concatenate(T_).astype(float))
             t.log(f"{o.get('nombre', tp)}: frente {fr}, vista {cob:.0%}, " + (", ".join(p["tipo"] for p in P) if P else "sin juntas claras"))
     if CFG.get("butaca_brazos", True):
+        if CFG.get("piel_o_tela", True):
+            try: de_que_es(t, objs, ("silla",))
+            except Exception as e_: t.log(f"piel o tela: {e_}")
         try: con_o_sin_brazos(t, objs)
         except Exception as e_: t.log(f"brazos: {e_}")
     if CFG.get("telas", True):
@@ -1485,6 +1525,12 @@ def ejecutar(t, esc, cams, crudo):
         try: c_ = color_de_tapa(cams, o)
         except Exception as e_: t.log(f"tapa: {e_}"); continue
         if c_ and (es_de_madera(c_) and not es_de_madera(o["color_frente"]) or _parecido(c_, o["color_frente"]) > 60 and not es_de_madera(o["color_frente"])): o["color_tapa"] = c_; t.log(f"{o.get('nombre', o['tipo'])}: tapa de otro color {c_}")
+    for o in objs if CFG.get("tablero_visto", True) else []:                  # (24 dic) el tablero de una mesa llena de cosas salía del color de las cosas: también se mira desde arriba
+        if o["tipo"] not in ("mesa", "mesita") or o.get("estilo") == "cristal" or o.get("sin_puntos") or o.get("paneles") or not 0.25 < o["caja"]["z1"] < 1.2: continue
+        try: c_ = color_de_tapa(cams, o)
+        except Exception as e_: t.log(f"tablero: {e_}"); continue
+        a_ = o.get("color_tablero") or o["color"]
+        if c_ and _parecido(c_, a_) > 40: o["color_tablero"] = c_; t.log(f"{o.get('nombre', o['tipo'])}: tablero {c_} (parecía {[int(v) for v in a_]})")
     for o in MA_:                                                             # dos muebles a juego: si en uno no se ve la tapa, la del otro
         if o.get("color_tapa") and es_de_madera(o["color_tapa"]): continue
         q = next((q for q in MA_ if q is not o and q.get("color_tapa") and _parecido(tono(q["color_lados"], 0), tono(o["color_lados"], 0)) < 45 and not es_de_madera(o["color_lados"]) and not es_de_madera(q["color_lados"])), None)
@@ -1516,7 +1562,7 @@ def ejecutar(t, esc, cams, crudo):
         try: det = detectar_en_paredes(t, ims)
         except Exception as e_: t.log(f"huecos: {e_}")
     de_dia = any((luz_en(ims[n_], q)[0] or 0) > 190 for n_, h_ in det.items() if n_ in ims for q in h_.get("ventana", []) if q["voto"] >= 0.3)
-    AGUAS = {}
+    AGUAS, PAREDES = {}, {}
     for w in esc["paredes"]:
         h, L = det.get(w["nombre"], {k: [] for k in HUECOS}), float(np.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]))
         a = np.array(w["a"], float); eu = (np.array(w["b"], float) - a) / L; nor = np.array([eu[1], -eu[0]]); e3, n3, up = np.array([*eu, 0.0]), np.array([*nor, 0.0]), np.array([0, 0, 1.0]); tapa = []
@@ -1558,6 +1604,7 @@ def ejecutar(t, esc, cams, crudo):
                     if cuadros.como_la_pared(M_["color"], r_, vi_, 500, 0.07): e_ = M_["ancho"]; c["u0"] += e_; c["u1"] -= e_; c["z0"] += e_; c["z1"] -= e_; M_ = dict(ancho=0.012, color=[42, 40, 38], metal=False)      # lo de alrededor era pared: un cartel con su perfil fino
             if min(im.shape[:2]) < 50: continue
             c["textura"] = f"{w['nombre']}_cuadro{k}.jpg"; Image.fromarray(np.ascontiguousarray(im)).save(t.ruta("texturas", c["textura"]), quality=94); bien.append(c)
+            c["_anillo"] = cuadros.anillo(r_, vi_, 500, 0.07)
             if M_: c.update(marco=M_["color"], marco_ancho=round(M_["ancho"], 3), marco_metal=M_["metal"])
             else: c["lienzo"] = True
             c["espejo"] = bool(c.get("espejo")); t.log(f"  {'espejo' if c['espejo'] else 'cuadro'} de {c['u1'] - c['u0']:.2f} × {c['z1'] - c['z0']:.2f} m, " + (f"marco de {100 * M_['ancho']:.1f} cm {M_['color']}{' metálico' if M_['metal'] else ''}" if M_ else "sin marco"))
@@ -1608,9 +1655,11 @@ def ejecutar(t, esc, cams, crudo):
                     pz = baldosas.pieza(i2, v2, 360, dmin=0.05, dmax=0.7, minimo=0.6)
                     if pz and not pz["giro"]: im_ = pz.pop("textura"); n_ = f"{w['nombre']}_pieza.png"; Image.fromarray(im_).save(t.ruta("texturas", n_)); w["pieza"] = dict(pz, img=n_); t.log(f"azulejo en {w['nombre']}: {pz}")
                 except Exception as e_: t.log(f"azulejo: {e_}")
-            if col and CFG.get("aguas", True):                                # dónde está libre esta pared, para mirar luego si su pintura tiene dibujo
+            if True:                                                          # dónde está libre esta pared, para mirar luego si su pintura tiene dibujo y si la recorre una moldura
                 li_ = vista.copy(); h_ = li_.shape[0]; z_ = lambda v_: int(np.clip(h_ - v_ * 160, 0, h_))
                 for q in [q[:4] for q in tapa if q[5] != "cortina" or q[3] > 1.2] + [(q["u0"] - 0.12, q["u1"] + 0.12, q["z0"] - 0.12, q["z1"] + 0.12) for q in ven + pue + cua + pasos + chi + h["cuadro"] + h["ventana"] + h["puerta"] + h["espejo"]]: li_[z_(q[3]):z_(max(0, q[2])), max(0, int(q[0] * 160)):max(0, int(q[1] * 160))] = False
+                PAREDES[w["nombre"]] = (im, li_.copy(), 160)
+            if col and CFG.get("aguas", True):
                 li_[z_((rod or {}).get("alto", 0.12) + 0.05 if not EN_ else 0.15):] = False
                 if w.get("franja"): li_[:z_(w["franja"]["z"] - 0.1)] = False
                 li_[:, :int(0.06 * 160)] = False; li_[:, -int(0.06 * 160):] = False; AGUAS[w["nombre"]] = (im, li_, 160)
@@ -1623,11 +1672,25 @@ def ejecutar(t, esc, cams, crudo):
         if c: w["color_liso"] = pintura(c); w["_crudo"] = list(c)
         elif c == [] and conocidas: w["color_liso"] = [int(v) for v in np.median(conocidas, 0)]
     if CFG.get("repartir_pinturas", True): repartir_pinturas(esc["paredes"], lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]))
+    if zocalos:                                                               # (24 dic) casi todos son blancos o de madera: uno negruzco visto en un palmo de pared es la sombra de abajo
+        cl_ = [r for r in zocalos if sum(r["color"]) > 3 * 105 or es_de_madera(r["color"])]; os_ = [r for r in zocalos if not any(r is q for q in cl_)]
+        if os_ and sum(r["largo"] for r in os_) < max(1.6, 1.5 * sum(r["largo"] for r in cl_)): t.log(f"rodapié oscuro visto en {sum(r['largo'] for r in os_):.1f} m: es sombra, no cuenta"); zocalos = cl_
     if zocalos:
         esc["rodapie"] = dict(alto=float(np.median([r["alto"] for r in zocalos])), color=[int(v) for v in np.median([r["color"] for r in zocalos], 0)]); t.log(f"rodapié: {esc['rodapie']}")
         c = esc["rodapie"]["color"]; pd_ = [sum(w["color_liso"]) / 3 for w in esc["paredes"] if w.get("color_liso")]
         if max(c) - min(c) < 0.24 * max(c) and pd_ and sum(c) / 3 > np.median(pd_) + 12: esc["_luz"] = tinte_de_la_luz(c); esc["rodapie"]["color"] = [222, 220, 215]   # gris claro junto a una pared más oscura: es blanco en sombra
         elif max(c) - min(c) < 0.36 * max(c) and c[0] >= c[1] >= c[2] and pd_ and sum(c) / 3 > np.median(pd_) + 8 and sum(c) / 3 > 118: k_ = tono(c, 0.45); esc["rodapie"]["color"] = [int(min(245, v * 224 / max(k_))) for v in k_]; t.log(f"  rodapié claro con luz de bombilla: {esc['rodapie']['color']}")      # más claro que la pared y amarillento: pintura blanca o crema a la sombra y con luz cálida, no madera
+    if CFG.get("molduras", True) and PAREDES:
+        try:
+            import molduras
+            M_, ro_ = molduras.poner(t, esc, PAREDES, H)
+            for m_ in M_:                                                     # casi siempre van pintadas como el rodapié; si son de madera, de madera
+                c_ = m_.pop("color", None)
+                if c_ and es_de_madera(c_) and max(c_) - min(c_) > 0.42 * max(c_): m_["madera"] = c_
+            if ro_ and ro_["largo"] > 1.2:                                    # el canto del rodapié, visto como una raya seguida
+                if not esc.get("rodapie"): esc["rodapie"] = dict(alto=ro_["alto"], color=[236, 235, 231]); t.log(f"rodapié de {100 * ro_['alto']:.0f} cm")
+            if esc.get("rodapie"): esc["rodapie"]["alto"] = max(esc["rodapie"]["alto"], 0.14 if any(m_["tipo"] in ("media", "alta") for m_ in M_) else 0.07)      # con molduras en la pared el rodapié nunca es una tira de 5 cm
+        except Exception as e_: t.log(f"molduras: {e_}")
     fr_ = [w["franja"] for w in esc["paredes"] if w.get("franja")]
     if len(fr_) >= 2: m_ = float(np.median([f["z"] for f in fr_])); fr_ = [f for f in fr_ if abs(f["z"] - m_) < 0.15]
     if len(fr_) < 2:
@@ -1749,6 +1812,14 @@ def ejecutar(t, esc, cams, crudo):
             for o in G_:
                 d_ = sorted((o["caja"]["sx"], o["caja"]["sy"])); c_ = np.array(o["color"], float); k_ = c_ * (m_.sum() / max(1.0, c_.sum()))
                 if max(abs(a - b) for a, b in zip(d_, d0)) < 0.25 and np.abs(k_ - m_).max() < 16 and np.abs(c_ - m_).mean() < 34: o["color"] = [int(v) for v in m_]
+    esc.pop("_de_pie", None)
+    if CFG.get("cuadros_luz", True):
+        try:
+            n_ = cuadros.a_la_luz(esc["paredes"], lambda f: t.ruta("texturas", f))
+            if n_: t.log(f"cuadros: {n_} llevados a la luz de su pared")
+        except Exception as e_: t.log(f"luz de los cuadros: {e_}")
+    for w in esc["paredes"]:
+        for c in w.get("cuadros") or []: c.pop("_anillo", None)
     if AGUAS and CFG.get("aguas", True):                                      # (24 dic) estucados, esponjados y papeles lisos: su dibujo suave encima del color
         try:
             import aguas

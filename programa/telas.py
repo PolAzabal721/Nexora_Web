@@ -104,7 +104,7 @@ def repartido(z, px):
 def poner(t, objs, cams, X, IX, detectar, px=500):
     """a los asientos con dibujo en la tela: o["tela"] = dict(img, m, color)"""
     for o in objs:
-        if o["tipo"] not in ("sofa", "sillon", "silla") or IX is None or str(o["id"]) not in IX.files or o["tipo"] == "silla" and o.get("estilo") not in ("butaca", "tapizada"): continue
+        if o.get("material") == "piel" or o["tipo"] not in ("sofa", "sillon", "silla") or IX is None or str(o["id"]) not in IX.files or o["tipo"] == "silla" and o.get("estilo") not in ("butaca", "tapizada"): continue
         P = X[IX[str(o["id"])]]; V = []
         if len(P) < 200: continue
         for c, r, z in vistas(o, cams, P):
@@ -115,6 +115,6 @@ def poner(t, objs, cams, X, IX, detectar, px=500):
         t.log(f"{o.get('nombre')}: {len(V)} siluetas, {len(T)} trozos de tela, dibujo {100 * d:.1f} %" + (" → tejida" if G is not None else ""))
         if G is not None: n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=0.5, color=c_, nitidez=round(ni_, 4))
     for o in objs:                                                            # dos sillas iguales: la misma tela (la que se vio mejor)
-        if o["tipo"] != "silla" or not o.get("estilo"): continue
+        if o["tipo"] != "silla" or not o.get("estilo") or o.get("material") == "piel": continue
         q = next((q for q in objs if q is not o and q.get("tela") and q["tela"].get("nitidez", 1) > (o.get("tela") or {}).get("nitidez", 0) and q["tipo"] == "silla" and q.get("estilo") == o["estilo"] and max(abs(q["caja"][k] - o["caja"][k]) for k in ("sx", "sy", "z1")) < 0.16 and max(abs(a - b) for a, b in zip(q["color"], o["color"])) < 90), None)
         if q: o["tela"] = dict(q["tela"]); t.log(f"{o.get('nombre')}: la misma tela que {q.get('nombre')}")

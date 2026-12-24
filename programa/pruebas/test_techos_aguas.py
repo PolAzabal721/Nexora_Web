@@ -53,3 +53,44 @@ def test_trozo_repetible_sin_junta():
 def test_rellenar_no_deja_negro():
     for q in ((585, 164), (400, 1300), (97, 640)):
         a = np.full((*q, 3), np.nan, np.float32); a[-20:, -20:] = (90, 120, 150); f = g.rellenar(a); assert np.abs(f - (90, 120, 150)).max() < 1
+
+
+def _pared(rayas=(), px=160, L=3.0, H=2.6, ruido=2.0, semilla=0):
+    r = np.random.default_rng(semilla); a = np.full((int(H * px), int(L * px)), 190.0) + r.normal(0, ruido, (int(H * px), int(L * px))); h = a.shape[0]
+    for z, al in rayas: k0, k1 = int(h - (z + al / 2) * px), int(h - (z - al / 2) * px); a[k0:k1] += 14; a[k1:k1 + 3] -= 22; a[k0 - 2:k0] -= 10
+    return np.clip(np.repeat(a[..., None], 3, 2), 0, 255).astype(np.uint8), np.ones(a.shape, bool), px
+
+
+class _T:
+    def log(self, *a): pass
+
+
+def test_molduras_a_la_misma_altura():
+    import molduras
+    e = {}; M, ro = molduras.poner(_T(), e, {"n": _pared([(0.9, .06), (2.05, .05)]), "s": _pared([(0.92, .06), (2.06, .05)], semilla=1), "e": _pared([], semilla=2)}, 2.6)
+    assert [m["tipo"] for m in M] == ["media", "alta"] and abs(M[0]["z"] - 0.91) < 0.04 and abs(M[1]["z"] - 2.055) < 0.04, M
+
+
+def test_sin_molduras_no_inventa():
+    import molduras
+    assert molduras.poner(_T(), {}, {"n": _pared([]), "s": _pared([(1.2, .05)], L=0.7, semilla=3), "e": _pared([], semilla=4), "o": _pared([], semilla=5)}, 2.6)[0] == []
+
+
+def test_junta_de_la_nevera():
+    import neveras
+    r = np.random.default_rng(0); a = np.full((540, 180, 3), 182.0) + r.normal(0, 2, (540, 180, 1)); a[330:333] -= 40; im = np.clip(a, 0, 255).astype(np.uint8); v = np.ones(im.shape[:2], bool)
+    q = neveras.raya(im, v, 300); assert q is not None and abs(q - 331 / 540) < 0.01
+    liso = np.clip(np.full((540, 180, 3), 182.0) + r.normal(0, 2, (540, 180, 1)), 0, 255).astype(np.uint8); assert neveras.raya(liso, v, 300) is None
+
+
+def test_cuadro_a_la_luz_de_su_pared(tmp_path):
+    import cuadros
+    from PIL import Image
+    f = str(tmp_path / "c.jpg"); Image.fromarray(np.full((60, 60, 3), (70, 60, 50), np.uint8)).save(f, quality=95); P = [dict(color_liso=[220, 218, 212], cuadros=[dict(textura="c.jpg", z0=1.2, z1=1.6, _anillo=[104.0, 96.0, 84.0], marco=[42, 40, 38])])]
+    assert cuadros.a_la_luz(P, lambda n: f) == 1; c = np.asarray(Image.open(f)).reshape(-1, 3).mean(0); assert c.mean() > 115 and max(c) - min(c) < 26 and "_anillo" not in P[0]["cuadros"][0] and P[0]["cuadros"][0]["marco"] == [42, 40, 38]
+
+
+def test_de_pie_dos_fotos_o_una_muy_clara():
+    import de_pie
+    q = lambda n, x, voto, base=True, tipo="planta": dict(tipo=tipo, x=x, y=1.0, an=0.5, al=1.2, voto=voto, color=[60, 90, 50], foto=None, lado=90, base=base, mira=0.0, maceta=None, n=n)
+    R = de_pie.juntar([q(0, 1.0, 0.4), q(1, 1.15, 0.35), q(0, 3.0, 0.4), q(2, 4.2, 0.62, tipo="cesta")]); assert sorted((r["tipo"], r["veces"]) for r in R) == [("cesta", 1), ("planta", 2)]

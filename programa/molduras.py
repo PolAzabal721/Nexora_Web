@@ -1,0 +1,48 @@
+"""(24 dic) Las molduras que recorren las paredes a una misma altura: la de media pared (la que evita que las sillas rocen), la de colgar cuadros y la escayola junto al techo. En la foto son
+dos rayas finas y seguidas, una clara y otra oscura, a pocos centímetros. Solo valen si la misma altura se repite en un buen trecho de pared."""
+import math
+import numpy as np
+from scipy import ndimage
+from comun import CFG
+
+
+def rayas(im, lib, px):
+    """→ (qué parte del ancho libre cruza una raya en cada fila, cuántas columnas libres hay en cada fila)"""
+    L = np.asarray(im, np.float32).mean(2); L = ndimage.gaussian_filter1d(L, 0.045 * px, axis=1); L = ndimage.gaussian_filter1d(L, 0.8, axis=0); d = np.zeros_like(L); d[2:-2] = L[4:] - L[:-4]; m = ndimage.binary_erosion(np.pad(lib, ((4, 4), (6, 6))), np.ones((9, 13)))[4:-4, 6:-6]
+    f = ndimage.gaussian_filter1d(np.where(m, np.abs(d), 0), 0.12 * px, axis=0) / np.maximum(ndimage.gaussian_filter1d(m.astype(np.float32), 0.12 * px, axis=0), 1e-3); fu = np.where(m, np.abs(d) > np.maximum(2.2, 2.4 * f), False)
+    fu = ndimage.maximum_filter1d(fu, 3, axis=0) & m; n = m.sum(1); return fu.sum(1) / np.maximum(n, 1), n
+
+
+def de_pared(im, lib, px, minimo=0.42):
+    """→ [dict(z: centro, arriba, alto, largo: metros en los que se ve)] desde el suelo: rayas juntas, o una sola muy seguida"""
+    h = im.shape[0]; f, n = rayas(im, lib, px); f = np.where(n > 0.30 * px, f, 0); P = [r for r in range(2, h - 2) if f[r] >= minimo and f[r] == f[max(0, r - 3):r + 4].max()]; Q = []
+    for r in P:
+        if not Q or r - Q[-1][-1] > 0.075 * px or r - Q[-1][0] > 0.15 * px: Q.append([r])
+        else: Q[-1].append(r)
+    out = []
+    for q in Q:
+        al = (q[-1] - q[0]) / px; mx = max(f[i] for i in q)
+        if mx < 0.6 and (len(q) < 2 or al < 0.02): continue
+        r = (q[0] + q[-1]) / 2; k = lib[q[0]:q[-1] + 1]; c = np.asarray(im)[q[0]:q[-1] + 1][k]; out.append(dict(z=(h - r) / px, arriba=(h - q[0]) / px, alto=al if al >= 0.02 else None, largo=float(max(f[i] * n[i] for i in q) / px), color=[int(v) for v in np.percentile(c, 60, axis=0)] if len(c) else None))
+    return out
+
+
+def poner(t, esc, PA, H):
+    """PA: {pared: (imagen enderezada, dónde está libre, px)} → esc["molduras"] = [dict(z, alto, color, tipo)] y, si se ve su canto, la altura del rodapié"""
+    V = {k: de_pared(*v) for k, v in PA.items()}; T = [dict(q, pared=k) for k, L in V.items() for q in L if 0.05 < q["z"] < H - 0.025]; M = []; ro = None
+
+    def libre(z):                                                             # cuánta pared se veía a esa altura, tenga o no la raya
+        li = 0.0
+        for im, lib, px in PA.values():
+            r = int(im.shape[0] - z * px)
+            if 4 < r < im.shape[0] - 4: li += float(lib[r - 3:r + 4].all(0).sum()) / px
+        return li
+    while T:
+        g_ = max(([q for q in T if abs(q["z"] - c["z"]) < 0.075] for c in T), key=lambda L: sum({q["pared"]: q["largo"] for q in L}.values())); pe = {q["pared"]: q for q in sorted(g_, key=lambda q: q["largo"])}; L = list(pe.values()); w_ = [q["largo"] for q in L]; z = float(np.average([q["z"] for q in L], weights=w_)); la = sum(w_); T = [q for q in T if abs(q["z"] - z) >= 0.12]; li = libre(z)
+        ok = la >= max(1.1, 0.34 * li) and (len(L) >= 2 or la > 1.9); al = [q["alto"] for q in L if q["alto"]]; c = [q["color"] for q in L if q["color"]]
+        t.log(f"raya seguida a {z:.2f} m: {la:.1f} de {li:.1f} m de pared, en {len(L)} pared(es){'' if ok else ' — no llega'}")
+        if not ok: continue
+        if z < 0.36: ro = ro or dict(alto=round(float(np.average([q["arriba"] for q in L], weights=w_)), 3), largo=la); continue
+        if z < 0.45 or any(abs(m["z"] - z) < 0.2 for m in M): continue
+        M.append(dict(z=round(z, 3), alto=round(float(np.clip((np.median(al) if al else 0.045) + 0.01, 0.035, 0.12)), 3), color=[int(v) for v in np.median(c, 0)] if c else None, tipo="media" if z < 1.35 else "alta" if z < H - 0.13 else "techo"))
+    esc["molduras"] = sorted(M, key=lambda m: m["z"]); return esc["molduras"], ro

@@ -186,6 +186,17 @@ def poner(t, esc, cams, detectar):
         fuera = s["yaw"] + math.atan2(-tr[1], -tr[0]) + math.pi / 2; de = abs(math.remainder(q["mira"] - fuera, 2 * math.pi))
         if q["tipo"] == "marco" and q["al"] > 0.2 or q["tipo"] == "monitor" and de < 0.7: q["mira"] = fuera
         if q["tipo"] == "marco" and q["al"] > 0.2: k_ = q["fo"] / 2 + 0.05 + 0.10 * q["al"] * 0.5; q["u"], q["v"] = (tr[0] * (s["sx"] / 2 - k_), q["v"]) if tr[0] else (q["u"], tr[1] * (s["sy"] / 2 - k_)); q["fijo"] = True
+    su = len(S) - 1; DP = esc.pop("_de_pie", None) or []                      # lo que se buscó aparte, de pie en el suelo (de_pie.py)
+    for q in DP:
+        lu, lv = local(S[su], np.array([q["x"], q["y"]])); d = dict(q, apoyo=su, u=float(lu), v=float(lv), fo={"marco": 0.04, "cesta": 0.8 * q["an"], "caja": 0.7 * q["an"]}.get(q["tipo"], q["an"]), fotos=[q["foto"]], voto=q["voto"] + 1)
+        if q["tipo"] == "marco":                                              # apoyado en la pared más cercana, mirando hacia dentro
+            me = None
+            for w in esc["paredes"]:
+                a = np.array(w["a"], float); e = np.array(w["b"], float) - a; l = float(np.hypot(*e)); e = e / l; n_ = np.array([e[1], -e[0]]); x = (np.array([q["x"], q["y"]]) - a) @ e; z = (np.array([q["x"], q["y"]]) - a) @ n_
+                if -0.1 < x < l + 0.1 and -0.15 < z < 0.6 and (me is None or z < me[0]): me = (z, a, e, n_, float(np.clip(x, min(q["an"] / 2, l / 2), max(l - q["an"] / 2, l / 2))))
+            if me is None: continue
+            z, a, e, n_, x = me; p = a + e * x + n_ * (0.05 + 0.07 * q["al"]); d["u"], d["v"] = (float(k_) for k_ in local(S[su], p)); d["mira"] = math.atan2(n_[1], n_[0]) + math.pi / 2; d["fijo"] = True
+        bien = [z for z in bien if not (z["apoyo"] == su and z["tipo"] == q["tipo"] and math.hypot(z["u"] - d["u"], z["v"] - d["v"]) < 0.5)] + [d]
     bien = colocar(bien, S); esc["cosas"] = []
     for n, q in enumerate(bien):
         s = S[q["apoyo"]]; c, k = math.cos(s["yaw"]), math.sin(s["yaw"]); rel = (q["mira"] - s["yaw"]) % (2 * math.pi); yaw = s["yaw"] + round(rel / (math.pi / 2)) * math.pi / 2 if q["tipo"] in ("microondas", "cafetera", "impresora", "monitor", "altavoz", "teclado", "libros", "tostadora") else q["mira"]
