@@ -27,3 +27,8 @@ def test_el_negro_con_bombilla_es_negro_y_la_madera_sigue_siendo_madera():
     for c in ((31, 24, 18), (92, 81, 68), (101, 91, 80), (108, 102, 95)):      # el último ya llegaba medio corregido: con toda la luz quitada salía verdoso
         b = lin(c); n = b * f(b, luz); assert (n.max() - n.min()) < .5 * (b.max() - b.min()) and n[0] >= n[1] >= n[2] and abs(n @ [.2126, .7152, .0722] - b @ [.2126, .7152, .0722]) < .1 * b.max()
     assert f(lin((170, 120, 70)), luz) is None and f(lin((186, 41, 61)), luz) is None and f(lin((92, 81, 68)), np.ones(3)) is None and f(lin((120, 120, 121)), luz) is None      # madera, granate; con luz blanca, o si ya es gris, no se toca nada
+
+
+def test_un_horno_no_es_marron():
+    s = open(os.path.join(os.path.dirname(RUTA), "modelos_casa.py"), encoding="utf8").read(); i = s.index("def color_de_aparato("); j = s.index("\n\n\n", i); d = {}; exec(s[i:j], d); f = d["color_de_aparato"]
+    assert max(f((99, 74, 31))) - min(f((99, 74, 31))) == 0 and f((180, 40, 42)) == [180, 40, 42] and f((60, 90, 150)) == [60, 90, 150] and max(f((236, 226, 206))) - min(f((236, 226, 206))) < 6

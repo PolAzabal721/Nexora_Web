@@ -96,7 +96,35 @@ def radiador(t, esc, G):
     esc["objetos"].append(o); t.log(f"radiador visto en las fotos en {w['nombre']}: {an:.2f} × {al:.2f} m, a {o['caja']['z0']:.2f} m del suelo ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})"); return o
 
 
-def poner(t, esc, cams, tapas, detectar):
+def apliques_encendidos(im, vista, px, tapas=()):
+    """(24 dic) los apliques que alumbran hacia arriba y hacia abajo se ven en la pared enderezada como dos manchas de luz, una encima de otra, con el aplique oscuro en medio → [dict(u, z, an, al, color)].
+    El detector solo daba uno de cuatro (son pequeños y la luz los tapa), y sus haces son lo que más se nota de esas paredes"""
+    from scipy import ndimage
+    h, w = im.shape[:2]; Y = im.astype(np.float32) @ np.array([.3, .59, .11], np.float32); m = (Y > 243) & vista.astype(bool); m = ndimage.binary_opening(ndimage.binary_closing(m, iterations=max(1, int(0.01 * px))), iterations=1); L, n = ndimage.label(m); B = []
+    for k, s in enumerate(ndimage.find_objects(L)):
+        ar = float((L[s] == k + 1).sum()) / px ** 2; y0, y1, x0, x1 = s[0].start, s[0].stop, s[1].start, s[1].stop; an, al = (x1 - x0) / px, (y1 - y0) / px; u = (x0 + x1) / 2 / px; z = (h - (y0 + y1) / 2) / px
+        if 0.0008 < ar < 0.14 and 0.03 < an < 0.55 and 0.03 < al < 0.55 and not any(a - 0.03 < u < b + 0.03 and c - 0.03 < z < d + 0.03 for a, b, c, d in tapas): B.append(dict(u=u, ar=ar, y0=y0, y1=y1, x0=x0, x1=x1, an=an))
+    out = []
+    for a in B:                                                               # a: la de arriba; b: la de abajo
+        for b in B:
+            g_ = (b["y0"] - a["y1"]) / px
+            if a is b or not 0.03 < g_ < 0.45 or abs(a["u"] - b["u"]) > 0.08 or not 0.12 < a["ar"] / b["ar"] < 8: continue
+            u = (a["u"] + b["u"]) / 2; c = im[a["y1"]:b["y0"], max(0, int((u - 0.03) * px)):int((u + 0.03) * px) + 1].reshape(-1, 3); z = (h - (a["y1"] + b["y0"]) / 2) / px
+            if len(c) < 6 or np.median(c.mean(1)) > 200 or not 1.1 < z < 2.6: continue
+            l_ = Y[max(0, a["y0"] - int(0.5 * px)):min(h, b["y1"] + int(0.5 * px)), max(0, int((u - 0.9) * px)):int((u + 0.9) * px)]; v_ = vista[max(0, a["y0"] - int(0.5 * px)):min(h, b["y1"] + int(0.5 * px)), max(0, int((u - 0.9) * px)):int((u + 0.9) * px)].astype(bool)
+            if v_.sum() < 50 or np.median(l_[v_]) > 225: continue              # en una pared quemada entera no se distingue nada
+            def luz(du, dz):
+                x_, y_ = int((u + du) * px), int(h - (z + dz) * px); r = max(2, int(0.04 * px)); s_ = (slice(max(0, y_ - r), max(0, y_ + r)), slice(max(0, x_ - r), max(0, x_ + r))); q_ = Y[s_][vista[s_].astype(bool)] if Y[s_].size else Y[s_]; return float(np.median(q_)) if q_.size > 8 else None
+            T_ = [q_ for q_ in (luz(0, 0.42), luz(0, 0.36)) if q_ is not None]; A_ = [q_ for q_ in (luz(0, -0.42), luz(0, -0.36)) if q_ is not None]; S_ = [q_ for q_ in (luz(-0.36, 0), luz(0.36, 0)) if q_ is not None]
+            if not T_ or not A_ or not S_ or min(np.mean(T_), np.mean(A_)) - np.mean(S_) < 12: continue      # el abanico: encima y debajo hay más luz que a los lados. En un cristal, no
+            out.append(dict(u=round(float(u), 3), z=round(float(z), 3), an=0.09, al=round(float(np.clip(g_ + 0.02, 0.09, 0.30)), 3), color=[int(q) for q in np.median(c, 0)], fuerza=a["ar"] + b["ar"]))
+    q = []
+    for d in sorted(out, key=lambda d: -d["fuerza"]):
+        if not any(abs(d["u"] - e["u"]) < 0.3 for e in q): q.append(d)
+    return q
+
+
+def poner(t, esc, cams, tapas, detectar, ims=None):
     """w["detalles"] = [dict(que, u, z, an, al, color, clase, img)]; tapas: {pared: rectángulos de muebles, ventanas y cuadros}"""
     import plantas, verificador
     H = float(esc["medidas"]["alto"]); I = fotos_de_paredes(cams, esc["paredes"], H, int(CFG.get("fotos_detalles", 12))); T = []; M = verificador._siglip(); TX = []
@@ -115,6 +143,14 @@ def poner(t, esc, cams, tapas, detectar):
         if q["que"] == "aplique": d = plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z["foto"])) for z in G], LUZ); o["clase"] = max(d, key=d.get); o.update(dict(an=0.09, al=0.18) if o["clase"] == "cilindro" else {}); o["encendido"] = sum(z["luce"] for z in G) * 2 >= len(G)
         if q["que"] == "reloj": o["img"] = f"{w['nombre']}_reloj{len(w.get('detalles') or [])}.jpg"; Image.fromarray(np.ascontiguousarray(me["dentro"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", o["img"]), quality=93)
         w.setdefault("detalles", []).append(o); TX.append(f"{q['que']}{' ' + o['clase'] if 'clase' in o else ''} en {w['nombre']} a {o['z']:.2f} m ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})")
+    for w in esc["paredes"]:                                                  # (24 dic) los que alumbran arriba y abajo, por sus dos manchas de luz
+        if not ims or w["nombre"] not in ims or not CFG.get("apliques_encendidos", True): continue
+        im, vi, px = ims[w["nombre"]][:3]
+        for d in apliques_encendidos(im, vi, px, [(q["u0"], q["u1"], q["z0"], q["z1"]) for q in w.get("ventanas") or []]):
+            d.pop("fuerza"); ya = next((q for q in w.get("detalles") or [] if q["que"] == "aplique" and abs(q["u"] - d["u"]) < 0.3), None)
+            if ya: ya.update(u=d["u"], z=d["z"], clase="cilindro", an=0.09, al=d["al"], encendido=True, haz="doble")
+            else: w.setdefault("detalles", []).append(dict(d, que="aplique", clase="cilindro", encendido=True, haz="doble"))
+            TX.append(f"aplique de luz arriba y abajo en {w['nombre']}, a {d['u']:.2f} m y {d['z']:.2f} de alto")
     for w in esc["paredes"]:                                                  # apliques e interruptores iguales, a la misma altura
         for k in ("aplique", "interruptor", "enchufe"):
             L = [d for x in esc["paredes"] for d in x.get("detalles") or [] if d["que"] == k]

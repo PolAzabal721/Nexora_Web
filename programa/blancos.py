@@ -73,3 +73,19 @@ def rematar(t, esc):
     for o in esc["objetos"]:
         k = o.pop("_claro", None)
         if k and w is not None and w.min() > 150: _pintar(o, w * k); t.log(f"{o.get('nombre')}: pintado de {o['color']}")
+
+
+def rodapie_y_pared(esc, cams, X, alto=None, fotos=40):
+    """(24 dic) cuánto más claro es el rodapié que la pared de encima, en las mismas fotos y en los mismos metros de pared → [dict(pared, claro, tinte, largo, fotos)]. La pared enderezada apenas enseña el rodapié
+    (casi siempre lo tapa algo); en las fotos sueltas se ve por muchos sitios"""
+    h = float(alto or (esc.get("rodapie") or {}).get("alto") or 0.1); out = []
+    for w in esc["paredes"]:
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6)
+        if L < 0.5: continue
+        q = X[:, :2] - a; u, d = q @ e, np.abs(q @ [e[1], -e[0]]); z = X[:, 2]; m = (d < 0.05) & (u > 0.04) & (u < L - 0.04)
+        for v in (w.get("puertas") or []) + (w.get("vanos") or []) + (w.get("chimeneas") or []): m &= ~((u > v["u0"] - 0.1) & (u < v["u1"] + 0.1))
+        p, r = m & (z > 0.025) & (z < min(0.085, 0.8 * h)), m & (z > h + 0.07) & (z < h + 0.36); k = np.floor(u / 0.25).astype(int); T = [i for i in range(int(L / 0.25) + 1) if (p & (k == i)).sum() >= 6 and (r & (k == i)).sum() >= 12]
+        if len(T) < 2: continue
+        s = np.isin(k, T); R = razon(cams, None, X[p & s], X[r & s], fotos=fotos)
+        if R: out.append(dict(pared=w["nombre"], claro=round(float(R[0].mean()), 2), tinte=round(float(R[0][0] / max(1e-3, R[0][2])), 2), largo=round(0.25 * len(T), 2), fotos=R[1]))
+    return out

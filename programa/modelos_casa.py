@@ -518,8 +518,15 @@ def mesa_segun(o, ex, ey, z0, z1):
 
 
 # ------------------------------------------------------------------ electrodomésticos
+def color_de_aparato(c):
+    """(24 dic) un horno o una nevera es blanco, de acero o negro: lo marrón es la bombilla (el frente de acero de un horno salía (99, 74, 31)). Solo se respeta un color vivo de verdad (una nevera roja o azul)"""
+    c = [int(v) for v in c[:3]]; l = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+    if not (c[0] >= c[1] >= c[2] - 3) or c[1] < 0.58 * c[0]: return c
+    k = 0.12 if l > 185 else 0.0; return [int(round(l + k * (v - l))) for v in c]
+
+
 def electro_pro(o, ex, ey, z0, z1):
-    nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); alto = z1 - z0; c = o["color"]
+    nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); alto = z1 - z0; c = color_de_aparato(o["color"])
     e = o.get("estilo") or ("nevera" if alto > 1.2 else "lavadora"); gris = max(c[:3]) - min(c[:3]) < 25 and 90 < sum(c[:3]) / 3 < 185
     CU = mat(nm + "_chapa", (190, 191, 192), metal=0.9, rough=0.32) if gris else mat(nm + "_chapa", alb(c), rough=0.3, coat=0.4)
     if o.get("campana"): return campana_pro(o, ex, ey, z0, z1)                # (24 dic) con su forma

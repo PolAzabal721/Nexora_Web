@@ -49,6 +49,11 @@ def mueble_tv_cristal(o, ex, ey, z0, z1):
     return P
 
 
+def _haz(n, u, y, z, s, energia):
+    """un foco pegado a la pared, hacia arriba (s = 1) o hacia abajo: deja en ella el abanico de luz de estos apliques"""
+    l = bpy.data.lights.new(n + "_bombilla", "SPOT"); l.energy = energia; l.color = (1.0, 0.80, 0.55); l.spot_size = math.radians(96); l.spot_blend = 0.55; l.shadow_soft_size = 0.018; o = link(bpy.data.objects.new(n + "_bombilla", l)); o.location = (u, y, z); o.rotation_euler = (math.pi if s > 0 else 0.0, 0, 0); return o
+
+
 def detalle_pared(n, d):
     """(24 dic) interruptor, enchufe, termostato, reloj, rejilla o aplique. Marco de pared: x a lo largo, −y hacia la habitación, z alto"""
     u, z, an, al, q = d["u"], d["z"], d["an"], d["al"], d["que"]; BL = mat("mecanismo", (238, 238, 234), rough=0.32, coat=0.25); OS = mat("mecanismo_hueco", (60, 60, 62), rough=0.6); P = []
@@ -79,7 +84,7 @@ def detalle_pared(n, d):
             w = max(w, 0.035)
             if k == "placa": P.append(caja(n + "_cuerpo", u - w, u + w, -0.055, -0.012, z - h, z + h, ME, bev=0.004))
             else: P.append(torno(n + "_cuerpo", [(w * 0.92, -h), (w, -h), (w, h), (w * 0.92, h), (w * 0.92, -h)], ME, c=(u, -0.035 - w, z), seg=48))
-            y = -0.035 - (w if k != "placa" else 0.0); P += [caja(n + "_base", u - 0.03, u + 0.03, -0.035, 0.0, z - 0.03, z + 0.03, ME, bev=0.003)] + [torno(n + "_luz", [(0, 0), (w * 0.85, 0), (w * 0.85, 0.002), (0, 0.002)], LU, c=(u, y, z + s * (h - 0.012)), seg=32) for s in (-1, 1)] + ([_luz(f"{n}_{s}", u, y - 0.01, z + s * (h + 0.05), 3.0, r=0.03) for s in (-1, 1)] if si else []); return P
+            y = -0.035 - (w if k != "placa" else 0.0); P += [caja(n + "_base", u - 0.03, u + 0.03, -0.035, 0.0, z - 0.03, z + 0.03, ME, bev=0.003)] + [torno(n + "_luz", [(0, 0), (w * 0.85, 0), (w * 0.85, 0.002), (0, 0.002)], LU, c=(u, y, z + s * (h - 0.012)), seg=32) for s in (-1, 1)] + ([] if not si else [_haz(f"{n}_{s}", u, y, z + s * (h + 0.004), s, 22.0) for s in (-1, 1)] if d.get("haz") == "doble" else [_luz(f"{n}_{s}", u, y - 0.01, z + s * (h + 0.05), 3.0, r=0.03) for s in (-1, 1)]); return P
         if si: P.append(_luz(n, u, -0.13, z + 0.03, 4.0, r=0.05))
     return P
 

@@ -1869,7 +1869,7 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_:
             import traceback; t.log("chapas: " + traceback.format_exc())
     # paredes
-    TAPAS = {}; zocalos = []; mesa_sin_cajonera(t, objs); ims, PX = {}, 160
+    TAPAS = {}; zocalos = []; RF_ = []; mesa_sin_cajonera(t, objs); ims, PX = {}, 160
     for w in esc["paredes"]:                                                  # cada pared enderezada y nítida
         a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"]) - a))); eu = (np.array(w["b"]) - a) / L
         im, _ = g.textura_nitida(cams, np.array([*a, 0.0]), np.array([*eu, 0.0]), np.array([0, 0, 1.0]), L, H, normal=np.array([eu[1], -eu[0], 0.0]), px_m=PX, max_cams=10); ims[w["nombre"]] = (im, g.ULTIMA_MASCARA if _ else np.zeros(im.shape[:2], bool), PX)
@@ -2017,7 +2017,7 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("detalles_pared", True):                                       # (24 dic) apliques, interruptores, enchufes, termostato, reloj
         try:
             import detalles_pared
-            detalles_pared.poner(t, esc, cams, TAPAS, cajas_en_foto)
+            detalles_pared.poner(t, esc, cams, TAPAS, cajas_en_foto, ims=ims)
         except Exception as e_: t.log(f"cosas pequeñas de la pared: {e_}")
     if any(o.get("_estor") for o in objs): objs[:] = [o for o in objs if not o.get("_estor")]
     conocidas = [w["_lisa"] for w in esc["paredes"] if w.get("_lisa")]
@@ -2032,6 +2032,12 @@ def ejecutar(t, esc, cams, crudo):
         if os_ and sum(r["largo"] for r in os_) < max(1.6, 1.5 * sum(r["largo"] for r in cl_)): t.log(f"rodapié oscuro visto en {sum(r['largo'] for r in os_):.1f} m: es sombra, no cuenta"); zocalos = cl_
     if zocalos:
         esc["rodapie"] = dict(alto=float(np.median([r["alto"] for r in zocalos])), color=[int(v) for v in np.median([r["color"] for r in zocalos], 0)]); V_ = [r for r in zocalos if r.get("tinte")]
+        if CFG.get("rodapie_en_fotos", True):                                 # (24 dic) en las fotos sueltas se ve mucho más rodapié que en la pared enderezada
+            try:
+                import blancos
+                RF_ = [r for r in blancos.rodapie_y_pared(esc, cams, X) if r["fotos"] >= 5]
+                if RF_: V_ = [q for r in RF_ for q in [r] * max(1, int(round(r["largo"] * min(12, r["fotos"]) / 4)))]; t.log("rodapié en las fotos: " + "; ".join(f"{r['pared']} × {r['claro']:.2f} su pared (tinte {r['tinte']:.2f}; {r['largo']:.1f} m, {r['fotos']} fotos)" for r in RF_))
+            except Exception as e_: RF_ = []; t.log(f"rodapié en las fotos: {e_}")
         if V_ and rodapie_pintado(float(np.median([r["tinte"] for r in V_])), float(np.median([r["claro"] for r in V_]))) and (es_de_madera(esc["rodapie"]["color"]) or max(esc["rodapie"]["color"]) < 235): t.log(f"rodapié {esc['rodapie']['color']}: junto a su pared sale × {np.median([r['claro'] for r in V_]):.2f} y no más tostado ({np.median([r['tinte'] for r in V_]):.2f}): pintado de blanco"); esc["rodapie"]["color"] = [234, 232, 227]
         t.log(f"rodapié: {esc['rodapie']}")
         c = esc["rodapie"]["color"]; pd_ = [sum(w["color_liso"]) / 3 for w in esc["paredes"] if w.get("color_liso")]
@@ -2186,8 +2192,9 @@ def ejecutar(t, esc, cams, crudo):
             for q in ("color_almohada", "color_base", "color_colcha", "color_brazos"):
                 if (o.get("cama") or {}).get(q): o["cama"][q] = up_(o["cama"][q])
         t.log(f"blanco de la casa: × {f:.2f}")
+    if zocalos: t.log("rodapiés vistos: " + "; ".join(f"{r['pared']} {r['largo']:.2f} m {r['color']}" + (f" (× {r['claro']:.2f} su pared, tinte {r['tinte']:.2f})" if r.get("claro") else " (sin comparar)") for r in zocalos))
     if CFG.get("pared_por_rodapie", True) and zocalos and min((esc.get("rodapie") or {}).get("color") or [0]) > 200:
-        for a_, b_, la_, k_ in paredes_por_rodapie(esc["paredes"], zocalos): t.log(f"pared {list(a_)}: junto a su rodapié blanco ({la_:.1f} m) sale × {1 / k_:.2f}: su color de verdad es {list(b_)}")
+        for a_, b_, la_, k_ in paredes_por_rodapie(esc["paredes"], RF_ or zocalos): t.log(f"pared {list(a_)}: junto a su rodapié blanco ({la_:.1f} m) sale × {1 / k_:.2f}: su color de verdad es {list(b_)}")
     if CFG.get("techo_blanco", True) and esc["techo"].get("color_liso") and TECHO_ME:
         n_ = techo_blanco(TECHO_ME, [w["color_liso"] for w in esc["paredes"] if w.get("color_liso")])
         if n_: t.log(f"techo {esc['techo']['color_liso']} (en las fotos {list(TECHO_ME)}): blanco, {n_}"); esc["techo"]["color_liso"] = n_

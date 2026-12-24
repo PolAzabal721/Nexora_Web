@@ -147,3 +147,13 @@ def test_toda_la_cocina_lleva_el_mismo_tirador():
     p = lambda tp, lg, hor=False: dict(tipo=tp, tiradores=[[.9, .85, hor, lg]]); O = [dict(tirador="arco", _tir_vistos=6, paneles=[p("puerta", .10), p("puerta", .11), p("cajon", .12, True)]), dict(tirador="pomo", _tir_vistos=3, paneles=[p("puerta", .05), p("cajon", .05)]), dict(paneles=[p("puerta", .10)])]
     assert cocina.mismo_tirador(O, dict(sin=.29, arco=.35, barra=.28, pomo=.05)) == "arco" and all(o["tirador"] == "arco" for o in O) and O[1]["paneles"][0]["tiradores"][0][3] >= .09 and O[1]["paneles"][1]["tiradores"][0][2] is True
     assert cocina.mismo_tirador([dict(tirador="arco", _tir_vistos=1, paneles=[])], dict(arco=.3)) is None      # uno solo visto no dice cómo son todos
+
+
+def test_apliques_por_sus_haces():
+    import detalles_pared as dp
+    px = 160; h, w = int(2.6 * px), int(3 * px); z, u = np.mgrid[0:h, 0:w]; z, u = (h - z) / px, u / px; Y = np.full((h, w), 120.0)
+    for c in (1.0, 2.1):
+        for s in (-1, 1): d = s * (z - 1.8); d2 = np.maximum(d - .08, 1e-3); Y += np.where((d > .08) & (np.abs(u - c) < .08 + .9 * d2), 150 * np.exp(-3.2 * d2), 0)
+        Y[(np.abs(u - c) < .05) & (np.abs(z - 1.8) < .08)] = 70
+    im = np.clip(Y, 0, 255)[..., None].repeat(3, 2).astype(np.uint8); r = dp.apliques_encendidos(im, np.ones((h, w), bool), px); assert sorted(round(q["u"], 1) for q in r) == [1.0, 2.1] and all(abs(q["z"] - 1.8) < .05 for q in r)
+    v = np.full((h, w, 3), 130, np.uint8); v[100:200, 100:300] = 250; v[130:150, 100:300] = 90; assert dp.apliques_encendidos(v, np.ones((h, w), bool), px) == []      # una ventana con su travesaño
