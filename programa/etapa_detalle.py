@@ -1111,6 +1111,12 @@ def chapas(t, esc):
             if q["O"][0].get("chapa") and np.abs(q["c"] - np.array(o.get("color_frente") or o["color"], float)).max() < 28: o["chapa"] = q["O"][0]["chapa"]
 
 
+def franja_es_luz(franjas_, paredes, tope=0.13):
+    """(24 dic) los colores de la franja de arriba, comparados con los de TODAS las paredes: si son los mismos, no hay dos pinturas; es que arriba da más (o menos) luz que abajo"""
+    if not paredes: return False
+    a, b = np.log(np.maximum(np.median(np.array(franjas_, float), 0), 8)), np.log(np.maximum(np.median(np.array(paredes, float), 0), 8)); return bool(np.abs(a - b).max() < tope)
+
+
 def techo_blanco(techo, paredes):
     """(24 dic) el techo casi siempre es blanco, pero en las fotos sale gris porque solo le llega la luz que rebota; y si se dibuja gris, en el dibujo se oscurece dos veces. techo: el color medido; paredes: los suyos (ya corregidos)
     → su color, o None si de verdad es de otro (mucho más oscuro que las paredes, o de madera)"""
@@ -2052,6 +2058,8 @@ def ejecutar(t, esc, cams, crudo):
     if len(fr_) >= 2 and H - float(np.median([f["z"] for f in fr_])) < 0.25:      # (24 dic) una franja de un palmo pegada al techo no es pintura: es el techo, que está un poco más bajo de lo calculado
         t.log(f"pared a dos colores desde {np.median([f['z'] for f in fr_]):.2f} m, con el techo a {H:.2f}: es el propio techo, no cuenta"); fr_ = []
         for m_ in [m_ for m_ in esc.get("molduras") or [] if m_["tipo"] == "techo"]: esc["molduras"].remove(m_)
+    if len(fr_) >= 2 and franja_es_luz([f["color"] for f in fr_], [w.get("_crudo") or w["color_liso"] for w in esc["paredes"] if w.get("color_liso")]):
+        t.log(f"pared a dos colores desde {np.median([f['z'] for f in fr_]):.2f} m, {[int(v) for v in np.median([f['color'] for f in fr_], 0)]}: es la misma pintura con otra luz, no cuenta"); fr_ = []
     if len(fr_) < 2:
         for w in esc["paredes"]: w.pop("franja", None)
     else:                                                         # la franja alta da la vuelta a toda la habitación

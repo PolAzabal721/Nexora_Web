@@ -323,6 +323,11 @@ def detectar_propio(fotos, umbral=None):
 _QUITADOS = []
 
 
+def no_puede_ser_escalera(b):
+    """una escalera arranca del suelo, y ocupa y sube algo"""
+    return b["z0"] > 0.55 or max(b["sx"], b["sy"]) < 0.55 or b["z1"] - b["z0"] < 0.35
+
+
 def ejecutar(t):
     _QUITADOS.clear()
     med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
@@ -515,6 +520,8 @@ def ejecutar(t):
             np.savez_compressed(t.ruta("objetos_idx.npz"), **{k: v for k, v in ix_.items() if int(k) in {o["id"] for o in objetos}}); nombres_unicos(objetos)
         except Exception as e_:
             import traceback; t.log("revisor: " + traceback.format_exc())
+    im_ = [o for o in objetos if o["tipo"] == "escalera" and no_puede_ser_escalera(o["caja"])]      # (24 dic) un botellero de madera colgado en la pared, con sus baldas, se dibujaba como una escalera en el aire
+    if im_: t.log(f"escalera a {im_[0]['caja']['z0']:.2f} m del suelo y de {max(im_[0]['caja']['sx'], im_[0]['caja']['sy']):.2f} m: no lo es, fuera"); objetos = [o for o in objetos if not any(o is q for q in im_)]
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia
     # la pared detrás de estas cajas igual que detrás de los muebles
     est_ = list(_QUITADOS)

@@ -216,3 +216,14 @@ def test_el_techo_gris_de_las_fotos_es_blanco():
     import etapa_detalle as ed
     a = ed.techo_blanco([202, 193, 177], [[236, 228, 215]]); assert min(a) > 215 and a[0] >= a[2]
     assert ed.techo_blanco([150, 105, 70], [[230, 225, 215]]) is None and ed.techo_blanco([95, 95, 100], [[230, 225, 215]]) is None and ed.techo_blanco([130, 150, 190], [[230, 225, 215]]) is None      # madera, oscuro, azul
+
+
+def test_una_franja_del_mismo_color_es_la_luz():
+    import etapa_detalle as ed
+    assert ed.franja_es_luz([[166, 153, 133], [168, 155, 136]], [[164, 152, 141], [170, 161, 145], [160, 151, 137], [117, 113, 107]])
+    assert not ed.franja_es_luz([[225, 222, 215], [228, 224, 218]], [[150, 146, 138], [155, 150, 141]])
+
+
+def test_un_botellero_en_la_pared_no_es_una_escalera():
+    import etapa_objetos as eo
+    assert eo.no_puede_ser_escalera(dict(sx=.5, sy=.28, z0=1.16, z1=2.39)) and not eo.no_puede_ser_escalera(dict(sx=2.4, sy=.9, z0=.02, z1=2.6)) and not eo.no_puede_ser_escalera(dict(sx=.9, sy=.8, z0=.0, z1=.7))
