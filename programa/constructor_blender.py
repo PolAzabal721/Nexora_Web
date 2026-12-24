@@ -265,6 +265,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_fijos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_camas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_alfombras.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_mesas.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
 SILLAS["clasica"] = silla_clasica
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
@@ -296,7 +297,7 @@ for p in E["paredes"]:
     for k, v in enumerate(vent):
         en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
-        ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; en_pared([ov], p["a"], p["b"])
+        ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; ov.visible_glossy = not v.get("foto"); en_pared([ov], p["a"], p["b"])      # (24 dic) lo que se refleja en un cristal es la ventana con su foto, no un cartel blanco delante
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo"), q.get("manilla")), p["a"], p["b"])
     for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, tuple(q["cerco"]) if q.get("cerco") else next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233))), p["a"], p["b"])
     for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
@@ -416,7 +417,7 @@ def rectangulos_de_luz(Q, minimo=2.2, maximo=4):
 for k_, (xa, xb, ya, yb) in enumerate(rectangulos_de_luz(PLANTA)):
     luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (xb - xa) * 0.6; luz.size_y = (yb - ya) * 0.6
     luz.energy = 6 * (xb - xa) * (yb - ya); luz.color = (1, 0.985, 0.965) if CASA else (1, 0.96, 0.9)   # (los colores ya vienen de las fotos, con su luz: una luz cálida los teñía dos veces)
-    lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, H - 0.02)
+    lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, H - 0.02); lo.visible_glossy = not CASA      # (24 dic) es la luz que rebota por toda la casa: en una mesa de cristal se veía como un rectángulo blanco en el techo
     if CASA:                                                                  # relleno suave a media altura, sin sombras: en una casa la luz rebota por todas partes y debajo de una encimera no está negro
         rl = bpy.data.lights.new("relleno", "POINT"); rl.energy = 1.5 * (xb - xa) * (yb - ya); rl.shadow_soft_size = 0.8; rl.use_shadow = False
         try: rl.cycles.cast_shadow = False

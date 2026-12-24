@@ -203,3 +203,10 @@ def test_cocina_a_juego_con_luz_fria_y_calida():
 def test_dos_pomos_juntos_en_la_junta():
     P = [dict(tipo="puerta", u0=0, u1=.5, v0=0, v1=1), dict(tipo="puerta", u0=.5, u1=1, v0=0, v1=1)]; f = ed.poner_tiradores(P, [dict(u=.5, v=.4, an=.11, al=.04, voto=.6)], 1.0, .7)
     assert f == "pomo" and P[0]["tiradores"][0][0] > .85 and P[1]["tiradores"][0][0] < .15
+
+
+def test_la_pared_es_tan_clara_como_su_rodapie_blanco():
+    import etapa_detalle as ed
+    W = [dict(nombre="a", color_liso=[179, 172, 162]), dict(nombre="b", color_liso=[179, 172, 162]), dict(nombre="c", color_liso=[135, 116, 96])]; R = [dict(pared="a", claro=.97, largo=1.5), dict(pared="c", claro=1.95, largo=2.0)]
+    r = ed.paredes_por_rodapie(W, R); assert len(r) == 1 and sum(W[0]["color_liso"]) / 3 > 228 and W[1]["color_liso"] == W[0]["color_liso"] and W[2]["color_liso"] == [135, 116, 96]      # la de color, junto a su rodapié sale oscura: se queda
+    assert ed.paredes_por_rodapie([dict(nombre="a", color_liso=[179, 172, 162])], [dict(pared="a", claro=.97, largo=.3)]) == []      # visto en un palmo no basta

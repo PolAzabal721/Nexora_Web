@@ -87,6 +87,15 @@ def _matiz(x, c):
     return np.clip(d, -q, q)
 
 
+def _sin_bombilla(b, luz):
+    """(24 dic) b: el color de un acabado (lineal); luz: el tono entero de la luz de las fotos. Un negro o un gris con luz de bombilla sale marrón (sillas negras (31, 24, 18), una cocina antracita (92, 81, 68)): si al quitarle
+    toda la luz se queda casi sin color, es que no lo tenía → por cuánto multiplicarlo, o None si tiene color de verdad (la madera, una tela beis)"""
+    if luz[0] / luz[2] < 1.15: return None
+    lum = np.array([0.2126, 0.7152, 0.0722]); b = np.maximum(np.asarray(b, float), 1e-4); w = b / luz; w = w * (b @ lum) / (w @ lum); v = 255 * np.where(w > 0.0031308, 1.055 * np.clip(w, 0, 1) ** (1 / 2.4) - 0.055, 12.92 * w); d, m = float(v.max() - v.min()), float(v.max())
+    q = float(np.clip((d - 7) / 12, 0, 1)) if m < 75 else float(np.clip((d / m - 0.08) / 0.10, 0, 1))      # cuánto color de verdad se le deja
+    return None if q >= 1 else ((w @ lum + (w - w @ lum) * q) / b) ** (1 - 0.3 * q)
+
+
 SUELO_MIN = -0.25                                                             # el color del suelo ya se midió en trozos despejados: por ropa o trastos sin dibujar no se oscurece más que esto
 PARED_MIN = -0.14                                                             # lo mismo con la pintura de las paredes: el azulejo, un panel o un mueble sin dibujar delante la volvían parda
 MUEBLE_MIN, MUEBLE_MAX = -0.70, 0.60                                          # un mueble, con su color ya medido, tampoco se va lejos
@@ -133,7 +142,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
     for m in bpy.data.materials:
         if m.users and _calibrable(m): c, k = _color_base(m); base[m.name] = c; gru[m.name] = k
     gru = _juntar_claves(gru)
-    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; EE = []; tinte = np.ones(3)
+    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); EE = []; tinte = np.ones(3)
     for v in range(vueltas + (1 if prueba else 0)):
         M_, R_, P_, I_ = [], [], [], []
         for i, (c, M, H, P, ok) in enumerate(F):
@@ -142,6 +151,13 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         if v == 0:                                                            # el tono de la luz de las fotos: lo que tienen de color las cosas blancas (a medias: si se quita entero, la madera sale gris y no se parece a la foto)
             bl = np.array([any(m.startswith(b) for b in BLANCO) for m in M_])
             if bl.sum() > 40: x = P_[bl] / (P_[bl] @ lum)[:, None]; tinte = np.clip(np.median(x, 0), 0.6, 1.6) ** float(E.get("quita_tono", 0.42))
+            if bl.sum() > 40:                                                 # lo que es gris o negro de verdad y salía marrón
+                G_ = {}; lz_ = np.clip(np.median(x, 0), 0.6, 1.45); lz_ = lz_ / float(lz_ @ lum)
+                for m, k in gru.items(): G_.setdefault(k, []).append(m)
+                for k, L in G_.items():
+                    s_ = _sin_bombilla(np.mean([base[m] for m in L], 0), lz_) if any(m.startswith(("obj", "encimera", "frente_liso")) for m in L) else None
+                    if s_ is not None: S[k] = s_; NEUTRO.add(k); [_factor(bpy.data.materials[m], s_) for m in L]
+                if NEUTRO: print(f"  {len(NEUTRO)} acabados grises o negros que la bombilla ponía marrones")
             print(f"calibrar: {len(sel)} fotos, {len(M_)} puntos, tono de la luz {np.round(tinte, 2).tolist()} ({int(bl.sum())} puntos blancos), {time.time() - t0:.0f} s")
         lp = lp - np.log(tinte); ex = np.zeros(len(F)); a = lp @ lum - contraste * (lr @ lum)
         for i in range(len(F)):
@@ -161,7 +177,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             d_ = r[q] @ lum; ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
             l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel ya se midió sin brillos (en la foto refleja la ventana: aclararla la dejaba gris); los muebles, con su color medido, tampoco se van lejos
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
-            x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))); s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = np.clip(s, 0.3 if b.mean() > 0.06 else 0.2, 3.2); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
+            x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0); s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = np.clip(s, 0.3 if b.mean() > 0.06 else 0.2, 3.2); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
             if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f}; matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda

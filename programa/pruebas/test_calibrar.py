@@ -20,3 +20,10 @@ def test_una_pared_crema_no_acaba_verde_ni_azul():
     m = _matiz(); c = np.array([0.75, 0.735, 0.70])
     for x in ([-0.3, 0.15, 0.15], [-0.4, 0.05, 0.35], [-0.2, 0.3, -0.1]):
         n = c * np.exp(m(np.array(x), c)); assert n[0] >= n[1] * 0.985 and n[0] >= n[2] * 0.985, (x, n)
+
+
+def test_el_negro_con_bombilla_es_negro_y_la_madera_sigue_siendo_madera():
+    s = open(RUTA, encoding="utf8").read(); i = s.index("def _sin_bombilla("); j = s.index("\n\n\n", i); d = dict(np=np, math=math); exec(s[i:j], d); f = d["_sin_bombilla"]; lin = lambda c: ((np.array(c) / 255 + .055) / 1.055) ** 2.4; luz = np.array([1.34, .953, .605]); luz = luz / (luz @ [.2126, .7152, .0722])
+    croma = lambda x: (x.max() - x.min()) / x.max()
+    for c in ((31, 24, 18), (92, 81, 68), (101, 91, 80)): b = lin(c); n = b * f(b, luz); assert croma(n) < .5 * croma(b) and abs(n @ [.2126, .7152, .0722] - b @ [.2126, .7152, .0722]) < .1 * b.max()
+    assert f(lin((170, 120, 70)), luz) is None and f(lin((186, 41, 61)), luz) is None and f(lin((92, 81, 68)), np.ones(3)) is None      # madera, granate; y con luz blanca no se toca nada

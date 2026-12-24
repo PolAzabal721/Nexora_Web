@@ -435,6 +435,30 @@ def encimeras(t, esc, cams, cajas=None):
         az["img"] = "azulejo_cocina.png"; Image.fromarray(dibujar_azulejo(az)).save(t.ruta("texturas", az["img"])); t.log(f"  azulejo de la cocina: {100 * az['ancho']:.0f} × {100 * az['alto']:.0f} cm, {az['color']}, junta {az['junta']} (claridad {az['claridad']}, {az['piezas']} piezas vistas enteras)")
         for e in E_: e["azulejo"] = dict(az, z1=e["_z1"])
     for e in E_: e.pop("_z1", None)
+    seguidas(E_, esc["paredes"])
+
+
+def seguidas(E_, paredes, holgura=0.14):
+    """(24 dic) la misma cocina en dos paredes que hacen esquina: la encimera va a la misma altura y el panel (o el azulejo) sigue hasta el rincón. La encimera de una pared empieza donde acaba el fondo de la otra, y el panel
+    se cortaba también ahí: quedaba medio metro de pared desnuda en la esquina. Pone pu0 y pu1 (de dónde a dónde va el panel)"""
+    if len(E_) > 1 and max(e["z"] for e in E_) - min(e["z"] for e in E_) < 0.1:
+        z = float(np.median([e["z"] for e in E_]))
+        for e in E_:
+            for k in ("frente_liso", "azulejo"):
+                if e.get(k): e[k]["z1"] = float(e[k]["z1"] + z - e["z"])
+            e["z"] = z
+        T = [e[k]["z1"] for e in E_ for k in ("frente_liso",) if e.get(k)]
+        if T and max(T) - min(T) < 0.12: [e["frente_liso"].update(z1=float(np.median(T))) for e in E_ if e.get("frente_liso")]
+    W = {w["nombre"]: w for w in paredes}; largo = lambda w: math.dist(w["a"], w["b"])
+    for e in E_:
+        w = W.get(e["pared"])
+        if not w: continue
+        for q in E_:
+            v = W.get(q["pared"])
+            if q is e or not v: continue
+            if math.dist(v["b"], w["a"]) < 0.03 and q["u1"] > largo(v) - 0.06 and abs(e["u0"] - q["prof"]) < holgura: e["pu0"] = 0.0
+            if math.dist(v["a"], w["b"]) < 0.03 and q["u0"] < 0.06 and abs(largo(w) - e["u1"] - q["prof"]) < holgura: e["pu1"] = float(largo(w))
+    return E_
 
 
 def islas(t, esc, cams, X, N, tapa):

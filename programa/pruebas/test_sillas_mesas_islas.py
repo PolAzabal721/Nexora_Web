@@ -134,3 +134,9 @@ def test_radiador_visto_en_las_fotos():
     esc = dict(paredes=[dict(nombre="pared_n", a=[0, 3], b=[4, 3])], objetos=[]); q = dict(pared="pared_n", que="radiador", u=1.5, z=.45, an=1.2, al=.55, voto=.5, mirada=.9, delante=0.0)
     o = dp.radiador(T(), esc, [q, dict(q, u=1.6)]); b = o["caja"]; assert len(esc["objetos"]) == 1 and abs(b["cx"] - 1.55) < .01 and 2.9 < b["cy"] < 3 and abs(b["z0"] - .175) < .01
     assert dp.radiador(T(), esc, [q, q]) is None and dp.radiador(T(), dict(esc, objetos=[]), [dict(q, voto=.36)]) is None and dp.radiador(T(), dict(esc, objetos=[]), [dict(q, voto=.38, mirada=.99)])      # ya está; visto una vez y sin seguridad
+
+
+def test_el_panel_de_la_cocina_llega_al_rincon():
+    import cocina
+    W = [dict(nombre="o", a=[0, 0], b=[0, 2.4]), dict(nombre="n", a=[0, 2.4], b=[2.7, 2.4])]; f = lambda z: dict(color=[1, 2, 3], z1=z); E = [dict(pared="o", u0=.68, u1=2.4, prof=.6, z=.895, frente_liso=f(1.41)), dict(pared="n", u0=.6, u1=2.7, prof=.61, z=.86, frente_liso=f(1.36))]
+    cocina.seguidas(E, W); assert E[1]["pu0"] == 0 and "pu0" not in E[0] and E[0]["z"] == E[1]["z"] and abs(E[0]["frente_liso"]["z1"] - E[1]["frente_liso"]["z1"]) < 1e-9

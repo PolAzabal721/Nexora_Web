@@ -833,6 +833,7 @@ def sofa_recto(o, ex, ey, z0, z1):
 
 def sofa_segun(o, ex, ey, z0, z1):
     """el sofá de siempre, con cojines que se hinchan y se apoyan de verdad y patas de madera a la vista"""
+    if o.get("sillon_clase") in SILLONES and ex < 0.62: return SILLONES[o["sillon_clase"]](o, ex, ey, z0, z1)      # (24 dic) una butaca no es un sofá corto (modelos_sillones.py)
     if len(o.get("partes") or []) < 2 and ey > 0.28: return (sofa_estilo if o.get("sofa_estilo") else sofa_recto)(o, ex, ey, z0, z1)      # (24 dic) con el estilo que se ve (modelos_sofas.py)
     if len(o.get("partes") or []) == 2 and o.get("sofa_estilo"):              # (24 dic) sofá con chaise longue, con el estilo que se ve
         p, c = o["partes"]; xa, xb = min(p[0], c[0]), max(p[1], c[1]); m, h = (xa + xb) / 2, (p[2] + p[3]) / 2; P = sofa_estilo(dict(o, chaise=(c[0] - m, c[1] - m, (c[3] - c[2]) - (p[3] - p[2]))), (xb - xa) / 2, (p[3] - p[2]) / 2, z0, z1); bpy.context.view_layer.update(); T_ = Matrix.Translation((m, h, 0))
@@ -1005,7 +1006,7 @@ def encimera_pro(n, e, L):
 
 def azulejo_pro(n, e, img, huecos=()):
     """franja de azulejo entre la encimera y los muebles altos, sin tapar ventanas ni puertas"""
-    q = e.get("azulejo") or dict(e["frente_liso"], ancho=1.0, alto=1.0, junta=e["frente_liso"]["color"]); m = mat(n + "_azulejo", img=img, uv=True, rough=0.12, coat=0.6, ext="REPEAT") if img else mat("frente_liso", alb(q["color"]), rough=0.22, coat=0.35); JU = mat(n + "_junta", tuple(q["junta"]), rough=0.5); u0, u1, z0, z1 = e["u0"], e["u1"], e["z"], q["z1"]; P = []
+    q = e.get("azulejo") or dict(e["frente_liso"], ancho=1.0, alto=1.0, junta=e["frente_liso"]["color"]); m = mat(n + "_azulejo", img=img, uv=True, rough=0.12, coat=0.6, ext="REPEAT") if img else mat("frente_liso", alb(q["color"]), rough=0.22, coat=0.35); JU = mat(n + "_junta", tuple(q["junta"]), rough=0.5); u0, u1, z0, z1 = e.get("pu0", e["u0"]), e.get("pu1", e["u1"]), e["z"], q["z1"]; P = []
     cor = sorted({u0, u1, *(min(u1, max(u0, x)) for h in huecos for x in h[:2])})
     for a, b in zip(cor, cor[1:]):
         if b - a < 0.004: continue

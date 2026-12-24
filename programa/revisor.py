@@ -15,6 +15,11 @@ MED = {"chair": ((.52, .50), .18, (.85, .25), .36), "table": ((1.05, .65), .45, 
 GR = {"silla": "chair", "mesa": "table", "mesita": "table", "sofa": "sofa", "sillon": "sofa", "armario": "cabinet", "mueble_bajo": "cabinet", "estanteria": "cabinet", "cama": "bed", "electrodomestico": "electro"}
 CASI = {("chair", "sofa"): .7, ("sofa", "chair"): .7, ("sofa", "bed"): .6, ("bed", "sofa"): .6, ("table", "cabinet"): .6, ("cabinet", "table"): .6, ("cabinet", "electro"): .6, ("electro", "cabinet"): .6}
 GRUPO = {l: g for g, L in CLS.items() for l in L}
+MED["tv"] = ((.95, .09), .35, (1.35, .45), .5)                               # (24 dic) las teles, con revisor_teles: van aparte porque lo aprendido antes no las conoce
+TV = 15
+
+
+def grupo(tipo): return "tv" if tipo == "tele" and CFG.get("revisor_teles", False) else GR.get(tipo)
 
 
 # ------------------------------------------------------------------ cámaras y cajas (todo a la vez, con numpy)
@@ -113,7 +118,7 @@ def ajustar(V, F, Q, S, p, gr, ini=None, peso=0.35, giros=False):
 
     def res(x):
         r, _, ok = recuadros(W, caja(x)); e = ((r - Q) / esc) * w; e[~ok] = 3.0; e = e.ravel(); a, b = max(x[2], x[3]), min(x[2], x[3])
-        z = x[4] / 0.05 if gr != "cabinet" else (x[4] / 0.15 if x[4] < 0.6 else (x[4] - 1.4) / 0.2 + 1 / peso)   # apoyado en el suelo, o colgado
+        z = (x[4] - 0.9) / 0.6 if gr == "tv" else x[4] / 0.05 if gr != "cabinet" else (x[4] / 0.15 if x[4] < 0.6 else (x[4] - 1.4) / 0.2 + 1 / peso)   # apoyado en el suelo, o colgado
         return np.concatenate([np.sign(e) * np.sqrt(2 * (np.sqrt(1 + e * e) - 1)), peso * np.array([(a - mu[0]) / sg * 2, (b - mu[1]) / sg * 2, z, (x[4] + math.exp(x[5]) - hz) / shz * alto, (x[0] - p[0]) / 0.35, (x[1] - p[1]) / 0.35])])
     if ini is not None: I = [[ini[0], ini[1], math.log(max(0.1, ini[2])), math.log(max(0.1, ini[3])), ini[5], math.log(max(0.1, ini[6] - ini[5]))]]
     else:
@@ -218,13 +223,13 @@ PREGUNTAS = {"chair": ["a chair", "an office chair", "a stool", "a bar stool", "
 MIRADA = list(PREGUNTAS)
 
 
-def vale(gr, l): return 1.0 if l in CLS[gr] else CASI.get((gr, GRUPO.get(l)), 0.0)
+def vale(gr, l): return float(l == TV) if gr == "tv" else 1.0 if l in CLS[gr] else CASI.get((gr, GRUPO.get(l)), 0.0)
 
 
 def mirar(V, dets, X, B, K, uv, z, DZ, celda=16):
     """K: cajas candidatas (dict con tipo, medidas y «de»: P del programa, U del revisor) → dict con lo que explica cada una (G), cómo se pisan (O) y sus rasgos (F)"""
-    n, nf = len(K), len(DZ); ff, ll, ss = np.array([d[0] for d in dets], int), np.array([d[1] for d in dets], int), np.array([d[2] for d in dets], float); bb = np.array([d[3] for d in dets], float).reshape(-1, 4); gr = [GR[o["tipo"]] for o in K]
-    T = {h: np.array([vale(h, l) for l in range(len(ID))]) for h in CLS}; Q, VIS, F = np.zeros((n, len(dets)), np.float32), np.zeros((n, nf), np.float32), []; b_ = [bx(o) for o in K]; REC = []
+    n, nf = len(K), len(DZ); ff, ll, ss = np.array([d[0] for d in dets], int), np.array([d[1] for d in dets], int), np.array([d[2] for d in dets], float); bb = np.array([d[3] for d in dets], float).reshape(-1, 4); gr = [grupo(o["tipo"]) for o in K]
+    T = {h: np.array([vale(h, l) for l in range(len(ID))]) for h in (*CLS, "tv")}; Q, VIS, F = np.zeros((n, len(dets)), np.float32), np.zeros((n, nf), np.float32), []; b_ = [bx(o) for o in K]; REC = []
     for a, b in enumerate(b_):
         r, fr, ok = recuadros(V, b); REC.append((r, ok))
         if len(dets): Q[a] = np.where(ok[ff], iou(r[ff], bb), 0)
@@ -249,12 +254,12 @@ def mirar(V, dets, X, B, K, uv, z, DZ, celda=16):
             lo, hi = zz[f].min(), zz[f].max(); H[0] += float(((w > lo * 0.95 - 0.08) & (w < hi * 1.03 + 0.1)).mean()); H[1] += float((w >= hi * 1.03 + 0.1).mean()); H[2] += 1
         c, s = math.cos(b[4]), math.sin(b[4]); p = X[(np.abs(X[:, 0] - b[0]) < 0.6 * (b[2] + b[3]) + 0.1) & (np.abs(X[:, 1] - b[1]) < 0.6 * (b[2] + b[3]) + 0.1)] - cen; lx, ly = c * p[:, 0] + s * p[:, 1], -s * p[:, 0] + c * p[:, 1]; q = (np.abs(lx) < b[2] / 2 + 0.04) & (np.abs(ly) < b[3] / 2 + 0.04); lx, ly, zq = lx[q], ly[q], p[q, 2] + cen[2]
         ncel = max(1.0, (b[2] / 0.08 + 1) * (b[3] / 0.08 + 1)); cel = lambda m_: len(np.unique(np.floor(np.c_[lx[m_], ly[m_]] / 0.08).astype(int), axis=0)) / ncel if m_.any() else 0.0; m1 = (zq > b[5] + 0.08) & (zq < b[6] + 0.06)
-        ot = [I[a, k] for k in range(n) if K[k]["de"] != o["de"] and gr[k] == h] + [0.0]; od = [I[a, k] for k in range(n) if K[k]["de"] != o["de"] and gr[k] != h] + [0.0]; Gx = {g_: float((ss * np.isin(ll, CLS[g_]) * np.clip((Q[a] - 0.35) / 0.4, 0, 1)).sum()) for g_ in CLS}; mio, otra = Gx[h], max(x for g_, x in Gx.items() if g_ != h)
+        ot = [I[a, k] for k in range(n) if K[k]["de"] != o["de"] and gr[k] == h] + [0.0]; od = [I[a, k] for k in range(n) if K[k]["de"] != o["de"] and gr[k] != h] + [0.0]; Gx = {g_: float((ss * np.isin(ll, CLS[g_]) * np.clip((Q[a] - 0.35) / 0.4, 0, 1)).sum()) for g_ in CLS}; mio, otra = Gx.get(h, float(G[a].sum())), max(x for g_, x in Gx.items() if g_ != h)
         (la, an), sg = MED[h][:2]; l1, l2 = math.log(max(0.05, b[2], b[3])), math.log(max(0.05, min(b[2], b[3]))); sup, nfo, nv = float(G[a].sum()), int(len(ok)), float(v.sum()); nn = max(1.0, H[2]); me_ = np.sort(me[a])
         F.append([o["de"] == "P", *(h == g_ for g_ in CLS), sup, math.log1p(sup), nfo, math.log1p(nfo), nv, nfo / max(1.0, nv), float(me_[-1]) if nf else 0.0, float(me_[-3:].mean()) if nf else 0.0, float((me[a] * v).sum() / max(0.5, nv)), ang, dist, H[0] / nn, H[1] / nn, H[2],
                   cel(m1), cel(np.abs(zq - b[6]) < 0.06), min(3.0, float(((zq > b[6] + 0.12) & (zq < b[6] + 0.5)).sum()) / max(1, m1.sum())), max(ot), max(od), mio / (mio + otra + 0.3), otra, (l1 - math.log(la)) / sg, (l2 - math.log(an)) / sg, l1, l2, b[5], b[6], max(0.05, b[6] - b[5]),
                   min(abs(b[0] - B["x0"]), abs(B["x1"] - b[0]), abs(b[1] - B["y0"]), abs(B["y1"] - b[1])), max(0, B["x0"] - b[0], b[0] - B["x1"], B["y0"] - b[1], b[1] - B["y1"]), o.get("iou", 0.5), o.get("s", 0.5), o.get("n", 0), n])
-    F = np.array(F, float).reshape(n, len(NOMBRES) - 5); F = np.c_[F, vecinos(K, gr, G)]
+    F = np.array(F, float).reshape(n, len(NOMBRES) - 5); F = np.c_[F, vecinos(K, gr, G), relacion(K, gr, G, O)]
     return dict(K=K, gr=gr, G=G, O=O, I=I, F=F, VIS=VIS, me=me, ll=ll, ss=ss, ff=ff, Q=Q)
 
 
@@ -264,6 +269,22 @@ def vecinos(K, gr, G):
     for a in range(n):
         d = np.hypot(*(xy - xy[a]).T); d[a] = 99; me, so, si = ((gr == h) & (sup > 2) for h in ("table", "sofa", "chair")); C[a] = [d[me].min() if me.any() else 9.0, d[so].min() if so.any() else 9.0, (d[si] < 1.3).sum(), d[si].min() if si.any() else 9.0, sup[a] / max(1.0, alto)]
     return C
+
+
+RELACION = ["de_votos", "tele", "propio", "propio_clase", "gana", "gana_clase", "dentro_de", "tiene_dentro", "el_grande", "llena_de", "pisadas", "pisadas_mejores", "pisada_max", "clase_cerca", "puesto", "de_su_clase"]
+
+
+def relacion(K, gr, G, O):
+    """(24 dic) cada caja frente a las demás: cuánto de lo que explica no lo explica otra, si es un trozo de una más grande, cuántas la pisan y si esas se ven más"""
+    n = len(K); E = np.zeros((n, len(RELACION))); gr = np.array(gr)
+    if not n: return E
+    tot = G.sum(1) + 1e-6; A = np.array([o["sx"] * o["sy"] for o in K]); xy = np.array([[o["cx"], o["cy"]] for o in K]); cero = np.zeros(G.shape[1])
+    for a in range(n):
+        ot = np.arange(n) != a; ms = ot & (gr == gr[a]); mg = G[ot].max(0) if ot.any() else cero; m1 = G[ms].max(0) if ms.any() else cero; usa = G[a] > 0.02; inter = O[a] * np.minimum(A[a], A); big, small = ms & (A > A[a] * 1.15), ms & (A < A[a] / 1.15)
+        e = [K[a]["de"] == "V", gr[a] == "tv", np.maximum(0, G[a] - mg).sum() / tot[a], np.maximum(0, G[a] - m1).sum() / tot[a], (G[a][usa] >= mg[usa] - 1e-6).mean() if usa.any() else 0, (G[a][usa] >= m1[usa] - 1e-6).mean() if usa.any() else 0]
+        den = inter[big] / A[a] if big.any() else np.zeros(1); e += [den.max(), (inter[small] / A[small]).max() if small.any() else 0, np.log1p(tot[np.where(big)[0][den.argmax()]]) - np.log1p(tot[a]) if den.max() > 0.4 else 0, min(3.0, inter[small].sum() / A[a]) if small.any() else 0]
+        ov = ot & (O[a] > 0.25); d = np.hypot(*(xy - xy[a]).T); E[a] = e + [ov.sum(), (tot[ov] > tot[a]).sum(), min(10.0, (tot[ov] / tot[a]).max()) if ov.any() else 0, d[ms].min() if ms.any() else 9.0, (tot[ot] > tot[a]).mean() if ot.any() else 0, (gr == gr[a]).sum()]
+    return E
 
 
 def miradas(t, cams, r, cuales=None, n=2):
@@ -314,6 +335,12 @@ def seguridad(m, F):
     return 1 / (1 + np.exp(-z))
 
 
+def nota_de(m, r):
+    """la seguridad de cada caja con lo aprendido en m, que puede no conocer los rasgos más nuevos (van siempre al final) ni la mirada de cerca"""
+    if m.get("mirada") and r.get("S") is None: m = m["sin_mirada"]
+    q = m.get("rasgos", len(NOMBRES)); q = q if isinstance(q, int) else len(q) - (len(MIRADA) if m.get("mirada") else 0); F = r["F"][:, :q]; return seguridad(m, np.c_[F, r["S"]] if m.get("mirada") else F)
+
+
 def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
     """de más segura a menos, sin pisarse y restando lo que ya explican las elegidas"""
     n = len(pr); G, O = r["G"], r["O"]; tot = G.sum(1); cur = np.zeros(G.shape[1]); S = []; libre = np.ones(n, bool)
@@ -324,14 +351,21 @@ def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
     return S
 
 
-TIPO = {"chair": "silla", "table": "mesa", "sofa": "sofa", "cabinet": "armario", "bed": "cama", "electro": "electrodomestico"}
+TIPO = {"chair": "silla", "table": "mesa", "sofa": "sofa", "cabinet": "armario", "bed": "cama", "electro": "electrodomestico", "tv": "tele"}
 
 
 def candidatas(V, rec, X, B, objetos):
-    """cajas del programa + cajas del revisor. rec: recuadros (f, clase, nota, caja)"""
-    uv, z, DZ = lejos(V, X); dets = situar(V, X, rec, uv, z, DZ); K = [dict(tipo=o["tipo"], **{k: float(o["caja"][k]) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}, de="P", obj=o) for o in objetos if o["tipo"] in GR]
+    """cajas del programa (P) + cajas del revisor (U, juntando recuadros por la nube) + cajas por votación (V, votar.py). rec: recuadros (f, clase, nota, caja)"""
+    uv, z, DZ = lejos(V, X); dets = situar(V, X, rec, uv, z, DZ); K = [dict(tipo=o["tipo"], **{k: float(o["caja"][k]) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}, de="P", obj=o) for o in objetos if grupo(o["tipo"])]
+    def pon(gr, e, de): b = e["b"]; K.append(dict(tipo=TIPO[gr], cx=float(b[0]), cy=float(b[1]), sx=float(b[2]), sy=float(b[3]), yaw=float(b[4]), z0=float(b[5]), z1=float(b[6]), de=de, iou=e["iou"], n=e["n"], s=e["s"]))
     for gr in CLS:
-        for e in cajas(V, dets, B, gr): b = e["b"]; K.append(dict(tipo=TIPO[gr], cx=float(b[0]), cy=float(b[1]), sx=float(b[2]), sy=float(b[3]), yaw=float(b[4]), z0=float(b[5]), z1=float(b[6]), de="U", iou=e["iou"], n=e["n"], s=e["s"]))
+        for e in cajas(V, dets, B, gr): pon(gr, e, "U")
+    if CFG.get("revisor_votar", False):
+        import votar as vo
+        for gr in (*CLS, *(["tv"] if CFG.get("revisor_teles", False) else [])):
+            ya = [bx(o) for o in K if grupo(o["tipo"]) == gr]
+            for e in vo.votar(V, dets, B, gr):
+                if not any(vo.repetida(e["b"], q) for q in ya): pon(gr, e, "V")
     return dict(mirar(V, dets, X, B, K, uv, z, DZ), V=V)
 
 
@@ -457,7 +491,7 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     if m is None: t.log("revisor: falta revisor_modelo.json"); return objetos
     paso = max(1, round(len(todas) / int(m.get("fotos", 90)))); r = q if guardar and paso == 1 else datos(paso, bool(m.get("mirada"))); K = r["K"]   # tantas fotos como cuando aprendió
     if not K: return objetos
-    F = np.c_[r["F"], r["S"]] if m.get("mirada") and r.get("S") is not None else r["F"]; pr = seguridad(m if not m.get("mirada") or r.get("S") is not None else m["sin_mirada"], F); S = elegir(r, pr, **m["elegir"]); quedan = {id(K[a]["obj"]): a for a in S if K[a]["de"] == "P"}; out = []; fuera = []; nuevos = 0
+    pr = nota_de(m, r); S = elegir(r, pr, **m["elegir"]); quedan = {id(K[a]["obj"]): a for a in S if K[a]["de"] == "P"}; out = []; fuera = []; nuevos = 0
     pareja = lambda a: max((b for b in range(len(K)) if K[b]["de"] != K[a]["de"] and r["gr"][b] == r["gr"][a] and r["I"][a, b] > 0.25), key=lambda b: r["G"][b].sum(), default=None)
     for o in objetos:
         if o["tipo"] not in GR: out.append(o); continue

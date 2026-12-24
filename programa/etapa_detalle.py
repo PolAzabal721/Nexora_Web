@@ -1110,6 +1110,23 @@ def chapas(t, esc):
             if q["O"][0].get("chapa") and np.abs(q["c"] - np.array(o.get("color_frente") or o["color"], float)).max() < 28: o["chapa"] = q["O"][0]["chapa"]
 
 
+def paredes_por_rodapie(paredes, zocalos, blanco=232.0, minimo=0.8):
+    """(24 dic) de qué claridad es de verdad la pintura: el rodapié blanco y la pared de encima reciben la misma luz, así que lo que se llevan entre los dos no depende de la exposición de la foto. Una pared crema a contraluz
+    salía gris (179) con el rodapié casi igual de claro que ella (× 0,97): es casi tan blanca como él. Solo aclara → [(antes, después, cuánto rodapié se vio)]"""
+    G, out = {}, []
+    for w in paredes:
+        if w.get("color_liso"): G.setdefault(tuple(w["color_liso"]), []).append(w)
+    for c, L in G.items():
+        R = [r for r in zocalos if r.get("claro") and any(r.get("pared") == w["nombre"] for w in L)]; la = sum(r["largo"] for r in R)
+        if la < minimo: continue
+        o = sorted(R, key=lambda r: r["claro"]); ac = np.cumsum([r["largo"] for r in o]); k = o[int(np.searchsorted(ac, ac[-1] / 2))]["claro"]; a = np.array(c, float); me = float(np.clip(blanco / k, 90, 236)); f = min(1.6, me / max(1.0, a.mean()))
+        if not 0.75 < k < 2.2 or f < 1.10: continue
+        z = np.minimum(a * f, 246); n = tuple(int(v) for v in z)
+        for w in L: w["color_liso"] = list(n)
+        out.append((c, n, la, k))
+    return out
+
+
 def techo(t, esc, cams):
     B, H = esc["medidas"]["caja"], esc["medidas"]["alto"]; im, cob = g.textura_nitida(cams, np.array([B["x0"], B["y1"], H]), np.eye(3)[0], -np.eye(3)[1], B["x1"] - B["x0"], B["y1"] - B["y0"], normal=-np.eye(3)[2], px_m=160, max_cams=10)
     col, inf = pared_lisa(im, [], px=160, vista=g.ULTIMA_MASCARA) if cob > 0.03 else ([], "sin ver")
@@ -1957,7 +1974,7 @@ def ejecutar(t, esc, cams, crudo):
         if CFG.get("pared_lisa", True):
             im, vista, _ = ims[w["nombre"]]; EN_ = [q for q in esc.get("encimeras", []) if q["pared"] == w["nombre"]]; tapa = tapa + [(q["u0"] - 0.05, q["u1"] + 0.05, 0.0, (q["azulejo"]["z1"] if q.get("azulejo") else q["z"] + 0.55) + 0.06, 0.0, "encimera") for q in EN_]
             col, inf = pared_lisa(im, [q[:4] for q in tapa] + [(q["u0"] - 0.08, q["u1"] + 0.08, q["z0"] - 0.05, q["z1"] + 0.08) for q in ven + pue + cua + pasos + chi + h["cuadro"]], px=160, vista=vista); w["_lisa"] = col
-            if col and not EN_: rod, w["franja"] = franjas(im, vista, [q[:4] for q in tapa] + [(q["u0"] - 0.1, q["u1"] + 0.1, q["z0"] - 0.1, q["z1"] + 0.1) for q in ven + pue + cua + pasos], H, 160); zocalos += [rod] if rod else []
+            if col and not EN_: rod, w["franja"] = franjas(im, vista, [q[:4] for q in tapa] + [(q["u0"] - 0.1, q["u1"] + 0.1, q["z0"] - 0.1, q["z1"] + 0.1) for q in ven + pue + cua + pasos], H, 160); zocalos += [dict(rod, pared=w["nombre"])] if rod else []
             if CFG.get("baldosa_real", True) and any(o["tipo"] in ("inodoro", "lavabo", "banera", "electrodomestico") for o in objs) and not any(q["pared"] == w["nombre"] for q in esc.get("encimeras", [])):   # baño o cocina: azulejo
                 try:
                     import baldosas
@@ -2151,6 +2168,8 @@ def ejecutar(t, esc, cams, crudo):
             for q in ("color_almohada", "color_base", "color_colcha", "color_brazos"):
                 if (o.get("cama") or {}).get(q): o["cama"][q] = up_(o["cama"][q])
         t.log(f"blanco de la casa: × {f:.2f}")
+    if CFG.get("pared_por_rodapie", True) and zocalos and min((esc.get("rodapie") or {}).get("color") or [0]) > 200:
+        for a_, b_, la_, k_ in paredes_por_rodapie(esc["paredes"], zocalos): t.log(f"pared {list(a_)}: junto a su rodapié blanco ({la_:.1f} m) sale × {1 / k_:.2f}: su color de verdad es {list(b_)}")
     misma_pintura(esc["paredes"])
     if CFG.get("muebles_claros", True):
         try:
