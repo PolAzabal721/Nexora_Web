@@ -54,6 +54,16 @@ def main(vid, fold, salida, modelo, blender):
         for a, z, w in zip(A, Z, W):
             S.paste(a.resize((w, h)), (x, 0)); os.path.exists(z) and S.paste(Image.open(z).convert("RGB").resize((w, h)), (x, h + 6)); x += w + 6
         S.save(os.path.join(D, "hoja.jpg"), quality=88)
+        try:                                                                  # (24 dic) la nota del dibujo: cuánto se parece a la foto, trozo a trozo, y dónde no
+            import parecido
+            N = []; Q = []
+            for a, z in zip(A, Z):
+                if not os.path.exists(z): continue
+                b = Image.open(z).convert("RGB"); n_, M_ = parecido.nota(a, b); N.append(round(n_, 1)); Q.append(parecido.pintar(a, b, M_))
+            inf["parecido"] = round(float(np.mean(N)), 1); inf["parecido_fotos"] = N; X = Image.new("RGB", (max(q.width for q in Q), sum(q.height + 6 for q in Q)), "white"); y = 0
+            for q in Q: X.paste(q, (0, y)); y += q.height + 6
+            X.save(os.path.join(D, "donde.jpg"), quality=85)
+        except Exception: traceback.print_exc()
         for f in ("proceso.log", "objetos.json", "escena.json"): shutil.copy(t.ruta(f), D)
     except Exception as e_: traceback.print_exc(); inf["error"] = traceback.format_exc()[-3000:]
     inf["minutos"] = round((time.time() - t0) / 60, 1); json.dump(inf, open(os.path.join(D, "informe.json"), "w"), ensure_ascii=False, indent=1, default=str); shutil.rmtree(os.path.join(D, "escena"), ignore_errors=True)

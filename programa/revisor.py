@@ -336,9 +336,11 @@ def seguridad(m, F):
 
 
 def nota_de(m, r):
-    """la seguridad de cada caja con lo aprendido en m, que puede no conocer los rasgos más nuevos (van siempre al final) ni la mirada de cerca"""
+    """la seguridad de cada caja con lo aprendido en m, que puede no conocer los rasgos más nuevos (van siempre al final), ni la mirada de cerca, ni las cajas levantadas"""
+    if m.get("levantadas") and r.get("L") is None: m = m["sin_levantar"]
     if m.get("mirada") and r.get("S") is None: m = m["sin_mirada"]
-    q = m.get("rasgos", len(NOMBRES)); q = q if isinstance(q, int) else len(q) - (len(MIRADA) if m.get("mirada") else 0); F = r["F"][:, :q]; return seguridad(m, np.c_[F, r["S"]] if m.get("mirada") else F)
+    q = m.get("rasgos", len(NOMBRES)); q = q if isinstance(q, int) else len(q) - (len(MIRADA) if m.get("mirada") else 0) - (r["L"].shape[1] if m.get("levantadas") else 0)
+    return seguridad(m, np.concatenate([r["F"][:, :q]] + ([r["L"]] if m.get("levantadas") else []) + ([r["S"]] if m.get("mirada") else []), 1))
 
 
 def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
@@ -373,7 +375,11 @@ def candidatas(V, rec, X, B, objetos, lev=None):
         import levantar as lv
         for e in [e for e in lv.fundir(lev) if e["n"] > 1 or e["peso"] > 0.25][:int(CFG.get("levantadas_max", 70))]:
             if not any(grupo(o["tipo"]) == e["gr"] and lv.pisan(bx(o), e["b"])[0] > 0.88 for o in K): pon(e["gr"], dict(b=e["b"], iou=e["acuerdo"], n=e["n"], s=e["s"]), "B")
-    return dict(mirar(V, dets, X, B, K, uv, z, DZ), V=V)
+    r = dict(mirar(V, dets, X, B, K, uv, z, DZ), V=V)
+    if lev is not None:
+        import levantar as lv
+        r["L"] = lv.rasgos(K, r["gr"], lev, sorted({q["f"] for q in lev}), r["VIS"])
+    return r
 
 
 # ------------------------------------------------------------------ dentro del programa
@@ -521,8 +527,15 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     import etapa_objetos as eo
     m = modelo(); guardar = guardar or CFG.get("revisor_guardar"); Xs = X[::max(1, len(X) // 150000)].astype(float); todas = cams[::max(1, round(len(cams) / int(CFG.get("revisor_fotos", 180))))]; rec = recuadros_de(t, todas)
 
+    LE = None
+    if CFG.get("revisor_levantar", True) and (guardar or (m or {}).get("levantadas")):      # (24 dic) cada recuadro, levantado a su caja 3D (levantar.py)
+        try:
+            import levantar as lv, escala_real
+            k_, du_, _ = escala_real.estimar(objetos, [c.C[2] for c in cams], med["alto"]); LE = lv.guardadas(t, todas, rec, k_, int(CFG.get("levantar_fotos", (m or {}).get("levantar_fotos", 60)))); t.log(f"cajas levantadas: {len(LE)} (escala × {k_:.3f} ± {du_:.1%})")
+        except Exception as e_: t.log(f"sin levantar cajas: {e_}")
+
     def datos(paso, mirada):
-        sel = todas[::paso]; r = candidatas(Vistas(sel), [(f // paso, l, s, b) for f, l, s, b in rec if f % paso == 0], Xs, med["caja"], objetos); r["fotos"] = len(sel)
+        sel = todas[::paso]; r = candidatas(Vistas(sel), [(f // paso, l, s, b) for f, l, s, b in rec if f % paso == 0], Xs, med["caja"], objetos, lev=None if LE is None else [dict(q, f=q["f"] // paso) for q in LE if q["f"] % paso == 0]); r["fotos"] = len(sel)
         if mirada and r["K"] and CFG.get("revisor_mirada", True):
             try: r["S"] = miradas(t, sel, r)
             except Exception as e_: t.log(f"revisor sin mirada de cerca: {e_}")

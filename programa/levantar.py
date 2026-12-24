@@ -77,6 +77,14 @@ def levantar(cams, rec, k=1.0, fotos=60, minimo=0.2, clases=None):
     return S, F
 
 
+def guardadas(t, cams, rec, k, fotos=60):
+    """lo mismo que levantar, pero lo ya mirado se guarda (mirar las fotos es lo caro)"""
+    import pickle
+    f = t.ruta("levantadas.pkl"); fi = f"{PESOS[1]}|{len(cams)}|{cams[0].nombre}|{cams[-1].nombre}|{len(rec)}|{fotos}|{k:.2f}"; D = pickle.load(open(f, "rb")) if os.path.exists(f) else {}
+    if D.get("firma") != fi: D = dict(firma=fi, S=levantar(cams, rec, k, fotos)[0]); pickle.dump(D, open(f, "wb"))
+    return D["S"]
+
+
 # ------------------------------------------------------------------ de muchas fotos, una caja por mueble
 def _planta(b): c, s = math.cos(b[4]), math.sin(b[4]); return np.array([[b[0] + c * x - s * y, b[1] + s * x + c * y] for x, y in ((-b[2] / 2, -b[3] / 2), (b[2] / 2, -b[3] / 2), (b[2] / 2, b[3] / 2), (-b[2] / 2, b[3] / 2))])
 
@@ -120,3 +128,24 @@ def fundir(S, minimo=0.35, junta=0.30):
             if len(q): m = media([B[j] for j in q], w[q]); u = np.array([pisan(m, B[j])[0] for j in q])
             q = np.union1d(q, [a]); u = np.array([pisan(m, B[j])[0] for j in q]); T.append(dict(gr=gr, b=m, n=len({S[I[j]]["f"] for j in q}), peso=float(w[q].sum()), acuerdo=float(np.average(u, weights=w[q])), s=float(max(S[I[j]]["s"] for j in q)), p=float(max(S[I[j]]["p"] for j in q)), quien=[I[j] for j in q])); libre[q] = False
     return sorted(T, key=lambda q: -q["peso"])
+
+
+# ------------------------------------------------------------------ qué dicen las cajas levantadas de cada candidata del revisor
+RASGOS = ["lv_es", "lv_fotos", "lv_peso", "lv_u1", "lv_u3", "lv_um", "lv_frac", "lv_p", "lv_otro", "lv_trozos", "lv_es_trozo", "lv_largo", "lv_ancho", "lv_alto", "lv_suelo", "lv_giro", "lv_miradas"]
+
+
+def rasgos(K, gr, S, F, VIS):
+    """una fila por candidata: cuántas fotos la levantan igual, cuánto se pisan, si las que hay son trozos suyos o ella es un trozo de otra, y en qué se diferencia de la media de las que la apoyan"""
+    import revisor as rv
+    n = len(K); R = np.zeros((n, len(RASGOS))); S = S or []; F = list(F or [])
+    if not len(S): R[:, 0] = [o["de"] == "B" for o in K]; R[:, 11:16] = -9; return R
+    w = np.array([q["s"] * q["p"] ** 2 for q in S]); f = np.array([q["f"] for q in S]); l = np.array([q["l"] for q in S]); C = np.array([q["caja"] for q in S], float); xy = C[:, :2]; ra = np.hypot(C[:, 2], C[:, 3]) / 2; T = {g: np.array([rv.vale(g, int(x)) for x in l]) for g in set(gr)}
+    for a, o in enumerate(K):
+        b = rv.bx(o); ce = np.where(np.hypot(*(xy - [b[0], b[1]]).T) < ra + math.hypot(b[2], b[3]) / 2)[0]; u = np.zeros(len(S)); d = np.zeros(len(S)); va = b[2] * b[3] * (b[6] - b[5]); v = C[:, 2] * C[:, 3] * (C[:, 6] - C[:, 5])
+        for i in ce: u[i], d[i] = pisan(b, tuple(C[i]))
+        mi, ot = T[gr[a]] >= 1, T[gr[a]] < 0.3; por = lambda m, x: sum(x[(f == g) & m].max() for g in set(f[m])) if m.any() else 0.0; ap = mi & (u > 0.25); t3 = np.sort(u[mi])[::-1][:3] if mi.any() else np.zeros(1); vis = sum(VIS[a, g] > 0.4 for g in F) if len(F) else 0
+        m = mi & (u > 0.1); z = [o["de"] == "B", len(set(f[ap])), por(ap, w * u), t3[0], t3.mean(), np.average(u[m], weights=w[m]) if m.any() and w[m].sum() > 0 else 0.0, len(set(f[ap])) / max(1, vis), max(S[i]["p"] for i in np.where(ap)[0]) if ap.any() else 0.0, por(ot & (u > 0.25), w * u), por(mi & (d > 0.7) & (u < 0.35) & (v < va), w), por(mi & (d > 0.7) & (u < 0.35) & (v > va), w)]
+        if ap.any(): q = media([tuple(C[i]) for i in np.where(ap)[0]], w[ap] * u[ap]); q = al_eje(q, b[4]); z += [math.log(b[2] / q[2]), math.log(b[3] / q[3]), b[6] - q[6], b[5] - q[5], abs(math.remainder(q[4] - b[4], math.pi / 2))]
+        else: z += [-9.0] * 5
+        R[a] = z + [vis]
+    return R

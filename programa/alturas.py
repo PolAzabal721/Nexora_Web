@@ -5,6 +5,8 @@ import math
 import numpy as np
 
 PASO = 0.02
+DE_COCINA = 0.2          # premio a empezar donde empiezan los altos de cocina
+VENTAJA = 0.1            # cuánto tiene que ganar la altura nueva a la que ya había para cambiarla
 Z = np.arange(0.2, 2.62, PASO)
 TIPOS = ("armario", "mueble_bajo", "estanteria", "electrodomestico", "mesa", "mesita")
 
@@ -74,15 +76,15 @@ def medir(o, X, N, tope=2.6):
     C = caras(b, X, N); colgado = z0 > 0.6; n0, n1, nota = z0, z1, 0.0
     if colgado:                                                              # lo colgado: dónde empieza su cara, o su fondo visto desde abajo
         zs = np.arange(0.5, 2.2, PASO); lx, ly = _local(b, X); d = (abs(lx) < b["sx"] / 2) & (abs(ly) < b["sy"] / 2) & (N[:, 2] < -0.75); c = np.clip(((lx[d] + b["sx"] / 2) / 0.05).astype(int), 0, 99) * 100 + np.clip(((ly[d] + b["sy"] / 2) / 0.05).astype(int), 0, 99); T = max(2, round(b["sx"] / 0.05)) * max(2, round(b["sy"] / 0.05))
-        s = empieza(C, zs) + 2.0 * np.array([len(np.unique(c[abs(X[d, 2] - z) < 0.025])) / T for z in zs]) - 0.3 * abs(zs - z0); s[(zs < z0 - 0.35) | (zs > min(z0 + 0.35, z1 - 0.2))] = -9; i = int(s.argmax())
-        if s[i] > 0.15: n0 = float(cruce(C, zs[i], True))
+        s = empieza(C, zs) + 2.0 * np.array([len(np.unique(c[abs(X[d, 2] - z) < 0.025])) / T for z in zs]) - 0.3 * abs(zs - z0) + (DE_COCINA * np.exp(-((zs - 1.40) / 0.07) ** 2) if o["tipo"] == "armario" and z1 > 1.85 else 0); s[(zs < z0 - 0.35) | (zs > min(z0 + 0.35, z1 - 0.2))] = -9; i = int(s.argmax())
+        if s[i] > 0.15 and s[i] > s[abs(zs - z0) < 0.05].max(initial=-9) + VENTAJA: n0 = float(cruce(C, zs[i], True))
     s = acaba(C, Z); cm = np.zeros(len(Z)); ex = {}
     for z, a, n in tapas(b, X, N):
         for i in np.where(abs(Z - z) < 0.031)[0]:
             if 1.1 * a + 0.5 * n > cm[i]: cm[i] = 1.1 * a + 0.5 * n; ex[i] = z
     if o["tipo"] in ("armario", "electrodomestico") and z0 < 0.3 and 0.97 < z1 < 1.45: s = s + 0.25 * np.exp(-((Z - 0.92) / 0.04) ** 2)      # con cosas encima, casi siempre es un mueble de cocina: su encimera
     s = s + cm - 0.3 * abs(Z - z1); s[(Z < max(n0 + 0.28 if colgado else 0, 0.25 if o["tipo"] in ("mesa", "mesita") else 0.3)) | (Z > z1 + 0.35) | (Z > tope)] = -9; i = int(s.argmax()); nota = float(s[i])
-    if nota > 0.2: n1 = float(ex[i] if i in ex else cruce(C, Z[i], False))
+    if nota > 0.2 and nota > s[abs(Z - z1) < 0.05].max(initial=-9) + (VENTAJA if abs(Z[i] - z1) > 0.05 else 0): n1 = float(ex[i] if i in ex else cruce(C, Z[i], False))
     return n0, n1, nota
 
 
