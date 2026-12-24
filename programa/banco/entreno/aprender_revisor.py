@@ -4,7 +4,7 @@
 import sys, os, json, math, pickle
 import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(os.path.dirname(AQUI)); sys.path[:0] = [PROG, os.path.join(PROG, "banco")]
-import revisor as rv, evaluar as ev
+import revisor as rv, evaluar as ev, levantar as lv
 
 MODULOS = ("cabinet", "build_in_cabinet", "dishwasher", "oven", "stove", "washer", "shelf")
 NO_CUENTAN = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro", "inodoro", "lavabo", "banera"}
@@ -46,7 +46,14 @@ def etiquetas(r):
     return Y
 
 
-def rasgos(r, mirada): return np.c_[r["F"], r["S"]] if mirada and r.get("S") is not None else r["F"]
+def rasgos(r, mirada, lev=False): return np.concatenate([r["F"]] + ([r["L"]] if lev else []) + ([r["S"]] if mirada and r.get("S") is not None else []), 1)
+
+
+def quedarse(r, i):
+    """la misma casa, solo con las candidatas i"""
+    i = np.asarray(i); q = dict(r, K=[r["K"][a] for a in i], gr=[r["gr"][a] for a in i], O=r["O"][np.ix_(i, i)]); q.update({k: r[k][i] for k in ("G", "F", "VIS", "S", "L", "Y") if r.get(k) is not None})
+    if r.get("I") is not None: q["I"] = r["I"][np.ix_(i, i)]
+    return q
 
 
 def aprende(X, y, semilla=0, n=150):
@@ -70,15 +77,15 @@ def maestros(r):
     return [np.asarray(r["Y"]).astype(int), B]
 
 
-def cruzado(R, mirada, grupos=10, vueltas=2):
+def cruzado(R, mirada, grupos=10, vueltas=2, lev=False):
     VV = list(R); P = {v: 0.0 for v in VV}; Y = {v: maestros(R[v]) for v in VV}
     for e in range(vueltas):
         o = np.random.default_rng(1 + e).permutation(len(VV))
         for q in range(grupos):
-            te = [VV[i] for i in o[q::grupos]]; s = set(te); tr = [v for v in VV if v not in s]; X = np.concatenate([rasgos(R[v], mirada) for v in tr])
+            te = [VV[i] for i in o[q::grupos]]; s = set(te); tr = [v for v in VV if v not in s]; X = np.concatenate([rasgos(R[v], mirada, lev) for v in tr])
             for k in (0, 1):
                 m = aprende(X, np.concatenate([Y[v][k] for v in tr]), e)
-                for v in te: P[v] = P[v] + m.predict_proba(rasgos(R[v], mirada))[:, 1] / vueltas / 2
+                for v in te: P[v] = P[v] + m.predict_proba(rasgos(R[v], mirada, lev))[:, 1] / vueltas / 2
     return P
 
 
@@ -98,14 +105,17 @@ def leer(car):
 if __name__ == "__main__":
     R = leer(sys.argv[1]); print(len(R), "casas,", sum(len(r["K"]) for r in R.values()), "cajas"); hay = all(r.get("S") is not None for r in R.values()); sal = {}
     val = set(c["video_id"] for f in ("lista_val2.json", "lista_val3.json") for c in json.load(open(os.path.join(PROG, "banco", f))))
-    for mir in ((False, True) if hay else (False,)):
-        P = cruzado(R, mir); mejor = max(((np.mean(list(medir(R, P, corte=c, repetir=l, pisado=p).values())), c, l, p) for c in (0.25, 0.3, 0.35, 0.4, 0.45) for l in (0.8, 0.95) for p in (0.2, 0.25, 0.3)))
+    TO, lev = R, all(r.get("L") is not None for r in R.values())              # (24 dic) con las cajas levantadas (BoxerNet); y otro sin ellas, por si no se puede bajar ese modelo
+    for le, mir in [(l, m) for l in ((False, True) if lev else (False,)) for m in ((False, True) if hay else (False,))]:
+        R = TO if le or not lev else {v: quedarse(r, [a for a, o in enumerate(r["K"]) if o["de"] != "B"]) for v, r in TO.items()}; P = cruzado(R, mir, lev=le); mejor = max(((np.mean(list(medir(R, P, corte=c, repetir=l, pisado=p).values())), c, l, p) for c in (0.25, 0.3, 0.35, 0.4, 0.45) for l in (0.8, 0.95) for p in (0.2, 0.25, 0.3)))
         # se guarda el centro de la zona buena, no el pico: con pocas casas el pico es suerte
         kw = dict(corte=mejor[1], repetir=mejor[2], pisado=mejor[3]); N = medir(R, P, **kw)
         for nom, q in (("casas que no vio el detector", True), ("casas con las que aprendió el detector", False)):
             L = [(N[v], R[v]["antes"]) for v in R if (v in val) == q]
-            if L: a = np.array(L); print(f"{'con' if mir else 'sin'} mirada | {nom}: {a[:, 1].mean():.1f} → {a[:, 0].mean():.1f}  (suben {(a[:, 0] > a[:, 1] + .5).sum()}, bajan {(a[:, 0] < a[:, 1] - .5).sum()} de {len(a)})  {kw}")
-        X = np.concatenate([rasgos(r, mir) for r in R.values()]); Y = [maestros(r) for r in R.values()]; partes = [a_json([aprende(X, np.concatenate([y[k] for y in Y]), s) for s in range(3)]) for k in (0, 1)]; d = dict(partes=partes, casas=len(R), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, rasgos=rv.NOMBRES + rv.RELACION + (rv.MIRADA if mir else [])); sal[mir] = d
-    m = sal[True] if True in sal else sal[False]
-    if True in sal: m["sin_mirada"] = sal[False]
+            if L: a = np.array(L); print(f"{'con' if le else 'sin'} levantadas, {'con' if mir else 'sin'} mirada | {nom}: {a[:, 1].mean():.1f} → {a[:, 0].mean():.1f}  (suben {(a[:, 0] > a[:, 1] + .5).sum()}, bajan {(a[:, 0] < a[:, 1] - .5).sum()} de {len(a)})  {kw}")
+        X = np.concatenate([rasgos(r, mir, le) for r in R.values()]); Y = [maestros(r) for r in R.values()]; partes = [a_json([aprende(X, np.concatenate([y[k] for y in Y]), s) for s in range(3)]) for k in (0, 1)]; d = dict(partes=partes, casas=len(R), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, levantadas=le, rasgos=rv.NOMBRES + rv.RELACION + (lv.RASGOS if le else []) + (rv.MIRADA if mir else [])); sal[le, mir] = d
+    for l in (False, True):
+        if (l, True) in sal: sal[l, True]["sin_mirada"] = sal[l, False]
+    m = sal[max(sal)]
+    if lev: m["sin_levantar"] = sal[False, hay]; m["levantar_fotos"] = int(np.median([len({q["f"] for q in r["lev"]}) if r.get("lev") else 60 for r in TO.values()]))
     if len(sys.argv) > 2: json.dump(m, open(os.path.join(PROG, "revisor_modelo.json"), "w"), separators=(",", ":")); print("guardado revisor_modelo.json", os.path.getsize(os.path.join(PROG, "revisor_modelo.json")) // 1024, "KB")

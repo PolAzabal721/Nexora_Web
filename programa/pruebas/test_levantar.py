@@ -31,3 +31,15 @@ def test_foto_derecha_y_su_camara():
     im = np.zeros((480, 640, 3), np.uint8); im[100:110, 200:210] = 255; f, c = (500.0, 510.0), (320.0, 240.0); X = np.array([[(204.5 - c[0]) / f[0] * 2, (104.5 - c[1]) / f[1] * 2, 2.0]])
     for k in range(4):
         I, R, f2, c2 = lv.derecha(im, np.eye(3), f, c, k); y = X @ R.T; u, v = f2[0] * y[0, 0] / y[0, 2] + c2[0], f2[1] * y[0, 1] / y[0, 2] + c2[1]; assert I[int(round(v)), int(round(u))].max() == 255, k
+
+
+def test_el_revisor_usa_cada_bloque_en_su_sitio():
+    """nota_de pone los rasgos en el orden en que se aprendieron (siempre, levantadas, mirada) y, sin cajas levantadas, usa el modelo de sin ellas"""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banco", "entreno"))
+    import json, aprender_revisor as ar, revisor as rv
+    r = np.random.default_rng(0); nF, nL, nS = len(rv.NOMBRES) + len(rv.RELACION), len(lv.RASGOS), len(rv.MIRADA); q = dict(F=r.normal(size=(500, nF)), L=r.normal(size=(500, nL)), S=r.normal(size=(500, nS))); y = (q["F"][:, 3] + 2 * q["L"][:, 2] - q["S"][:, 1] > 0).astype(int); T = {}
+    for le in (False, True):
+        for mi in (False, True): m = ar.aprende(ar.rasgos(q, mi, le), y, 0, 30); T[le, mi] = (json.loads(json.dumps(dict(partes=[ar.a_json([m])], mirada=mi, levantadas=le, rasgos=rv.NOMBRES + rv.RELACION + (lv.RASGOS if le else []) + (rv.MIRADA if mi else [])))), m.predict_proba(ar.rasgos(q, mi, le))[:, 1])
+    for le in (False, True): T[le, True][0]["sin_mirada"] = T[le, False][0]
+    M = T[True, True][0]; M["sin_levantar"] = T[False, True][0]; f = lambda **k: {a: b for a, b in q.items() if a not in k}
+    assert np.allclose(rv.nota_de(M, q), T[True, True][1], atol=1e-3) and np.allclose(rv.nota_de(M, f(S=0)), T[True, False][1], atol=1e-3) and np.allclose(rv.nota_de(M, f(L=0)), T[False, True][1], atol=1e-3) and np.allclose(rv.nota_de(M, f(L=0, S=0)), T[False, False][1], atol=1e-3)
