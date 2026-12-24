@@ -148,6 +148,12 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - La ventana con su foto alumbra con luz blanca: con la foto azulada de la calle las paredes salían lilas. Un cuadro al que no se le ve tocar el suelo está colgado, no apoyado. El suelo se busca a su altura real (`fotos_de_suelo`).
 - `banco/dibujar.py`: las fotos para comparar se eligen solo entre las hechas desde dentro de la planta dibujada.
 - `banco/datos.py` + `banco-datos.yml` (se lanza con `banco/lanzar_datos.txt`): recoge de cada casa cámaras, recuadros, nube reducida, candidatas con sus huellas y fotos pequeñas, todo cifrado, para mejorar el reconocimiento sin volver a mirar los vídeos.
+- **24 dic, 15:50** — `muretes.py` (`muretes`): debajo de una ventana la pared puede estar más adelante que la de la planta (en 42899714, 42 cm a lo largo de 3,68 m y con repisa a 87 cm). Se mide en la nube, se dibuja con su
+  repisa y el radiador se coloca delante. Fuera las paredes con encimera (salía la encimera).
+- Radiadores vistos a trozos: se juntan los extremos de varias fotos y vale una sola foto si de cerca se ve clarísimo (mirada > 0,94).
+- `frentes.junta` y `frentes.columna`: las puertas de una columna de cocina se parten por la junta que se ve en la foto, no por lo que diga el detector (salían 5 piezas y son 2 puertas).
+- `campanas`: gas o vitro se decide con la foto en la que mejor se ve la placa, no con la media (daba vitro y es de gas).
+- `cocina.decidir_estilo`: un lacado brillo sin tiradores vistos en la mitad de las puertas no los lleva.
 - FALTA: medir si algo de esto cambia la nota del banco (no debería: es dibujo), y ver las doce casas de `lanzar_dibujos.txt` con el código nuevo.
 - En la máquina de esta sesión (8 GB) no caben a la vez la escena de una casa y otro proceso con GroundingDINO: el sistema los mata. Ir de uno en uno.
 
