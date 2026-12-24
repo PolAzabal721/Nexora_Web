@@ -203,22 +203,16 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
 
 
 def rellenar(img):
-    """rellena los NaN (zonas no vistas) desde los vecinos (pirámide push-pull)"""
-    v = np.nan_to_num(img); w = (~np.isnan(img[..., :1])).astype(np.float32)
-    pv, pw = [v * w], [w]
-    while min(pv[-1].shape[:2]) > 1:
-        a, b = pv[-1], pw[-1]; h, ww = a.shape[0] // 2 * 2, a.shape[1] // 2 * 2
-        if h == 0 or ww == 0:
-            break
-        pv.append(a[:h, :ww].reshape(h // 2, 2, ww // 2, 2, -1).sum((1, 3)))
-        pw.append(b[:h, :ww].reshape(h // 2, 2, ww // 2, 2, -1).sum((1, 3)))
+    """rellena los NaN (zonas no vistas) desde los vecinos (pirámide push-pull). (24 dic) se recortaban las filas impares y el último nivel podía quedar con casillas vacías: en imágenes
+    alargadas (una pared larga, el hueco de una puerta) lo no visto salía negro"""
+    v = np.nan_to_num(img); w = (~np.isnan(img[..., :1])).astype(np.float32); pv, pw = [v * w], [w]
+    if not w.any(): return np.full_like(v, 128.0)
+    while max(pv[-1].shape[:2]) > 1:
+        a, b = (np.pad(q, ((0, q.shape[0] % 2), (0, q.shape[1] % 2), (0, 0))) for q in (pv[-1], pw[-1])); h, ww = a.shape[0] // 2, a.shape[1] // 2
+        pv.append(a.reshape(h, 2, ww, 2, -1).sum((1, 3))); pw.append(b.reshape(h, 2, ww, 2, -1).sum((1, 3)))
     f = pv[-1] / np.maximum(pw[-1], 1e-6)
-    if pw[-1].sum() == 0:
-        f = np.full_like(f, 128.0)
     for a, b in zip(pv[-2::-1], pw[-2::-1]):
-        up = np.repeat(np.repeat(f, 2, 0), 2, 1)
-        up = np.pad(up, ((0, a.shape[0] - up.shape[0]), (0, a.shape[1] - up.shape[1]), (0, 0)), mode="edge")[:a.shape[0], :a.shape[1]]
-        wt = np.clip(b, 0, 1); f = a / np.maximum(b, 1e-6) * wt + up * (1 - wt)
+        up = np.repeat(np.repeat(f, 2, 0), 2, 1)[:a.shape[0], :a.shape[1]]; wt = np.clip(b, 0, 1); f = a / np.maximum(b, 1e-6) * wt + up * (1 - wt)
     return f
 
 

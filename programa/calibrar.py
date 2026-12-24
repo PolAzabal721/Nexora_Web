@@ -23,12 +23,24 @@ def _calibrable(m):
 
 def _color_base(m):
     """(color lineal medio, clave): los materiales con la misma clave son el mismo acabado y se corrigen juntos"""
-    b = _principal(m); s = b.inputs["Base Color"]
+    b = _principal(m); s = b.inputs["Base Color"]; ag = m.node_tree.nodes.get("AGUAS")
+    if ag is not None: s = ag.inputs[6]                                       # lo que va debajo del dibujo suave de la pared
     if not s.is_linked: c = tuple(s.default_value)[:3]; return np.array(c), ("liso",) + tuple(round(v, 3) for v in c)
-    im = next((n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name != "Non-Color"), None); t = next((n for n in m.node_tree.nodes if n.type == "MIX" and n.blend_type == "MULTIPLY" and n.name != "CALIBRADO"), None); k = tuple(round(v, 3) for v in t.inputs[7].default_value[:3]) if t else (1, 1, 1)
+    im = next((n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image and n.image.colorspace_settings.name != "Non-Color"), None); t = next((n for n in m.node_tree.nodes if n.type == "MIX" and n.blend_type == "MULTIPLY" and n.name not in ("CALIBRADO", "AGUAS")), None); k = tuple(round(v, 3) for v in t.inputs[7].default_value[:3]) if t else (1, 1, 1)
     try: c = media_lineal(bpy.path.abspath(im.filepath)) * np.array(k) if im else np.array([0.5] * 3)
     except Exception: c = np.array([0.5] * 3)
-    return c, (im.name if im else "?",) + k
+    ru = bpy.path.abspath(im.filepath) if im else "?"
+    return c, (os.path.join(os.path.dirname(ru), os.path.basename(ru).removeprefix("v_")),) + k   # la misma chapa con la veta de pie o tumbada es la misma madera
+
+
+def _juntar_claves(gru, tol=0.07):
+    """la tapa y las puertas de la misma chapa salen con un tinte casi igual (no idéntico): son el mismo acabado y se corrigen juntos, que si no la tapa acaba de otro marrón"""
+    K, fin = [], {}
+    for m, k in gru.items():
+        q = next((q for q in K if q[0] == k[0] and len(q) == len(k) and all(isinstance(a, (int, float)) and abs(a - b) <= tol * max(a, b, 1e-3) for a, b in zip(q[1:], k[1:]))), None)
+        if q is None: K.append(k); q = k
+        fin[m] = q
+    return fin
 
 
 def _factor(m, s):
@@ -69,6 +81,8 @@ def _matiz(x, c):
     return np.clip(d, -q, q)
 
 
+SUELO_MIN = -0.25                                                             # el color del suelo ya se midió en trozos despejados: por ropa o trastos sin dibujar no se oscurece más que esto
+PARED_MIN = -0.14                                                             # lo mismo con la pintura de las paredes: el azulejo, un panel o un mueble sin dibujar delante la volvían parda
 BLANCO = ("carpinteria", "rodapie", "m_techo")                                # lo que en una casa casi siempre es blanco: dice de qué color es la luz de las fotos
 
 
@@ -110,6 +124,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
     base, gru = {}, {}
     for m in bpy.data.materials:
         if m.users and _calibrable(m): c, k = _color_base(m); base[m.name] = c; gru[m.name] = k
+    gru = _juntar_claves(gru)
     lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; EE = []; tinte = np.ones(3)
     for v in range(vueltas + (1 if prueba else 0)):
         M_, R_, P_, I_ = [], [], [], []
@@ -131,7 +146,8 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         for k, L in G.items():
             q = ap & np.isin(M_, L)
             if q.sum() < 12: continue
-            x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0); l_ = float(x @ lum); cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))); s0 = S.get(k, np.ones(3)); s = s0 * np.exp(np.clip(l_, -0.9, 0.9) + cr); b = np.mean([base[m] for m in L], 0); s = np.clip(s, s0 * 0 + 0.3, 3.2); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
+            d_ = r[q] @ lum; ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
+            l_ = float(x @ lum); mi_ = SUELO_MIN if "m_suelo" in L else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; l_ = l_ if mi_ is None else max(l_, mi_ - math.log(max(1e-3, float(np.mean(S.get(k, np.ones(3))))))); x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))); s0 = S.get(k, np.ones(3)); s = s0 * np.exp(np.clip(l_, -0.9, 0.9) + cr); b = np.mean([base[m] for m in L], 0); s = np.clip(s, s0 * 0 + 0.3, 3.2); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda
     fa = {m: [round(float(v), 4) for v in S[k]] for m, k in gru.items() if k in S}; json.dump(dict(escena=fi, factores=fa), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))

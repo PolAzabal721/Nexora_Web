@@ -443,7 +443,18 @@ def electro_pro(o, ex, ey, z0, z1):
     if o.get("foto_aparato") and os.path.exists(os.path.join(TEX, o["foto_aparato"])):   # (24 dic) el frente, con su foto enderezada: mandos, reloj, tambor y tiradores de verdad
         FO = mat(nm + "_foto", img=o["foto_aparato"], uv=True, rough=0.28, coat=0.35); a, b = -W + 0.003, W - 0.003; P.append(caja(nm + "_frente", a, b, -F, -F + 0.028, z0 + 0.02, z1 - 0.002, CU, bev=0.004)); y = -F - 0.0008
         P.append(malla(nm + "_foto", [(a + 0.002, y, z0 + 0.022), (b - 0.002, y, z0 + 0.022), (b - 0.002, y, z1 - 0.004), (a + 0.002, y, z1 - 0.004)], [(0, 1, 2, 3)], [FO], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])); return enmarcar(P, fr)
-    if e == "nevera":
+    if e == "nevera" and o.get("nevera"):                                    # (24 dic) con sus puertas y sus tiradores (neveras.py)
+        q_ = o["nevera"]; J = [z0 + 0.05, z1 - 0.003]; T = q_["tiradores"]; zc = z0 + alto * q_["junta"] if q_.get("junta") else None; Z = [(J[0], zc - 0.004), (zc + 0.004, J[1])] if zc else [(J[0], J[1])]
+        for a, b in Z:
+            X = [(-W + 0.002, -0.003), (0.003, W - 0.002)] if q_.get("dos_hojas") and (b - a > 0.8 or not zc) else [(-W + 0.002, W - 0.002)]
+            for x0, x1 in X: P.append(caja(nm + "_puerta", x0, x1, -F - 0.03, -F + 0.026, a, b, CU, bev=0.010))
+        if not T:                                                             # sin tiradores a la vista: los de barra, junto a la junta
+            zc = zc or z0 + 0.5 * alto; T = [dict(u=0.05, v=zc - z0 + 0.28, lg=0.4, hor=False)] + ([dict(u=0.05, v=zc - z0 - 0.2, lg=0.28, hor=False)] if q_.get("junta") else [])
+        for h_ in T:
+            x, z, l = min(W - 0.03, max(-W + 0.03, -W + h_["u"])), z0 + h_["v"], h_["lg"] / 2; y0_, y1_ = -F - 0.03, -F - 0.066
+            if h_["hor"]: a, b = max(-W + 0.03, x - l), min(W - 0.03, x + l); P += [cil(nm + "_asa", (a, y1_, z), (b, y1_, z), 0.010, CR)] + [cil(nm + "_asa", (k_, y0_ + 0.004, z), (k_, y1_, z), 0.008, CR, seg=10) for k_ in (a + 0.012, b - 0.012)]
+            else: a, b = max(z0 + 0.07, z - l), min(z1 - 0.03, z + l); P += [cil(nm + "_asa", (x, y1_, a), (x, y1_, b), 0.010, CR)] + [cil(nm + "_asa", (x, y0_ + 0.004, k_), (x, y1_, k_), 0.008, CR, seg=10) for k_ in (a + 0.012, b - 0.012)]
+    elif e == "nevera":
         zc = z0 + alto * (0.36 if alto > 1.5 else 0.72)
         for a, b in ((z0 + 0.05, zc - 0.004), (zc + 0.004, z1 - 0.003)): P.append(caja(nm + "_puerta", -W + 0.002, W - 0.002, -F - 0.03, -F + 0.026, a, b, CU, bev=0.010))
         for zz in ((zc - 0.40, zc - 0.05), (zc + 0.06, zc + 0.5)): P.append(cil(nm + "_asa", (-W + 0.05, -F - 0.065, max(z0 + 0.1, zz[0])), (-W + 0.05, -F - 0.065, min(z1 - 0.05, zz[1])), 0.009, CR))
@@ -767,6 +778,16 @@ def lampara_techo_segun(o, ex, ey, z0, z1, H):
     c = o.get("color", (240, 236, 228)); claro = sum(c) > 450; ME = mat("metal_lampara", (190, 184, 174), metal=1.0, rough=0.25); OP = mat(f"{nm}_pantalla", c if claro else (244, 240, 232), emit=2.2, rough=0.6); R = min(0.60, max(0.12, (max(ex, ey) + min(ex, ey)) / 2)); z0 = min(z0, H - 0.08); P = []
     flo = lambda x=0, y=0, r=0.05: torno(nm + "_floron", [(0, 0), (r * 0.5, -0.03), (r, -0.012), (r, 0), (0, 0)], ME, c=(x, y, H - 0.001), seg=32)
     if e == "plafon": h = min(0.14, max(0.07, H - z0)); R = min(R, 0.32); P = [torno(nm + "_aro", [(R, 0), (R + 0.008, 0), (R + 0.008, -0.022), (R, -0.022), (R, 0)], ME, c=(0, 0, H), seg=64), torno(nm + "_opal", [(R, -0.004), (R, -h * 0.55), (R * 0.86, -h * 0.85), (R * 0.45, -h), (0.001, -h)], OP, c=(0, 0, H), seg=64), _luz(nm, 0, 0, H - h - 0.05, 55, (1.0, 0.94, 0.85), 0.12)]
+    elif e == "cesta":                                                        # (24 dic) cuenco de cuentas de cristal con la luz dentro, colgado de su aro
+        R = min(0.55, max(0.14, R)); zr = min(H - 0.16, z0 + 0.62 * R); h = zr - z0; VI = mat("cristal_lampara", (236, 242, 242), rough=0.02, transm=1.0); LU = mat(nm + "_brillo", (255, 206, 128), emit=3.2, rough=0.6); zt = min(H - 0.05, zr + 0.75 * R); G = []; n_ = max(7, int(1.45 * R / 0.024))
+        for j in range(n_ + 1):
+            a = 0.5 * math.pi * j / n_; r_ = R * math.cos(a); m_ = max(1, int(2 * math.pi * r_ / 0.0245)); G += [(r_ * math.cos(2 * math.pi * (i + 0.5 * (j % 2)) / m_), r_ * math.sin(2 * math.pi * (i + 0.5 * (j % 2)) / m_), zr - h * math.sin(a), 1.0) for i in range(m_)]
+        for i in range(14):                                                   # tiras de cuentas del aro a lo alto
+            a = 2 * math.pi * i / 14; G += [((R * (1 - t) + 0.045 * t) * math.cos(a), (R * (1 - t) + 0.045 * t) * math.sin(a), zr + (zt - zr) * t - 0.10 * R * math.sin(math.pi * t), 0.8) for t in [k / 14 for k in range(1, 14)]]
+        P = [flo(r=0.06), cil(nm + "_cadena", (0, 0, H - 0.02), (0, 0, zt), 0.006, ME, seg=10), torno(nm + "_corona", [(0, 0), (0.05, 0), (0.05, 0.03), (0, 0.045)], ME, c=(0, 0, zt - 0.015), seg=28), torno(nm + "_aro", [(R - 0.006, -0.012), (R + 0.010, -0.012), (R + 0.010, 0.014), (R - 0.006, 0.014), (R - 0.006, -0.012)], ME, c=(0, 0, zr), seg=64),
+             esferas(nm + "_cuentas", G, 0.0118, VI, seg=8), torno(nm + "_dentro", [(0.90 * R * math.cos(0.5 * math.pi * k / 12), -0.90 * h * math.sin(0.5 * math.pi * k / 12)) for k in range(13)], LU, c=(0, 0, zr), seg=48), _luz(nm, 0, 0, zr + 0.06, 45, (1.0, 0.84, 0.62), 0.12), _luz(nm + "b", 0, 0, z0 - 0.12, 40, (1.0, 0.84, 0.62), 0.16)]
+    elif e == "empotrado":                                                    # (24 dic) foco redondo metido en el techo
+        R = min(0.085, max(0.032, (ex + ey) / 2)); AR = mat("aro_foco", (236, 235, 232), rough=0.35); P = [torno(nm + "_aro", [(R, 0), (R + 0.011, 0), (R + 0.009, -0.005), (R - 0.004, -0.003), (R, 0)], AR, c=(0, 0, H - 0.001), seg=40), torno(nm + "_led", [(R, -0.002), (0.001, -0.002)], mat("led_foco", (255, 246, 230), emit=7.0, rough=0.5), c=(0, 0, H), seg=40), _luz(nm, 0, 0, H - 0.05, 16, (1.0, 0.94, 0.85), 0.04)]
     elif e in ("globo", "farol"):
         R = min(0.30, max(0.10, R, (z1 - z0) / 2 if z1 < H - 0.1 else 0)); zc = max(z0 + R, 1.7); P = [flo(), cil(nm + "_cable", (0, 0, H - 0.02), (0, 0, zc + R * 0.95), 0.003, mat("cable", (40, 40, 40), rough=0.6), seg=8), torno(nm + "_globo", [(0.02, R * 0.985)] + [(R * math.sin(a), R * math.cos(a)) for a in [math.pi * i / 24 for i in range(1, 24)]] + [(0.001, -R)], OP, c=(0, 0, zc), seg=48), _luz(nm, 0, 0, zc - R - 0.05, 55, (1.0, 0.92, 0.80), 0.12)]
     elif e == "pantalla":

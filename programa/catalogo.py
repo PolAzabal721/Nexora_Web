@@ -78,3 +78,17 @@ def material(id_, vertical=False):
                 Image.fromarray(np.ascontiguousarray(a)).save(s, quality=94)
             q[k] = s
     return q
+
+
+def fuerza(a, px):
+    """cuánto se marcan las vetas de un trozo, en las que mide un centímetro o más (las finas, en un vídeo movido, se borran y no se pueden comparar)"""
+    z = np.log(np.maximum(np.asarray(a, np.float32) @ np.array([.3, .59, .11], np.float32), 6.0)); b = ndimage.gaussian_filter(z, 0.006 * px, mode="nearest") - ndimage.gaussian_filter(z, 0.05 * px, mode="nearest"); k = int(0.012 * px)
+    b = b[k:-k, k:-k] if min(b.shape) > 4 * k else b; return float(np.percentile(b, 88) - np.percentile(b, 12)) / 2.35
+
+
+def contraste(trozos, px, mat):
+    """→ por cuánto hay que rebajar el dibujo de la muestra para que se marque lo mismo que en la foto (de 0,3 a 1)"""
+    try: im = Image.open(mat["color"]).convert("RGB"); k = max(128, int(400 * float(mat.get("m", 1.0)))); m = fuerza(np.asarray(im.resize((k, k), Image.BOX)), 400)
+    except Exception: return 1.0
+    f = [fuerza(z, px) for z in trozos if min(np.asarray(z).shape[:2]) > 0.14 * px]
+    return float(np.clip(1.15 * np.median(f) / max(m, 1e-3), 0.3, 1.0)) if f and m > 0.004 else 1.0

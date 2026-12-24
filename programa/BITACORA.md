@@ -58,7 +58,7 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - Medición oficial en GitHub (`banco-revisor.yml` y `banco-aprender.yml`, runs 51505133973 y 51507173272). A las 07:00: 25 casas de 62,3 a 70,2 (suben 17, bajan 5) y 13 casas nuevas de 69,4 a 75,4 (7 y 1).
 - `lista_val3.json`: 103 casas de validación solo para ENSEÑAR al revisor. El examen (`lista_val.json`) no se toca.
 - Al acabar: bajar los datos, volver a aprender con todas, medir en las no vistas y encenderlo solo si sube en los dos grupos.
-- En prueba: muebles en diagonal (`revisor_giros`) y unir los trozos de un mueble largo visto de cerca (`revisor_uniones`).
+- Muebles en diagonal (`revisor_giros`) y unir los trozos de un mueble largo (`revisor_uniones`): probados, no suben; apagados.
 
 **Dibujo** (todo se apaga desde la configuración, con el nombre entre paréntesis)
 - `habitacion.py`: planta y paredes de verdad (`planta_real`), pasos abiertos, y puerta por donde entra quien graba (`puerta_por_camara`).
@@ -72,7 +72,15 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - `cosas.py` + `modelos_cosas.py`: lo que hay encima de los muebles (plantas, marcos, monitor, teclado, libros, cajas, cafetera…) (`cosas_encima`).
 - `cocina.py`: cocina en L, azulejo medido con todas las paredes, frentes en su plano, caldera, todo a juego.
 - Lámparas de 8 tipos con SigLIP (`lamparas_estilo`), butaca sin brazos, sofá nuevo, escritorio con sus cajones, galería de cortinas y cercos de puerta con su color.
-- Casas de prueba: 45662987 (salón, a tamaño real), 48018361 (dormitorio), 42899486 (cocina) y 47895739 (baño).
+- `aguas.py` (`aguas`): el dibujo suave de una pared estucada, un papel liso o una moqueta, sacado de la foto. Solo si dos grupos de fotos distintos enseñan las mismas manchas (si no, son costuras).
+- `techos.py` (`lamparas_techo`): las lámparas que cuelgan del techo, que casi nunca se enfocan. Donde asoma una se vuelve a mirar desde otras fotos; el sitio sale de cruzar las miradas o de la distancia medida.
+- `neveras.py` (`nevera_real`): por dónde se parten las puertas y cómo son los tiradores. Teles: 16:9 con su pie; pequeñas y sobre una mesa, monitor; colgadas, sin patas. Un rectángulo oscuro dentro de una ventana es un estor.
+- Madera: las vetas se marcan lo mismo que en la foto (`veta_como_foto`), y tapa y puertas de la misma chapa se corrigen juntas al comparar colores. Costados blancos de cocina repartidos a todo el juego.
+- Telas: el fondo de cada trozo se deja de un solo tono (`tono_igual`) antes de coserlo: media butaca salía naranja y media gris. Dos butacas iguales llevan la tela que mejor se vio.
+- Paredes: manda la pared bien iluminada del grupo (`pintura_clara`), y «oscura» se decide comparando con el techo blanco. Al comparar con las fotos, ni el suelo ni las paredes se oscurecen más de un poco (`SUELO_MIN`, `PARED_MIN`).
+- `geometria.rellenar`: en imágenes alargadas, lo que no se había visto salía negro. Arreglado.
+- Probado y descartado: muebles en diagonal y unir trozos en el revisor (67,0 frente a 67,5); rasgos de contexto (sin mejora con 72 casas).
+- Casas de prueba: 45662987 (salón, a tamaño real), 48018361 (dormitorio), 42899486 (cocina), 47895739 (baño) y 44358518 (salón, no vista por el detector).
 
 ## APARCADO (15 dic 08:20 Madrid) — LEE ESTO PRIMERO — CERRADO
 El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta que lo pida.

@@ -165,14 +165,14 @@ def cajas(V, dets, B, gr, smin=0.35, nmin=2, vueltas=2):
         for e, k, q in zip(E, suyos, R):
             if len(k) < nmin: continue
             k = np.array(k); k = k[np.argsort(-SS[k])][:40]; a = ajustar(V, FF[k], QQ[k], SS[k], e["b"][:2], gr, ini=e["b"])
-            if a and _ == vueltas - 1 and CFG.get("revisor_giros", True) and len(k) >= 5 and np.average(a[1], weights=SS[k]) < 0.86:      # (24 dic) ¿encaja mejor en diagonal? Tiene que notarse: menos error y mejor caída sobre los recuadros
+            if a and _ == vueltas - 1 and CFG.get("revisor_giros", False) and len(k) >= 5 and np.average(a[1], weights=SS[k]) < 0.86:      # (24 dic) ¿encaja mejor en diagonal? Tiene que notarse: menos error y mejor caída sobre los recuadros
                 g_ = ajustar(V, FF[k], QQ[k], SS[k], a[0][:2], gr, ini=a[0], giros=True)
                 if g_ and g_[2] < 0.80 * a[2] and np.average(g_[1], weights=SS[k]) > np.average(a[1], weights=SS[k]) + 0.03 and 8 < abs(math.degrees(math.remainder(g_[0][4], math.pi / 2))): a = g_
             if a: N.append(dict(b=a[0], iou=float(np.average(a[1], weights=SS[k])), n=int((a[1] > 0.45).sum()), s=float(SS[k].mean()), ns=float(SS[k][a[1] > 0.45].sum()), k=k, coste=a[2]))
         E = []
         for e in sorted(N, key=lambda e: -e["ns"]):
             if not any(pisar(e["b"], q["b"])[0] > 0.45 for q in E): E.append(e)
-    if CFG.get("revisor_uniones", True) and len(E) > 1: E += uniones(V, E, FF, QQ, SS, gr)
+    if CFG.get("revisor_uniones", False) and len(E) > 1: E += uniones(V, E, FF, QQ, SS, gr)
     for e in E: e.pop("k", None); e.pop("coste", None)
     return E
 

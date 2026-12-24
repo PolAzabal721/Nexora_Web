@@ -82,6 +82,19 @@ def dibujo(T, px):
     return float(np.median(r)) if r else 0.0
 
 
+def tono_igual(z, px, lado=0.05):
+    """un asiento coge a la vez la luz de la ventana y la de la lámpara (medio trozo naranja y medio gris): el fondo de la tela queda de un solo tono y el dibujo, entero. El fondo es lo claro que más se repite alrededor de cada punto"""
+    a = np.asarray(z).astype(np.float32); k = max(1, int(0.006 * px)); b = a[::k, ::k]; n = max(3, int(lado * px / k)) | 1
+    f = np.stack([ndimage.gaussian_filter(ndimage.percentile_filter(ndimage.gaussian_filter(b[..., c], 0.8), 62, size=n, mode="nearest"), 0.2 * n, mode="nearest") for c in range(3)], -1); f = np.stack([np.asarray(Image.fromarray(f[..., c]).resize((a.shape[1], a.shape[0]), Image.BILINEAR)) for c in range(3)], -1)
+    return a / np.maximum(f, 8) * np.median(f.reshape(-1, 3), 0)
+
+
+def tejida(E, px):
+    """la tela, cosida con los trozos más nítidos → (textura, color). Son trozos de la misma tela con distinta luz: antes de elegir se llevan todos al mismo color"""
+    N = [tono_igual(z, px) for z in E]; M = [np.maximum(np.median(z.reshape(-1, 3), 0), 6) for z in N]; v = np.array([ma.nitidez(np.clip(z * (120 / m.mean()), 0, 255).astype(np.uint8)) for z, m in zip(N, M)]); r = M[int(v.argmax())]
+    G, c = ma.de_fotos([z * (r / m) for z, m, k in zip(N, M, v) if k > 0.6 * v.max()], px, lado=0.5, minimo=0.02, luz=lambda z, p: z, nitidos=0.92); return G, c, float(v.max())
+
+
 def repartido(z, px):
     """¿el dibujo está por toda la muestra (estampado) o es una raya suelta (una costura, el canto del cojín)? 0 = una sola raya; 1 = igual por todas partes"""
     a = ma._luz(ma.sin_luz(z, px, 0.05)); b = ndimage.gaussian_filter(a, 0.004 * px); n = min(b.shape) // 3; e = [b[i * n:(i + 1) * n, j * n:(j + 1) * n].std() for i in range(3) for j in range(3)]
@@ -98,10 +111,10 @@ def poner(t, objs, cams, X, IX, detectar, px=500):
             q = recorte_exacto(c, r, detectar, ("chair. armchair.",) if o["tipo"] == "silla" else ("sofa. armchair. couch.",))
             if q: V.append((*q, c.fx / z, np.array(getattr(c, "gan", np.ones(3)), float)))
         T = trozos(V, px); E = [z for z in T if repartido(z, px) > 0.25 and dibujo([z], px) > 0.045]; d = dibujo(E or T, px); G = None
-        if E and len(E) >= 0.34 * len(T): G, c_ = ma.de_fotos(E, px, lado=0.5, minimo=0.02)
+        if E and len(E) >= 0.34 * len(T): G, c_, ni_ = tejida(E, px)
         t.log(f"{o.get('nombre')}: {len(V)} siluetas, {len(T)} trozos de tela, dibujo {100 * d:.1f} %" + (" → tejida" if G is not None else ""))
-        if G is not None: n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=0.5, color=c_)
+        if G is not None: n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=0.5, color=c_, nitidez=round(ni_, 4))
     for o in objs:                                                            # dos sillas iguales: la misma tela (la que se vio mejor)
-        if o["tipo"] != "silla" or o.get("tela") or not o.get("estilo"): continue
-        q = next((q for q in objs if q is not o and q.get("tela") and q["tipo"] == "silla" and q.get("estilo") == o["estilo"] and max(abs(q["caja"][k] - o["caja"][k]) for k in ("sx", "sy", "z1")) < 0.16 and max(abs(a - b) for a, b in zip(q["color"], o["color"])) < 60), None)
+        if o["tipo"] != "silla" or not o.get("estilo"): continue
+        q = next((q for q in objs if q is not o and q.get("tela") and q["tela"].get("nitidez", 1) > (o.get("tela") or {}).get("nitidez", 0) and q["tipo"] == "silla" and q.get("estilo") == o["estilo"] and max(abs(q["caja"][k] - o["caja"][k]) for k in ("sx", "sy", "z1")) < 0.16 and max(abs(a - b) for a, b in zip(q["color"], o["color"])) < 90), None)
         if q: o["tela"] = dict(q["tela"]); t.log(f"{o.get('nombre')}: la misma tela que {q.get('nombre')}")

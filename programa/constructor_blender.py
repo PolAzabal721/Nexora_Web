@@ -91,7 +91,9 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
         else:
             mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / tile[0], 1 / tile[1], 1 / tile[1])
             L(tc.outputs["Object"], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0]); tx.projection = "BOX"; tx.projection_blend = 0.2
-        src = tx.outputs[0]
+        src = tx.outputs[0]; fz = float(BIB[pbr].get("contraste", 1.0)) if pbr and pbr in BIB and pbr_color else 1.0
+        if fz < 0.98:                                                         # el dibujo, tan marcado como se ve en la foto (ni más ni menos)
+            md = nt.nodes.new("ShaderNodeMix"); md.name = "DIBUJO"; md.data_type = "RGBA"; md.inputs[0].default_value = 1 - fz; L(src, md.inputs[6]); md.inputs[7].default_value = tuple(float(x) for x in media_lineal(ruta_img)) + (1.0,); src = md.outputs[2]
         if gris > 0.02:
             bw = nt.nodes.new("ShaderNodeRGBToBW"); L(src, bw.inputs[0]); mg = nt.nodes.new("ShaderNodeMix"); mg.data_type = "RGBA"; mg.inputs[0].default_value = gris; L(src, mg.inputs[6]); L(bw.outputs[0], mg.inputs[7]); src = mg.outputs[2]
         if tint:   # llevar la textura de la plantilla al color real medido
@@ -110,6 +112,22 @@ def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile
     elif not emit and not metal and alpha >= 1:
         microdetalle(nt, b, rough)
     _M[k] = m; return m
+
+
+def con_aguas(m, q):
+    """(24 dic) el dibujo suave de una pared o una moqueta (aguas.py) multiplicando su color: q = dict(img, m). Va dos veces a distinto tamaño y sumado: así no se ve que se repite"""
+    ru = os.path.join(TEX, q["img"]) if q else None
+    if not ru or not os.path.exists(ru): return m
+    nt = m.node_tree; L = nt.links.new; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); e = b.inputs["Base Color"]; tc = nt.nodes.new("ShaderNodeTexCoord"); su = []
+    for lado, mueve in ((q["m"], (0.0, 0.0, 0.0)), (q["m"] * 0.79, (0.37, 0.61, 0.23))):
+        mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1 / lado,) * 3; mp.inputs["Location"].default_value = mueve; tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = bpy.data.images.load(ru, check_existing=True); tx.image.colorspace_settings.name = "Non-Color"
+        tx.projection = "BOX"; tx.projection_blend = 0.2; tx.name = "DIBUJO_AGUAS"; L(tc.outputs["Object"], mp.inputs[0]); L(mp.outputs[0], tx.inputs[0]); su.append(tx.outputs[0])
+    ma = lambda op, x, y: (lambda n: (setattr(n, "operation", op), [L(v, n.inputs[i]) if hasattr(v, "links") else setattr(n.inputs[i], "default_value", v) for i, v in enumerate((x, y))], n.outputs[0])[-1])(nt.nodes.new("ShaderNodeMath"))
+    d = ma("ADD", ma("MULTIPLY", ma("ADD", su[0], su[1]), 1.44), 1 - 1.44)    # 1 + 0,72·((2a − 1) + (2b − 1)): la misma fuerza que uno solo
+    x = nt.nodes.new("ShaderNodeMix"); x.name = "AGUAS"; x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs[0].default_value = 1.0
+    if e.is_linked: L(e.links[0].from_socket, x.inputs[6])
+    else: x.inputs[6].default_value = tuple(e.default_value)
+    L(d, x.inputs[7]); L(x.outputs[2], e); return m
 
 
 def girar_mapa(m, grados):
@@ -257,7 +275,7 @@ for p in E["paredes"]:
     L_ = math.hypot(p["b"][0] - p["a"][0], p["b"][1] - p["a"][1]); vent, puer = p.get("ventanas", []) if CASA else [], p.get("puertas", []) if CASA else []
     if p.get("pieza") and CASA: q_ = p["pieza"]; m_ = mat("m_" + p["nombre"], img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=0.2, coat=0.4)
     elif p.get("color_liso") and CASA:   # pared lisa: pintura limpia con el color medido (la foto proyectada salía a parches)
-        m_ = mat("m_" + p["nombre"], tuple(p["color_liso"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
+        m_ = con_aguas(mat("m_" + p["nombre"], tuple(p["color_liso"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35), p.get("aguas"))
     else: m_ = mat("m_" + p["nombre"], img=p["textura"], uv=True, rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
     huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("vanos", []) if CASA else [])]
     pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
@@ -289,7 +307,7 @@ for p in E["paredes"]:
         en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])
 SUELO_PBR = {"espiga": ("espiga", 1.6, 0.35), "tarima": ("laminado", 1.5, 0.4), "baldosa": ("baldosa", 1.8, 0.25), "marmol": ("marmol", 1.6, 0.12), "terrazo": ("terrazo", 1.2, 0.3), "cemento": ("cemento", 2.0, 0.5), "moqueta": ("tela_cojin", 0.25, 1.0)}
 if CASA and E["suelo"].get("material") and not E["suelo"].get("pieza"):   # (24 dic) la textura del catálogo que más se parece, con el color medido
-    q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); girar_mapa(ms, -E["suelo"].get("giro", 0))   # (giro: hacia dónde van las tablas, en grados desde x)
+    q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); girar_mapa(ms, -E["suelo"].get("giro", 0)); con_aguas(ms, E["suelo"].get("aguas"))   # (giro: hacia dónde van las tablas, en grados desde x)
 elif CASA and E["suelo"].get("pieza"):   # la baldosa real, repetida
     q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=0.28, coat=0.2); girar_mapa(ms, q_.get("giro", 0))
 elif CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
@@ -410,6 +428,7 @@ def mueble_caja(o, b, ex, ey):
     # orden de materiales: abajo, arriba, -y (frente "y0"), +y, -x, +x
     nombres = ["abajo", "arriba", "y0", "y1", "x0", "x1"]
     mats = [cara(k, col) for k in nombres]
+    if o.get("pintada_como") and bpy.data.materials.get("m_" + o["pintada_como"]): mats = [bpy.data.materials["m_" + o["pintada_como"]]] * 6      # (24 dic) un pilar, con la misma pintura (y sus aguas) que su pared
     if o.get("color_lados") and not tx.get("x0"):   # costados lisos (etapa_escena), salvo que traigan su textura fundida
         ml = mat(f"m{o['id']}_lados", alb(o["color_lados"]), rough=0.45); mats[4] = mats[5] = ml
     if o.get("color_tapa") and not tx.get("arriba"):

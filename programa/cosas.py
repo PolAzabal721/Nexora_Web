@@ -147,7 +147,7 @@ def juntar(T, minimo=2, claro=0.46):
         if len(r) < minimo and r[0]["voto"] < claro: continue
         t = {}
         for x in r: t[x["tipo"]] = t.get(x["tipo"], 0) + x["voto"]
-        k = max(t, key=t.get); m = max((x for x in r if x["tipo"] == k), key=lambda x: x["voto"] * min(1.0, x["lado"] / 60)); f = lambda n: float(np.median([x[n] for x in r if x["tipo"] == k])); out.append(dict(m, tipo=k, u=f("u"), v=f("v"), an=f("an"), al=f("al"), fo=f("fo"), veces=len(r), voto=max(x["voto"] for x in r)))
+        k = max(t, key=t.get); m = max((x for x in r if x["tipo"] == k), key=lambda x: x["voto"] * min(1.0, x["lado"] / 60)); f = lambda n: float(np.median([x[n] for x in r if x["tipo"] == k])); out.append(dict(m, tipo=k, u=f("u"), v=f("v"), an=f("an"), al=f("al"), fo=f("fo"), veces=len(r), voto=max(x["voto"] for x in r), fotos=[x["foto"] for x in sorted((x for x in r if x["tipo"] == k), key=lambda x: -x["voto"] * min(1.0, x["lado"] / 120))][:5]))
     return out
 
 
@@ -193,8 +193,12 @@ def poner(t, esc, cams, detectar):
         if q.get("maceta"): d["maceta"] = q["maceta"]
         if q.get("an_maceta"): d["an_maceta"] = round(q["an_maceta"], 3)
         if q["tipo"] == "marco":
-            try: r_ = cuadro_recto(np.ascontiguousarray(q["foto"]))
-            except Exception as e_: r_ = None; t.log(f"cuadro apoyado: {e_}")
+            r_ = None
+            for z_ in q.get("fotos") or [q["foto"]]:                          # la primera foto en la que sus cuatro esquinas salen claras
+                try: r_ = cuadro_recto(np.ascontiguousarray(z_))
+                except Exception as e_: t.log(f"cuadro apoyado: {e_}")
+                if r_ is not None: break
+            if r_ is None: h_, w_ = q["foto"].shape[:2]; q["foto"] = q["foto"][int(.2 * h_):int(.8 * h_), int(.2 * w_):int(.8 * w_)]; t.log("cuadro apoyado: sin esquinas claras, solo el centro de la lámina")
             if r_ is not None:
                 import cuadros
                 e_ = r_.shape[0] / d["al"]; M_ = cuadros.marco(np.asarray(Image.fromarray(r_).resize((max(60, int(r_.shape[1] * 500 / e_)), max(60, int(r_.shape[0] * 500 / e_)))))  , 500); d["an"] = round(d["al"] * r_.shape[1] / r_.shape[0], 3) if 0.4 < r_.shape[1] / r_.shape[0] < 2.6 else d["an"]; q["foto"] = r_

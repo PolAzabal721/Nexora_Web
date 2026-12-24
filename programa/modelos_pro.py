@@ -300,13 +300,31 @@ def lampara_techo_pro(o, ex, ey, z0, z1, H):
 
 
 # ------------------------------------------------------------------ tele plana con marco, pantalla brillante y pies
+def donde_se_apoya(o, z0):
+    """altura de la tapa del mueble que tiene debajo (None: cuelga de la pared)"""
+    b = o["caja"]; me = None
+    for q in E.get("objetos") or []:
+        c = q["caja"]
+        if q is o or q.get("id") == o.get("id") or q["tipo"] not in ("mueble_bajo", "mesa", "mesita", "estanteria", "armario", "otro"): continue
+        dx, dy = b["cx"] - c["cx"], b["cy"] - c["cy"]; co, si = math.cos(c["yaw"]), math.sin(c["yaw"])
+        if abs(dx * co + dy * si) < c["sx"] / 2 + 0.05 and abs(-dx * si + dy * co) < c["sy"] / 2 + 0.15 and -0.15 < z0 - c["z1"] < 0.4: me = max(me or -9.0, float(c["z1"]))
+    return me
+
+
 def tele_pro(o, ex, ey, z0, z1):
-    nm = f"obj{o['id']}"
-    NE = mat("negro_tele", (15, 15, 16), rough=0.35); PA = mat("pantalla", (8, 8, 10), rough=0.22)
-    d = 0.018
-    P = [caja(nm + "_tele", -ex, ex, -d, d, z0, z1, NE, bev=0.004), caja(nm + "_pant", -ex + 0.01, ex - 0.01, -d - 0.002, -d, z0 + 0.01, z1 - 0.01, PA)]
-    for xp in (-ex * 0.83, ex * 0.83):
-        P.append(caja(nm + "_pie", xp - 0.02, xp + 0.02, -0.08, 0.06, z0 - 0.08, z0, NE, bev=0.004))
+    """(24 dic) una pantalla es 16:9: lo que sobra de alto es el pie. Pequeña y sobre una mesa, es un monitor con su pie en el centro; colgada, sin patas"""
+    nm = f"obj{o['id']}"; NE = mat("negro_tele", (15, 15, 16), rough=0.35); PA = mat("pantalla", (8, 8, 10), rough=0.22); d = 0.018; W = 2 * ex; ap = donde_se_apoya(o, z0)
+    if ap is not None:
+        if z1 - z0 > 0.70 * W: z0 = z1 - 0.59 * W
+        if W > 0.75: h_ = z1 - z0; z0 = ap + 0.055; z1 = z0 + h_                # una tele de pie va casi pegada al mueble: medida contra la pared de detrás sale algo más arriba o abajo
+        z0 = max(z0, ap + 0.05)
+    P = [caja(nm + "_tele", -ex, ex, -d, d, z0, z1, NE, bev=0.004), caja(nm + "_pant", -ex + 0.008, ex - 0.008, -d - 0.002, -d, z0 + 0.012, z1 - 0.008, PA)]
+    if ap is None: return P
+    if W < 0.75:                                                              # pie en el centro: cuello y peana
+        an = min(0.36, max(0.2, 0.42 * W)); GR = mat("pie_monitor", (62, 64, 67), rough=0.35, metal=0.6)
+        P += [caja(nm + "_cuello", -0.032, 0.032, d, d + 0.022, ap + 0.008, z0 + 0.42 * (z1 - z0), GR, bev=0.006), caja(nm + "_peana", -an / 2, an / 2, -0.085, 0.1, ap, ap + 0.012, GR, bev=0.005)]
+    else:
+        for xp in (-ex * 0.8, ex * 0.8): P += [caja(nm + "_pie", xp - 0.014, xp + 0.014, -0.11, 0.11, ap, ap + 0.014, NE, bev=0.004), caja(nm + "_pie2", xp - 0.012, xp + 0.012, -0.02, 0.02, ap + 0.01, z0 + 0.01, NE, bev=0.004)]
     return P
 
 

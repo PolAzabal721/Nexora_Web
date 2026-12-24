@@ -123,12 +123,12 @@ def tejer(trozos, px, lado=1.2, bloque=0.11, solape=0.035, semilla=0, intentos=2
     return np.clip(O, 0, 255).astype(np.uint8)
 
 
-def de_fotos(trozos, px, lado=1.2, minimo=0.07):
+def de_fotos(trozos, px, lado=1.2, minimo=0.07, luz=sin_luz, nitidos=0.6):
     """elige los trozos parecidos entre sí (fuera el que coge una pata o un cable), les quita la luz, los iguala y teje. → (textura, color) o (None, motivo)"""
-    Z = [sin_luz(t, px) for t in trozos if min(np.asarray(t).shape[:2]) >= 0.2 * px]
+    Z = [luz(t, px) for t in trozos if min(np.asarray(t).shape[:2]) >= 0.2 * px]
     if not Z: return None, "sin trozos"
     M = np.array([np.median(z.reshape(-1, 3), 0) for z in Z]); g = np.array([grano(z, px)[0] for z in Z]); med, mg = np.median(M, 0), np.median(g); ok = [i for i in range(len(Z)) if np.abs(M[i] - med).max() < 0.28 * med.max() and g[i] < 1.8 * mg + 1]
     if not ok or sum(Z[i].shape[0] * Z[i].shape[1] for i in ok) < minimo * px * px: return None, "poco a la vista"
     Z = [Z[i] * (med / np.maximum(M[i], 8)) * 1.0 for i in ok]; s = np.array([grano(z, px)[0] for z in Z]); t = np.percentile(s, 70)   # el trozo borroso se queda fuera si hay otro nítido
-    Z = [z for z, v in zip(Z, s) if v > 0.6 * t] or Z; T = tejer(Z, px, lado)
+    Z = [z for z, v in zip(Z, s) if v > nitidos * t] or Z; T = tejer(Z, px, lado)
     return (T, [int(v) for v in med]) if T is not None else (None, "trozos pequeños")
