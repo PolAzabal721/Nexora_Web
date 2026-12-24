@@ -1110,6 +1110,14 @@ def chapas(t, esc):
             if q["O"][0].get("chapa") and np.abs(q["c"] - np.array(o.get("color_frente") or o["color"], float)).max() < 28: o["chapa"] = q["O"][0]["chapa"]
 
 
+def techo_blanco(techo, paredes):
+    """(24 dic) el techo casi siempre es blanco, pero en las fotos sale gris porque solo le llega la luz que rebota; y si se dibuja gris, en el dibujo se oscurece dos veces. techo: el color medido; paredes: los suyos (ya corregidos)
+    → su color, o None si de verdad es de otro (mucho más oscuro que las paredes, o de madera)"""
+    c = np.array(techo, float); p = max((sum(q) / 3 for q in paredes), default=0.0); cr = (c.max() - c.min()) / max(1.0, c.max())
+    if c.mean() < 120 or p and c.mean() < 0.62 * p or cr > (0.24 if c[0] >= c[2] else 0.10): return None
+    m = c / c.mean(); return [int(v) for v in np.clip(230 * (1 + 0.25 * (m - 1)), 0, 240)]
+
+
 def paredes_por_rodapie(paredes, zocalos, blanco=232.0, minimo=0.8):
     """(24 dic) de qué claridad es de verdad la pintura: el rodapié blanco y la pared de encima reciben la misma luz, así que lo que se llevan entre los dos no depende de la exposición de la foto. Una pared crema a contraluz
     salía gris (179) con el rodapié casi igual de claro que ella (× 0,97): es casi tan blanca como él. Solo aclara → [(antes, después, cuánto rodapié se vio)]"""
@@ -2107,6 +2115,7 @@ def ejecutar(t, esc, cams, crudo):
         for w in lis:
             c = np.array(w["color_liso"], float); k = c * (sum(M) / max(1.0, c.sum()))
             if np.abs(c - M).mean() < 55 and np.abs(k - M).max() < 24: w["color_liso"] = list(M)
+    TECHO_ME = esc["techo"].get("_medido")
     ref = [w["color_liso"] for w in lis if sum(w["color_liso"]) > 3 * 178] or ([esc["techo"].pop("_medido")] if esc["techo"].get("_medido") else [])
     bl_ = max(ref, key=sum) if ref else None; oscura = bool(lis) and max(sum(w["color_liso"]) for w in lis) < 3 * 165 and not (bl_ and max(sum(w["color_liso"]) for w in lis) > 0.74 * sum(bl_))   # paredes oscuras: se quedan oscuras. (24 dic) si el techo blanco sale igual de apagado, no es la pared: es que hay poca luz
     luz = esc.pop("_luz", None)
@@ -2170,6 +2179,9 @@ def ejecutar(t, esc, cams, crudo):
         t.log(f"blanco de la casa: × {f:.2f}")
     if CFG.get("pared_por_rodapie", True) and zocalos and min((esc.get("rodapie") or {}).get("color") or [0]) > 200:
         for a_, b_, la_, k_ in paredes_por_rodapie(esc["paredes"], zocalos): t.log(f"pared {list(a_)}: junto a su rodapié blanco ({la_:.1f} m) sale × {1 / k_:.2f}: su color de verdad es {list(b_)}")
+    if CFG.get("techo_blanco", True) and esc["techo"].get("color_liso") and TECHO_ME:
+        n_ = techo_blanco(TECHO_ME, [w["color_liso"] for w in esc["paredes"] if w.get("color_liso")])
+        if n_: t.log(f"techo {esc['techo']['color_liso']} (en las fotos {list(TECHO_ME)}): blanco, {n_}"); esc["techo"]["color_liso"] = n_
     misma_pintura(esc["paredes"])
     if CFG.get("muebles_claros", True):
         try:

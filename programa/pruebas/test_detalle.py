@@ -210,3 +210,9 @@ def test_la_pared_es_tan_clara_como_su_rodapie_blanco():
     W = [dict(nombre="a", color_liso=[179, 172, 162]), dict(nombre="b", color_liso=[179, 172, 162]), dict(nombre="c", color_liso=[135, 116, 96])]; R = [dict(pared="a", claro=.97, largo=1.5), dict(pared="c", claro=1.95, largo=2.0)]
     r = ed.paredes_por_rodapie(W, R); assert len(r) == 1 and sum(W[0]["color_liso"]) / 3 > 228 and W[1]["color_liso"] == W[0]["color_liso"] and W[2]["color_liso"] == [135, 116, 96]      # la de color, junto a su rodapié sale oscura: se queda
     assert ed.paredes_por_rodapie([dict(nombre="a", color_liso=[179, 172, 162])], [dict(pared="a", claro=.97, largo=.3)]) == []      # visto en un palmo no basta
+
+
+def test_el_techo_gris_de_las_fotos_es_blanco():
+    import etapa_detalle as ed
+    a = ed.techo_blanco([202, 193, 177], [[236, 228, 215]]); assert min(a) > 215 and a[0] >= a[2]
+    assert ed.techo_blanco([150, 105, 70], [[230, 225, 215]]) is None and ed.techo_blanco([95, 95, 100], [[230, 225, 215]]) is None and ed.techo_blanco([130, 150, 190], [[230, 225, 215]]) is None      # madera, oscuro, azul

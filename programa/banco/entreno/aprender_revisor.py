@@ -89,7 +89,9 @@ def leer(car):
     R = {}
     for f in sorted(os.listdir(car)):
         r = pickle.load(open(os.path.join(car, f), "rb"))
-        if r.get("gt") and len(r["K"]): r["Y"] = etiquetas(r); r["antes"] = nota(r["gt"], r["prog"]); R[f[:-4]] = r
+        if r.get("gt") and len(r["K"]):
+            if r["F"].shape[1] == len(rv.NOMBRES): r["F"] = np.c_[r["F"], rv.relacion(r["K"], r["gr"], r["G"], r["O"])]      # (24 dic) las recogidas antes no traían cómo queda cada caja frente a las demás: 72,8 → 73,2
+            r["Y"] = etiquetas(r); r["antes"] = nota(r["gt"], r["prog"]); R[f[:-4]] = r
     return R
 
 
@@ -103,7 +105,7 @@ if __name__ == "__main__":
         for nom, q in (("casas que no vio el detector", True), ("casas con las que aprendió el detector", False)):
             L = [(N[v], R[v]["antes"]) for v in R if (v in val) == q]
             if L: a = np.array(L); print(f"{'con' if mir else 'sin'} mirada | {nom}: {a[:, 1].mean():.1f} → {a[:, 0].mean():.1f}  (suben {(a[:, 0] > a[:, 1] + .5).sum()}, bajan {(a[:, 0] < a[:, 1] - .5).sum()} de {len(a)})  {kw}")
-        X = np.concatenate([rasgos(r, mir) for r in R.values()]); Y = [maestros(r) for r in R.values()]; partes = [a_json([aprende(X, np.concatenate([y[k] for y in Y]), s) for s in range(3)]) for k in (0, 1)]; d = dict(partes=partes, casas=len(R), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, rasgos=rv.NOMBRES + (rv.MIRADA if mir else [])); sal[mir] = d
+        X = np.concatenate([rasgos(r, mir) for r in R.values()]); Y = [maestros(r) for r in R.values()]; partes = [a_json([aprende(X, np.concatenate([y[k] for y in Y]), s) for s in range(3)]) for k in (0, 1)]; d = dict(partes=partes, casas=len(R), fotos=int(np.median([r["VIS"].shape[1] for r in R.values()])), elegir=kw, mirada=mir, rasgos=rv.NOMBRES + rv.RELACION + (rv.MIRADA if mir else [])); sal[mir] = d
     m = sal[True] if True in sal else sal[False]
     if True in sal: m["sin_mirada"] = sal[False]
     if len(sys.argv) > 2: json.dump(m, open(os.path.join(PROG, "revisor_modelo.json"), "w"), separators=(",", ":")); print("guardado revisor_modelo.json", os.path.getsize(os.path.join(PROG, "revisor_modelo.json")) // 1024, "KB")

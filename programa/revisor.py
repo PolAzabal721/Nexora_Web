@@ -343,7 +343,10 @@ def nota_de(m, r):
 
 def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
     """de más segura a menos, sin pisarse y restando lo que ya explican las elegidas"""
-    n = len(pr); G, O = r["G"], r["O"]; tot = G.sum(1); cur = np.zeros(G.shape[1]); S = []; libre = np.ones(n, bool)
+    n = len(pr); G, O = r["G"], r["O"]
+    if CFG.get("revisor_encastrados", True) and r.get("gr") is not None and n:      # (24 dic) el horno, la placa o el lavavajillas van metidos en el mueble de la cocina: no se quitan el sitio (174 casas: 73,4 → 73,8)
+        g_ = np.asarray(r["gr"]); m_ = (g_[:, None] == "cabinet") & (g_[None] == "electro"); O = np.where(m_ | m_.T, 0.0, O)
+    tot = G.sum(1); cur = np.zeros(G.shape[1]); S = []; libre = np.ones(n, bool)
     while libre.any():
         nuevo = np.where(tot < 0.5, 1.0, np.maximum(G - cur[None], 0).sum(1) / np.maximum(1e-6, tot)); v = pr * (1 - repetir * (1 - nuevo)); v[~libre] = -1; a = int(v.argmax())
         if v[a] < corte: break
@@ -521,6 +524,11 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
         for o in out:
             if o["tipo"] in ("mesa", "mesita", "mueble_bajo") or o["tipo"] in ("armario", "estanteria") and o["caja"]["z1"] < 1.35: afinar_tapa(o["caja"], X, N)
     if CFG.get("unir_mesas", True): unir_mesas(t, out)
+    if CFG.get("teles_medidas", True):
+        try: import teles; teles.medir(t, out, Vistas(todas), rec, med["caja"])
+        except Exception as e_: t.log(f"midiendo la tele: {e_}")
+    fa = [o for o in out if o["tipo"] == "puerta" and any(q["tipo"] in ("armario", "estanteria", "mueble_bajo") and q.get("seguridad", 0) > 0.4 and pisar(bx(o["caja"]), bx(q["caja"]))[1] > 0.5 for q in out)]      # (24 dic) lo que parecía una puerta (fino y alto) y el revisor dice que es un armario: uno de los dos
+    if fa: t.log(f"{len(fa)} puerta(s) que eran el armario de al lado: fuera"); out = [o for o in out if not any(o is q for q in fa)]
     if fuera or nuevos: t.log(f"revisor: {nuevos} muebles nuevos (" + ", ".join(o["nombre"] for o in out if o.get("fuentes") == ["revisor"]) + f"); quitados {len(fuera)} (" + ", ".join(o.get("nombre", o["tipo"]) for o in fuera) + ")")
     for o in fuera: eo._QUITADOS.append(dict(o["caja"]))
     return out

@@ -154,6 +154,19 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
 - `frentes.junta` y `frentes.columna`: las puertas de una columna de cocina se parten por la junta que se ve en la foto, no por lo que diga el detector (salían 5 piezas y son 2 puertas).
 - `campanas`: gas o vitro se decide con la foto en la que mejor se ve la placa, no con la media (daba vitro y es de gas).
 - `cocina.decidir_estilo`: un lacado brillo sin tiradores vistos en la mitad de las puertas no los lleva.
+- **24 dic, 17:40 — reconocimiento.** Revisor enseñado otra vez con las mismas 174 casas y 16 rasgos más (`revisor.relacion`: cuánto de lo que explica una caja no lo explica otra, si es un trozo de una más grande, si la pisan otras que se
+  ven más) y dejando que los aparatos vayan metidos en el mueble de la cocina (`revisor_encastrados`). En casas que no se usan para aprender: no vistas 72,6 → 73,7; vistas por el detector 73,7 → 73,8.
+- `teles.py` (`teles_medidas`): la tele se mide con sus recuadros en todas las fotos (la pantalla negra no tiene puntos en la nube; una de 0,98 m salía de 2,12). En 20 teles: ancho × 1,27 → × 1,15 y altura de los bordes 25 → 16 cm.
+- `votar.py` (`revisor_votar`, APAGADO): cajas por votación entre fotos, sin fiarse de la nube. En 18 casas, muebles con caja bien puesta 175 → 183 de 196. Hay que enseñar al revisor con ellas (con los `datos`): sin enseñarle, baja.
+- **Repaso a ojo de los 89 fallos de 24 casas** (hojas en la sesión, no en el repo): de los 47 que «faltan», 16 están en otra habitación, no se ven o están apuntados dos veces, y 5 los tiene bien (Apple llama «mesa» a una estantería…); de los 42 que
+  «sobran», 13 son muebles de verdad que Apple no apuntó, 8 son trozos de uno ya puesto y 5 son otra cosa (caldera, cama del perro). Contado así acierta 260 de 286 muebles (91 %); la nota oficial de esas casas es 72,5. La medida de Apple
+  tiene un techo por debajo de 100.
+- Lo que falla de verdad: teles mal medidas, hornos y placas metidos en muebles, módulos de cocina, sillas tapadas por la mesa y trozos de sofás en L.
+- **Dibujo.** `modelos_sillones.py` + `sofas.clase_sillon` (`sillon_clase`): butaca fina de brazo curvo, orejera, redonda, de madera y de tablero curvado (antes siempre un cubo con brazos gordos).
+- Color de verdad de la pared por su rodapié blanco (`pared_por_rodapie`) y techo blanco (`techo_blanco`): en 42899714 la pared pasa de gris (179) a crema (236). Se aparta de las fotos no usadas 0,28 → 0,25 en claridad y 0,09 → 0,07 en color.
+- `calibrar._sin_bombilla`: un negro o un gris con luz de bombilla salía marrón (sillas negras, cocina antracita). La madera no se toca. El tope de la corrección ya no cambia el matiz (un panel gris acababa verde).
+- Los cristales reflejan la ventana con su foto y no el rectángulo blanco de la luz (`visible_glossy`). El panel de la cocina sigue hasta el rincón y la encimera va a la misma altura en todas las paredes (`cocina.seguidas`).
+- Probado y descartado: ajustar la fuerza de cada luz para que se parezca a las fotos (en dos casas, fotos no usadas 0,283 → 0,286 y 0,245 → 0,247), añadir focos en el techo donde la pared sale más clara (igual) y juntar armarios seguidos (73,40 → 73,43).
 - FALTA: medir si algo de esto cambia la nota del banco (no debería: es dibujo), y ver las doce casas de `lanzar_dibujos.txt` con el código nuevo.
 - En la máquina de esta sesión (8 GB) no caben a la vez la escena de una casa y otro proceso con GroundingDINO: el sistema los mata. Ir de uno en uno.
 
