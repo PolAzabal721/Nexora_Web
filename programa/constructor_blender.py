@@ -269,8 +269,10 @@ exec(open(os.path.join(AQUI_PROG, "modelos_aparatos.py"), encoding="utf8").read(
 exec(open(os.path.join(AQUI_PROG, "modelos_chimeneas.py"), encoding="utf8").read())      # (24 dic) la chimenea de obra, con su viga y su estufa
 exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_inclinados.py"), encoding="utf8").read())      # (25 dic) el pupitre y el secreter
+exec(open(os.path.join(AQUI_PROG, "modelos_estores.py"), encoding="utf8").read())      # (25 dic) estores y persianas
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
+NOCHE = bool(E.get("luz_fotos")) and E["luz_fotos"][2] / max(1e-6, E["luz_fotos"][0]) > 1.45      # (25 dic) grabada con las bombillas encendidas (luz.py): sus lámparas también
 
 
 # ------------------------------------------------------------------ habitación
@@ -288,6 +290,20 @@ def pared_textura(n, a, b, tex, normal_dentro):
     return o
 
 
+def luz_de_ventana(v, estores):
+    """(25 dic) por dónde y cuánta luz entra por una ventana → ((desde, hasta) de alto, de 0 a 1). De noche, casi nada (en la buhardilla de noche salía un charco de sol al pie de la ventana); con un estor a medio bajar, solo por debajo"""
+    f_ = 1.0; z0_, z1_ = v["z0"], v["z1"]
+    if v.get("foto"):
+        try: f_ = min(1.0, max(0.03, (float(media_lineal(os.path.join(TEX, v["foto"])) @ np.array([0.2126, 0.7152, 0.0722])) - 0.07) / 0.18))
+        except Exception as e_: print("luz de la ventana", e_)
+    T_ = [q for q in estores if min(q["u1"], v["u1"]) - max(q["u0"], v["u0"]) > 0.05 and q["z0"] < v["z1"]]
+    if T_:
+        an_ = sum(min(q["u1"], v["u1"]) - max(q["u0"], v["u0"]) for q in T_) / max(0.05, v["u1"] - v["u0"]); ba_ = float(np.median([q["z0"] for q in T_])); pa_ = {"veneciana": 0.55, "vertical": 0.5, "contraventana": 0.4}.get(T_[0]["clase"], 0.12 + 0.35 * max(0.0, (sum(T_[0]["color"]) / 3 - 90) / 165))
+        if an_ > 0.7 and pa_ < 0.5 and ba_ - z0_ > 0.25: z1_ = min(z1_, ba_)
+        else: f_ *= 1 - min(1.0, an_) * (1 - pa_) * min(1.0, max(0.0, (z1_ - max(ba_, z0_)) / max(0.05, z1_ - z0_)))
+    return (z0_, z1_), f_
+
+
 RODAPIE = mat("rodapie", tuple(E.get("rodapie", {}).get("color", (236, 235, 231))), rough=0.35, coat=0.2)
 for p in E["paredes"]:
     L_ = math.hypot(p["b"][0] - p["a"][0], p["b"][1] - p["a"][1]); vent, puer = p.get("ventanas", []) if CASA else [], p.get("puertas", []) if CASA else []
@@ -302,8 +318,8 @@ for p in E["paredes"]:
     if p.get("papel"): en_pared(papel_pro(p["nombre"], p["papel"], huecos), p["a"], p["b"])
     for k, v in enumerate(vent):
         en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
-        lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
-        ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; ov.visible_glossy = not v.get("foto"); en_pared([ov], p["a"], p["b"])      # (24 dic) lo que se refleja en un cristal es la ventana con su foto, no un cartel blanco delante
+        lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; zv_, dv_ = luz_de_ventana(v, p.get("estores") or []); lv.size_y = zv_[1] - zv_[0]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y * dv_; lv.color = (1.0, 0.98, 0.95)
+        ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (zv_[0] + zv_[1]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; ov.visible_glossy = not v.get("foto"); en_pared([ov], p["a"], p["b"])      # (24 dic) lo que se refleja en un cristal es la ventana con su foto, no un cartel blanco delante
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo"), q.get("manilla"), q.get("cristales"), q.get("plafones"), os.path.join(TEX, q["foto"]) if q.get("foto") else None, q.get("cerco")), p["a"], p["b"])
     for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, tuple(q["cerco"]) if q.get("cerco") else next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233))), p["a"], p["b"])
     for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
@@ -411,6 +427,13 @@ def alto_en(x, y):
             q_ = [TI["vs"][i_] for i_ in f_]; xs_, ys_ = [v_[0] for v_ in q_], [v_[1] for v_ in q_]
             if max(xs_) - min(xs_) > 1e-6 and max(ys_) - min(ys_) > 1e-6 and min(xs_) - 1e-6 <= x <= max(xs_) + 1e-6 and min(ys_) - 1e-6 <= y <= max(ys_) + 1e-6: p_ = TI["planos"][k_]; h_ = (p_["d"] - p_["n"][0] * x - p_["n"][1] * y) / p_["n"][2]; break
     return min([q["z"] for q in E.get("techos_bajos") or [] if q["x0"] <= x <= q["x1"] and q["y0"] <= y <= q["y1"]] + [h_])
+
+
+for p in E["paredes"] if CASA else []:                                       # (25 dic) estores y persianas (estores.py), hasta el techo que tengan encima
+    L_ = math.hypot(p["b"][0] - p["a"][0], p["b"][1] - p["a"][1]); eu_ = ((p["b"][0] - p["a"][0]) / max(1e-6, L_), (p["b"][1] - p["a"][1]) / max(1e-6, L_))
+    for k_, q_ in enumerate(p.get("estores") or []):
+        try: en_pared(estor_pro(f"estor_{p['nombre']}{k_}", q_, lambda u, a_=p["a"], e_=eu_: alto_en(a_[0] + e_[0] * u + e_[1] * 0.05, a_[1] + e_[1] * u - e_[0] * 0.05)), p["a"], p["b"])
+        except Exception as e_: print("fallo en el estor de", p["nombre"], e_)
 
 
 def luz_que_cabe(xa, xb, ya, yb):

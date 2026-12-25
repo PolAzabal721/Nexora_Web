@@ -95,10 +95,61 @@ def repartir(P, X, Q, H, celda=CELDA):
     return et, float(x0), float(y0)
 
 
+def aristas(P, et, x0, y0, celda=CELDA, banda=0.14, lejos=0.27):
+    """(25 dic) donde se juntan dos aguas, la raya va justo por donde se cortan los dos planos: con las casillas a ojo salía a dientes. → (etiquetas corregidas, {casilla (j, i): [(plano, trozo de la casilla)]} de las que cruza una raya, parejas que se juntan)"""
+    et = et.copy(); ny, nx = et.shape; gx, gy = x0 + (np.arange(nx) + 0.5) * celda, y0 + (np.arange(ny) + 0.5) * celda; GX, GY = np.meshgrid(gx, gy); pares = set(); R = {}
+    for A, B in ((et[:, :-1], et[:, 1:]), (et[:-1], et[1:])): m = (A >= 0) & (B >= 0) & (A != B); pares |= {tuple(sorted(q)) for q in zip(A[m].tolist(), B[m].tolist())}
+    if not pares: return et, {}, R
+    n = int(et.max()) + 1; E = np.array([et == k for k in range(n)]); C = np.array([ndimage.binary_dilation(e, iterations=9) if e.any() else e for e in E]); Z = np.array([altura(P[k], GX, GY) for k in range(n)])
+    for a, b in sorted(pares):
+        D = Z[a] - Z[b]; m = C[a] & C[b] & (E[a] | E[b]); toca = ndimage.binary_dilation(E[a]) & E[b] | ndimage.binary_dilation(E[b]) & E[a]
+        if m.sum() < 12 or np.median(np.abs(D[toca])) > banda: continue        # no se cortan ahí: es un salto (un dintel, una claraboya)
+        bajo = float(np.where(E[a][m], D[m] < 0, D[m] > 0).mean())
+        if max(bajo, 1 - bajo) >= 0.72: R[(a, b)] = bajo >= 0.5                # ¿manda el más bajo (una cumbrera, un alero) o el más alto (una limahoya)?
+    if not R: return et, {}, R
+    def cual(S, x, y):
+        """de los planos S que hay alrededor, cuál es el techo en ese punto: entre los que se juntan hacia dentro, el más alto; entre lo demás, el más bajo"""
+        G_ = [];
+        for k in S:
+            g_ = next((q for q in G_ if any(R.get(tuple(sorted((k, z)))) is False for z in q)), None)
+            g_.append(k) if g_ else G_.append([k])
+        return min((max((float(altura(P[k], x, y)), k) for k in q) for q in G_))[1]
+    cortes = {}; dentro_ = np.zeros((ny, nx), bool); nueva = et.copy(); SS = {}
+    for j, i in zip(*np.nonzero((et >= 0) & (C.sum(0) > 1))):
+        S = [k for k in range(n) if C[k, j, i]]; e = int(et[j, i]); S = [k for k in S if k == e or tuple(sorted((k, e))) in R]
+        if len(S) < 2 or any((a, b) not in R for q, a in enumerate(S) for b in S[q + 1:]): continue
+        k = cual(S, gx[i], gy[j]); SS[(j, i)] = S
+        if k != e and abs(Z[k, j, i] - Z[e, j, i]) < lejos: nueva[j, i] = k
+    for (j, i), S in SS.items():
+        xa, xb, ya, yb = x0 + i * celda, x0 + (i + 1) * celda, y0 + j * celda, y0 + (j + 1) * celda; Q = [(xa, ya), (xa, yb), (xb, yb), (xb, ya)]; e = int(nueva[j, i]); L = {cual(S, *q) for q in Q} | {e}
+        if len(L) < 2 or max(abs(float(altura(P[k], gx[i], gy[j])) - Z[e, j, i]) for k in L) > lejos: continue
+        if len(L) == 2:
+            a, b = sorted(L); sg = 1 if R[(a, b)] else -1; f = lambda p: float(altura(P[a], *p) - altura(P[b], *p)) * sg; T = [(a, _medio(Q, f)), (b, _medio(Q, lambda p: -f(p)))]
+        else:                                                                 # tres aguas en la misma casilla: a trocitos de un centímetro
+            h = celda / 5; T = [(cual(S, xa + (u + .5) * h, ya + (v + .5) * h), [(xa + u * h, ya + v * h), (xa + u * h, ya + (v + 1) * h), (xa + (u + 1) * h, ya + (v + 1) * h), (xa + (u + 1) * h, ya + v * h)]) for u in range(5) for v in range(5)]
+        T = [(k, q) for k, q in T if len(q) >= 3 and abs(sum(u[0] * v[1] - v[0] * u[1] for u, v in zip(q, q[1:] + q[:1]))) > 1e-7]
+        if len(T) > 1: cortes[(int(j), int(i))] = T
+    return nueva, cortes, R
+
+
+def _medio(Q, f):
+    """el trozo del polígono Q donde f ≤ 0 (f, una recta)"""
+    out = []
+    for p, q in zip(Q, Q[1:] + Q[:1]):
+        a, b = f(p), f(q)
+        if a <= 0: out.append(p)
+        if a * b < 0: k = a / (a - b); out.append((p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k))
+    return out
+
+
 def malla(P, et, x0, y0, celda=CELDA, escalon=0.04):
     """el techo como malla: una tira por cada tramo de casillas del mismo plano en una fila, y un paño de pie donde un plano da un salto con el de al lado → (vértices, caras, plano de cada cara)"""
-    V, F, M = [], [], []; ny, nx = et.shape; z = lambda k, x, y: float(altura(P[k], x, y))
+    V, F, M = [], [], []; et, cortes, juntas = aristas(P, et, x0, y0, celda); ny, nx = et.shape; z = lambda k, x, y: float(altura(P[k], x, y))
     def cara(q, k): i = len(V); V.extend([[round(float(v), 4) for v in p] for p in q]); F.append(list(range(i, i + len(q)))); M.append(int(k))
+    for T in cortes.values():                                                 # las casillas que cruza una raya, partidas por ella
+        for k, q in T: cara([(*p, z(k, *p)) for p in q], k)
+    et = et.copy(); entera = et.copy()
+    for (j, i) in cortes: et[j, i] = -2                                       # (ya puestas)
     filas = []
     for j in range(ny):                                                       # tramos de la fila, juntados con los de abajo si son iguales
         a = 0; T = []
@@ -115,12 +166,15 @@ def malla(P, et, x0, y0, celda=CELDA, escalon=0.04):
             if t not in T:
                 a, b, k = t; j0 = abiertos.pop(t); xa, xb, ya, yb = x0 + a * celda, x0 + b * celda, y0 + j0 * celda, y0 + j * celda; cara([(xa, ya, z(k, xa, ya)), (xa, yb, z(k, xa, yb)), (xb, yb, z(k, xb, yb)), (xb, ya, z(k, xb, ya))], k)
         for t in T: abiertos.setdefault(t, j)
+    et = entera
     for eje in (0, 1):                                                        # los saltos entre un plano y otro
         A, B = (et[:, :-1], et[:, 1:]) if eje == 0 else (et[:-1], et[1:]); D = (A >= 0) & (B >= 0) & (A != B)
         for j, i in zip(*np.nonzero(D)):
+            ka, kb = int(A[j, i]), int(B[j, i])
+            if tuple(sorted((ka, kb))) in juntas and ((j, i) in cortes or ((j, i + 1) if eje == 0 else (j + 1, i)) in cortes): continue      # ahí la raya ya va cortada
             if eje == 0: x = x0 + (i + 1) * celda; p, q = (x, y0 + j * celda), (x, y0 + (j + 1) * celda)
             else: y = y0 + (j + 1) * celda; p, q = (x0 + i * celda, y), (x0 + (i + 1) * celda, y)
-            ka, kb = int(A[j, i]), int(B[j, i]); h = [z(k, *w) for k in (ka, kb) for w in (p, q)]
+            h = [z(k, *w) for k in (ka, kb) for w in (p, q)]
             if max(abs(h[0] - h[2]), abs(h[1] - h[3])) > escalon: alto = ka if h[0] + h[1] > h[2] + h[3] else kb; cara([(*p, h[0]), (*q, h[1]), (*q, h[3]), (*p, h[2])], alto)
     return V, F, M
 

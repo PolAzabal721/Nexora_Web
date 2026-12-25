@@ -5,6 +5,7 @@ import os, json, io, zipfile, urllib.request, numpy as np
 from PIL import Image
 from scipy import ndimage
 import biblioteca
+from comun import CFG
 
 AQUI = os.path.dirname(os.path.abspath(__file__)); LADO, PXM = 0.35, 400     # las huellas se hicieron con trozos de 35 cm a 400 px por metro
 _C = {}
@@ -79,9 +80,23 @@ def primero(c, n=6):
     return None
 
 
+def pareja(a, normal=False, s=0.03):
+    """(25 dic) la muestra de una moqueta sin sus zonas más claras y más oscuras: miden medio palmo, se repiten cada 35 cm y de lejos la moqueta lisa de verdad salía a nubes. Se queda el pelo (lo que mide menos de un centímetro)"""
+    a = np.asarray(a).astype(np.float32); g_ = max(2.0, s * a.shape[1]); lo = np.stack([ndimage.gaussian_filter(a[..., k], g_, mode="wrap") for k in range(3)], -1); m = lo.reshape(-1, 3).mean(0)
+    if normal: a[..., :2] += m[:2] - lo[..., :2]
+    else: a *= m / np.maximum(lo, 1.0)
+    return np.clip(a, 0, 255).astype(np.uint8)
+
+
 def material(id_, vertical=False):
     """descarga (una vez) la muestra elegida → {color, normal, rugosidad, media, m}; vertical=True: con la veta de arriba abajo"""
     r = lista()[id_]; q = dict(biblioteca.textura(id_) if r["fuente"] == "ph" else _acg(id_)); q["m"] = r["m"]
+    if r["tipo"] == "moqueta" and CFG.get("moqueta_pareja", True):
+        for k in ("color", "normal"):
+            if not q.get(k): continue
+            s = os.path.join(os.path.dirname(q[k]), k + "_pareja.jpg")
+            if not os.path.exists(s): Image.fromarray(pareja(Image.open(q[k]).convert("RGB"), k == "normal")).save(s, quality=94)
+            q[k] = s
     if vertical and r.get("veta") == "h":
         for k in ("color", "normal", "rugosidad"):
             if not q.get(k): continue

@@ -39,8 +39,11 @@ def vistas(cams, b, n=4, tapa=0.35, holgura=0.12):
         if D is None: out.append((no, i, r)); continue
         z = D[(v[ok] / c.h * D.shape[0]).astype(int).clip(0, D.shape[0] - 1), (u[ok] / c.w * D.shape[1]).astype(int).clip(0, D.shape[1] - 1)]; hay = z > 0
         if hay.sum() < 10: out.append((0.5 * no, i, r)); continue
-        cerca = q[:, 2].min() * e; libre = float((z[hay] * e > cerca - holgura - 0.03 * cerca).mean())      # ¿hay algo más cerca que la propia caja?
+        cerca = q[:, 2].min() * e; li = z[hay] * e > cerca - holgura - 0.03 * cerca; libre = float(li.mean())      # ¿hay algo más cerca que la propia caja?
         if libre > 1 - tapa: out.append((no * libre, i, r))
+        elif libre > 0.25:                                                    # (25 dic) un radiador detrás de la cama: se mira solo el trozo que asoma, no la cama
+            x, y = u[ok][hay][li], v[ok][hay][li]; r2 = (x.min(), y.min(), x.max(), y.max()); den2 = (u[ok][hay] >= r2[0]) & (u[ok][hay] <= r2[2]) & (v[ok][hay] >= r2[1]) & (v[ok][hay] <= r2[3])
+            if li[den2].mean() > 0.8 and (r2[2] - r2[0]) * (r2[3] - r2[1]) > 0.25 * (r[2] - r[0]) * (r[3] - r[1]): out.append((no * libre * 0.8, i, r2))
     ele = []
     for x in sorted(out, reverse=True):
         if all(abs(x[1] - y[1]) > max(2, len(cams) // 45) for y in ele): ele.append(x)

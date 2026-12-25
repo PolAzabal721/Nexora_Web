@@ -97,6 +97,7 @@ def poner(t, esc, cams, detectar):
             b = o["caja"]
             if o["tipo"] in ("alfombra", "lampara_techo", "cuadro", "cortina", "puerta", "lampara_pie") or b["z0"] > 0.5: continue
             c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); dx, dy = q["x"] - b["cx"], q["y"] - b["cy"]; u, v = abs(dx * c + dy * s) - b["sx"] / 2, abs(-dx * s + dy * c) - b["sy"] / 2
+            if o["tipo"] in ("mesa", "mesita") and q["tipo"] in ("papelera", "cesta", "caja") and q.get("base") and q["al"] < b["z1"] - 0.08 and not o.get("cajonera"): continue      # (25 dic) la papelera de debajo del escritorio: se le ve tocar el suelo y cabe
             if max(u, v) < -0.06: return o
         return None
     esc["_de_pie"] = []; L = 0
@@ -106,7 +107,7 @@ def poner(t, esc, cams, detectar):
         if q["tipo"] == "marco" and not q["base"]: continue                   # (24 dic) un cuadro al que no se le ve tocar el suelo está colgado: uno detrás de un radiador salía apoyado y de metro y medio
         if q["tipo"] == "lampara":
             sig = max([o["id"] for o in objs] + [0]) + 1; r = min(0.45, q["an"]); os.makedirs(t.ruta("recortes"), exist_ok=True); Image.fromarray(np.ascontiguousarray(q["foto"])).save(t.ruta("recortes", "obj%02d.jpg" % sig), quality=93)
-            objs.append(dict(id=sig, tipo="lampara_pie", nombre="lámpara de pie", confianza=round(q["voto"], 2), detecciones=q["veces"], puntos=0, desde_fotos=True, color=q["color"], base=0.0, caja=dict(cx=q["x"], cy=q["y"], sx=r, sy=r, yaw=0.0, z0=0.0, z1=min(H - 0.05, q["al"])))); L += 1
+            objs.append(dict(id=sig, tipo="lampara_pie", nombre="lámpara de pie", confianza=round(q["voto"], 2), detecciones=q["veces"], puntos=0, desde_fotos=True, base_tapada=not q["base"], color=q["color"], base=0.0, caja=dict(cx=q["x"], cy=q["y"], sx=r, sy=r, yaw=0.0, z0=0.0, z1=min(H - 0.05, q["al"])))); L += 1
         else: esc["_de_pie"].append(q)
         t.log(f"de pie en el suelo: {q['tipo']} de {100 * q['an']:.0f} × {100 * q['al']:.0f} cm, {q['veces']} fotos ({q['voto']:.2f}){'' if q['base'] else ', base tapada'}")
     t.log(f"de pie en el suelo: {L} lámparas y {len(esc['_de_pie'])} cosas ({len(I)} + {len(I2)} fotos, {len(T)} miradas)")

@@ -143,6 +143,9 @@ def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, s
 def _dif(a, b): return sum(abs(float(x) - float(y)) for x, y in zip(a[:3], b[:3])) / 3
 
 
+ALTO_DE_DOS = 0.18                                                            # lo que levanta la cabecera (medido) para que sean dos almohadas apiladas: una sola no pasa de 0,12-0,15
+
+
 def cama_pro(o, ex, ey, z0, z1):
     """frente = los pies; la cabecera va a +y (marco propio). Colchón, base, cabecero, almohadas y colcha con su dibujo real"""
     nm = f"obj{o['id']}"; fr = o.get("frente", "x0" if ex >= ey else "y0"); W, L = medidas_frente(fr, ex, ey); d = o.get("cama", {})
@@ -189,6 +192,9 @@ def cama_pro(o, ex, ey, z0, z1):
             an = min(0.75, max(0.38, q["w"])); M_ = mat(f"{nm}_almohada_{j}", q["color"], rough=0.92, sheen=0.35, pbr="lino", pbr_tile=0.22, pbr_normal=0.3); de = max(0.0, (q["u"] + 1) * L - 0.36); pie = an < 0.56 and (de > 0 or sum(abs(z["v"] - q["v"]) < 0.3 and z["u"] < q["u"] - 0.05 for z in reales))
             a = almohada(f"{nm}_almohada{j}", an, 0.44 if an > 0.56 else an * 0.95, 0.17 if an > 0.56 else 0.14, M_, semilla=o["id"] * 7 + j); x = max(-W + an / 2 - 0.05, min(W - an / 2 + 0.05, q["v"]))
             a.location = (x, yc - 0.25 - min(0.35, de) - (0.12 if pie else 0), zc + (0.105 if not pie else 0.03 + an * 0.42)); a.rotation_euler = (math.radians(13 if not pie else 62), math.radians(1.5 - 3 * (j % 2)), math.radians(3 - 5 * (j % 2))); P.append(a)
+            if not pie and an > 0.56 and (d.get("bulto") or {}).get("alto", 0) >= ALTO_DE_DOS:      # (25 dic) la cabecera sube 23 cm sobre el colchón: son dos, una encima de otra
+                for v in a.data.vertices: v.co.z *= 0.88
+                b_ = almohada(f"{nm}_almohada{j}_debajo", min(0.75, an + 0.02), 0.45, 0.13, M_, semilla=o["id"] * 7 + j + 50); b_.location = (x + 0.015 * (1 - 2 * (j % 2)), a.location.y - 0.03, zc + 0.082); b_.rotation_euler = (math.radians(3), 0.0, math.radians(-2 + 4 * (j % 2))); P.append(b_); a.location.z = zc + 0.082 + 0.055 + 0.062; a.rotation_euler.x = math.radians(9)
         return enmarcar(P, fr)
     # embozo: la vuelta de la sábana sobre la colcha
     k = 2 if 2 * W > 1.3 else 1; an = min(0.72, (2 * W - 0.10) / k - 0.04)
@@ -994,7 +1000,7 @@ def lampara_segun(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; zb = float(o.get("base", 0.0)); alto = max(0.32, z1 - zb); mesa = zb > 0.2 or alto < 0.8; cu = o.get("cuerpo", "metal")
     r = min(0.23 if mesa else 0.26, max(0.12, min(ex, ey) if min(ex, ey) > 0.08 else max(ex, ey) * 0.7)); hp = min(0.32, alto * (0.42 if mesa else 0.22)); c = o.get("color", (236, 230, 220))
     if cu == "tripode" and not mesa: r, hp = min(0.24, max(0.13, 0.80 * r)), min(0.26, 0.17 * alto)      # lo ancho del recuadro son las patas abiertas, no la pantalla
-    ME = mat("metal_lampara", (190, 184, 174), metal=1.0, rough=0.22); PT = mat(f"{nm}_pantalla", c, emit=0.9 if sum(c) > 480 else 0.25, rough=0.85); z = zb + alto - hp; rb = r * (0.62 if mesa else 0.52); k = alto - hp - 0.03
+    ME = mat("metal_lampara", (190, 184, 174), metal=1.0, rough=0.22); NO_ = globals().get("NOCHE", False) and sum(c) > 480; PT = mat(f"{nm}_pantalla", (255, 220, 164) if NO_ else c, emit=1.9 if NO_ else 0.9 if sum(c) > 480 else 0.25, rough=0.85); z = zb + alto - hp; rb = r * (0.62 if mesa else 0.52); k = alto - hp - 0.03
     VI = mat("cristal_lampara", (236, 242, 242), rough=0.02, transm=1.0); CP = mat(nm + "_cuerpo", o.get("color_cuerpo", (226, 222, 214)), rough=0.25, coat=0.5) if cu == "ceramica" else acabado(nm + "_cuerpo_mad", o.get("color_cuerpo", (150, 108, 70)), madera=True) if cu == "madera" else ME
     if cu == "tripode":                                                       # (24 dic) tres patas de madera que se abren desde su cabezal
         MP = acabado(nm + "_patas_mad", o.get("color_cuerpo", (168, 128, 88)), madera=True); zt = zb + max(0.35 * alto, k - 0.06); ab = min(0.30, max(0.12, 0.24 * alto)); P = [torno(nm + "_cabezal", [(0, 0), (0.034, 0), (0.040, 0.05), (0.018, 0.07), (0, 0.07)], mat("negro_lampara", (30, 30, 32), rough=0.4), c=(0, 0, zt - 0.03), seg=28), cil(nm + "_mastil", (0, 0, zt), (0, 0, z + hp * 0.5), 0.008, ME)]
@@ -1006,7 +1012,7 @@ def lampara_segun(o, ex, ey, z0, z1):
     elif cu == "madera": P.append(cil(nm + "_palo", (0, 0, zb + 0.02), (0, 0, z + 0.02), 0.019, CP, r1=0.014))
     rt = 0.91 if o.get("pantalla", "recta") == "recta" else 0.66; P.append(torno(nm + "_pantalla", [(r, 0), (r * rt, hp), (r * rt - 0.002, hp), (r - 0.002, 0), (r, 0)], PT, c=(0, 0, z), seg=48))
     for zz, rr in ((z + 0.001, r), (z + hp - 0.001, r * rt)): P.append(torno(nm + "_vivo", [(rr - 0.003, -0.004), (rr + 0.0012, -0.004), (rr + 0.0012, 0.004), (rr - 0.003, 0.004), (rr - 0.003, -0.004)], PT, c=(0, 0, zz), seg=48))
-    P.append(_luz(nm, 0, 0, z + hp * 0.5, 9 if mesa else 14, (1.0, 0.86, 0.68))); return P
+    P.append(_luz(nm, 0, 0, z + hp * 0.5, (9 if mesa else 14) * (2.2 if NO_ else 1.0), (1.0, 0.72, 0.43) if NO_ else (1.0, 0.86, 0.68))); return P      # (25 dic) de noche, encendida: es la que alumbra, y con luz de bombilla
 
 
 def lampara_techo_segun(o, ex, ey, z0, z1, H):

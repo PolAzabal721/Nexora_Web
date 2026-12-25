@@ -30,3 +30,21 @@ def test_un_foco_se_compara_con_focos():
 
 def test_trozos_de_moldura_por_toda_la_pared():
     e = dict(paredes=[dict(a=[0, 0], b=[3.4, 0]), dict(a=[3.4, 0], b=[3.4, 0.5])]); C = cp.cajas_de_moldura(e, 2.4); assert len(C) == 3 and all(abs(b["cy"]) < 1e-6 for b in C) and abs(C[0]["cx"] - 3.4 / 6) < 1e-6
+
+
+class _Camara:
+    """a 3 m de la pared, mirando de frente (x a la derecha, y hacia abajo, z hacia delante)"""
+    w, h, fx, fy, cx, cy, d = 640, 480, 500.0, 500.0, 320.0, 240.0, dict(escala=1.0)
+    R = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]]); t = np.array([0.0, 1.0, 3.0])      # el origen, a 1 m por debajo de la cámara
+
+    def __init__(s, tapa): s.D = np.full((240, 320), 3.1, np.float32); s.D[int(240 * tapa):] = 1.6
+
+    def profundidad(s): return s.D
+
+    def libre(s): pass
+
+
+def test_un_radiador_detras_de_la_cama_se_mira_por_lo_que_asoma():
+    b = dict(cx=0.0, cy=0.05, sx=1.2, sy=0.1, yaw=0.0, z0=0.1, z1=0.75); entero = cp.vistas([_Camara(1.0)], b); assert len(entero) == 1; r = entero[0][2]; mitad = (r[1] + r[3]) / 2 / 480
+    v = cp.vistas([_Camara(mitad)], b); assert len(v) == 1 and v[0][2][3] < 480 * mitad + 12 and v[0][2][1] < r[1] + 12 and v[0][0] < entero[0][0]      # solo el trozo de arriba, y con menos nota que si se viera entero
+    assert not cp.vistas([_Camara(r[1] / 480 + 0.02)], b)                       # si no asoma casi nada, no vale

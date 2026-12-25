@@ -181,6 +181,21 @@ def estorban(objs, menos=(), alto=0.12):
     return S
 
 
+class con_crudas:
+    """(25 dic) with con_crudas(cams): las fotos tal cual las hizo el móvil, sin quitarles el naranja de las bombillas: para saber qué es algo van mejor"""
+    def __init__(self, cams): self.cams = cams
+
+    def __enter__(self):
+        self.antes = [c.dir_fotos for c in self.cams]
+        for c in self.cams:
+            d = getattr(c, "dir_crudas", None) or c.dir_fotos
+            if d != c.dir_fotos: c.libre(); c.dir_fotos = d
+
+    def __exit__(self, *_):
+        for c, d in zip(self.cams, self.antes):
+            if d != c.dir_fotos: c.libre(); c.dir_fotos = d
+
+
 def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03, tapan=None):
     """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
     centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color.

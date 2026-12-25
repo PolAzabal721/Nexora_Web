@@ -30,3 +30,18 @@ def test_un_agua_hasta_arriba():
 
 def test_el_plano_se_queda_plano():
     X, N = nube(lambda x, y: 0 * x + 2.5, lambda x, y: np.tile([0, 0, -1.0], (len(x), 1))); e = escena(H=2.5); assert not bu.poner(T(), e, X, N) and "techo_inclinado" not in e
+
+
+def test_la_raya_entre_dos_aguas_no_hace_dientes():
+    """dos aguas y un trozo plano arriba: donde se juntan, la malla es continua (sin paños de pie) aunque el reparto por casillas sea a ojo"""
+    P = [dict(n=np.array([0, 0.6, -0.8]), d=-0.8), dict(n=np.array([0, -0.6, -0.8]), d=-0.8 - 0.6 * 4), dict(n=np.array([0, 0, -1.0]), d=-2.2)]; z = [bu.altura(p, 0.0, 1.0) for p in P]
+    ny, nx = 80, 60; gy = (np.arange(ny) + 0.5) * 0.05; r = np.random.default_rng(0); Z = np.array([[float(bu.altura(p, 0.0, y)) for y in gy] for p in P]); et = np.repeat(Z.argmin(0)[:, None], nx, 1); lim = np.flatnonzero(np.diff(Z.argmin(0)))
+    for l in lim:
+        for i in range(nx): et[l - 1:l + 3, i] = r.choice([et[l - 3, i], et[l + 4, i]], 4)      # dientes al azar en la raya
+    V, F, M = bu.malla(P, et, 0.0, 0.0); V = np.array(V); pie = [f for f in F if np.ptp(V[f][:, 0]) < 1e-6 or np.ptp(V[f][:, 1]) < 1e-6]; assert not pie, len(pie)
+    area = sum(0.5 * abs(np.dot(V[f][:, 0], np.roll(V[f][:, 1], 1)) - np.dot(V[f][:, 1], np.roll(V[f][:, 0], 1))) for f in F); assert abs(area - 12.0) < 0.02      # tapa toda la planta, sin huecos ni dobles
+    for f, k in zip(F, M): c = V[f].mean(0); assert abs(c[2] - Z[:, min(79, int(c[1] / 0.05))].min()) < 0.05
+
+
+def test_un_salto_de_verdad_sigue_teniendo_su_pano():
+    P = [dict(n=np.array([0, 0, -1.0]), d=-2.4), dict(n=np.array([0, 0, -1.0]), d=-2.9)]; et = np.zeros((40, 40), int); et[:, 20:] = 1; V, F, M = bu.malla(P, et, 0.0, 0.0); V = np.array(V); assert sum(np.ptp(V[f][:, 0]) < 1e-6 for f in F) >= 1

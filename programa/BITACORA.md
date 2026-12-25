@@ -186,6 +186,18 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **25 dic, 12:00 — estores y persianas, y el resto de la buhardilla de noche.** El dibujo de 42899220 se parece a sus fotos 60,7 (era 52,5 en la ronda 3).
+  - **Estores y persianas** (`estores.py`, `modelos_estores.py`): no se dibujaba ninguno, y donde el detector decía «cortina» salían dos hasta el suelo que no existen. Se buscan en cada ventana enderezada con las fotos tal cual: de lado a lado, hasta dónde baja, de qué clase es (romano, enrollable, veneciana, vertical o postigos), su color con la luz de la pared de al lado y cada cuánto va una lama.
+    En 12 casas con ventanas: 8 estores y persianas bien puestos en 4 casas, ninguno inventado y uno sin ver (una veneciana recogida del todo). En un mirador, la ventana dudosa se decide por las otras. En el dibujo siguen el techo inclinado y tapan la luz que entra (`luz_de_ventana`).
+  - **De noche** por la ventana no entra el sol, y las lámparas de pie y de mesa están encendidas, con luz de bombilla (`NOCHE`).
+  - **Lo que tapa otro mueble se mira por lo que asoma** (`comprobar.vistas`): el radiador de detrás de la cama se descartaba (0,09, «los barrotes de una cama»); con el trozo que se ve, 0,93.
+  - **La papelera de debajo del escritorio** (`de_pie`): se descartaba por estar «dentro» de la mesa. Si se le ve tocar el suelo y cabe, va.
+  - **Dos almohadas apiladas** cuando la cabecera sube 18 cm o más sobre el colchón (una sola no pasa de 15).
+  - **Una lámpara de un metro junto a la cama, sin base a la vista, está en su mesilla** (`mesillas_que_faltan`), a la altura de la otra si hay dos.
+  - **La moqueta lisa salía a nubes**: eran las zonas claras y oscuras de la muestra, repetidas cada 35 cm (`catalogo.pareja`).
+  - **Las aguas del techo se juntaban a dientes** (`buhardilla.aristas`): la raya va justo por donde se cortan los planos, también donde se juntan tres. En 42899220, de 135 escaloncitos a 0.
+  - **Probado y no ayuda: un segundo detector** (D-FINE con Objects365, 60 fotos por casa, 52 casas, por turnos): con lo que ve en cada caja la nota va de 77,7 a 78,3 de media entre cortes y el acierto por parejas no se mueve (0,9287 → 0,9286). No compensa otro modelo más. De paso: aprender de 47 casas da lo mismo que de 110, así que tampoco faltan casas; lo que queda por ganar está en las cajas y en lo que Apple no apuntó.
+  - Medido: los muebles elegidos están a **4-6 cm** de donde los puso Apple (la mitad de ellos) y su largo y su fondo, entre 0,95 y 1,0 veces los suyos.
 - **25 dic, 09:30 — dónde se pierde la nota, muebles que se veían hinchados y la casa de noche, otra vez.**
   - **Los 266 muebles que «sobran», mirados uno a uno** (122 casas, elegidos por turnos): 95 son de verdad y Apple no los apuntó (45 armarios, 16 sillas, 14 mesas, 8 aparatos…; `banco/apuntados_a_mano.json`), 78 son trozos o dobles de otro, 73 no son nada y 20 dudosos. Con esos 95 apuntados la nota pasa de **76,7 a 80,9** (los dudosos cuentan como fallo). La oficial sigue siendo 76,7: las de antes
     también subirían con la misma cuenta, así que para comparar se usa siempre la de Apple.

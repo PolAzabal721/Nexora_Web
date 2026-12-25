@@ -1253,6 +1253,21 @@ def mesita_de_la_lampara(objs, o):
     return dict(id=max([q["id"] for q in objs] + [-1]) + 1, tipo="mesita", nombre="mesilla de la lámpara", confianza=0.5, detecciones=1, puntos=0, desde_fotos=True, votos_tipo={}, color=c, color_tablero=list(c), caja=dict(cx=b["cx"], cy=b["cy"], sx=s, sy=s, yaw=float(ca["caja"]["yaw"]), z0=0.0, z1=float(np.clip(b["z0"], 0.42, 0.75))))
 
 
+def mesillas_que_faltan(t, esc):
+    """(25 dic) lo mismo con las que se han buscado en las fotos (de_pie.py): una lámpara de un metro, junto a la cama y sin que se le vea la base, no es de pie: está en su mesilla, a la altura de la otra si hay dos"""
+    objs = esc["objetos"]; B = [o["base"] for o in objs if o["tipo"] == "lampara_pie" and 0.38 < (o.get("base") or 0) < 0.95]; n = 0
+    for o in [o for o in objs if o["tipo"] == "lampara_pie" and o.get("base_tapada") and not o.get("base")]:
+        b = o["caja"]
+        if not 0.75 < b["z1"] < 1.35: continue
+        z = float(np.median(B)) if B and 0.25 < b["z1"] - float(np.median(B)) < 0.80 else float(np.clip(b["z1"] - 0.45, 0.42, 0.75)); en = [q["caja"]["z1"] for q in objs if q["tipo"] in ("mueble_bajo", "mesita", "mesa", "estanteria") and abs((b["cx"] - q["caja"]["cx"]) * math.cos(q["caja"]["yaw"]) + (b["cy"] - q["caja"]["cy"]) * math.sin(q["caja"]["yaw"])) < q["caja"]["sx"] / 2 + 0.10 and abs(-(b["cx"] - q["caja"]["cx"]) * math.sin(q["caja"]["yaw"]) + (b["cy"] - q["caja"]["cy"]) * math.cos(q["caja"]["yaw"])) < q["caja"]["sy"] / 2 + 0.10 and 0.25 < b["z1"] - q["caja"]["z1"] < 0.85]
+        m = None if en else mesita_de_la_lampara(objs, dict(o, caja=dict(b, z0=z)))
+        if m: objs.append(m); z = m["caja"]["z1"]
+        elif en: z = max(en)
+        else: continue
+        o["base"] = z; b["z0"] = z; o["nombre"] = "lámpara de mesa"; n += 1; t.log(f"lámpara de mesa: encima de {'un mueble' if en else 'una mesilla que no se veía'}, a {z:.2f} m")
+    return n
+
+
 def lamparas(t, esc):
     """una lámpara que acaba lejos del techo no cuelga de él: es de pie o está encima de un mueble. Y dos en el mismo sitio son una"""
     H = esc["medidas"]["alto"]; objs = esc["objetos"]; L = [o for o in objs if o["tipo"] in ("lampara_techo", "lampara_pie")]; fuera = []
@@ -1750,6 +1765,7 @@ def cortinas_en_su_ventana(t, esc):
             quedan.append(o); continue
         puestas.setdefault(mejor[1], []).append(o)
     for i, os_ in puestas.items():                                            # una a cada lado de la ventana, recogidas, sin taparla
+        if V[i][4].get("estor"): t.log(f"{os_[0].get('nombre')}: lo que se veía en esa ventana es un estor; fuera"); continue      # (25 dic) el detector llama «cortina» a un estor, y salían dos hasta el suelo que no existen
         a, eu, nor, L, v = V[i]; col = max(os_, key=lambda o: max(o["color"]) - min(o["color"])); an = float(np.clip((v["u1"] - v["u0"]) * 0.22, 0.22, 0.5)); sig = max([o["id"] for o in esc["objetos"]]) + 1
         for k, u in enumerate((v["u0"] - 0.02, v["u1"] + 0.02)):
             u = float(np.clip(u, an / 2 + 0.02, L - an / 2 - 0.02)); c = a + eu * u + nor * 0.09; o = os_[k] if k < len(os_) else json.loads(json.dumps({q_: x_ for q_, x_ in os_[0].items() if q_ != "_gan"}))
@@ -1792,6 +1808,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import de_pie
             de_pie.poner(t, esc, cams, cajas_en_foto)
+            if CFG.get("mesilla_de_lampara", True): mesillas_que_faltan(t, esc)
         except Exception as e_: t.log(f"de pie en el suelo: {e_}")
     objs = esc["objetos"]
     pts = lambda o: X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
@@ -2442,7 +2459,13 @@ def ejecutar(t, esc, cams, crudo):
     else:                                                         # la franja alta da la vuelta a toda la habitación
         F = dict(z=float(np.median([f["z"] for f in fr_])), color=[int(v) for v in np.median([f["color"] for f in fr_], 0)]); t.log(f"pared a dos colores desde {F['z']:.2f} m: {F['color']}")
         for w in esc["paredes"]: w["franja"] = dict(F, color=pintura(F["color"]), _crudo=list(F["color"]))
-    if not (CFG.get("cortinas_vistas", True) and cortinas_vistas(t, esc, det, ims, cams, X)): cortinas_en_su_ventana(t, esc)
+    cv_ = CFG.get("cortinas_vistas", True) and cortinas_vistas(t, esc, det, ims, cams, X)
+    if CFG.get("estores", True) and any(w.get("ventanas") for w in esc["paredes"]):
+        try:
+            import estores
+            estores.poner(t, esc, cams, cajas_en_frente)
+        except Exception as e_: t.log(f"estores: {e_}")
+    if not cv_: cortinas_en_su_ventana(t, esc)
     objs = esc["objetos"]
     for f in (suelo,):
         try: f(t, esc, cams)
@@ -2519,6 +2542,8 @@ def ejecutar(t, esc, cams, crudo):
             if w.get("color_liso"): w["color_liso"] = up_(w["color_liso"])
             if w.get("franja"): w["franja"]["color"] = up_(w["franja"]["color"])
             for q in w.get("galerias", []) + (w.get("paneles") or []): q["color"] = up_(q["color"])
+            for q in w.get("estores") or []:
+                if min(q["color"]) < 228: q["color"] = up_(q["color"])        # (el blanco de una persiana ya es blanco)
             for q in w.get("puertas", []):
                 q["color"] = up_(q.get("color", (226, 224, 220)))
                 if q.get("cerco"): q["cerco"] = up_(q["cerco"])
