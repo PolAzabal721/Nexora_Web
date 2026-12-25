@@ -61,8 +61,8 @@ def que_es(C, fe=1.4):
     return C
 
 
-def mascaras(ims, cajas, lado=330, por=3, menos=None):
-    """las siluetas de muchos trozos a la vez: nueve en una hoja y una sola pasada de SAM (una a una eran siete segundos por cosa) → [máscara]. menos: por cada trozo, puntos (x, y) que no son de la cosa"""
+def mascaras(ims, cajas, lado=330, por=3, menos=None, mas=None):
+    """las siluetas de muchos trozos a la vez: nueve en una hoja y una sola pasada de SAM (una a una eran siete segundos por cosa) → [máscara]. menos y mas: por cada trozo, puntos (x, y) que no son de la cosa y que sí; entonces, de las tres siluetas que propone, la que los cumple"""
     import torch, telas
     from transformers import SamModel, SamProcessor
     if not telas._SAM: telas.silueta(np.zeros((32, 32, 3), np.uint8), (4, 4, 28, 28))
@@ -71,10 +71,14 @@ def mascaras(ims, cajas, lado=330, por=3, menos=None):
         h = Image.new("RGB", (L, L), (128, 128, 128)); B, E, N = [], [], []
         for n, (im, c) in enumerate(zip(ims[i:i + por * por], cajas[i:i + por * por])):
             e = lado / max(im.shape[:2]); x, y = (n % por) * (lado + 11), (n // por) * (lado + 11); h.paste(Image.fromarray(np.ascontiguousarray(im)).resize((max(2, round(im.shape[1] * e)), max(2, round(im.shape[0] * e))), Image.BICUBIC), (x, y)); B.append([x + c[0] * e, y + c[1] * e, x + c[2] * e, y + c[3] * e]); E.append((x, y, e))
-            if menos is not None: N.append([[float(x + q[0] * e), float(y + q[1] * e)] for q in menos[i + n]])
+            if menos is not None: N.append([[float(x + q[0] * e), float(y + q[1] * e)] for q in list(menos[i + n]) + list(mas[i + n] if mas else [])])
         with torch.no_grad():
-            e_ = S["p"](h, input_boxes=[[[float(v) for v in b] for b in B]], **(dict(input_points=[N], input_labels=[[[0] * len(q) for q in N]]) if menos is not None else {}), return_tensors="pt").to(dev); s = S["m"](**{k: (v.float() if v.is_floating_point() else v) for k, v in e_.items()}); M = S["p"].image_processor.post_process_masks(s.pred_masks.cpu(), e_["original_sizes"].cpu(), e_["reshaped_input_sizes"].cpu())[0]
-        for n, (x, y, e) in enumerate(E): im = ims[i + n]; m = M[n][int(s.iou_scores[0, n].argmax())].numpy(); hh, ww = round(im.shape[0] * e), round(im.shape[1] * e); out.append(np.asarray(Image.fromarray((m[y:y + hh, x:x + ww] * 255).astype(np.uint8)).resize((im.shape[1], im.shape[0]), Image.BILINEAR)) > 127)
+            e_ = S["p"](h, input_boxes=[[[float(v) for v in b] for b in B]], **(dict(input_points=[N], input_labels=[[[0] * len(menos[i + k]) + [1] * (len(q) - len(menos[i + k])) for k, q in enumerate(N)]]) if menos is not None else {}), return_tensors="pt").to(dev); s = S["m"](**{k: (v.float() if v.is_floating_point() else v) for k, v in e_.items()}); M = S["p"].image_processor.post_process_masks(s.pred_masks.cpu(), e_["original_sizes"].cpu(), e_["reshaped_input_sizes"].cpu())[0]
+        for n, (x, y, e) in enumerate(E):
+            im = ims[i + n]; k = int(s.iou_scores[0, n].argmax())
+            if menos is not None:
+                b = lambda q: M[n][:, max(0, int(q[1]) - 2):int(q[1]) + 3, max(0, int(q[0]) - 2):int(q[0]) + 3].float().mean((1, 2)); f = [b(q) for q in N[n]]; nn = len(menos[i + n]); z = sum((1 - v) if j < nn else v for j, v in enumerate(f)) / max(1, len(f)); k = int((z + 0.05 * s.iou_scores[0, n].cpu()).argmax())
+            m = M[n][k].numpy(); hh, ww = round(im.shape[0] * e), round(im.shape[1] * e); out.append(np.asarray(Image.fromarray((m[y:y + hh, x:x + ww] * 255).astype(np.uint8)).resize((im.shape[1], im.shape[0]), Image.BILINEAR)) > 127)
     return out
 
 

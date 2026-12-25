@@ -161,7 +161,8 @@
      "41048172: sin arreglar, la balda de pino dibujada como caja con cajones y la chimenea de piedra en blanco.",
      "47115379: el armario de espejo alargaba el dormitorio tres metros y metía muebles que no existen. Arreglado (espejos_grandes).",
      "47115379: sin cabecero el cabecero tapizado de canales. Arreglado (cabeceros).",
-     "47115379: sin arreglar todavía, la colcha rosada sale blanca, las mesillas blancas salen grises con la tapa de madera, la moqueta sale oscura y un murete falso bajo la ventana."
+     "47115379: mesillas blancas de color gris y con tapa de madera, sin patas, con pomos de acero; moqueta oscura; murete falso bajo la ventana (era por el espejo). Arreglados (blancos, bases, frentes.tono_del_tirador, suelo_blanco).",
+     "47115379: sin arreglar, la colcha rosada sale blanca, una balda dorada redonda sale de espejo, un altavoz sale de tele y la butaca de concha, de butaca corriente."
     ],
     "resultados": {
      "48018538": {
@@ -811,6 +812,180 @@
    ],
    "comprobada_en": [],
    "resultado": "un trozo suelto en medio del techo es una lámpara"
+  },
+  "menudo": {
+   "hecha_con": [
+    "47670150",
+    "44358693",
+    "44358112",
+    "45662987"
+   ],
+   "comprobada_en": [],
+   "resultado": "cosas puestas: 15 → 38, 7 → 29, 2 → 5 y 1 → 3"
+  },
+  "juntas_suelo": {
+   "hecha_con": [
+    "41048172",
+    "42445884",
+    "41069076",
+    "42899699"
+   ],
+   "comprobada_en": [],
+   "resultado": "barro a 45°, baldosa a 4° y tarimas por sus tablas; ninguna moqueta ni vinilo con juntas"
+  },
+  "pared_blanco": {
+   "hecha_con": [
+    "45662884",
+    "42898212",
+    "47430800",
+    "45662987"
+   ],
+   "comprobada_en": [],
+   "resultado": "la pintura comparada con el blanco de al lado: bien en las cuatro"
+  },
+  "patas_cerca": {
+   "hecha_con": [
+    "45662884"
+   ],
+   "comprobada_en": [],
+   "resultado": "caoba y pino donde SigLIP decía blancas"
+  },
+  "espejos_grandes": {
+   "hecha_con": [
+    "47115379"
+   ],
+   "comprobada_en": [
+    "47430800",
+    "42445884",
+    "42899220",
+    "42899699",
+    "44358693",
+    "45662987",
+    "47895739",
+    "48018361",
+    "48458452",
+    "47670150",
+    "45662884",
+    "41125696"
+   ],
+   "resultado": "encuentra los dos espejos grandes que hay (0,99 y 1,00) y ninguno inventado (0,59 como mucho)"
+  },
+  "cabeceros": {
+   "hecha_con": [
+    "47115379",
+    "42899220",
+    "47332187",
+    "47430800",
+    "48018361",
+    "48018399",
+    "48018838"
+   ],
+   "comprobada_en": [],
+   "resultado": "nueve camas: los cuatro que se ven bien, puestos; ninguno inventado"
+  },
+  "inventados": {
+   "hecha_con": [
+    "41048172",
+    "41159465",
+    "42445884",
+    "42447258",
+    "42898212",
+    "42899220",
+    "44358112",
+    "44358498",
+    "44358518",
+    "44358693",
+    "45662816",
+    "45662884",
+    "45662987",
+    "47115379",
+    "47334395",
+    "47430236",
+    "47430800",
+    "47670150",
+    "48018361",
+    "48018399",
+    "48018838",
+    "41069076"
+   ],
+   "comprobada_en": [],
+   "resultado": "sillas y armarios que el otro detector no ve: quita 4 de 15 y 4 de 9 inventados sin perder ninguno de 38 y 28 buenos"
+  },
+  "acabados": {
+   "hecha_con": [
+    "42899486",
+    "42899714",
+    "44358498",
+    "45662816",
+    "47334395",
+    "47430236",
+    "47670150",
+    "47895739"
+   ],
+   "comprobada_en": [],
+   "resultado": "blanco, acero o negro: los once aparatos que decide, bien"
+  },
+  "suelo_blanco": {
+   "hecha_con": [
+    "47115379",
+    "42447258",
+    "42898212",
+    "42899220",
+    "44358112",
+    "44358498",
+    "44358518",
+    "44358693",
+    "45662884",
+    "45662987",
+    "47334395",
+    "47670150",
+    "48018361",
+    "48018838",
+    "42899714",
+    "41069076"
+   ],
+   "comprobada_en": [],
+   "resultado": "el suelo comparado con el rodapié blanco: mejor en once, igual en cinco y peor en una (vista en cuatro fotos; ahora se piden doce)"
+  },
+  "bases": {
+   "hecha_con": [
+    "47115379",
+    "45662987",
+    "44358112",
+    "48018838",
+    "45662884",
+    "41159465",
+    "47430800",
+    "47332187",
+    "44358498",
+    "44358693",
+    "42447258",
+    "48018399",
+    "47670150",
+    "48018361"
+   ],
+   "comprobada_en": [],
+   "resultado": "14 muebles con sus patas o sus pies; lo que no se ve claro se queda con el zócalo de siempre"
+  },
+  "tono_del_tirador": {
+   "hecha_con": [
+    "47115379",
+    "45662987",
+    "44358112",
+    "48018838",
+    "45662884",
+    "41159465",
+    "47430800",
+    "47332187",
+    "44358498",
+    "44358693",
+    "47670150",
+    "48018361",
+    "42899486",
+    "48018399"
+   ],
+   "comprobada_en": [],
+   "resultado": "negros, de bronce, de acero o como la hoja: a ojo, bien en casi todos"
   }
  },
  "examen_quitadas": {

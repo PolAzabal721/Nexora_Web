@@ -345,3 +345,20 @@ def columna(img, P, W, H, minimo=0.4):
     for a, b in zip(B, B[1:]):
         d = [p for p in P if min(p["v1"], b) - max(p["v0"], a) > 0.5 * (p["v1"] - p["v0"])] or P; q = dict(max(d, key=lambda p: (p["u1"] - p["u0"]) * (p["v1"] - p["v0"]))); q.update(u0=0.0, u1=1.0, v0=float(a), v1=float(b), tipo="puerta" if (b - a) * H > 0.42 else "cajon"); Q.append(q)
     return Q
+
+
+def tono_del_tirador(img, T, an, al, panel):
+    """(25 dic) de qué son los tiradores: negros, de latón, de acero, blancos o del mismo color que la hoja. Se compara cada uno con la hoja que lo rodea en la misma foto (panel: el color de verdad de esa hoja) → (clase, color, cuántos lo dicen) o None.
+    Todos se dibujaban de acero, y en las casas la mitad son negros, dorados o de madera"""
+    H, W = img.shape[:2]; I = img.astype(np.float32); V = []
+    for q in T:
+        x, y, w, h = q["u"] / an * W, H - q["v"] / al * H, q["an"] / an * W, q["al"] / al * H; x0, x1, y0, y1 = int(x - w / 2), int(x + w / 2) + 1, int(y - h / 2), int(y + h / 2) + 1; m = max(4, int(0.012 / an * W))
+        if x0 < m or y0 < m or x1 > W - m or y1 > H - m or min(x1 - x0, y1 - y0) < 3: continue
+        A = np.concatenate([I[y0 - m:y0 - 1, x0 - m:x1 + m].reshape(-1, 3), I[y1 + 1:y1 + m, x0 - m:x1 + m].reshape(-1, 3)]); f = np.median(A, 0); D = I[y0:y1, x0:x1].reshape(-1, 3); d = np.abs(D - f).max(1); k = d >= np.percentile(d, 60); c = np.median(D[k], 0)
+        if f.mean() < 25: continue
+        r = (c + 4) / (f + 4) * np.asarray(panel, float); l = float(r.mean()); s = float((r[0] - r[2]) / max(1.0, r.max())); sp = (panel[0] - panel[2]) / max(1.0, max(panel)); di = float(d[k].mean())
+        que = "igual" if di < 16 else "negro" if l < 66 and s < 0.35 else "bronce" if l < 80 and s >= 0.35 else "laton" if s > 0.30 and s > sp + 0.10 and r[1] > r[2] + 0.35 * (r[0] - r[2]) and 85 < l < 215 else "blanco" if l > 205 and s < 0.14 and max(panel) < 215 else "igual" if l > 0.86 * np.mean(panel) and abs(s - sp) < 0.10 else "acero"
+        V.append((que, r, di))
+    if not V: return None
+    n = {}; [n.__setitem__(q, n.get(q, 0) + 1) for q, _, _ in V]; k = max(n, key=n.get)
+    return k, [int(x) for x in np.clip(np.median([r for q, r, _ in V if q == k], 0), 0, 248)], f"{n[k]}/{len(V)}"

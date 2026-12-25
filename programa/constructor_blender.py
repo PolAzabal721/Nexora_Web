@@ -270,6 +270,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_aparatos.py"), encoding="utf8").read(
 exec(open(os.path.join(AQUI_PROG, "modelos_chimeneas.py"), encoding="utf8").read())      # (24 dic) la chimenea de obra, con su viga y su estufa
 exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_inclinados.py"), encoding="utf8").read())      # (25 dic) el pupitre y el secreter
+exec(open(os.path.join(AQUI_PROG, "modelos_bases.py"), encoding="utf8").read())      # (25 dic) las patas, los pies recortados o el zócalo de cada mueble
 exec(open(os.path.join(AQUI_PROG, "modelos_estores.py"), encoding="utf8").read())      # (25 dic) estores y persianas
 exec(open(os.path.join(AQUI_PROG, "modelos_banos.py"), encoding="utf8").read())      # (25 dic) el baño según lo que se ve
 exec(open(os.path.join(AQUI_PROG, "modelos_menudo.py"), encoding="utf8").read())      # (25 dic) copas, platos, botes, mandos, bolsos… y lo torneado o inflado de su silueta

@@ -239,11 +239,22 @@ def tirador_arco(nm, x, y, z, largo, horizontal, m, s=0.030, an=0.013, gr=0.0045
     b_ = ob.modifiers.new("b", "BEVEL"); b_.width = 0.0012; b_.segments = 2; b_.limit_method = "ANGLE"; return [ob]
 
 
+def metal_del_tirador(nm, o):
+    """(25 dic) los tiradores, de lo que son en la foto (frentes.tono_del_tirador)"""
+    k = o.get("tirador_de")
+    if k == "negro": return mat("tirador_negro", (24, 24, 25), rough=0.42, coat=0.25)
+    if k == "laton": return mat("tirador_laton", (196, 152, 78), metal=1.0, rough=0.24)
+    if k == "bronce": return mat("tirador_bronce", (88, 66, 44), metal=1.0, rough=0.38)
+    if k == "blanco": return mat("tirador_blanco", (238, 236, 230), rough=0.14, coat=0.5)
+    if k == "igual": c = o.get("color_frente") or o.get("color_lados") or o["color"]; return acabado(nm + "_tirador", c)
+    return mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28)
+
+
 def frentes_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); H_ = z1 - z0
     foto = o.get("texturas", {}).get(fr); base = o.get("color_frente") or o.get("color_lados") or o["color"]
     cl = o.get("color_lados") or base; mad = o.get("madera"); ab = any(p["tipo"] == "hueco" for p in o.get("paneles") or []); CUE = acabado(nm + "_cuerpo", cl, madera=es_madera(cl) if o.get("casco") else None if mad is None else (mad or (ab and max(cl) - min(cl) > 0.12 * max(cl)))); ct = o.get("color_tapa"); TAP = acabado(nm + "_tapa", *((ct, 0.38) if ct and (es_madera(ct) or not (es_madera(base) if mad is None else mad)) else (cl, 0.38, CUE.name.endswith("_mad"))))   # tapa gris en un mueble de madera: era lo que había encima
-    MET = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); OSC = mat("junta", (28, 26, 24), rough=0.9)
+    MET = metal_del_tirador(nm, o); OSC = mat("junta", (28, 26, 24), rough=0.9)
     tirador = tirador_arco if o.get("tirador") == "arco" else globals()["tirador"]
     P = []; z0c, cajas = cajas_patas(W, F, z0, z1, o.get("patas"))
     colgado = z0 > 0.4; et = 0.022; g_ = 0.018                              # grueso de la tapa y de los frentes
@@ -251,6 +262,8 @@ def frentes_pro(o, ex, ey, z0, z1):
         mp = mat(nm + "_patas", alb(o.get("color_patas", (60, 55, 50))), rough=0.4); P += [caja(nm + "_pata", *c_, mp, bev=0.003) for c_ in cajas]
         zb = z0c
     elif colgado: zb = z0
+    elif o.get("base") and not o.get("bajo_encimera") and not o.get("isla"):  # (25 dic) como se apoya de verdad
+        PB_, zb = base_vista(nm, W, F, z0, o["base"], CUE); P += PB_
     else:                                                                  # zócalo metido 4 cm
         zb = z0 + min(0.07, H_ * 0.1); P.append(caja(nm + "_zocalo", -W + 0.01, W - 0.01, -F + 0.045, F, z0, zb, CUE))
     if o.get("isla"): et = 0.038

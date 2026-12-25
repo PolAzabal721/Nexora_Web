@@ -1656,7 +1656,11 @@ def color_de_cerco(im, v, px, q, fuera=True):
     if len(T) < 2: return None
     L = [_lab(c[None, None])[0, 0] for c in T]; P = [(float(np.abs(L[i] - L[j]).max()), i, j) for i in range(len(T)) for j in range(i)]; d, i, j = min(P)
     if d > 14: return None
-    c = (T[i] + T[j]) / 2; return [238, 237, 233] if c.min() > 128 and c.max() - c.min() < 0.3 * c.max() else [int(x) for x in c]
+    c = (T[i] + T[j]) / 2
+    if not fuera and c.max() - c.min() < 0.3 * c.max():                       # (25 dic) a contraluz, el marco blanco de una ventana sale gris: igual que la pared de al lado
+        A = [z[m] for x0, x1 in ((q["u0"] - 0.22, q["u0"] - 0.09), (q["u1"] + 0.09, q["u1"] + 0.22)) for r in [(slice(max(0, int(h - q["z1"] * px)), max(0, int(h - (q["z0"] + 0.1) * px))), slice(max(0, int(x0 * px)), max(0, int(x1 * px))))] for z, m in [(im[r], v[r])] if m.size > 60 and m.mean() > 0.5]
+        if A and c.mean() > 0.68 * float(np.median(np.concatenate(A), 0).mean()): return [238, 237, 233]
+    return [238, 237, 233] if c.min() > 128 and c.max() - c.min() < 0.3 * c.max() else [int(x) for x in c]
 
 
 def tope_de_galeria(q, im, v, px):
@@ -2024,6 +2028,11 @@ def ejecutar(t, esc, cams, crudo):
                     viejo_ = dict(b)
                     e = (c[1] * ((u0 + u1) / 2 - 0.5) * an)[:2]; b["cx"], b["cy"] = float(b["cx"] + e[0]), float(b["cy"] + e[1]); b["sx" if fr[0] == "y" else "sy"] = float(an * (u1 - u0)); img = img[:, int(u0 * img.shape[1]):int(u1 * img.shape[1])]; Image.fromarray(img).save(t.ruta("texturas", nom), quality=93)
                     t.log(f"{o.get('nombre', tp)}: ancho {an:.2f} → {an * (u1 - u0):.2f} m")
+                    if CFG.get("frente_dos_veces", True) and tp != "estanteria" and u1 - u0 < 0.88 and P and not o.get("bajo_encimera"):      # (25 dic) recortado lo de al lado, se vuelve a mirar: una mesilla de dos cajones salía con una puerta
+                        try:
+                            f2_ = frente_dino(img, an * (u1 - u0), al)
+                            if f2_ and len(f2_["paneles"]) > len(P): P = f2_["paneles"]; t.log(f"  mirado otra vez, ya sin lo de al lado: {', '.join(p['tipo'] for p in P)}")
+                        except Exception as e_: t.log(f"frente otra vez: {e_}")
                     if CFG.get("dar_al_vecino", True) and not o.get("bajo_encimera"): rehacer += [q for q in frentes.dar_al_vecino(o, viejo_, objs, t) if id(q) in hechos_]
                 a_ = img.astype(np.float32); o["color_frente"] = [int(v) for v in np.median(a_.reshape(-1, 3), 0)]
             if o.get("sin_puntos") and o.get("bajo_encimera") and an < 0.45 and P: P = [dict(P[0], u0=0.0, u1=1.0, v0=0.0, v1=1.0, tipo="puerta")]      # (24 dic) el remate de un rincón es una pieza: tan de lado, el detector ve seis puertas
@@ -2041,6 +2050,11 @@ def ejecutar(t, esc, cams, crudo):
                     fo_ = poner_tiradores(P, TI_, an_, al)
                 except Exception as e_: fo_ = None; t.log(f"tiradores: {e_}")
                 if fo_: o["_tir_vistos"] = len(TI_); o["tirador"] = fo_; t.log(f"  tiradores en {fo_}: {len(TI_)} vistos")
+                if fo_ and CFG.get("tiradores_color", True):                  # (25 dic) y de qué son
+                    try:
+                        tq_ = frentes.tono_del_tirador(img, TI_, an_, al, o.get("color_frente") or o["color"])
+                        if tq_: o["tirador_de"] = tq_[0]; t.log(f"  de qué son: {tq_[0]} {tq_[1]} ({tq_[2]})")
+                    except Exception as e_: t.log(f"color de los tiradores: {type(e_).__name__} {e_}")
             if tp == "estanteria" and not (P and any(p["tipo"] == "hueco" for p in P)): n = max(2, round(al / 0.36)); P = [dict(u0=0, u1=1, v0=i / n, v1=(i + 1) / n, tipo="hueco") for i in range(n)]
             if tp == "mesita" and P is None: P = [dict(u0=0, u1=1, v0=i / 2, v1=(i + 1) / 2, tipo="cajon") for i in range(2)]
             if P:
@@ -2135,12 +2149,22 @@ def ejecutar(t, esc, cams, crudo):
         try: cocina.estilo(t, esc, cams, X)
         except Exception as e_: t.log(f"estilo de la cocina: {e_}")
     fo_ = [o["tirador"] for o in objs if o.get("tirador")]                    # los muebles de una misma cocina llevan el mismo tirador
+    td_ = [o["tirador_de"] for o in objs if o.get("tirador_de") and (o.get("bajo_encimera") or o.get("de_cocina"))]
+    if len(td_) > 1:                                                          # y del mismo metal
+        kd_ = max(set(td_), key=td_.count)
+        for o in objs:
+            if o.get("bajo_encimera") or o.get("de_cocina") or (o["tipo"] == "armario" and o["caja"]["z0"] > 0.9): o["tirador_de"] = kd_
     if fo_ and sum(bool(o.get("bajo_encimera")) for o in objs) > 1: k_ = max(set(fo_), key=fo_.count); [o.update(tirador=k_) for o in objs if not o.get("sin_tirador") and (o.get("tirador") or o.get("bajo_encimera") or o.get("de_cocina") or (o["tipo"] == "armario" and o["caja"]["z0"] > 0.9))]
     if CFG.get("muebles_claros", True):
         try:
             import blancos
             blancos.poner(t, esc, cams, X, IX)
         except Exception as e_: t.log(f"muebles claros: {e_}")
+    if CFG.get("bases", True):                                               # (25 dic) con patas, con los pies recortados o hasta el suelo
+        try:
+            import bases
+            bases.poner(t, objs, cams)
+        except Exception as e_: t.log(f"cómo se apoyan los muebles: {type(e_).__name__} {e_}")
     maderas_a_juego(t, objs)
     try: aparatos_colgados(t, esc)
     except Exception as e_: t.log(f"aparatos colgados: {e_}")

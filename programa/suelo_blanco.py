@@ -6,9 +6,12 @@ import pared_blanco as pb
 
 def medir(esc, cams, tope=110, claro=140):
     """→ dict(color, fotos, tramos, dispersion, blanco) o None. Se compara por tramos de 40 cm de pared: el rodapié con el suelo que tiene delante, de 10 a 31 cm. Con el blanco casi a oscuras no vale: la cámara oscurece las sombras de más"""
-    ro = esc.get("rodapie") or {}; al = float(ro.get("alto") or 0.08); B, F = [], []
+    ro = esc.get("rodapie") or {}; al = float(ro.get("alto") or 0.08); B, F, D = [], [], {}
     for i, w in enumerate(esc["paredes"]):
-        a, e, n, L = pb._marco(w)
+        a, e, n, L = pb._marco(w); D[i] = np.full(3, pb.BLANCO)
+        if not ro.get("color"):                                               # sin rodapié a la vista: con la propia pared, si es blanca
+            if min(w.get("color_liso") or [0]) < 200: continue
+            D[i] = pb.lineal(w["color_liso"])
         for u in np.arange(0.06, L - 0.05, 0.05):
             if any(q["u0"] - 0.06 < u < q["u1"] + 0.06 and float(q.get("z0", 0)) < 0.2 for k in ("puertas", "vanos", "ventanas", "chimeneas") for q in w.get(k) or []): continue
             for z in np.linspace(0.02, max(0.03, al - 0.015), 4): B.append((*(a + e * u + n * 0.013), z, i, u))
@@ -24,12 +27,12 @@ def medir(esc, cams, tope=110, claro=140):
             if len(x) < 8 or len(y) < 10: continue
             l = x.sum(1); x = np.median(x[l >= np.percentile(l, 50)], 0); y = np.median(y, 0)
             if max(x) > 250 or max(x) < claro or (max(x) - min(x)) / max(x) > 0.45 or min(y) < 4: continue
-            V.append((pb.lineal(y) / np.maximum(1e-4, pb.lineal(x)), x, c.nombre, k))
+            V.append((pb.lineal(y) / np.maximum(1e-4, pb.lineal(x)) * D[int(k // 1000)], x, c.nombre, k))
     if len({v[2] for v in V}) < 4: return None
     Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); K = {}
     for q, v in zip(Q, V): K.setdefault(v[3], []).append(q)
     T = np.array([np.median(q, 0) for q in K.values()]); m = np.median(T, 0)      # cada tramo cuenta una vez: uno visto en cuarenta fotos no manda sobre los demás
-    return dict(color=[int(round(x)) for x in pb.srgb(np.minimum(np.exp(m) * pb.BLANCO, 0.86))], fotos=len({v[2] for v in V}), tramos=len(K), dispersion=round(float(np.median(np.abs(T - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)])
+    return dict(color=[int(round(x)) for x in pb.srgb(np.minimum(np.exp(m), 0.86))], fotos=len({v[2] for v in V}), tramos=len(K), dispersion=round(float(np.median(np.abs(T - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)])
 
 
 def aplicar(t, esc, cams, cuanto=0.65):

@@ -139,6 +139,12 @@ def costados(X, W, s):
     return me
 
 
+def entra_por_ahi(W, cams, b, cerca=1.2):
+    """(25 dic) la hoja de una puerta abierta está junto a la puerta: quien graba entra o sale por allí → ¿hay cámaras fuera de la habitación a menos de «cerca» de esa caja?"""
+    import habitacion as hb
+    M = [[*w["a"], *w["b"]] for w in W]; r = max(b["sx"], b["sy"]) / 2; return sum(math.hypot(c.C[0] - b["cx"], c.C[1] - b["cy"]) < cerca + r and hb.distancia(c.C, M) < -0.03 for c in cams) >= 2
+
+
 def por_sus_puertas(im, ancho, detectar):
     """en el frente enderezado, de dónde a dónde van las puertas del mueble (metros desde la izquierda) o None: al lado puede haber un trozo de muro del mismo color"""
     D = [q for q in detectar(Image.fromarray(im), ("cabinet door. wardrobe door. cupboard door. closet door.",)) if q[1] > 0.3 and (q[3] - q[2]) * ancho > 0.22 and (q[5] - q[4]) * im.shape[0] / 150 > 0.45]
@@ -155,8 +161,14 @@ def tratar(t, W, objs, cams, X, H, detectar=None):
         s = S[0]; hechos.add(tuple(np.round(W[s["frente"]]["a"], 2))); f = W[s["frente"]]; e, L = _e(f); u0, u1, col = trozo_de_mueble(cams, W, s); p, d, im, cob, D2 = que_es(cams, X, W, s, u0, u1, H); inf = f"saliente de {L:.2f} × {s['fondo']:.2f} m en {f['nombre']}: {p:.2f} de que sea un mueble ({d})"
         b = caja_de(W, s, u0, u1); c = np.array([b["cx"], b["cy"]]); ya = [o for o in objs if o["tipo"] in ("armario", "electrodomestico", "estanteria", "mueble_bajo") and o["caja"]["z1"] > 1.45 and g_dentro(c, o["caja"], 0.1) and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.7 * max(b["sx"], b["sy"])]
         if p >= (0.45 if ya else 0.60) and not ya and D2 and (D2["puerta"] > 0.7 and D2["armario"] < 0.25 or D2["otro"] > 0.5 and D2["armario"] < 0.35):      # (25 dic) la puerta de la habitación, abierta contra la pared, salía como un armario
-            c_ = costados(X, W, s); hoja = D2["puerta"] > 0.7 and c_ < 0.25; t.log(inf + f"; pero de cerca es {'una puerta' if D2['puerta'] > 0.7 else 'una ventana, una cortina o un espejo'} ({max(D2['puerta'], D2['otro']):.2f}; costados vistos {c_:.2f}) → " + ("la hoja de una puerta abierta: la pared pasa por detrás" if hoja else "pared"))
-            if hoja: W = quitar(W, s)
+            c_ = costados(X, W, s); hoja = D2["puerta"] > 0.7 and L < 1.05 and (c_ < 0.25 or c_ < 0.45 and entra_por_ahi(W, cams, b)); t.log(inf + f"; pero de cerca es {'una puerta' if D2['puerta'] > 0.7 else 'una ventana, una cortina o un espejo'} ({max(D2['puerta'], D2['otro']):.2f}; costados vistos {c_:.2f}) → " + ("la hoja de una puerta abierta: la pared pasa por detrás" if hoja else "pared"))
+            if hoja:
+                W = quitar(W, s)
+                try:                                                          # y se dibuja abierta, donde está
+                    import verificador
+                    q_ = np.abs((X[:, :2] - [b["cx"], b["cy"]]) @ [math.cos(b["yaw"]), math.sin(b["yaw"])]) < b["sx"] / 2 + 0.12; q_ &= np.abs((X[:, :2] - [b["cx"], b["cy"]]) @ [-math.sin(b["yaw"]), math.cos(b["yaw"])]) < b["sy"] / 2 + 0.12; h_ = verificador.hoja_de_puerta(X[q_], H)
+                    if h_ and not any(o["tipo"] == "puerta" and math.hypot(o["caja"]["cx"] - h_["cx"], o["caja"]["cy"] - h_["cy"]) < 0.5 for o in objs + nuevos): nuevos.append(dict(id=max([q["id"] for q in objs + nuevos] + [-1]) + 1, tipo="puerta", nombre="puerta abierta", abierta=True, confianza=round(D2["puerta"], 2), detecciones=1, puntos=0, sin_puntos=True, desde_fotos=True, color=col or [226, 224, 218], texturas={}, caja=h_)); t.log(f"  puerta abierta: hoja de {h_['sx']:.2f} m, a {math.degrees(h_['yaw']):.0f}°")
+                except Exception as e_: t.log(f"  hoja de la puerta: {type(e_).__name__} {e_}")
             continue
         if p < (0.45 if ya else 0.60): t.log(inf + " → pared"); continue
         q = por_sus_puertas(im, u1 - u0, detectar) if im is not None and detectar else None
