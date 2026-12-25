@@ -1,0 +1,62 @@
+# (25 dic) Pasa el segundo detector por las casas de enseñar y de medir (nunca las del examen), de ocho en ocho. Lo que sale va cifrado.
+name: Segundo detector en las casas
+on:
+  push:
+    branches: [subir-video]
+    paths: [programa/banco/lanzar_ojos.txt]
+permissions:
+  contents: read
+concurrency:
+  group: banco-ojos
+  cancel-in-progress: false
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs:
+      grupos: ${{ steps.l.outputs.grupos }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, re
+          T = open("programa/banco/lanzar_ojos.txt", encoding="utf8").read(); S = set(re.findall(r"^solo (\d{8})", T, re.M)); L = []; vistos = {c["video_id"] for c in json.load(open("programa/banco/lista_val.json"))}
+          for f in ("lista.json", "lista_val2.json", "lista_val3.json"):
+              for c in json.load(open("programa/banco/" + f)):
+                  if c["video_id"] not in vistos and (not S or c["video_id"] in S): vistos.add(c["video_id"]); L.append(f"{c['video_id']}:{c['fold']}")
+          print("grupos=" + json.dumps([dict(n=i // 8, casas=",".join(L[i:i + 8])) for i in range(0, len(L), 8)]))
+          PY
+  mirar:
+    needs: lista
+    if: ${{ needs.lista.outputs.grupos != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6   # la web de Nexora y Pillao usan la misma cola: dejar sitio
+      matrix:
+        g: ${{ fromJSON(needs.lista.outputs.grupos) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-gdino-sam-siglip-dfine-v3
+          restore-keys: |
+            hf-gdino-sam-siglip-dfine
+      - name: Librerías (CPU)
+        run: |
+          pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet "transformers>=4.53" numpy scipy pillow opencv-python-headless
+      - name: Mirar
+        working-directory: programa
+        run: python -u banco/ojos.py "${{ matrix.g.casas }}" "$RUNNER_TEMP/resultado" 2 2>&1 | grep -v "Loading weights" | tail -40
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ojos-${{ matrix.g.n }}
+          path: ${{ runner.temp }}/resultado/
+          retention-days: 7
