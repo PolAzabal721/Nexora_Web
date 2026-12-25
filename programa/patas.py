@@ -16,7 +16,7 @@ def mirar(t, objs, cams, X, tipos=("mesa", "mesita", "silla"), vistas=3):
     import torch, verificador
     M = verificador._siglip(); n_ = {"mesa": "table", "mesita": "table", "silla": "chair"}; out = {}; K = list(QUE); TX = {}
     for o in objs:
-        if o["tipo"] not in tipos or o.get("estilo") in ("oficina", "cajonera") or (o["tipo"] == "silla" and o.get("estilo") == "butaca"): continue
+        if o["tipo"] not in tipos or o.get("estilo") in ("oficina", "cajonera", "pupitre") or (o["tipo"] == "silla" and o.get("estilo") == "butaca"): continue
         I_ = []
         try: I_ = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]) if o["tipo"] == "silla" else o, X, n=vistas)]
         except Exception: pass
@@ -36,6 +36,11 @@ def mirar(t, objs, cams, X, tipos=("mesa", "mesita", "silla"), vistas=3):
             for k in FORMA: f[k] = float(z[i:i + len(FORMA[k])].sum()); i += len(FORMA[k])
             out[o["id"]]["forma"] = f
     return out
+
+
+def misma_madera(a, m):
+    """(25 dic, Pol) unas patas del color del tablero, pero más apagadas y algo más oscuras, son la misma madera a la sombra (y manchada del suelo de detrás): salían pardas"""
+    sa, sm = (a[0] - a[2]) / max(1, a[0]), (m[0] - m[2]) / max(1, m[0]); return a[0] >= a[1] >= a[2] and sa > 0.35 and 0.25 * sa < sm < 0.90 * sa and 0.50 < m[0] / max(1, a[0]) < 1.08
 
 
 def poner(t, objs, cams, X, C=None, IX=None):
@@ -65,4 +70,5 @@ def poner(t, objs, cams, X, C=None, IX=None):
             o["color_patas"] = [int(v) for v in np.clip(c, 0, 250)]
         elif med is None or med[0] - med[2] < 0.2 * med[0]:                    # de madera, y lo medido no lo parece: como el tablero si es de madera, o roble
             a = o.get("color_tablero") or o["color"]; o["color_patas"] = list(a) if a[0] - a[2] > 0.2 * a[0] else [176, 138, 98]
+        elif misma_madera(o.get("color_tablero") or o["color"], med): o["color_patas"] = [int(0.94 * v) for v in (o.get("color_tablero") or o["color"])]
         t.log(f"{nom}: patas {q} ({d[q]:.2f}), {k} ({f.get(k, 0):.2f}), color {med} → {o['color_patas']}")

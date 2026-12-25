@@ -46,3 +46,10 @@ def test_seis_plafones_y_una_lisa():
 
 def test_un_plafon_de_lado_a_lado():
     im, v = hoja((228, 214, 190), 1.0); raya(im, .10, .64, .2, 1.1); raya(im, .10, .64, .5, .85); P = puertas.plafones(im.clip(0, 255).astype(np.uint8), v, PX, .58); assert len(P) == 1 and P[0][1] - P[0][0] > .4, P
+
+
+def test_los_cantos_de_la_hoja():
+    """el recuadro la dejaba en 68 cm y con lo alto en el marco"""
+    r = np.random.default_rng(0); m, w_, h_ = .2, .68, 1.98; im = np.full((int((h_ + m) * PX), int((w_ + 2 * m) * PX), 3), 190.0); h = im.shape[0]; x = lambda u: int((u + m) * PX); im[int(h - 2.02 * PX):, x(-.09):x(.82)] = 215; im[int(h - 1.94 * PX):, x(-.02):x(.75)] = (178, 120, 74); im = np.clip(im + r.normal(0, 2, im.shape), 0, 255).astype(np.uint8)
+    d = puertas.cantos(im, np.ones(im.shape[:2], bool), PX, m, w_, h_); assert abs(d[0] + .02) < .012 and abs(d[1] - .07) < .012 and abs(d[2] + .04) < .012, d
+    im = np.full(im.shape, 200, np.uint8); assert puertas.cantos(im, np.ones(im.shape[:2], bool), PX, m, w_, h_) == (0, 0, 0)

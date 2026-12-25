@@ -172,6 +172,40 @@ def sacar(b, mesas, meter=0.12):
         b["cx"], b["cy"] = float(m["cx"] + lx * c - ly * s), float(m["cy"] + lx * s + ly * c)
 
 
+def alto_del_respaldo(X, m, c, n, h):
+    """hasta dónde sube el respaldo de una silla metida en la mesa m: los puntos de justo por fuera del canto (n: hacia fuera; c: su centro)"""
+    if X is None: return None
+    p = np.array([-n[1], n[0]]); d = X[:, :2] - [m["cx"], m["cy"]]; e = 0.5 * (m["sx"] if abs(n @ [math.cos(m["yaw"]), math.sin(m["yaw"])]) > 0.7 else m["sy"]); u, w = d @ n, (X[:, :2] - c) @ p; q = (u > e + 0.005) & (u < e + 0.13) & (np.abs(w) < 0.8 * h) & (X[:, 2] > 0.30) & (X[:, 2] < 1.2)
+    if q.sum() < 60: return None
+    z = np.sort(X[q, 2]); H_ = np.histogram(z, np.arange(0.30, 1.24, 0.04))[0]; k = np.where(H_ > 0.25 * np.percentile(H_[H_ > 0], 75))[0]; j = 0
+    while j + 1 < len(k) and k[j + 1] - k[j] <= 2: j += 1                     # hasta el primer salto: por encima ya es la pared o lo de detrás
+    return float(0.30 + 0.04 * (k[j] + 1))
+
+
+def meter_bien(t, objs, pared, X=None):
+    """(25 dic, Pol: «la mesa de la esquina, ¿qué le pasa?») La silla de un pupitre se quedaba dentro de la mesa, con el respaldo atravesando la tapa: solo se arrimaban las sillas de las mesas grandes. Una silla puede estar metida debajo de una mesa, pero con el respaldo fuera y mirándola.
+    En qué lado está lo dicen sus fotos, hacia dónde cae su centro y qué lados dan a la pared. pared(p) → metros de p a la pared → cuántas ha tocado"""
+    n_ = 0
+    for o in objs:
+        if o["tipo"] != "silla": continue
+        b = o["caja"]; h = max(b["sx"], b["sy"]) / 2; v = (o.get("rumbos") or {}).get("v")
+        for q in objs:
+            m = q["caja"]
+            if q["tipo"] not in ("mesa", "mesita") or not 0.36 < m["z1"] < 1.0 or m["z0"] > 0.4 or min(m["sx"], m["sy"]) < 0.30: continue
+            c, s = math.cos(m["yaw"]), math.sin(m["yaw"]); E = (np.array([c, s]), np.array([-s, c])); e = (m["sx"] / 2, m["sy"] / 2); d = np.array([b["cx"] - m["cx"], b["cy"] - m["cy"]]); l = [float(d @ E[0]), float(d @ E[1])]; r = d + 0.85 * h * np.array([-math.sin(b["yaw"]), math.cos(b["yaw"])])
+            if abs(r @ E[0]) > e[0] - 0.02 or abs(r @ E[1]) > e[1] - 0.02: continue      # el respaldo ya está por fuera del tablero
+            me = None
+            for i in (0, 1):
+                for sg in (1, -1):
+                    n = sg * E[i]; lado = np.clip(l[1 - i], -max(0.0, e[1 - i] - 0.8 * h), max(0.0, e[1 - i] - 0.8 * h)); p = np.array([m["cx"], m["cy"]]) + E[1 - i] * lado; w = sg * l[i] / e[i] + (apoyo(v, math.atan2(-n[1], -n[0])) if v else 0.0) - (3.0 if pared(p + n * (e[i] + 0.25)) < 0.12 else 0.0)
+                    if me is None or w > me[0]: me = (w, i, sg, n, p)
+            _, i, sg, n, p = me; nino = m["z1"] < 0.68 and b["z1"] - b["z0"] < 0.72
+            if nino: al = alto_del_respaldo(X, m, p, n, h); o["talla"] = round(float(np.clip((al if al and 0.42 < al < 0.80 else max(0.5, b["z1"])) / 0.84, 0.55, 0.9)), 3); b["z0"], b["z1"] = 0.0, round(0.84 * o["talla"], 3)      # en una mesa tan baja se sienta un niño
+            cabe = 0.47 * o.get("talla", 1.0) < m["z1"] - 0.10; f = max(sg * l[i], e[i] - h + 0.07) if cabe else e[i] + h - 0.05; a = (b["cx"], b["cy"]); b["cx"], b["cy"] = (float(k) for k in p + n * f); b["yaw"] = float(math.atan2(-n[0], n[1])); n_ += 1
+            t.log(f"{o.get('nombre')}: su respaldo atravesaba {q.get('nombre')}: de ({a[0]:.2f}, {a[1]:.2f}) a ({b['cx']:.2f}, {b['cy']:.2f}), mirando a la mesa" + (f"; es de niño, {b['z1']:.2f} m de alto" if nino else "")); break
+    return n_
+
+
 def sillas_de_verdad(t, objs, mesas, lejos=0.25, claro=0.25):
     """Las sillas de una mesa se ordenan a su alrededor, todas iguales y mirándola (Pol, 11 dic). Eso está bien mientras de verdad estén así: la que está apartada, de lado o en otro sitio se deja donde y como se vio.
     Para moverla hace falta haberla medido bien en tres fotos o más; para girarla, que las fotos lo digan claro"""

@@ -26,3 +26,20 @@ def test_la_altura_medida_tampoco_corta_la_vitrina():
     X = np.r_[ab, ta, ar]; N = np.r_[np.tile([0, -1.0, 0], (n, 1)), np.tile([0, 0, 1.0], (n, 1)), np.tile([0, -1.0, 0], (n, 1))]; T = type("T", (), dict(log=lambda s, m: None))()
     o = dict(tipo="armario", caja=dict(b)); alturas.corregir(T, [o], X, N); assert o["caja"]["z1"] > 1.8 and .7 < o["dos_cuerpos"] < .95
     o = dict(tipo="armario", caja=dict(b)); alturas.corregir(T, [o], np.r_[ab, ta, ar[np.abs(ar[:, 0]) < .1]], np.r_[N[:2 * n], N[2 * n:][np.abs(ar[:, 0]) < .1]]); assert o["caja"]["z1"] < .95      # solo un jarrón alto encima
+
+
+def test_el_marco_de_una_vitrina_con_varillas():
+    import frentes
+    r = np.random.default_rng(0); im = np.zeros((330, 178, 3), float) + (120, 66, 36); im[0:310, 20:160] = (190, 180, 160); im[60:120, 30:80] = (40, 50, 110); im[:, 88:93] = (125, 70, 40); im[:, :5] = (150, 150, 110); q = np.clip(im + r.normal(0, 3, im.shape), 0, 255).astype(np.uint8)
+    m = frentes.vitrina_mirada(q, dict(vitrina=.9)); assert abs(m[0] - 20 / 178) < .02 and abs(m[1] - 18 / 178) < .02 and abs(m[2] - 20 / 330) < .02 and m[3] < .02, m
+    assert frentes.vitrina_mirada(q, dict(vitrina=.1)) is None
+
+
+def test_la_otra_hoja_de_la_vitrina():
+    import frentes
+    h = lambda u0, u1, v0, v1, t="puerta", **k: dict(u0=u0, u1=u1, v0=v0, v1=v1, tipo=t, color=[120, 60, 14], **k)
+    P = [h(.47, 1, .06, .38), h(0, .47, .06, .38), h(0, .48, .46, 1, cristal=(.012, .146, .012, .012)), h(.64, .84, .49, .56, "hueco")]; N = frentes.parejas(P)
+    assert len(N) == 1 and abs(N[0]["u0"] - .48) < 1e-6 and N[0]["cristal"][:2] == (.146, .012), N
+    frentes.marcos_iguales(P + N); assert N[0]["cristal"] == (.146, .146, .055, .055) and P[2]["cristal"][0] == .146
+    assert not frentes.parejas([h(0, .3, 0, 1), h(.3, 1, 0, 1, "hueco")])                     # una hoja y al lado una estantería abierta: no le falta nada
+    assert not frentes.parejas([h(0, .33, 0, 1), h(.33, .66, 0, 1), h(.66, 1, 0, 1)])

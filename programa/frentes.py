@@ -233,6 +233,54 @@ def vitrina(q, umbral=26):
     return tuple(round(float(x), 3) for x in out)
 
 
+CON_CRISTAL = {"vitrina": ["a glass cabinet door with objects displayed behind it", "a display cabinet with glass doors", "a glazed bookcase door"], "maciza": ["a solid wooden cabinet door", "a plain cabinet door", "a panelled cabinet door", "a drawer front"], "hueco": ["an open shelf with objects"], "espejo": ["a mirrored wardrobe door"]}
+
+
+def vitrina_mirada(q, notas=None):
+    """(25 dic) lo mismo mirando qué es: con varillas en el cristal, o con el marco de arriba fuera de la foto, vitrina() no la ve y una vitrina de porcelanas salía con puertas macizas → (izquierda, derecha, abajo, arriba) del marco, o None"""
+    h, w = q.shape[:2]; mn = min(h, w)
+    if mn < 40: return None
+    if notas is None:
+        import plantas, verificador
+        notas = plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(q))], CON_CRISTAL)
+    if notas["vitrina"] < 0.6: return None
+    a = ndimage.gaussian_filter(q.astype(np.float32), (1.2, 1.2, 0)); r = max(3, int(0.05 * mn)); Z = [z.reshape(-1, 3) for z in (a[int(.2 * h):int(.8 * h), 1:r], a[int(.2 * h):int(.8 * h), w - r:w - 1], a[h - r:h - 1, int(.2 * w):int(.8 * w)], a[1:r, int(.2 * w):int(.8 * w)])]
+    c0 = np.median(min(Z, key=lambda z: float(np.abs(z - np.median(z, 0)).mean())), 0); D = np.abs(a - c0).max(2) > 0.22 * max(90.0, float(c0.max())); out = []      # el marco: el lado más liso de los cuatro
+
+    def borde(F):                                                             # desde el centro hacia ese lado, el primer listón de verdad (no una varilla): ahí acaba el cristal. Por fuera del marco puede asomar la pared
+        n = F.shape[0]; P = F.mean(1) < 0.45; an = max(4, int(0.05 * mn)); k = next((i for i in range(int(0.32 * n), an - 2, -1) if P[max(0, i - an + 1):i + 1].all()), None); return 0.012 if k is None else (k + 1) / n
+    C = D[int(.12 * h):int(.88 * h)], D[:, int(.15 * w):int(.85 * w)]
+    for F in (C[0].T, C[0].T[::-1], C[1][::-1], C[1]): out.append(borde(F))   # (si empieza ya con cristal, ese lado del marco no salió en la foto)
+    return tuple(round(float(x), 3) for x in out)
+
+
+def parejas(P, img=None):
+    """(25 dic) de una vitrina de dos hojas solo se reconocía una (por el cristal de la otra se ve lo de dentro): si al lado queda un sitio del mismo ancho sin otra hoja, ahí va su pareja, igual y al revés. P: paneles de 0 a 1 → los que se añaden"""
+    N = []; co = lambda q, g: max(0.0, min(q["u1"], g[1]) - max(q["u0"], g[0])) * max(0.0, min(q["v1"], g[3]) - max(q["v0"], g[2]))
+    for p in [q for q in P if q["tipo"] == "puerta"]:
+        an = p["u1"] - p["u0"]
+        for g in ((p["u1"], p["u1"] + an), (p["u0"] - an, p["u0"])):
+            if an < 0.18 or g[0] < -0.07 or g[1] > 1.07: continue
+            g = (max(0.0, g[0]), min(1.0, g[1]), p["v0"], p["v1"]); ar = (g[1] - g[0]) * (g[3] - g[2])
+            if any(q is not p and q["tipo"] != "hueco" and co(q, g) > 0.12 * min(ar, (q["u1"] - q["u0"]) * (q["v1"] - q["v0"])) for q in P + N) or sum(co(q, g) for q in P if q["tipo"] == "hueco") > 0.45 * ar: continue
+            if not (min(p["u0"], g[0]) < 0.07 and max(p["u1"], g[1]) > 0.93 or any(q is not p and q["tipo"] == "puerta" and abs(q["u0"] - g[0]) < 0.06 and abs(q["u1"] - g[1]) < 0.06 for q in P)): continue      # las dos llenan el mueble, o las de abajo están partidas igual
+            q = {k: (list(v) if isinstance(v, list) else v) for k, v in p.items()}; q.update(u0=g[0], u1=g[1], pareja=True); c = p.get("cristal")
+            if c: q["cristal"] = (c[1], c[0], c[2], c[3])
+            if q.get("tiradores"): q["tiradores"] = [[round(1 - k[0], 3), *k[1:]] for k in q["tiradores"]]
+            N.append(q)
+    return N
+
+
+def marcos_iguales(P):
+    """los marcos de las hojas de cristal de una misma fila son iguales: el lado que no salió en la foto, como los que sí"""
+    F = {}
+    for p in P:
+        if p.get("cristal"): F.setdefault((round(p["v0"], 1), round(p["v1"], 1)), []).append(p)
+    for L in F.values():
+        l_, a_ = [k for p in L for k in p["cristal"][:2] if k > 0.03], [k for p in L for k in p["cristal"][2:] if k > 0.02]; l_, a_ = float(np.median(l_)) if l_ else 0.09, float(np.median(a_)) if a_ else 0.055
+        for p in L: c = p["cristal"]; p["cristal"] = tuple(round(k if k > 0.03 else l_, 3) for k in c[:2]) + tuple(round(k if k > 0.02 else a_, 3) for k in c[2:])
+
+
 def _planta(b, m=0.0):
     c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); return lambda x, y: (abs((x - b["cx"]) * c + (y - b["cy"]) * s) < b["sx"] / 2 + m) & (abs(-(x - b["cx"]) * s + (y - b["cy"]) * c) < b["sy"] / 2 + m)
 

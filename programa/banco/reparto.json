@@ -87,7 +87,9 @@
      "47334395 (cocina y pasillo): la nevera sale partida en dos (un armario abajo y un horno encima); el azulejo de la cocina no sale; el friso de madera del pasillo sale como pintura marrón; la puerta de lamas, lisa; las sillas redondas de tubo, como sillas de despacho; todo lo oscuro, más oscuro que en la foto.",
      "44358112 (comedor): un murete falso debajo de la ventana; un armario empotrado donde hay una puerta abierta; una mesita y una silla que son un reflejo en la puerta de cristal; un arcón sale como una silla; la pared verde claro sale crema; el jarrón, sin sus flores; los asientos de las sillas del mismo juego, de colores distintos; un cuadro estirado que coge un trozo de pared.",
      "48018838 (dormitorio): la cama sale con brazos de sofá y cabecero que no tiene, y la colcha a manchas (foto quemada); el monitor, encima de un palo de un metro; los armarios archivadores, sin cajones; la cortina blanca, marrón oscuro.",
-     "41159465 (salón): la pared granate lisa sale con un dibujo de ladrillos; otro murete falso; otro armario donde hay una puerta abierta; el rodapié de madera sale blanco; la pareja de cortinas, de dos colores; la alfombra persa, con manchas de lo que la tapa; los cojines, deformados."
+     "41159465 (salón): la pared granate lisa sale con un dibujo de ladrillos; otro murete falso; otro armario donde hay una puerta abierta; el rodapié de madera sale blanco; la pareja de cortinas, de dos colores; la alfombra persa, con manchas de lo que la tapa; los cojines, deformados.",
+     "47670150 (salón, comedor y cocina; nota 93,7, puestos 23 de 31, sobran 10): el papel pintado de pájaros sale pintado de crema; dos suelos distintos (espiga oscura y pizarra) salen como uno; la pared del salón, casi negra y con una sola ventana de las cuatro; las sillas del mismo juego, de cuatro colores; la encimera de granito, blanca; faltan un aparador y ventanas.",
+     "De todas: el revelado oscurecía y avivaba lo oscuro; los cuadros, corridos hasta 9 cm; las vitrinas, cortadas por la repisa o con puertas macizas; una columna que era el costado de un armario; una mesa de tapa inclinada (pupitre) dibujada plana y con la silla dentro (Pol, 25 dic)."
     ]
    }
   ]
@@ -395,6 +397,96 @@
    ],
    "comprobada_en": [],
    "resultado": "granate y verde salvia ya no se destiñen. Falta: ronda 3"
+  },
+  "revelado_fiel": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "recorte_en_su_sitio": {
+   "hecha_con": [
+    "44358112",
+    "44358498"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "puerta_cantos": {
+   "hecha_con": [
+    "44358112",
+    "47334395",
+    "44358693",
+    "42899486"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "dos_cuerpos": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "vitrina_mirada": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "columna_comprobada": {
+   "hecha_con": [
+    "44358112",
+    "47430236"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "encimera_quemada": {
+   "hecha_con": [
+    "47670150"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "papel_pintado": {
+   "hecha_con": [
+    "47670150"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "inclinados": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "meter_bien": {
+   "hecha_con": [
+    "44358112",
+    "42447258"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "patas_misma_madera": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "barra_por_ventana": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
   }
  },
  "examen_quitadas": {

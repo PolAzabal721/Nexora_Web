@@ -391,7 +391,7 @@ def tejido(o, nm, color, **kw):
     """la tapicería: si en las fotos se vio con dibujo, su propia tela (tejida con trozos de foto); si no, el lino de la biblioteca teñido con su color"""
     te = o.get("tela")
     if o.get("material") == "piel": return piel(nm + "_piel", color, gastada=0.22 if o.get("tipo") == "silla" else 1.0, brillo=o.get("brillo", 0.4))      # (24 dic) la de una silla va tensa: no se arruga como la de un sofá
-    if te: return mat(nm + "_tela", color, img=te["img"], tile=(te["m"], te["m"]), rough=0.92, sheen=0.4, tint=tinte_lineal(color, te["color"], 1.0), pbr="tela_cojin", pbr_tile=0.3, pbr_normal=0.6)
+    if te: return mat(nm + "_tela", color, img=te["img"], tile=(te["m"], te.get("al") or te["m"]), rough=0.92, sheen=0.4, tint=tinte_lineal(color, te["color"], 1.0), pbr="tela_cojin", pbr_tile=0.3, pbr_normal=0.6)
     return mat(nm + "_tela", color, **{**dict(rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.3, pbr_normal=0.8), **kw})
 
 
@@ -428,7 +428,11 @@ def silla_segun(o, ex, ey, z0, z1):
     e = o.get("estilo", "concha")
     if e == "tapizada": o["tapizada"] = True
     elif e != "concha": o["tapizada"] = False
-    return SILLAS.get(e, SILLAS["concha"])(o, ex, ey, z0, z1)
+    f = SILLAS.get(e, SILLAS["concha"]); k = o.get("talla")
+    if not k: return f(o, ex, ey, z0, z1)
+    P = f(o, ex / k, ey / k, 0.0, (z1 - z0) / k); bpy.context.view_layer.update(); M = Matrix.Translation((0, 0, z0)) @ Matrix.Scale(k, 4)      # (25 dic) silla de niño: la misma, más pequeña
+    for p in P: p.matrix_world = M @ p.matrix_world
+    return P
 
 
 # ------------------------------------------------------------------ mesas
@@ -1097,15 +1101,25 @@ def azulejo_pro(n, e, img, huecos=()):
     return P
 
 
-def alicatado_pro(n, q, huecos=()):
-    """(25 dic) pared de azulejo hasta su altura (alicatado.py), con su pieza de verdad en su sitio y rodeando puertas y ventanas"""
-    br = q.get("clase") != "ladrillo"; m = mat(n + "_alicatado", img=q["img"], uv=True, rough=0.14 if br else 0.9, coat=0.55 if br else 0.0, ext="REPEAT"); g = 0.009 if br else 0.012; P = []; an, al = q["ancho"], q["alto"]
-    H_ = [(max(q["u0"], h[0]), min(q["u1"], h[1]), max(0.0, h[2]), min(q["z1"], h[3])) for h in huecos]; H_ = [h for h in H_ if h[1] - h[0] > 0.01 and h[3] - h[2] > 0.01]
-    U, Z = sorted({q["u0"], q["u1"], *(x for h in H_ for x in h[:2])}), sorted({0.0, q["z1"], *(x for h in H_ for x in h[2:])})
+def forro(n, q, huecos, m, g, z0=0.0):
+    """una lámina delante de la pared (azulejo, papel), con su pieza en su sitio y rodeando puertas y ventanas → (piezas, cortes a lo ancho, huecos)"""
+    an, al = q["ancho"], q["alto"]; H_ = [(max(q["u0"], h[0]), min(q["u1"], h[1]), max(z0, h[2]), min(q["z1"], h[3])) for h in huecos]; H_ = [h for h in H_ if h[1] - h[0] > 0.01 and h[3] - h[2] > 0.01]
+    U, Z = sorted({q["u0"], q["u1"], *(x for h in H_ for x in h[:2])}), sorted({z0, q["z1"], *(x for h in H_ for x in h[2:])}); P = []
     for a, b in zip(U, U[1:]):
         for c, d in zip(Z, Z[1:]):
             if b - a < 0.004 or d - c < 0.004 or any(h[0] < (a + b) / 2 < h[1] and h[2] < (c + d) / 2 < h[3] for h in H_): continue
-            uv = lambda x, z: ((x - q["fu"]) / an, (z - q["fz"]) / al); P.append(malla(n + "_alicatado", [(a, -g, c), (b, -g, c), (b, -g, d), (a, -g, d)], [(0, 1, 2, 3)], [m], uvs=[uv(a, c), uv(b, c), uv(b, d), uv(a, d)]))
+            uv = lambda x, z: ((x - q["fu"]) / an, (z - q["fz"]) / al); P.append(malla(n, [(a, -g, c), (b, -g, c), (b, -g, d), (a, -g, d)], [(0, 1, 2, 3)], [m], uvs=[uv(a, c), uv(b, c), uv(b, d), uv(a, d)]))
+    return P, U, H_
+
+
+def papel_pro(n, q, huecos=()):
+    """(25 dic) papel pintado (papel.py), desde la altura a la que empieza"""
+    return forro(n + "_papel", q, huecos, mat(n + "_papel", img=q["img"], uv=True, rough=0.82, ext="REPEAT"), 0.0012, q.get("z0", 0.0))[0]
+
+
+def alicatado_pro(n, q, huecos=()):
+    """(25 dic) pared de azulejo hasta su altura (alicatado.py), con su pieza de verdad en su sitio y rodeando puertas y ventanas"""
+    br = q.get("clase") != "ladrillo"; m = mat(n + "_alicatado", img=q["img"], uv=True, rough=0.14 if br else 0.9, coat=0.55 if br else 0.0, ext="REPEAT"); g = 0.009 if br else 0.012; P, U, H_ = forro(n + "_alicatado", q, huecos, m, g)
     JU = mat(n + "_canto_azulejo", tuple(q["junta"]), rough=0.5)
     if q["z1"] < H - 0.06: P += [caja(n + "_canto_azulejo", a, b, -g, 0.0, q["z1"], q["z1"] + 0.004, JU) for a, b in zip(U, U[1:]) if b - a > 0.004 and not any(h[0] < (a + b) / 2 < h[1] and h[2] < q["z1"] - 0.01 < h[3] + 0.02 for h in H_)]
     return P

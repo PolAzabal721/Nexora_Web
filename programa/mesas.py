@@ -45,7 +45,7 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
     import plantas, verificador
     M = None
     for o in objs:
-        if o["tipo"] not in ("mesa", "mesita") or o.get("cajones") or o.get("estilo") == "cajonera" or o.get("paneles"): continue
+        if o["tipo"] not in ("mesa", "mesita") or o.get("cajones") or o.get("estilo") in ("cajonera", "pupitre") or o.get("paneles"): continue
         I_ = []
         try: I_ = [f[0] for f in verificador.recortes(cams, o, X, n=vistas, sin_puntos=bool(o.get("sin_puntos")))]
         except Exception as e: t.log(f"{o.get('nombre')}: fotos: {e}")

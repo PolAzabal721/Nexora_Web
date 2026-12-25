@@ -1,7 +1,7 @@
 """(24 dic) La tela de verdad de cada asiento: en sus mejores fotos se recorta su silueta exacta (detector + SAM, así no importa que la cámara esté unos centímetros desviada), se buscan dentro
 trozos planos, nítidos y sin costuras y, si la tela tiene dibujo (cruces, rayas, terciopelo jaspeado…), se teje con ellos una muestra que se repite sin costuras.
 Si es lisa se queda el lino de siempre, con el color medido."""
-import os
+import math, os
 import numpy as np
 from PIL import Image
 from scipy import ndimage
@@ -138,3 +138,108 @@ def poner(t, objs, cams, X, IX, detectar, px=500):
         if o["tipo"] != "silla" or not o.get("estilo") or o.get("material") == "piel": continue
         q = next((q for q in objs if q is not o and q.get("tela") and q["tela"].get("nitidez", 1) > (o.get("tela") or {}).get("nitidez", 0) and q["tipo"] == "silla" and q.get("estilo") == o["estilo"] and max(abs(q["caja"][k] - o["caja"][k]) for k in ("sx", "sy", "z1")) < 0.16 and max(abs(a - b) for a, b in zip(q["color"], o["color"])) < 90), None)
         if q: o["tela"] = dict(q["tela"]); t.log(f"{o.get('nombre')}: la misma tela que {q.get('nombre')}")
+
+
+# ------------------------------------------------------------------ (25 dic) sillas de madera con el asiento tapizado
+QUE_ASIENTO = {"dibujo": ["a close-up of striped upholstery fabric", "a close-up of floral upholstery fabric", "a close-up of checked fabric", "a close-up of patterned tapestry fabric"], "lisa": ["a close-up of plain upholstery fabric", "a close-up of plain leather"],
+               "madera": ["a close-up of varnished wood", "wooden slats of a chair back"], "otro": ["a tablecloth", "a carpet", "a wooden floor", "a blurry photo", "the edge of a table"]}
+
+
+def trozos_de_asiento(cams, L, tapan=None, px=400, formas=((0.20, 0.10), (0.10, 0.20), (0.14, 0.14)), fotos=6):
+    """L: [(centro x, y, giro, medio ancho, medio fondo)] de las sillas del juego, donde se vieron → [(imagen, nitidez, silla, foto)], derechos: de abajo arriba va hacia el respaldo"""
+    R = []
+    for j, (x, y, gi, ex, ey) in enumerate(L):
+        c, s = np.cos(gi), np.sin(gi); eu, ev = np.array([c, s, 0.0]), np.array([-s, c, 0.0]); C = np.array([x, y, 0.47]); V = []
+        for i, k in enumerate(cams):
+            d = k.C - C; r = float(np.linalg.norm(d)); e = np.array([C + a * eu + b * ev for a in (-ex, ex) for b in (-ey, ey)]); u, v, z = k.proyectar(e)
+            if d[2] / r > 0.34 and ((z > 0.3) & (u > 0) & (u < k.w) & (v > 0) & (v < k.h)).mean() > 0.7: V.append((d[2] / r * k.fx / r, i))
+        E = []
+        for _, i in sorted(V, reverse=True):
+            if all(abs(i - q) > 3 for q in E): E.append(i)
+            if len(E) == fotos: break
+        for i in E:
+            im, cob = g.textura_nitida([cams[i]], C - ex * eu - ey * ev, eu, ev, 2 * ex, 2 * ey, normal=np.array([0, 0, 1.0]), px_m=px, max_cams=1, tapan=tapan)
+            if cob < 0.05: continue
+            M = ndimage.binary_erosion(g.ULTIMA_MASCARA, iterations=2); S = np.pad(M.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0))); h, w = M.shape
+            for lw, lh in formas:                                             # anchos, altos y cuadrados: con uno pequeño no cabe una vuelta entera de las rayas
+                lw, lh = int(lw * px), int(lh * px); C_, T = [], []
+                for a in range(0, h - lh + 1, max(3, lh // 6)):
+                    for b in range(0, w - lw + 1, max(3, lw // 6)):
+                        if S[a + lh, b + lw] - S[a, b + lw] - S[a + lh, b] + S[a, b] < 0.97 * lh * lw: continue
+                        q = im[a:a + lh, b:b + lw]; f = q.reshape(-1, 3).astype(float); ma_ = (f[:, 0] > f[:, 1]) & (f[:, 1] > f[:, 2]) & (f[:, 0] - f[:, 2] > 0.55 * f[:, 0])
+                        if ma_.mean() < 0.30 and 35 < f.mean() < 235: C_.append((ma.nitidez(q), a, b))
+                for n_, a, b in sorted(C_, reverse=True):
+                    if all(abs(a - p) > 0.6 * lh or abs(b - q) > 0.6 * lw for _, p, q in T): T.append((n_, a, b))
+                    if len(T) == 2: break
+                R += [(im[a:a + lh, b:b + lw].copy(), n_, j, i) for n_, a, b in T]
+    return sorted(R, key=lambda q: -q[1])
+
+
+def rayada(T, px, dmin=0.022, dmax=0.125):
+    """¿los trozos son de una tela a rayas (de delante atrás o de lado a lado)? Rosa y crema tienen la misma claridad: se mira sobre todo el tono, que además no cambia con las sombras → (cada cuántos metros se repite, en qué sentido, [(cuál, cada cuánto en él)] de los que lo enseñan, los mejores primero) o None"""
+    R = []
+    for t, z in enumerate(T):
+        l = np.log(np.asarray(z).astype(np.float32) + 8); Q = [100 * (l[..., 1] - l[..., 0]), 100 * (l[..., 2] - l[..., 0]) * 0.8, 35 * ma._luz(l)]; m = max(2, min(z.shape[:2]) // 10)
+        for eje in (0, 1):                                                   # 0: rayas de delante atrás (el tono cambia de lado a lado)
+            me = None
+            for q in Q:
+                q = ndimage.gaussian_filter(q, 0.8)[m:-m, m:-m]; p, o = q.mean(eje), q.mean(1 - eje); n = len(p); p, o = p - ndimage.gaussian_filter1d(p, 0.05 * px), o - ndimage.gaussian_filter1d(o, 0.05 * px); k = float(p.std() / (q.std() + 1.5)) * float(np.clip(1.6 - 0.6 * o.std() / max(1e-3, p.std()), 0, 1))
+                if k < 0.15: continue
+                f = np.array([float(np.corrcoef(p[:n - d], p[d:])[0, 1]) if n - d > 0.36 * n else -1.0 for d in range(n)])
+                for i in range(int(dmin * px), min(int(dmax * px), n - 2)):
+                    if f[i] > 0.6 and f[i] >= f[i - 1] and f[i] >= f[i + 1] and f[i + 1] > -1 and f[max(2, i // 3):i].min() < 0.25 and (me is None or k * f[i] > 1.15 * me[2]): me = (eje, i / px, k * f[i], t)      # (entre una vuelta y la siguiente tiene que dejar de casar)
+            if me: R.append(me)
+    if len(R) < 2: return None
+    W = [sum(q[2] for q in R if q[0] == e) for e in (0, 1)]; e = int(W[1] > W[0]); L = [q for q in R if q[0] == e]
+    if W[e] < 1.5 * W[1 - e]: return None
+    ce = lambda q: [k for k in L if abs(k[1] - q[1]) < 0.17 * q[1]]; Q = ce(max(L, key=lambda q: sum(k[2] for k in ce(q)))); return (float(np.average([k[1] for k in Q], weights=[k[2] for k in Q])), e, [(k[3], k[1]) for k in sorted(Q, key=lambda k: -k[2])]) if len(Q) >= 2 and len(Q) >= 0.5 * len(L) else None
+
+
+def muestra_a_rayas(T, px, pasos, eje, veces=4):
+    """T: los trozos que enseñan las rayas, el mejor primero; pasos: cada cuánto se repiten en cada uno (la silla se midió algo más cerca o más lejos) → (muestra que se repite, sin costura por ningún lado y con el color de todos, color, metros de lado a lado y de arriba abajo)"""
+    def plegada(z, paso):                                                     # sin la sombra de arriba abajo, y una vuelta entera de rayas: la media de las que caben
+        z = (np.rot90(z) if eje else z).astype(np.float64); l = ndimage.gaussian_filter1d(z.mean(1), 1.5, axis=0); z = z * (l.mean(0) / np.maximum(4, l))[:, None]; h, w = z.shape[:2]; p = int(round(paso * px))
+        if w < p: return None
+        x = np.arange(w) % p; A = np.zeros((h, p, 3)); np.add.at(A.transpose(1, 0, 2), x, z.transpose(1, 0, 2)); A = A / np.bincount(x, minlength=p)[None, :, None]; return np.stack([np.asarray(Image.fromarray(A[..., k].astype(np.float32)).resize((P_, h), Image.BILINEAR)) for k in range(3)], -1)
+    paso = float(np.median(pasos)); P_ = max(4, int(round(paso * px))); F = [f for f in (plegada(z, q) for z, q in zip(T, pasos)) if f is not None]
+    if not F: return None
+    b = F[0]; c = np.median([f.mean((0, 1)) for f in F], 0); pr = b.mean(0); med = [pr / pr.mean(0)]
+    for f in F[1:6]: q = f.mean(0) / f.mean((0, 1)); s_ = max(range(P_), key=lambda d: float((np.roll(np.log(q), d, 0) * (np.log(med[0]) - np.log(med[0]).mean(0))).sum())); med.append(np.roll(q, s_, 0))
+    b = b / pr[None] * np.mean(med, 0)[None] * c; h = b.shape[0]; e = max(4, h // 4); w = np.linspace(0, 1, e)[:, None, None]; y = b[:h - e].copy(); y[:e] = b[:e] * w + b[h - e:] * (1 - w)      # de arriba abajo, el final se funde con el principio
+    G = np.tile(y, (1, veces, 1)); al, an = y.shape[0] / px, veces * paso; G = np.rot90(G, -1) if eje else G; return np.ascontiguousarray(np.clip(G, 0, 255).astype(np.uint8)), [int(v) for v in np.median(G.reshape(-1, 3), 0)], (al if eje else an), (an if eje else al)
+
+
+def con_su_luz(G, c, color):
+    """la misma tela con la luz que ya se le quitó al asiento: canal a canal (el rosa y el crema de las rayas siguen siendo rosa y crema) y un poco solo por lo claro y lo oscuro"""
+    li = lambda v: np.where(np.asarray(v, float) / 255 > 0.04045, ((np.asarray(v, float) / 255 + 0.055) / 1.055) ** 2.4, np.asarray(v, float) / 255 / 12.92); a, m, d = li(G), np.maximum(li(c), 2e-3), np.maximum(li(color), 2e-3); lu = np.array([0.2126, 0.7152, 0.0722]); k = d / m; k = np.clip(k, 0.5 * (k @ lu), 1.9 * (k @ lu))
+    o = np.clip(0.75 * a * k + 0.25 * ((a @ lu) / (m @ lu))[..., None] * d, 0, 1); o = np.where(o > 0.0031308, 1.055 * o ** (1 / 2.4) - 0.055, 12.92 * o); G2 = (np.clip(o, 0, 1) * 255).astype(np.uint8); return G2, [int(v) for v in np.median(G2.reshape(-1, 3), 0)]
+
+
+def asientos(t, objs, cams, px=400, estilos=("clasica", "madera", "palillos", "cruz", "rejilla"), notas=None):
+    """(25 dic) la tela de las sillas de madera con el asiento tapizado (de comedor, a rayas o con flores): el asiento se ve desde arriba y casi siempre a trozos, entre la mesa y el respaldo; se juntan los de todas las sillas del juego → cuántas sillas"""
+    J = {}; hechas = 0
+    for o in objs:
+        if o["tipo"] == "silla" and o.get("estilo") in estilos and not o.get("tela") and o.get("material") != "piel" and not o.get("talla") and (o["estilo"] == "clasica" or o.get("tapizada")): J.setdefault(o.get("_juego") if o.get("_juego") is not None else ("s", o["id"]), []).append(o)
+    for G in J.values():
+        L = []
+        for o in G: v = o.get("caja_vista") or o["caja"]; L.append((v["cx"], v["cy"], o["caja"]["yaw"], 0.23, 0.23))
+        T = trozos_de_asiento(cams, L, g.estorban([q for q in objs if q["tipo"] in ("mesa", "mesita", "mueble_bajo", "armario")]), px)[:36]
+        if len(T) < 3: continue
+        if notas is None:
+            import plantas, verificador
+            M_ = verificador._siglip(); notas = lambda I: plantas._por_foto(M_, [Image.fromarray(np.ascontiguousarray(z)) for z in I], QUE_ASIENTO)
+        P = np.asarray(notas([q[0] for q in T])); B = [q for q, p in zip(T, P) if p[0] > 0.55]; li = sum(p[1] > 0.55 for p in P); no = G[0].get("nombre")
+        t.log(f"asientos de {len(G)} silla(s) como {no}: {len(T)} trozos, {len(B)} con dibujo, {li} lisos")
+        if len(B) < 3 or len({q[3] for q in B}) < 2 or li > 1.5 * len(B): continue
+        I = [q[0] for q in B[:20]]; r = rayada(I, px); q = muestra_a_rayas([I[k] for k, _ in r[2]], px, [p for _, p in r[2]], r[1]) if r else None
+        if q: G_, c, an, al = q; que = f"a rayas, cada {100 * r[0]:.1f} cm"
+        else:
+            I = [z for z in I if z.shape[0] == z.shape[1]]
+            if len(I) < 2: continue
+            G_, c, ni = tejida(I, px)
+            if G_ is None: continue
+            an = al = G_.shape[0] / px; que = "con dibujo"
+        co = np.median([o["color"][:3] for o in G], 0); G_, c = con_su_luz(G_, c, co) if co.sum() > 200 else (G_, c)
+        n_ = f"asiento_{G[0]['id']}.png"; Image.fromarray(np.ascontiguousarray(G_)).save(t.ruta("texturas", n_)); t.log(f"  tela {que}, color {c}")
+        for o in G: o["tela"] = dict(img=n_, m=round(an, 4), al=round(al, 4), color=c, nitidez=1.0, asiento=True); o["color"] = list(c); hechas += 1
+    return hechas

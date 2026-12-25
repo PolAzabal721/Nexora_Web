@@ -268,6 +268,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_mesas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aparatos.py"), encoding="utf8").read())      # (24 dic) cafeteras, tostadora, microondas, altavoz, impresora
 exec(open(os.path.join(AQUI_PROG, "modelos_chimeneas.py"), encoding="utf8").read())      # (24 dic) la chimenea de obra, con su viga y su estufa
 exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_inclinados.py"), encoding="utf8").read())      # (25 dic) el pupitre y el secreter
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 
@@ -297,6 +298,7 @@ for p in E["paredes"]:
     pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
     if not CASA: continue
     if p.get("alicatado"): en_pared(alicatado_pro(p["nombre"], p["alicatado"], huecos), p["a"], p["b"])
+    if p.get("papel"): en_pared(papel_pro(p["nombre"], p["papel"], huecos), p["a"], p["b"])
     for k, v in enumerate(vent):
         en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
@@ -577,6 +579,7 @@ def plantilla(o):
         if o.get("opaca") and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
         if o.get("estilo") == "arcon": PRO["mueble_bajo"] = fr_(arcon_pro)
+        if o.get("estilo") in ("pupitre", "secreter") and o.get("rampa"): PRO[tipo] = fr_(pupitre if o["estilo"] == "pupitre" else secreter)
     if tipo in PRO:
         piezas = PRO[tipo]()
         if o.get("tablero_img"):                                              # (24 dic) el mantel o el hule, con su dibujo de verdad (tableros.py)

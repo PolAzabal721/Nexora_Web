@@ -355,6 +355,7 @@ def ejecutar(t):
             import orientacion
             n_ = orientacion.poner(t, objs, cams, np.load(t.ruta("nube.npz"))["xyz"]); t.log(f"rumbos por las fotos: {n_} muebles")
             if CFG.get("sillas_de_verdad", True): orientacion.sillas_de_verdad(t, objs, mesas)
+            if CFG.get("meter_bien", True): orientacion.meter_bien(t, objs, dpared, np.load(t.ruta("nube.npz"))["xyz"])
         except Exception as e_:
             import traceback; t.log("rumbos: " + traceback.format_exc())
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)

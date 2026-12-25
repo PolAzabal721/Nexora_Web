@@ -45,7 +45,7 @@ def main(vid, fold, salida, modelo, blender):
         from comun import CFG, Trabajo
         import desde_arkit, etapa_medidas, etapa_objetos, etapa_escena, escala_real, evaluar, geometria as g
         CFG.update(modelo_propio=modelo, cache_por_habitacion=True, revisor=True, blender=blender, **({"gdino_lado": int(os.environ["GDINO_LADO"])} if os.environ.get("GDINO_LADO") else {})); tid = f"arkit-{vid}"; hitos("bajada"); desde_arkit.main(H, tid); t = Trabajo(tid)
-        etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hitos("muebles"); i = evaluar.ejecutar(tid, H); inf.update(nota=i.get("nota"), faltan=i.get("faltan"), sobran=i.get("sobran")); escala_real.corregir(t); [shutil.copy(t.ruta(f), os.path.join(D, f.replace("objetos.json", "objetos_det.json"))) for f in ("objetos.json", "estorbos.json", "medidas.json") if os.path.exists(t.ruta(f))]; etapa_escena.ejecutar(t); hitos("escena")
+        etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hitos("muebles"); i = evaluar.ejecutar(tid, H); inf.update(nota=i.get("nota"), faltan=i.get("faltan"), sobran=i.get("sobran")); escala_real.corregir(t); [shutil.copy(t.ruta(f), os.path.join(D, f.replace("objetos.json", "objetos_det.json"))) for f in ("objetos.json", "estorbos.json", "medidas.json", "objetos_idx.npz", "nube.npz") if os.path.exists(t.ruta(f))]; os.path.isdir(t.ruta("recortes")) and shutil.copytree(t.ruta("recortes"), os.path.join(D, "recortes")); etapa_escena.ejecutar(t); hitos("escena")
         try:                                                                  # (24 dic) contra las medidas de Apple: ¿está?, ¿mira hacia donde mira?, ¿mide lo que mide?, ¿atraviesa algo?
             import repaso
             inf["repaso"] = repaso.ejecutar(t, H); print("REPASO", {k: v for k, v in inf["repaso"].items() if k not in ("fichas", "de_mas")}, flush=True)
@@ -73,7 +73,8 @@ def main(vid, fold, salida, modelo, blender):
     inf["minutos"] = round((time.time() - t0) / 60, 1); json.dump(inf, open(os.path.join(D, "informe.json"), "w"), ensure_ascii=False, indent=1, default=str); shutil.rmtree(os.path.join(D, "escena"), ignore_errors=True)
     f = os.path.join(D, "..", vid + ".zip"); zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED).close()
     with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:
-        for n in sorted(os.listdir(D)): z.write(os.path.join(D, n), n)
+        for r_, _, F_ in os.walk(D):
+            for n in sorted(F_): z.write(os.path.join(r_, n), os.path.relpath(os.path.join(r_, n), D))
     k = os.path.join(D, "..", vid + ".k"); open(k, "w").write(os.urandom(32).hex()); subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-in", f, "-out", os.path.join(salida, vid + ".cifrado"), "-pass", "file:" + k], check=True); subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", os.path.join(AQUI, "dibujos_publica.pem"), "-in", k, "-out", os.path.join(salida, vid + ".clave")], check=True)
     print("RESULTADO", vid, inf.get("nota"), inf["minutos"], "min", "con error" if inf.get("error") else "bien", flush=True)
 

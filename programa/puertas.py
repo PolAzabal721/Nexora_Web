@@ -79,9 +79,16 @@ def cristales(im, vista, px):
         f = np.where(ok)[0]; m = np.median(A[:, a:b], 1); LR.append(ndimage.median_filter(np.stack([np.interp(np.arange(h), f, m[f, k]) for k in range(3)], 1), (int(.25 * px) | 1, 1)))
     if LR[0] is None and LR[1] is None: return []
     i_, d_ = (LR[0] if LR[0] is not None else LR[1]), (LR[1] if LR[1] is not None else LR[0]); t = np.linspace(0, 1, w)[None, :, None]; R = i_[:, None] * (1 - t) + d_[:, None] * t
-    N = (np.abs(ndimage.uniform_filter(A, (3, 3, 0)) - R).max(-1) > .24) & vista; a, b = int(.03 * px), int(.02 * px); N = ndimage.binary_closing(ndimage.binary_opening(N, np.ones((a, a))), np.ones((b, b))); L, _ = ndimage.label(N); P = []
+    N = (np.abs(ndimage.uniform_filter(A, (3, 3, 0)) - R).max(-1) > .24) & vista; a, b = int(.03 * px), int(.02 * px); N = ndimage.binary_closing(ndimage.binary_opening(N, np.ones((a, a))), np.ones((b, b))); T = [_filas(A, N, px, e) for e in (0, max(1, int(.014 * px)))]
+    return max(T, key=lambda q: (len(q), sum((z[1] - z[0]) * (z[3] - z[2]) for z in q)))
+
+
+def _filas(A, N, px, e):
+    """las manchas que son un rectángulo, por filas. e: cuánto se encogen antes de contarlas (un listón a medio ver juntaba tres cristales en uno; pero encogidas, por las que se ve a la vez una pared clara y un mueble se rompen: se prueba de las dos maneras)"""
+    from scipy import ndimage
+    h, w = N.shape; L, _ = ndimage.label(ndimage.binary_erosion(N, np.ones((2 * e + 1, 2 * e + 1))) if e else N); P = []
     for k, s in enumerate(ndimage.find_objects(L)):
-        z0, z1, u0, u1 = s[0].start, s[0].stop, s[1].start, s[1].stop
+        z0, z1, u0, u1 = max(0, s[0].start - e), min(h, s[0].stop + e), max(0, s[1].start - e), min(w, s[1].stop + e)
         if min(u1 - u0, z1 - z0) < .07 * px or (L[s] == k + 1).mean() < .72 or u0 < .045 * px or u1 > w - .045 * px or z0 < .05 * px or u1 - u0 > w - .12 * px: continue
         P += _partir(A, (z0, z1, u0, u1), px)
     if not P: return []
@@ -123,3 +130,20 @@ def plafones(im, vista, px, techo=None):
     def raya(a, b, de): x = V[q(a):q(b)]; return (q(a) + int(x.argmax())) / px if len(x) and x.max() > 3 * np.median(V) and x.max() > .004 * sum(b_ - a_ for a_, b_ in F) else de
     a, d = raya(.05, .17, .11), raya(W - .17, W - .05, W - .11); n = (a + W - d) / 2; a, d = n, W - n; b, c = raya(W / 2 - .09, W / 2 - .02, W / 2 - .05), raya(W / 2 + .02, W / 2 + .09, W / 2 + .05); g_ = (c - b) / 2
     return [[round(x0, 3), round(x1, 3), z0, z1] for z0, z1 in F for x0, x1 in ([(a, W / 2 - g_), (W / 2 + g_, d)] if dos and W > .5 else [(a, d)])]
+
+
+def cantos(im, vista, px, m, W, H):
+    """(25 dic) el recuadro del detector se queda corto o coge el marco: los cantos de la hoja son dos rayas de pie de arriba abajo y una tumbada de lado a lado. im: la puerta (W × H metros) con m metros de margen por cada lado y por arriba, y desde el suelo → (cuánto se mueve el lado izquierdo, el derecho, lo alto), 0 donde no se ve claro"""
+    from scipy import ndimage
+    h, w = im.shape[:2]; A = np.log(np.asarray(im).astype(np.float32) + 10); D = np.abs(np.gradient(ndimage.gaussian_filter(A, (px * .03, px * .004, 0)), axis=1)).max(-1); D[~vista] = 0; r = slice(max(0, int(h - .92 * H * px)), int(h - .12 * H * px)); ok = vista[r].mean(0) > .5; L = ndimage.maximum_filter1d(np.where(ok, np.median(D[r], 0), 0), 3); fo = 3 * float(np.median(L[ok])) if ok.any() else 9.0
+    P = lambda a, b: [(i / px - m, min(.06, float(L[i]))) for i in range(max(2, int((a + m) * px)), min(w - 2, int((b + m) * px) + 1)) if L[i] > fo and L[i] > .012 and L[i] >= L[max(0, i - 4):i + 5].max()]
+    I_, D_ = P(-.12, .10), P(W - .10, W + .12); me = None
+    for x0, a in I_:
+        for x1, b in D_:
+            an = x1 - x0
+            if not .58 <= an <= .97: continue
+            s = a + b - .015 * ((an - .77) / .06) ** 2 - .02 * (abs(x0) + abs(x1 - W)) / .12
+            if me is None or s > me[0]: me = (s, x0, x1 - W)
+    d0, d1 = me[1:] if me and me[0] > .02 else (0.0, 0.0); c = slice(max(0, int((m + d0 + .03) * px)), int((m + W + d1 - .03) * px)); T = np.abs(np.gradient(ndimage.gaussian_filter(A, (px * .004, px * .02, 0)), axis=0)).max(-1); T[~vista] = 0; t = ndimage.maximum_filter1d(np.percentile(T[:, c], 25, axis=1), 3); f0 = 3 * float(np.median(t[r])); K = [(float(t[i]), (h - i) / px - H) for i in range(2, h - 2) if 1.68 < (h - i) / px < 2.35 and t[i] > max(f0, .012) and t[i] >= t[max(0, i - 5):i + 6].max()]
+    dz = min(z for s, z in K if s >= .35 * max(K)[0]) if K else 0.0          # la más baja de las que se ven bien: por encima vienen las del marco
+    return round(float(d0), 3), round(float(d1), 3), round(float(dz), 3)

@@ -413,6 +413,9 @@ def frente_dino(img, W, H, viejos=None):
         if c: p["cuarteron"] = c
         if CFG.get("vitrinas", True) and p["tipo"] == "puerta" and al > 0.28 and an > 0.18:      # (24 dic) puerta con cristal: se ve lo de dentro
             vt = frentes.vitrina(img[int((1 - v1) * h):int((1 - v0) * h) + 1, int(u0 * w):int(u1 * w) + 1])
+            if not vt and p["revuelto"] > 14 and CFG.get("vitrina_mirada", True):
+                try: vt = frentes.vitrina_mirada(img[int((1 - v1) * h):int((1 - v0) * h) + 1, int(u0 * w):int(u1 * w) + 1])
+                except Exception: vt = None
             if vt: p["cristal"] = vt; p.pop("cuarteron", None); m_ = max(2, int(0.05 * min(q.shape[:2]))); p["color"] = [int(x) for x in np.median(np.concatenate([q[:m_].reshape(-1, 3), q[-m_:].reshape(-1, 3), q[:, :m_].reshape(-1, 3), q[:, -m_:].reshape(-1, 3)]), 0)]; p["madera"] = es_de_madera(p["color"])
         out.append(p)
     HU_ = [dict(u0=(b[0] - U0) / (U1 - U0), u1=(b[1] - U0) / (U1 - U0), v0=max(0.0, (b[2] - V0) / (V1 - V0)), v1=min(1.0, (b[3] - V0) / (V1 - V0)), tipo="hueco", lleno=True, visto=1.0, color=[int(x) for x in np.median(img[int((1 - b[3]) * h):int((1 - b[2]) * h) + 1, int(b[0] * w):int(b[1] * w) + 1].reshape(-1, 3), 0)]) for b in HU]
@@ -432,6 +435,8 @@ def frente_dino(img, W, H, viejos=None):
     for p in viejos or []:                                                    # los estantes abiertos que ya se veían, si no hay una hoja encima
         q = dict(p); q["u0"], q["u1"] = (max(p["u0"], U0) - U0) / (U1 - U0), (min(p["u1"], U1) - U0) / (U1 - U0); q["v0"], q["v1"] = max(0, (p["v0"] - V0) / (V1 - V0)), min(1, (p["v1"] - V0) / (V1 - V0))
         if p["tipo"] == "hueco" and p.get("lleno") and q["u1"] - q["u0"] > 0.08 and q["v1"] - q["v0"] > 0.08 and not any(min(q["u1"], z["u1"]) - max(q["u0"], z["u0"]) > 0.03 and min(q["v1"], z["v1"]) - max(q["v0"], z["v0"]) > 0.03 for z in out): out.append(q)
+    if CFG.get("parejas", True):                                              # (25 dic) la otra hoja de la vitrina
+        NP_ = frentes.parejas(out); out = [p for p in out if not (p["tipo"] == "hueco" and any(min(p["u1"], q["u1"]) - max(p["u0"], q["u0"]) > 0.3 * (p["u1"] - p["u0"]) and min(p["v1"], q["v1"]) - max(p["v0"], q["v0"]) > 0.3 * (p["v1"] - p["v0"]) for q in NP_))] + NP_; frentes.marcos_iguales(out)
     out = limpiar_paneles(out, W * (U1 - U0), H * (V1 - V0)); tapa = None; techo_ = max(b[3] for b in hojas + HU)
     if V1 - techo_ > 0.02:
         fr = np.median([p["color"] for p in out if p["tipo"] != "hueco"], 0) if any(p["tipo"] != "hueco" for p in out) else np.zeros(3); C_ = []
@@ -1721,6 +1726,11 @@ def ejecutar(t, esc, cams, crudo):
             import sillas
             sillas.poner(t, objs, cams, X)                                    # (24 dic) qué silla es, mirando a la vez las de la misma mesa
         except Exception as e_: t.log(f"sillas: {e_}")
+    if CFG.get("inclinados", True):                                          # (25 dic, Pol) el pupitre y el secreter: la tapa inclinada
+        try:
+            import inclinados
+            inclinados.poner(t, objs, cams, X, N)
+        except Exception as e_: t.log(f"tapas inclinadas: {e_}")
     if CFG.get("lamparas_estilo", True):
         try: las_que_cuelgan(t, objs, H)
         except Exception as e_: t.log(f"lámparas que cuelgan: {e_}")
@@ -1806,7 +1816,7 @@ def ejecutar(t, esc, cams, crudo):
             if o.get("rumbos") and tp in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and o["frente"] != cara_frente(b, B): t.log(f"{o.get('nombre')}: por la pared miraría a {cara_frente(b, B)}, pero en las fotos se le ve el frente en {o['frente']}")
         if o.get("estilo") and tp == "electrodomestico": continue             # ya se sabe qué es por su foto
         if tp in ESTILOS and not o.get("sin_puntos"):                         # (la mesa sin puntos ya viene con su estilo: cristal)
-            if not o.pop("_silla", False): o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
+            if not o.pop("_silla", False) and not o.get("rampa"): o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
             if o.get("estilo") is None: o.pop("estilo", None)
             if tp == "silla" and CFG.get("silla_por_partes", True) and pts(o) is not None:
                 I_ = IX[str(o["id"])]; e_ = o.get("estilo"); k_ = colores_silla(o, X[I_], C[I_].astype(float), o.get("_gan"))
@@ -1906,6 +1916,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import telas
             telas.poner(t, objs, cams, X, IX, cajas_en_foto)
+            if CFG.get("asientos", True): telas.asientos(t, objs, cams)       # (25 dic) la de las sillas de madera con el asiento tapizado
         except Exception as e_: t.log(f"telas: {e_}")
     MA_ = [o for o in objs if o.get("con_marco")]
     for o in MA_:                                                             # muebles leídos hoja a hoja: el cuerpo es del color de sus hojas
@@ -2060,6 +2071,11 @@ def ejecutar(t, esc, cams, crudo):
             if CFG.get("puerta_real", True):
                 try:
                     import puertas
+                    if CFG.get("puerta_cantos", True):                        # (25 dic) la hoja, de canto a canto
+                        i0, v0 = en_su_sitio(q, 0.2, 220)
+                        if v0 > 0.4:
+                            j_ = int(0.2 * 220); m0 = g.ULTIMA_MASCARA[:-j_].copy(); d0, d1, dz = puertas.cantos(i0[:-j_], m0, 220, 0.2, q["u1"] - q["u0"], q["z1"])
+                            if abs(d0) + abs(d1) + abs(dz) > 0.015: t.log(f"  puerta de {q['u1'] - q['u0']:.2f} × {q['z1']:.2f} m → {q['u1'] + d1 - q['u0'] - d0:.2f} × {q['z1'] + dz:.2f}, por sus cantos"); q["u0"], q["u1"], q["z1"] = float(q["u0"] + d0), float(q["u1"] + d1), float(q["z1"] + dz)
                     im, v = en_su_sitio(q, px=220); vi_ = g.ULTIMA_MASCARA.copy() if v > 0 else np.zeros(im.shape[:2], bool)
                     fi_ = np.where(vi_.mean(1) > 0.5)[0]
                     if v > 0.4 and len(fi_) > 0.45 * len(vi_):
@@ -2228,6 +2244,14 @@ def ejecutar(t, esc, cams, crudo):
         c = w.pop("_lisa", None)
         if c: w["color_liso"] = pintura(c); w["_crudo"] = list(c)
         elif c == [] and conocidas: w["color_liso"] = [int(v) for v in np.median(conocidas, 0)]
+    if CFG.get("papel_pintado", True) and PAREDES:                            # (25 dic) papel pintado de verdad: su pieza entera, en su sitio
+        try:
+            import papel
+
+            def nitida_(n, p_):
+                w_ = next(q for q in esc["paredes"] if q["nombre"] == n); a_, b_ = np.array(w_["a"], float), np.array(w_["b"], float); L_ = float(np.hypot(*(b_ - a_))); e_ = (b_ - a_) / L_; i_, c_ = g.textura_nitida(cams, np.array([*a_, 0.0]), np.array([*e_, 0.0]), np.array([0, 0, 1.0]), L_, H, normal=np.array([e_[1], -e_[0], 0.0]), px_m=p_, max_cams=10); return i_, g.ULTIMA_MASCARA.copy() if c_ else np.zeros(i_.shape[:2], bool)
+            if papel.poner(t, esc, PAREDES, cams, nitida_, pintura): [AGUAS.pop(w["nombre"], None) for w in esc["paredes"] if w.get("papel")]
+        except Exception as e_: t.log(f"papel pintado: {e_}")
     ENC_ = {q["pared"] for q in esc.get("encimeras", [])}                    # (24 dic) en la pared de la encimera apenas asoma pintura (azulejo, un panel oscuro, sombra de los muebles): cuenta menos
     if CFG.get("repartir_pinturas", True): repartir_pinturas(esc["paredes"], lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]) * (0.3 if w["nombre"] in ENC_ else 1.0))
     RZ_ = {w["nombre"]: sum(w["_crudo"]) / max(1.0, sum(esc["techo"]["_medido"])) for w in esc["paredes"] if w.get("_crudo")} if LUZ_TECHO[0] is not None else {}
