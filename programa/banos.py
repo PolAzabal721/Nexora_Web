@@ -20,6 +20,9 @@ TAPA = {"mampara": ["a bathtub with a glass shower screen"], "cortina": ["a bath
 FALDON = {"liso": ["a plain white bath side panel"], "azulejo": ["a bath side panel covered with tiles"], "madera": ["a wooden bath side panel"]}
 BARRA = {"si": ["a shower head on a rail above a bathtub", "a hand shower with a hose on a tiled wall"], "no": ["a bathtub with bottles on its edge", "a shower curtain", "a plain tiled wall", "a bathtub tap"]}
 DUCHA = {"ducha": ["a glass shower enclosure", "a shower cubicle with glass doors", "a walk-in shower with a glass screen"], "otra": ["a bathtub with a glass screen", "a bathtub"], "no": ["a window", "a mirror on a wall", "a glass door to another room", "a tiled wall", "a radiator", "a cabinet"]}
+TAPA_WC = [{"abierta": ["a toilet with the lid up, showing the bowl", "an open toilet"], "cerrada": ["a toilet with the lid down", "a closed toilet seat"]}, {"abierta": ["an open toilet with the lid raised", "looking into a toilet bowl"], "cerrada": ["a toilet with its white lid closed"]}]      # (25 dic) uno de cada cinco la tiene levantada
+FORMA_WC = {"cuadrada": ["a square toilet seat", "a toilet with a rectangular lid"], "redonda": ["a round toilet seat", "an oval toilet lid"]}
+FORMA_LAVABO = {"recto": ["a rectangular ceramic washbasin covering the whole top of a small cabinet", "a slim white rectangular basin on a bathroom cabinet"], "redondo": ["a white ceramic basin with a curved rounded front on a bathroom cabinet", "a semi-recessed round basin sticking out of a bathroom cabinet"], "cuenco": ["a bowl shaped basin standing on top of a counter", "a countertop vessel sink"], "encimera": ["a basin inset in a wooden or stone countertop", "a countertop with a drop-in sink"]}
 EJE = {"y0": (1.0, 0.0), "y1": (-1.0, 0.0), "x0": (0.0, -1.0), "x1": (0.0, 1.0)}      # hacia dónde cae el eje x del modelo (de frente, a la derecha), en los ejes de la caja, según a qué lado mire
 SALE = {"y0": (0.0, -1.0), "y1": (0.0, 1.0), "x0": (-1.0, 0.0), "x1": (1.0, 0.0)}
 
@@ -190,6 +193,38 @@ def _bajo(X, o, fr, x=0.13, y=(0.07, 0.32), z=(0.10, 0.50)):
     c0, ex, ey, W, F = marco(o, fr); q = X[:, :2] - c0; u, v = q @ ex, F - q @ ey; return int(((np.abs(u) < x) & (v > y[0]) & (v < y[1]) & (X[:, 2] > z[0]) & (X[:, 2] < z[1])).sum())
 
 
+def sobre_su_mueble(t, esc, o, X):
+    """(25 dic) la loza tapa el mueble entero: tan ancha como él y un dedo más, pegada a la pared y con el borde a su altura; el mueble acaba justo debajo"""
+    m = next((q for q in esc["objetos"] if q["id"] == o.get("mueble")), None)
+    if m is None: return
+    fr = m.get("frente", o.get("frente", "y0")); c0, ex, ey, W, F = marco(m, fr); b = o["caja"]
+    if W > 0.46: return                                                       # un mueble de más de noventa: la loza no lo tapa
+    z = borde_de(X, dict(m["caja"], sx=m["caja"]["sx"] + 0.06, sy=m["caja"]["sy"] + 0.06), max(0.70, m["caja"]["z1"] - 0.03), 0.99); zt = float(np.clip(z if z is not None else max(m["caja"]["z1"] + 0.04, min(b["z1"], 0.88)), 0.74, 0.98)); re = o["forma_lavabo"] == "recto"
+    w, f = W + 0.012, max(F + 0.008, 0.0 if re else min(0.23, F + 0.06)); c = c0 + ey * (F - f); o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=2 * w, sy=2 * f, yaw=float(math.atan2(ex[1], ex[0])), z0=zt - 0.15, z1=zt); o["frente"] = "y0"; al = 0.045 if re else 0.105; o["alto_loza"] = al
+    m["caja"]["z1"] = float(min(m["caja"]["z1"], zt - al + 0.012)) if m["caja"]["z1"] > zt - al else float(zt - al + 0.004); t.log(f"  la loza tapa el mueble: {2 * w:.2f} × {2 * f:.2f} m, con el borde a {zt:.2f} m" + ("" if z is not None else " (supuesto)"))
+
+
+def hondo_taza(X, o, fr):
+    """(25 dic) cuánto baja el centro de la taza por debajo de su borde: con la tapa cerrada, nada; abierta, un palmo → metros, o None si casi no hay puntos"""
+    if X is None: return None
+    c0, ex, ey, W, F = marco(o, fr); q = X[:, :2] - c0; u, v, z = q @ ex, q @ ey + F, X[:, 2]; ce = (np.abs(u) < 0.09) & (v > 0.12) & (v < 0.32) & (z > 0.05) & (z < 0.62); bo = (np.abs(u) < 0.17) & (v > 0.02) & (v < 0.40) & (z > 0.25) & (z < 0.60)
+    return float(np.percentile(z[bo], 85) - np.median(z[ce])) if ce.sum() >= 40 and bo.sum() >= 60 else None
+
+
+def tapa_abierta(a, b, h):
+    """a, b: lo que dicen las dos preguntas a las fotos; h: hondo_taza. En 31 inodoros mirados a mano, las fotos solas aciertan 25; con lo que baja la nube, 29"""
+    if h is not None and h > 0.13: return b > 0.5
+    return b > 0.80 and a > 0.5 and (h is None or h > 0.04)
+
+
+def borde_de(X, b, z0=0.70, z1=1.0):
+    """a qué altura está el borde de la loza: donde más puntos hay en llano sobre su planta → metros o None"""
+    if X is None: return None
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; m = (np.abs(d @ [c, s]) < b["sx"] / 2) & (np.abs(d @ [-s, c]) < b["sy"] / 2) & (X[:, 2] > z0) & (X[:, 2] < z1)
+    if m.sum() < 80: return None
+    h, e = np.histogram(X[m, 2], bins=np.arange(z0, z1 + 0.005, 0.01)); h = np.convolve(h, [1, 1, 1], "same"); i = int(h.argmax()); return float(e[i] + 0.005) if h[i] > 0.12 * m.sum() else None
+
+
 def poner(t, esc, cams, detectar, X=None):
     """completa las piezas de baño de esc["objetos"] y añade la ducha si la hay. X: los puntos de la nube"""
     L = [o for o in esc["objetos"] if o["tipo"] in ("inodoro", "lavabo", "banera") and not o.get("encastrado") and o.get("estilo") != "fregadero"]; cerca = lambda o, q: math.hypot(o["caja"]["cx"] - q["caja"]["cx"], o["caja"]["cy"] - q["caja"]["cy"])
@@ -202,10 +237,18 @@ def poner(t, esc, cams, detectar, X=None):
             if n and (n["oculta"] > float(CFG.get("cisterna_oculta", 0.68)) and (k is None or k < 150) or n["oculta"] > 0.55 and k is not None and k < 15):
                 o["estilo"] = "oculta"; m = _notas(_fotos(cams, dict(b, z1=0.5), 0.15), COLGADO); o["colgado"] = bool(m and m["si"] > 0.4)
             if n: t.log(f"inodoro: cisterna {'metida en la pared' if o.get('estilo') == 'oculta' else 'a la vista'} ({n['oculta']:.2f}; {k} puntos donde iría)" + (", colgado" if o.get("colgado") else ""))
+            if CFG.get("inodoro_como_es", True):                              # (25 dic) la tapa, como esté, y su forma
+                F_ = _fotos(cams, dict(b, z1=0.9))
+                if F_: a_, b_, c_, h_ = _notas(F_, TAPA_WC[0])["abierta"], _notas(F_, TAPA_WC[1])["abierta"], _notas(F_, FORMA_WC)["cuadrada"], hondo_taza(X, o, o.get("frente", "y0")); o["tapa_wc"] = "abierta" if tapa_abierta(a_, b_, h_) else "cerrada"; o["forma_wc"] = "cuadrada" if c_ > 0.72 else "redonda"; t.log(f"  tapa {o['tapa_wc']} ({a_:.2f}, {b_:.2f}; el centro, {'sin puntos' if h_ is None else format(100 * h_, '.0f') + ' cm por debajo del borde'}), forma {o['forma_wc']} ({c_:.2f})")
         elif o["tipo"] == "lavabo":
+            if CFG.get("lavabo_de_loza", True):                               # (25 dic) de loza y de una pieza: con el frente recto o con barriga
+                F_ = _fotos(cams, dict(b, z0=b["z1"] - 0.12, z1=b["z1"] + 0.10), 0.22); n = _notas(F_, FORMA_LAVABO); o["forma_lavabo"] = "redondo" if not n else "recto" if n["recto"] > n["redondo"] else "redondo"
+                if n and o.get("sobre") and n["encimera"] > 0.45: o.pop("forma_lavabo")      # metido en una encimera de madera o de piedra: ese no tapa el mueble
+                if n: t.log("lavabo de loza: " + ", ".join(f"{k_} {v_:.2f}" for k_, v_ in n.items()))
             if o.get("sobre"):
                 n = _notas(_fotos(cams, dict(b, z0=b["z1"] - 0.10, z1=b["z1"] + 0.18), 0.15), CUENCO)
                 if n and n["si"] > 0.62: o["estilo"] = "cuenco"; t.log(f"lavabo de cuenco, encima de su mueble ({n['si']:.2f})")
+                if o.get("forma_lavabo") and o.get("estilo") != "cuenco": sobre_su_mueble(t, esc, o, X)
                 continue
             D = a_la_pared(o, esc["paredes"]); at = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}; de = min(D, key=D.get)
             if D[de] < 0.35: o["frente"] = at[de]                             # la pared, detrás

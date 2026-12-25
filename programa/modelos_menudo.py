@@ -321,7 +321,7 @@ def menudo(k, d):
     """las piezas de una cosa pequeña, o None si no es de aquí"""
     nm = f"cosa{k}"; w, h, f = d["an"] / 2, d["al"], d["fo"] / 2
     if d.get("bulto") and d.get("img"): return inflado(nm, w, h, f, d)
-    if d.get("perfil") and d["tipo"] not in ("jarra",): return torneado(nm, w, h, d)
+    if d.get("perfil") and d["tipo"] not in ("jarra", "planta"): return torneado(nm, w, h, d)
     q = MENUDO.get(d.get("forma") or d["tipo"]); return q(nm, w, h, f, d) if q else None
 
 

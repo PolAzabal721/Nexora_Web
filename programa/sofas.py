@@ -66,7 +66,7 @@ PATAS = {"torneadas": ["a sofa with turned wooden legs", "a sofa with carved woo
 
 # (24 dic) una butaca suelta: qué modelo es (los dibuja modelos_sillones.py). «cubo», «relax», «rollo» y «chester» se dibujan como un sofá de una plaza
 SILLON = {"cubo": ["a boxy armchair with thick straight arms", "a square club armchair with wide arms"], "curvo": ["a slim armchair with a high back, thin curved arms and tapered wooden legs", "a small fabric armchair with slender arms and wooden legs"],
-          "orejero": ["a wingback armchair", "a wing chair with a very high back"], "barril": ["a round tub chair", "a barrel armchair with a curved back that wraps around"], "madera": ["an armchair with exposed wooden arms and a wooden frame", "a mid-century lounge chair with wooden armrests"],
+          "orejero": ["a wingback armchair", "a wing chair with a very high back"], "barril": ["a round tub chair", "a barrel armchair with a curved back that wraps around"], "concha": ["a velvet shell armchair with a scalloped back and thin metal legs", "an accent chair with a petal shaped channel back"], "madera": ["an armchair with exposed wooden arms and a wooden frame", "a mid-century lounge chair with wooden armrests"],
           "laminado": ["a bentwood lounge chair with a long cushion", "a cantilever armchair made of bent plywood"], "relax": ["an overstuffed recliner armchair", "a bulky leather recliner"], "rollo": ["a traditional armchair with rolled arms and a skirt"], "chester": ["a chesterfield armchair with button tufting"]}
 SIN_MODELO = ("cubo", "relax", "rollo", "chester")
 
@@ -86,6 +86,7 @@ def estilo(t, o, cams, X):
     if o["tipo"] == "sillon" and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.24 and not o.get("partes") and CFG.get("sillon_clase", True):
         n = plantas._notas(M, F, SILLON); k = clase_sillon(n); t.log(f"{o.get('nombre')}: butaca {k or 'de cojines'} ({', '.join(f'{x} {v:.2f}' for x, v in sorted(n.items(), key=lambda z: -z[1])[:3])})")
         if k: o["sillon_clase"] = k
+        if k == "concha": q_ = plantas._notas(M, F, {"dorado": ["a chair with thin gold metal legs", "a chair with brass legs"], "negro": ["a chair with thin black metal legs"], "madera": ["a chair with wooden legs"]}); o["patas_de"] = max(q_, key=q_.get)
     a, b = plantas._notas(M, F, n_(ESTILO)), plantas._notas(M, F, n_(PATAS)); k = max(a, key=a.get); q = max(b, key=b.get)
     if k in ("mullido", "recto") and a["rollo"] > 0.30 and b["torneadas"] > 0.35: k = "rollo"                # patas torneadas y brazos que podrían ser de rollo: el inglés de siempre
     if k == "mullido" and o.get("material") != "piel" and a["recto"] > 0.8 * a["mullido"]: k = "recto"      # de tela y casi empatados: los de tela modernos son rectos; los mullidos de verdad se ven clarísimos

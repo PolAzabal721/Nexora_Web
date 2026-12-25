@@ -79,3 +79,39 @@ def radiadores(t, esc, cams, D):
         if ya: continue
         objs.append(dict(id=max([o["id"] for o in objs] + [-1]) + 1, tipo="radiador", nombre="radiador", confianza=round(float(G["voto"]), 2), detecciones=int(G["veces"]), puntos=0, sin_puntos=True, desde_fotos=True, color=[238, 237, 233], texturas={}, caja=dict(cx=float(c[0]), cy=float(c[1]), sx=float(u1 - u0), sy=0.10, yaw=float(math.atan2(e[1], e[0])), z0=float(z0), z1=float(z1)))); n += 1; t.log(f"radiador visto foto a foto: {u1 - u0:.2f} m de largo, de {z0:.2f} a {z1:.2f}, en {w['nombre']} ({G['veces']} fotos, {G['voto']:.2f})")
     return n
+
+
+def _recortes(cams, G, n=3, mas=0.45):
+    """la cosa, recortada y derecha, en las fotos que la ven más grande"""
+    import os
+    from PIL import Image
+    F = []
+    for q in sorted([q for q in G["L"] if not q["corte"]], key=lambda q: -(q["a"][2] - q["a"][0]) * (q["a"][3] - q["a"][1]))[:n]:
+        c = cams[q["foto"]]; im = np.rot90(np.asarray(Image.open(os.path.join(getattr(c, "dir_crudas", None) or c.dir_fotos, c.nombre)).convert("RGB")), ve.giro(c)); h, w = im.shape[:2]; x0, y0, x1, y1 = q["a"]; m = mas * max(x1 - x0, y1 - y0) + 3
+        z = im[int(max(0, y0 - m)):int(min(h, y1 + m)), int(max(0, x0 - m)):int(min(w, x1 + m))]
+        if min(z.shape[:2]) > 8: k = max(1.0, 200 / max(z.shape[:2])); i = Image.fromarray(np.ascontiguousarray(z)); F.append(i.resize((int(i.width * k), int(i.height * k)), Image.BICUBIC))
+    return F
+
+
+def enchufes(t, esc, cams, D, tapas=None, notas=None):
+    """(25 dic) los enchufes y los interruptores que se ven en las fotos y no se pusieron (se buscaban en 12 fotos) → cuántos. En 23 casas se ven 38 en quince de ellas"""
+    n = 0; dicho = []; H = float(esc["medidas"]["alto"]); QUE = {"interruptor": ["a light switch on a wall", "a white rocker light switch"], "enchufe": ["an electrical wall socket", "a power outlet on a wall", "a double plug socket"], "nada": ["a plain painted wall", "a door handle", "a thermostat", "a piece of paper", "a power strip on the floor", "a plug adapter"]}
+    for G in menudo.agrupar(cams, D, clases={"Power outlet"}):
+        if G["veces"] < 3 or G["voto"] < 0.45: continue
+        r = _pared_de(esc, G["X"], 0.14)
+        if r is None: continue
+        w, d, u = r; q = en_su_pared(cams, G, w); an, al = (q[1] - q[0], q[3] - q[2]) if q else (G["an"], G["al"]); u, z = ((q[0] + q[1]) / 2, (q[2] + q[3]) / 2) if q else (u, float(G["X"][2]))
+        if not (0.045 < an < 0.42 and 0.045 < al < 0.20) or not 0.06 < z < min(1.9, H - 0.3): continue
+        if any(abs(o["u"] - u) < 0.5 * (o.get("an", 0.1) + an) + 0.04 and abs(o["z"] - z) < 0.5 * (o.get("al", 0.1) + al) + 0.05 for o in w.get("detalles") or []): continue
+        if any(a - 0.02 < u < b + 0.02 and c - 0.02 < z < e_ + 0.02 for a, b, c, e_ in (tapas or {}).get(w["nombre"], [])): continue
+        if notas is None:
+            import plantas
+            F = _recortes(cams, G)
+            if not F: continue
+            p = plantas._notas(ve._siglip(), F, QUE)
+        else: p = notas(G)
+        k = max(p, key=p.get)
+        if k == "nada" or p[k] < 0.45: continue
+        w.setdefault("detalles", []).append(dict(que=k, u=round(float(u), 3), z=round(float(z), 3), an=round(float(np.clip(an, 0.075, 0.16 if k == "interruptor" else 0.30)), 3), al=round(float(np.clip(al, 0.075, 0.125)), 3), color=[238, 237, 233], visto=int(G["veces"]))); n += 1; dicho.append(f"{k} en {w['nombre']} a {z:.2f} m ({G['veces']} fotos, {p[k]:.2f})")
+    if n: t.log("enchufes e interruptores vistos foto a foto: " + "; ".join(dicho))
+    return n

@@ -4,6 +4,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 import etapa_colmap as ec
+from comun import CFG
 
 ULTIMA_MASCARA = None
 
@@ -228,6 +229,10 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
         pun = E
     pun = sorted(pun, key=lambda x: -x[0])[:max_cams * 3]; nit = [_detalle(c.imagen()) for _, c in pun]; m = np.median(nit) + 1e-6
     for p, n in zip(pun, nit): p[0] *= min(1.6, (n / m)) ** 0.5
+    if CFG.get("sin_quemar", True):                                           # (25 dic) de dos fotos igual de buenas, la que no tiene esa superficie quemada por la ventana: sin color ni dibujo que copiar, una colcha rosada estampada salía blanca y lisa
+        for p in pun:
+            u, v, z = p[1].proyectar(Xs); k = (z > 0.1) & (u >= 0) & (v >= 0) & (u < p[1].w - 1) & (v < p[1].h - 1)
+            if k.sum() > 20: im_ = p[1].imagen(); p[0] *= max(0.05, 1 - float((im_[(v[k] * im_.shape[0] / p[1].h).astype(int), (u[k] * im_.shape[1] / p[1].w).astype(int)].min(1) > 243).mean())) ** 2
     pun.sort(key=lambda x: -x[0]); acc = np.zeros((len(X), 3), np.float32); pes = np.zeros(len(X), np.float32)
     XX = X.reshape(H, W, 3); AC, PE = acc.reshape(H, W, 3), pes.reshape(H, W); P_ = 16; J, I = np.unique(np.r_[np.arange(0, H, P_), H - 1]), np.unique(np.r_[np.arange(0, W, P_), W - 1])
     for _, c in pun[:max_cams]:

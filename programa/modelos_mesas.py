@@ -11,6 +11,10 @@ def puf(o, ex, ey, z0, z1):
 def reposapies(o, ex, ey, z0, z1):
     """escabel: cojín tapizado sobre un bastidor de madera con cuatro patas"""
     nm = f"obj{o['id']}"; H = max(0.24, z1); g_ = min(0.11, 0.32 * H); T_ = tejido(o, nm, o["color"]); MA = acabado(nm + "_patas", o.get("color_patas") or (178, 134, 86), madera=True); zb = H - g_
+    if o.get("redonda"):                                                      # (25 dic) redondo: el cojín torneado, más gordo, sobre un aro, y cuatro patas abiertas
+        R = (ex + ey) / 2; g_ = min(0.20, 0.52 * H); zb = H - g_; q = torno(nm + "_asiento", [(0, 0), (R - 0.018, 0), (R - 0.004, 0.012), (R, 0.035), (R, g_ - 0.050), (R - 0.006, g_ - 0.026), (R - 0.026, g_ - 0.009), (R * 0.72, g_ - 0.002), (R * 0.4, g_ + 0.004), (0, g_ + 0.006)], T_, c=(0, 0, zb), seg=96); q.scale = (ex / R, ey / R, 1)
+        P = [q, torno(nm + "_aro", [(0, 0), (R - 0.030, 0), (R - 0.026, 0.004), (R - 0.026, 0.020), (0, 0.020)], MA, c=(0, 0, zb - 0.018), seg=72)]
+        return P + [cil(nm + "_pata", (math.cos(a) * R * 0.62, math.sin(a) * R * 0.62, zb - 0.016), (math.cos(a) * R * 0.84, math.sin(a) * R * 0.84, 0.0), 0.015, MA, r1=0.010, seg=20) for a in (0.785, 2.356, 3.927, 5.498)]
     P = cojin_cosido(nm + "_asiento", -ex, ex, -ey, ey, zb, H - 0.014, T_, r=0.024, abomba=0.016, lado=0.006, vivo=T_, arruga=0.0025, semilla=o["id"])
     for s in (-1, 1): P += [caja(nm + "_larguero", -ex + 0.03, ex - 0.03, s * (ey - 0.035) - 0.011, s * (ey - 0.035) + 0.011, zb - 0.046, zb - 0.002, MA, bev=0.004), caja(nm + "_travesano", s * (ex - 0.041) - 0.011, s * (ex - 0.041) + 0.011, -ey + 0.046, ey - 0.046, zb - 0.040, zb - 0.004, MA, bev=0.004)]
     return P + [cil(nm + "_pata", (sx * (ex - 0.042), sy * (ey - 0.036), zb - 0.004), (sx * (ex - 0.018), sy * (ey - 0.014), 0.0), 0.017, MA, r1=0.012, seg=20) for sx in (-1, 1) for sy in (-1, 1)]
@@ -18,11 +22,11 @@ def reposapies(o, ex, ey, z0, z1):
 
 def con_mantel(o, ex, ey, z0, z1):
     """la mesa con el mantel puesto: cae unos 22 cm por los lados, con sus pliegues, y las patas asoman debajo"""
-    nm = f"obj{o['id']}"; c = o.get("color_tablero") or o["color"]; T_ = mat(nm + "_mantel", c, rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.35, pbr_normal=0.35); MA = acabado(nm + "_p", o.get("color_patas") or [96, 66, 44]); cae = min(0.24, 0.35 * z1); P = []
+    nm = f"obj{o['id']}"; c = o.get("color_tablero") or o["color"]; T_ = mat(nm + "_mantel", c, rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.35, pbr_normal=0.35); MA = acabado(nm + "_p", o.get("color_patas") or [96, 66, 44]); cae = min(0.24, 0.35 * z1); P = []; mx, my = meter_patas(o, ex, ey, 0.10)
     for sx in (-1, 1):
-        for sy in (-1, 1): P.append(caja(nm + "_pata", sx * (ex - 0.10) - 0.032, sx * (ex - 0.10) + 0.032, sy * (ey - 0.10) - 0.032, sy * (ey - 0.10) + 0.032, 0.0, z1 - 0.03, MA, bev=0.004))
-    P.append(caja(nm + "_tabla", -ex + 0.012, ex - 0.012, -ey + 0.012, ey - 0.012, z1 - 0.028, z1 - 0.004, MA, bev=0.003))
-    C = _contorno(ex, ey, 0.03, 7); L = [0.0]
+        for sy in (-1, 1): P.append(caja(nm + "_pata", sx * (ex - mx) - 0.032, sx * (ex - mx) + 0.032, sy * (ey - my) - 0.032, sy * (ey - my) + 0.032, 0.0, z1 - 0.03, MA, bev=0.004))
+    P.append(tablero(o, nm + "_tabla", ex - 0.012, ey - 0.012, z1 - 0.028, z1 - 0.004, MA, bev=0.003))
+    C = contorno_tapa(o, ex, ey) if o.get("tapa_forma") else _contorno(ex, ey, 0.03, 7); L = [0.0]
     for a, b in zip(C, C[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
     Q = []; tot = L[-1] + math.hypot(C[0][0] - C[-1][0], C[0][1] - C[-1][1]); n = max(120, int(tot / 0.02)); k = 0      # el borde, a puntos seguidos cada 2 cm
     C2, L2 = C + [C[0]], L + [tot]
@@ -34,7 +38,7 @@ def con_mantel(o, ex, ey, z0, z1):
     for j in range(nl + 1):
         t = j / nl
         for x, y, nx, ny, s in Q:
-            esq = min(1.0, max(0.0, (abs(x) - (ex - 0.10)) / 0.10)) * min(1.0, max(0.0, (abs(y) - (ey - 0.10)) / 0.10)); on = (0.35 + 0.4 * math.sin(s * 2.1 + fa[0])) * math.sin(s * 2 * math.pi / 0.21 + fa[1]) + 0.35 * math.sin(s * 2 * math.pi / 0.093 + fa[2]); e = 0.005 + t ** 1.2 * (0.024 * on + 0.024 + 0.05 * esq)
+            esq = 0.0 if float(o.get("esquina_r") or 0) > 0.12 or o.get("tapa_forma") == "ovalada" else min(1.0, max(0.0, (abs(x) - (ex - 0.10)) / 0.10)) * min(1.0, max(0.0, (abs(y) - (ey - 0.10)) / 0.10)); on = (0.35 + 0.4 * math.sin(s * 2.1 + fa[0])) * math.sin(s * 2 * math.pi / 0.21 + fa[1]) + 0.35 * math.sin(s * 2 * math.pi / 0.093 + fa[2]); e = 0.005 + t ** 1.2 * (0.024 * on + 0.024 + 0.05 * esq)
             vs.append((x + gi * nx * e, y + gi * ny * e, z1 + 0.002 - 0.004 * min(1, t * 9) - cae * t * (1 + 0.10 * esq)))
     for j in range(nl):
         for i in range(n): i2 = (i + 1) % n; fs.append((j * n + i, j * n + i2, (j + 1) * n + i2, (j + 1) * n + i))

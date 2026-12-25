@@ -6,6 +6,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 import geometria as g
+from comun import CFG
 
 PASO = 0.30
 PARCHE = {"azulejo": ["a wall covered with ceramic tiles and grout lines", "white bathroom wall tiles", "a tiled shower wall", "glossy square wall tiles"], "pintura": ["a plain painted wall", "a smooth wall without tiles", "a wall and a ceiling corner"],
@@ -111,7 +112,10 @@ def poner(t, esc, cams, M=None, PX=250):
         E = E.reshape(nz, nu); Q[w["nombre"]] = (w, E, hay, decidir(E, H))
     si = {n: q for n, q in Q.items() if q[3]}
     t.log("azulejo palmo a palmo: " + ", ".join(f"{n} {int((q[1] > 0).sum())} sí, {int((q[1] < 0).sum())} pintura de {q[2]}" for n, q in Q.items() if q[2]))
-    if not si or sum(q[3]["si"] for q in si.values()) < 7: return 0
+    if not si or sum(q[3]["si"] for q in si.values()) < 7:                    # (25 dic) de cerca y sin luz, un azulejo grande y mate parece pintura: se le buscan las juntas
+        if not bano or not CFG.get("azulejo_por_juntas", True): return 0
+        import azulejo_dibujo
+        os.makedirs(t.ruta("texturas"), exist_ok=True); return azulejo_dibujo.poner(t, esc, cams, {}, H)
     z1 = float(np.average([q[3]["z1"] for q in si.values()], weights=[q[3]["si"] for q in si.values()])); z1 = H if z1 > 0.88 else z1 * H
     for n, (w, E, hay, r) in Q.items():                                       # en un baño, la pared que no se ve (o casi) va como las demás
         if r is None and bano and (E < 0).sum() == 0 and len(si) >= 2: si[n] = (w, E, hay, dict(u0=0.0, u1=1.0, z1=z1 / H, si=0, no=0))
@@ -141,4 +145,10 @@ def poner(t, esc, cams, M=None, PX=250):
     os.makedirs(t.ruta("texturas"), exist_ok=True); Image.fromarray(pieza_lisa(c, ju, an, al)).save(t.ruta("texturas", "alicatado_liso.png"))
     for n, (w, E, hay, r) in si.items():
         L = _pared(w)[3]; w["alicatado"] = dict(img="alicatado_liso.png", ancho=float(an), alto=float(al), pieza=[float(an), float(al)], color=c, junta=ju, clase="azulejo", lisa=True, u0=round(r["u0"] * L, 3), u1=round(r["u1"] * L, 3), z1=round(z1, 3), fu=0.0, fz=0.0, sh=0.0, por_fotos=True)
-    t.log(f"azulejo visto en las fotos: {len(si)} paredes, hasta {z1:.2f} m; pieza de {100 * an:.0f} × {100 * al:.0f} cm ({'medida' if all(medido) else 'medida a medias' if any(medido) else 'la corriente: no se le ven bien las juntas'}, {nota:.2f}), {k} ({cs[k]:.2f}) {c}"); return len(si)
+    t.log(f"azulejo visto en las fotos: {len(si)} paredes, hasta {z1:.2f} m; pieza de {100 * an:.0f} × {100 * al:.0f} cm ({'medida' if all(medido) else 'medida a medias' if any(medido) else 'la corriente: no se le ven bien las juntas'}, {nota:.2f}), {k} ({cs[k]:.2f}) {c}")
+    if CFG.get("azulejo_con_dibujo", True):                                   # (25 dic) las juntas, buscadas en todas las paredes a la vez; y si las piezas no son todas iguales (columnas de dos colores, una cenefa, mariposas), la pared pieza a pieza
+        try:
+            import azulejo_dibujo
+            azulejo_dibujo.poner(t, esc, cams, {n: (q[0], q[1]) for n, q in si.items()}, z1)
+        except Exception as e_: t.log(f"azulejo con dibujo: {type(e_).__name__} {e_}")
+    return sum(1 for w in W if w.get("alicatado"))

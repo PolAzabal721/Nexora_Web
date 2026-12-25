@@ -44,3 +44,11 @@ def test_las_fotos_votan_donde_esta_la_alfombra():
     for i in range(6):
         c = camara((0.6 + 0.5 * i, -0.6, 1.6), (2.0, 1.5, 0.0), i); yy, xx = np.mgrid[:H, :W]; d = np.stack([(xx + .5 - c.cx) / c.fx, (yy + .5 - c.cy) / c.fy, np.ones(xx.shape)], -1) @ np.asarray(c.R); t = -c.C[2] / np.where(d[..., 2] > -1e-6, -1e-6, d[..., 2]); P = c.C + d * t[..., None]; u, v = (P[..., 0] - 2) * math.cos(g_) + (P[..., 1] - 1.5) * math.sin(g_), -(P[..., 0] - 2) * math.sin(g_) + (P[..., 1] - 1.5) * math.cos(g_); M = (np.abs(u) < 0.85) & (np.abs(v) < 0.55) & (d[..., 2] < 0); c.profundidad = lambda D=np.where(d[..., 2] < 0, t, 0).astype(np.float32): D; cams.append(c); S.append((i, M))
     P, N = av.votar(cams, B, S); F = av.figuras(P, N, B, 12.0); assert len(F) == 1, F; q = F[0]; assert abs(q["cx"] - 2) < 0.05 and abs(q["cy"] - 1.5) < 0.05 and abs(q["an"] - 1.7) < 0.12 and abs(q["al"] - 1.1) < 0.12 and abs(q["giro"] - 20) < 4 and not q["redonda"], q
+
+
+def test_rayas_de_la_moqueta_no_son_tablas():
+    """45662884: rayas de 10 cm a 99°, flojas, en una moqueta clara; y las de verdad de 41159465 y 44358693"""
+    import suelos
+    assert not suelos.tablas_creibles(dict(ancho=0.10, giro=99.0, fuerza=0.10), dict(moqueta=0.45, tarima=0.20, vinilo=0.13, baldosa=0.11))
+    assert suelos.tablas_creibles(dict(ancho=0.085, giro=3.0, fuerza=0.148), dict(tarima=0.96, espiga=0.03)) and suelos.tablas_creibles(dict(ancho=0.078, giro=0.0, fuerza=0.145), dict(moqueta=0.6, tarima=0.2))
+    assert suelos.tablas_creibles(dict(ancho=0.12, giro=90.0, fuerza=0.09), dict(tarima=0.7, moqueta=0.1))

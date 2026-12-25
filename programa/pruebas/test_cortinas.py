@@ -39,3 +39,10 @@ def test_la_pareja_cuelga_de_una_sola_barra():
     s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "modelos_casa.py"), encoding="utf8").read(); d = dict(math=math); exec(s[s.index("def barras_de_cortina"):s.index("def cortina_tela")], d); c = lambda x, y, yaw=0.0, z1=2.1: dict(tipo="cortina", caja=dict(cx=x, cy=y, sx=.4, sy=.1, yaw=yaw, z0=0, z1=z1))
     O = [c(0, 0), c(1.5, .02), c(5, 0), c(0, 3)]; d["barras_de_cortina"](O); assert O[1]["barra"] is False and abs(O[0]["barra"][0] + .28) < 1e-6 and abs(O[0]["barra"][1] - 1.78) < 1e-6 and O[2]["barra"] == O[3]["barra"]
     O = [c(0, 0, math.pi / 2), c(0, 1.4, math.pi / 2)]; d["barras_de_cortina"](O); assert O[1]["barra"] is False and abs(O[0]["barra"][1] - 1.68) < 1e-6
+
+
+def test_unas_lamas_grises_no_son_azules():
+    n = {k: 0.0 for k in cortinas.CLARO}; g = cortinas.sin_azul([153, 225, 246], {**n, "grey": .5, "light grey": .3, "blue": .05}); assert max(g) - min(g) < 20      # el azul de la calle, fuera
+    assert cortinas.sin_azul([90, 120, 180], {**n, "blue": .8, "grey": .1}) == [90, 120, 180] and cortinas.sin_azul([200, 190, 170], {**n, "white": .9}) == [200, 190, 170]      # una azul de verdad, y una crema, como están
+
+

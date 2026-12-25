@@ -80,7 +80,60 @@ def acabados(t, objs, cams, X, notas=None):
             k = COSA_EN.get(o.get("estilo"), "home appliance"); p = plantas._notas(ve._siglip(), F, {a: [q.format(k) for q in L] for a, L in ACABADO.items()})
         else: p = notas(o)
         a = max(p, key=p.get); c = o.get("color") or [150, 150, 150]; l = sum(c[:3]) / 3; o["acabado_ve"] = {k_: round(float(v), 2) for k_, v in p.items()}
-        if a == "color" or p[a] < (0.50 if a == "blanco" else 0.60): continue      # en 17 aparatos de ocho casas, los once que pasan de aquí están bien
+        sombra = a == "blanco" and p[a] > 0.38 and p["acero"] < 0.12 and max(c[:3]) - min(c[:3]) < 25      # (25 dic) gris sin una pizca de acero: blanco a la sombra (la lavadora de carga por arriba de 47331696)
+        if a == "color" or p[a] < (0.50 if a == "blanco" else 0.60) and not sombra: continue      # en 17 aparatos de ocho casas, los once que pasan de aquí están bien
         if a == "blanco" and l < 212 or a == "acero" and (l > 205 or l < 120) or a == "negro" and l > 85: o["color"] = list(TONO[a]); n += 1; t.log(f"{o.get('nombre')}: {a} ({p[a]:.2f}); medía {[int(v) for v in c[:3]]}")
         o["acabado"] = {"blanco": "brillo", "acero": "acero", "negro": "brillo"}[a] if not o.get("acabado") else o["acabado"]
+    return n
+
+
+CARGA = {"superior": ["a top loading washing machine", "a narrow washing machine with a lid on top and a plain flat front"], "frontal": ["a front loading washing machine with a round glass door"], "otra": ["a dishwasher", "a cabinet", "a tumble dryer with a door"]}
+
+
+def carga(t, objs, cams, X, notas=None):
+    """(25 dic) las lavadoras estrechas (40 o 45 cm) que se cargan por arriba: no llevan ojo de buey → cuántas"""
+    n = 0
+    for o in objs:
+        b = o["caja"]
+        if o["tipo"] != "electrodomestico" or o.get("estilo") != "lavadora" or min(b["sx"], b["sy"]) > 0.52 or max(b["sx"], b["sy"]) < 0.52 or b["z1"] > 1.0: continue
+        if notas is None:
+            import plantas, verificador as ve
+            F = [f[0] for f in ve.recortes(cams, o, X, n=4)]
+            if not F: continue
+            p = plantas._notas(ve._siglip(), F, CARGA)
+        else: p = notas(o)
+        t.log(f"{o.get('nombre')}: lavadora estrecha; " + ", ".join(f"{k} {v:.2f}" for k, v in p.items()))
+        if p["superior"] > max(0.45, p["frontal"]): o["carga"] = "superior"; o.pop("foto_aparato", None); n += 1
+    return n
+
+
+PANTALLA = {"tele": ["a small television on a table", "a computer monitor", "a tablet or a digital photo frame"], "altavoz": ["a black wireless speaker on a table", "a loudspeaker with a fabric grille", "a hifi speaker"], "otro": ["a cardboard box", "a microwave oven", "a framed picture", "a radio alarm clock"]}
+
+
+def altavoces(t, esc, cams, X, notas=None):
+    """(25 dic) una «tele» de menos de medio metro encima de una mesilla: el altavoz negro, que los dos detectores toman por una pantalla → las que son altavoz, ya quitadas de los muebles"""
+    import verificador as ve
+    F = []
+    for o in [o for o in esc["objetos"] if o["tipo"] == "tele" and max(o["caja"]["sx"], o["caja"]["sy"]) < 0.55 and o["caja"]["z1"] - o["caja"]["z0"] < 0.45]:
+        if notas is None:
+            import plantas
+            f = [q[0] for q in ve.recortes(cams, o, X, n=4)]
+            if not f: continue
+            p = plantas._notas(ve._siglip(), f, PANTALLA)
+        else: p = notas(o)
+        t.log(f"{o.get('nombre')} de {max(o['caja']['sx'], o['caja']['sy']):.2f} m: " + ", ".join(f"{k} {v:.2f}" for k, v in sorted(p.items(), key=lambda z: -z[1])))
+        if p["altavoz"] > 0.55: esc["objetos"].remove(o); F.append(o)
+    return F
+
+
+def poner_altavoces(t, esc, cams, F):
+    """y se ponen en su mueble, mirando a la habitación"""
+    import cosas
+    n = 0; C = np.median([c.C[:2] for c in cams], 0) if cams else np.zeros(2)
+    for o in F:
+        b = o["caja"]; an, fo, yaw = (b["sx"], b["sy"], b["yaw"]) if b["sx"] >= b["sy"] else (b["sy"], b["sx"], b["yaw"] + math.pi / 2); p = np.array([b["cx"], b["cy"]]); S = [s for s in cosas.apoyos(esc) if abs(s["z"] - b["z0"]) < 0.12 and max(abs(cosas.local(s, p)[0]) - s["sx"] / 2, abs(cosas.local(s, p)[1]) - s["sy"] / 2) < 0.06]
+        if not S: continue
+        s = min(S, key=lambda s: abs(s["z"] - b["z0"])); v = np.array([math.sin(yaw), -math.cos(yaw)]); yaw += 0.0 if v @ (C - p) >= 0 else math.pi; L = esc.setdefault("cosas", [])
+        L[:] = [q for q in L if not (abs(q["z"] - s["z"]) < 0.05 and math.hypot(q["x"] - p[0], q["y"] - p[1]) < 0.45 * an and q["tipo"] in ("altavoz", "monitor", "portatil", "caja", "telefono", "marco", "impresora", "microondas"))]
+        L.append(dict(tipo="altavoz", x=float(p[0]), y=float(p[1]), z=float(s["z"]), an=round(float(an), 3), al=round(float(max(0.08, b["z1"] - s["z"])), 3), fo=round(float(max(fo, 0.45 * an, 0.08)), 3), yaw=float(yaw), color=list(o["color"]), de=s["de"], veces=int(o.get("detecciones", 3)), voto=0.8, que="altavoz", aparato="caja", acabado="negro" if max(o["color"]) < 90 else None)); n += 1; t.log(f"altavoz de {an:.2f} × {b['z1'] - s['z']:.2f} m donde salía una tele")
     return n

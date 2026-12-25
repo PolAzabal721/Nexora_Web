@@ -61,8 +61,8 @@ def que_es(C, fe=1.4):
     return C
 
 
-def mascaras(ims, cajas, lado=330, por=3, menos=None, mas=None):
-    """las siluetas de muchos trozos a la vez: nueve en una hoja y una sola pasada de SAM (una a una eran siete segundos por cosa) → [máscara]. menos y mas: por cada trozo, puntos (x, y) que no son de la cosa y que sí; entonces, de las tres siluetas que propone, la que los cumple"""
+def mascaras(ims, cajas, lado=330, por=3, menos=None, mas=None, todas=False):
+    """las siluetas de muchos trozos a la vez: nueve en una hoja y una sola pasada de SAM (una a una eran siete segundos por cosa) → [máscara]. menos y mas: por cada trozo, puntos (x, y) que no son de la cosa y que sí; entonces, de las tres siluetas que propone, la que los cumple. todas: las tres de cada trozo → [[máscara, máscara, máscara]]"""
     import torch, telas
     from transformers import SamModel, SamProcessor
     if not telas._SAM: telas.silueta(np.zeros((32, 32, 3), np.uint8), (4, 4, 28, 28))
@@ -78,7 +78,7 @@ def mascaras(ims, cajas, lado=330, por=3, menos=None, mas=None):
             im = ims[i + n]; k = int(s.iou_scores[0, n].argmax())
             if menos is not None:
                 b = lambda q: M[n][:, max(0, int(q[1]) - 2):int(q[1]) + 3, max(0, int(q[0]) - 2):int(q[0]) + 3].float().mean((1, 2)); f = [b(q) for q in N[n]]; nn = len(menos[i + n]); z = sum((1 - v) if j < nn else v for j, v in enumerate(f)) / max(1, len(f)); k = int((z + 0.05 * s.iou_scores[0, n].cpu()).argmax())
-            m = M[n][k].numpy(); hh, ww = round(im.shape[0] * e), round(im.shape[1] * e); out.append(np.asarray(Image.fromarray((m[y:y + hh, x:x + ww] * 255).astype(np.uint8)).resize((im.shape[1], im.shape[0]), Image.BILINEAR)) > 127)
+            hh, ww = round(im.shape[0] * e), round(im.shape[1] * e); sac = lambda m: np.asarray(Image.fromarray((m[y:y + hh, x:x + ww] * 255).astype(np.uint8)).resize((im.shape[1], im.shape[0]), Image.BILINEAR)) > 127; out.append([sac(M[n][j].numpy()) for j in range(len(M[n]))] if todas else sac(M[n][k].numpy()))
     return out
 
 

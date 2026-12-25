@@ -86,10 +86,20 @@ def a_contraluz(im, r, medido, notas=None):
         notas = plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im))], {k: [f"a {k} curtain", f"{k} curtains next to a window"] for k in CLARO})
     c = np.maximum(np.array(r["color"], float), 3); m = np.maximum(np.array(medido, float), 3); w = np.array([notas[k] for k in CLARO]) ** 1.5; Lt = float((w * np.array(list(CLARO.values()), float)).sum() / max(1e-9, w.sum())); k = max(1.0, min(1.9, m.mean() / c.mean()))
     L = float(lab(np.clip(c * k, 0, 255))[0]); Y = lambda l: ((l + 16) / 116) ** 3; k *= float(np.clip((Y(Lt - 6) / Y(L)) ** (0.6 / 2.2), 1.0, 1.6)) if Lt - 6 > L else 1.0; k = min(k, 243 / c.max())
-    if k < 1.04: return 1.0
-    r["color"] = [int(v) for v in np.clip(c * k, 0, 246)]
+    if k < 1.04: r["color"] = sin_azul(r["color"], notas) if r.get("foto") is None else r["color"]; return 1.0
+    r["color"] = [int(v) for v in np.clip(c * k, 0, 246)]; r["color"] = sin_azul(r["color"], notas) if r.get("foto") is None else r["color"]
     if r.get("foto") is not None: r["foto"] = np.clip(r["foto"].astype(np.float32) * k, 0, 248).astype(np.uint8)
     return k
+
+
+NEUTROS, AZULES = ("white", "off-white", "light grey", "grey", "dark grey", "black"), ("blue", "light blue", "navy blue")
+
+
+def sin_azul(c, notas, fuerza=0.88):
+    """(25 dic) delante de la ventana, una tela gris o blanca coge el azul de la calle: en el vídeo, con la cámara puesta a la luz de dentro, unas lamas grises salían (153, 225, 246). notas: de qué color dice SigLIP que son (CLARO). Si dice gris o blanco, casi sin tono; si dice azul, se queda"""
+    c = np.array(c, float)
+    if c[2] < c[0] * 1.03: return [int(v) for v in c]                         # no tira a azul: no es la calle
+    s = max(1e-9, sum(notas.values())); q = float(np.clip((sum(notas[k] for k in NEUTROS) - 1.3 * sum(notas[k] for k in AZULES)) / s / 0.45, 0, 1)) * fuerza; l = float(c @ [0.3, 0.59, 0.11]); return [int(round(v)) for v in np.clip(l + (c - l) * (1 - q), 0, 248)]
 
 
 def _tono(c):

@@ -61,3 +61,29 @@ def test_clase_de_lavabo(monkeypatch):
 
 def test_el_faldon_blanco_en_penumbra_es_blanco():
     assert min(banos.al_blanco([164, 165, 155], [172, 171, 164])) > 215 and banos.al_blanco([90, 60, 40], [230, 230, 228])[2] < 60
+
+
+def test_tapa_del_inodoro():
+    import banos
+    assert banos.tapa_abierta(0.38, 0.60, 0.21) and banos.tapa_abierta(0.64, 0.90, None) and not banos.tapa_abierta(0.35, 0.60, 0.02) and not banos.tapa_abierta(0.44, 0.56, 0.11) and not banos.tapa_abierta(0.41, 0.75, None)
+
+
+def _taza(abierta):
+    r = np.random.default_rng(1); n = 4000; u, v = r.uniform(-.17, .17, n), r.uniform(0.02, 0.46, n); z = np.full(n, 0.43); de = (u / 0.115) ** 2 + ((v - 0.24) / 0.16) ** 2 < 1
+    if abierta: z[de] = 0.20
+    return np.c_[u, v - 0.34, z + r.normal(0, .006, n)]
+
+
+def test_hondo_de_la_taza():
+    import banos
+    o = dict(tipo="inodoro", frente="y0", caja=dict(cx=0, cy=0, sx=.38, sy=.68, yaw=0, z0=0, z1=.8)); assert banos.hondo_taza(_taza(True), o, "y0") > 0.18 and abs(banos.hondo_taza(_taza(False), o, "y0")) < 0.03 and banos.hondo_taza(_taza(True)[:20], o, "y0") is None
+
+
+class _T:
+    def log(s, m): pass
+
+
+def test_la_loza_tapa_su_mueble():
+    import banos
+    m = dict(id=2, tipo="mueble_bajo", frente="y0", caja=dict(cx=1.0, cy=2.0, sx=.45, sy=.31, yaw=0, z0=0, z1=.75)); o = dict(id=5, tipo="lavabo", mueble=2, sobre=True, forma_lavabo="redondo", frente="y0", caja=dict(cx=1, cy=1.9, sx=.4, sy=.3, yaw=0, z0=.65, z1=.96)); r = np.random.default_rng(0); X = np.c_[r.uniform(.78, 1.22, 900), r.uniform(1.75, 2.15, 900), 0.86 + r.normal(0, .004, 900)]
+    banos.sobre_su_mueble(_T(), dict(objetos=[m, o]), o, X); b = o["caja"]; assert b["sx"] > .45 and b["sy"] > .31 and abs(b["z1"] - .86) < .015 and m["caja"]["z1"] < b["z1"] - 0.08 and abs(b["cy"] + b["sy"] / 2 - (2.0 + .155)) < 1e-6      # pegada a la pared por detrás, y con la barriga por delante

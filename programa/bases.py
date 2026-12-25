@@ -116,7 +116,8 @@ def mirar(t, objs, cams, tipos=("mueble_bajo", "armario", "estanteria", "mesita"
 def poner(t, objs, cams):
     R = mirar(t, objs, cams)
     for o in objs:
-        q = R.get(o["id"])
+        q = R.get(o["id"]); m = o.get("marco_visto") or {}
+        if m.get("bajo") and (q is None or q["tipo"] != "patines"): q = R[o["id"]] = dict(tipo="patas", alto=m["bajo"], pie=round(min(m["izq"], m["der"]), 3), perfil=(q or {}).get("perfil") or [], por="marco")      # (25 dic) con el marco a la vista, el listón de abajo se mide en su frente: unos zapatos debajo no engañan
         if q: o["base"] = q
     if R: t.log("cómo se apoyan los muebles: " + "; ".join(f"{o.get('nombre')} {'hasta el suelo' if o['base']['tipo'] == 'suelo' else ('patas' if o['base']['tipo'] == 'patas' else 'pies recortados') + ' de ' + format(100 * o['base']['alto'], '.0f') + ' cm'}" for o in objs if o.get("base")))
     return len(R)

@@ -119,6 +119,10 @@ def mirar(cams, w, v, H, detectar, notas, tapan=(), otros=()):
     if len(out) > 1:                                                          # y de la misma tela
         c = [int(x) for x in np.median([e["color"] for e in out], 0)]
         for e in out: e["color"] = list(c)
+    if CFG.get("estor_sin_azul", True) and any(e["color"][2] >= 1.03 * e["color"][0] for e in out):      # (25 dic) a contraluz sale del color de la calle
+        import cortinas
+        nc = notas([Image.fromarray(np.ascontiguousarray(im2))], {k: [f"a {k} window blind", f"{k} vertical blinds hanging in front of a window"] for k in cortinas.CLARO})
+        for e in out: c0 = e["color"]; e["color"] = cortinas.sin_azul(c0, nc); dice.append(f"color {c0} → {e['color']} ({max(nc, key=nc.get)})") if c0 != e["color"] else None
         if kc in ("romano", "enrollable") and max(e["z0"] for e in out) - min(e["z0"] for e in out) < 0.12:
             zm = round(float(np.median([e["z0"] for e in out])), 3)
             for e in out: e["z0"] = zm

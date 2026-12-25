@@ -161,3 +161,21 @@ def silla_tubo(o, ex, ey, z0, z1):
 
 
 SILLAS.update(tubo=silla_tubo)
+
+
+def respaldo_de_pie(nm, w, ly, hs, alto, MA):
+    """(25 dic) el respaldo de tablas de pie: un copete curvo arriba, un travesaño abajo y las tablas entre los dos, algo abiertas. ly(z): por dónde va el respaldo a esa altura"""
+    P = []; zc, zb = hs + 0.93 * alto, hs + 0.24 * alto; n_ = 16
+    for z, h, e, cu in ((zc, 0.075, 0.010, 0.026), (zb, 0.036, 0.009, 0.014)):
+        vs, fs = [], []
+        for i in range(n_ + 1): u = -1 + 2 * i / n_; x = u * (w - 0.016); y = ly(z) + cu * (1 - u * u); s_ = 0.010 * (1 - u * u) if h > 0.05 else 0.0; vs += [(x, y - e, z - h / 2), (x, y + e, z - h / 2), (x, y + e, z + h / 2 + s_), (x, y - e, z + h / 2 + s_)]
+        for i in range(n_): a = 4 * i; fs += [(a + r, a + (r + 1) % 4, a + 4 + (r + 1) % 4, a + 4 + r) for r in range(4)]
+        fs += [(3, 2, 1, 0), tuple(4 * n_ + r for r in range(4))]; ob = malla(nm + "_trav", vs, fs, [MA], suave=False); bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.004; bv.segments = 2; P.append(ob)
+    n = 5
+    for k in range(n):
+        u = -0.72 + 1.44 * k / (n - 1); vs, fs = [], []; m = 6
+        for i in range(m + 1):
+            q = i / m; z = zb + (zc - zb) * q; x = u * (w - 0.02) * (0.90 + 0.10 * q); y = ly(z) + (0.014 + 0.012 * q) * (1 - u * u); an = 0.0145 + 0.002 * q; vs += [(x - an, y - 0.0055, z), (x + an, y - 0.0055, z), (x + an, y + 0.0055, z), (x - an, y + 0.0055, z)]
+        for i in range(m): a = 4 * i; fs += [(a + r, a + (r + 1) % 4, a + 4 + (r + 1) % 4, a + 4 + r) for r in range(4)]
+        ob = malla(nm + "_tablilla", vs, fs, [MA], suave=False); bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.0025; bv.segments = 2; P.append(ob)
+    return P

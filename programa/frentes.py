@@ -84,8 +84,9 @@ def colores_parejos(P):
     return n
 
 
-def alinear(P, W, H):
-    """las hojas de un mueble casan entre sí: las de una misma columna tienen el mismo ancho, las vecinas comparten el canto y llegan al borde. Lo que baila unos centímetros es de la foto → cuántos cantos se han movido"""
+def alinear(P, W, H, canto=True):
+    """las hojas de un mueble casan entre sí: las de una misma columna tienen el mismo ancho, las vecinas comparten el canto y llegan al borde. Lo que baila unos centímetros es de la foto → cuántos cantos se han movido.
+    (25 dic) canto=False: van metidas en un marco que se ha visto (marcos.py); no se estiran hasta el borde del mueble"""
     F = [p for p in P if p["tipo"] in ("puerta", "cajon", "cristal", "espejo")]; n = 0
     if not F: return 0
     def mueve(p, k, v):
@@ -102,8 +103,8 @@ def alinear(P, W, H):
                 w = np.array([p[d] - p[c] for p in g_]); A, B = min(p[a] for p in g_), max(p[b] for p in g_); x0 = A if A * L < 0.08 else float(np.average([p[a] for p in g_], weights=w)); x1 = B if (1 - B) * L < 0.08 else float(np.average([p[b] for p in g_], weights=w))
                 for p in g_: mueve(p, a, x0); mueve(p, b, x1)
         for p in F:                                                           # hasta el canto del mueble
-            if 0 < p[a] * L < 0.07: mueve(p, a, 0.0)
-            if 0 < (1 - p[b]) * L < 0.05: mueve(p, b, 1.0)
+            if canto and 0 < p[a] * L < 0.07: mueve(p, a, 0.0)
+            if canto and 0 < (1 - p[b]) * L < 0.05: mueve(p, b, 1.0)
         for p in F:                                                           # vecinas: ni hueco ni pisarse
             for q in F:
                 if q is p or min(p[d], q[d]) - max(p[c], q[c]) < 0.5 * min(p[d] - p[c], q[d] - q[c]) or (p[a] + p[b]) >= (q[a] + q[b]): continue
@@ -144,6 +145,20 @@ def es_espejo(im, E):
     from PIL import Image
     import plantas, verificador
     h, w = im.shape[:2]; F = [Image.fromarray(np.ascontiguousarray(im[int((1 - v1) * h):int((1 - v0) * h), int(u0 * w):int(u1 * w)])) for u0, u1, v0, v1 in E]; return float(np.mean([plantas._notas(verificador._siglip(), [f], ESPEJO)["espejo"] for f in F if min(f.size) > 20] or [0.0]))
+
+
+def hojas_de_espejo(im, E, W, H):
+    """(25 dic) las hojas de un armario de correderas con espejo, por donde se ven, y de qué es su perfil → (paneles, u0, u1). El perfil: cuatro centímetros y medio, del color que hay justo en las juntas"""
+    h, w = im.shape[:2]; E = sorted(E); u0, u1 = E[0][0], E[-1][1]; an = sum(q[1] - q[0] for q in E); y = slice(int(0.15 * h), int(0.85 * h)); T = []
+    if u0 > 0.13 or u1 < 0.87 or an < 0.8 * (u1 - u0) or max(q[1] - q[0] for q in E) > 1.5 * min(q[1] - q[0] for q in E) or any(not 0.35 < (q[1] - q[0]) * W < 1.35 for q in E): return None
+    J = [(a[1] + b[0]) / 2 for a, b in zip(E, E[1:])]
+    for u, a, b in [(j, -0.028, 0.006) for j in J] + [(u0, 0.004, 0.032), (u1, -0.032, -0.004)]:
+        x0, x1 = int(np.clip((u * W + a) / W * w, 0, w - 2)), int(np.clip((u * W + b) / W * w, 1, w)); z = im[y, x0:max(x0 + 2, x1)].reshape(-1, 3).astype(float)
+        if len(z) > 100: T.append(np.median(z, 0))
+    if not T: return None
+    T = np.array(T); c = np.median(T[:len(J)] if J else T, 0); m, d = float(c.mean()), float(c[0] - c[2]); que = "negro" if m < 58 else "dorado" if d > 45 and m > 90 else "blanco" if m > 196 else "aluminio"
+    B = [u0] + J + [u1]; P = [dict(u0=(a - u0) / (u1 - u0), u1=(b - u0) / (u1 - u0), v0=0.0, v1=1.0, tipo="espejo", color=[200, 204, 204], tirador=False, perfil=dict(que=que, color=[int(v) for v in c], ancho=0.045)) for a, b in zip(B, B[1:])]
+    return P, float(u0), float(u1)
 
 
 def dar_al_vecino(o, viejo, objs, t=None):
@@ -362,3 +377,23 @@ def tono_del_tirador(img, T, an, al, panel):
     if not V: return None
     n = {}; [n.__setitem__(q, n.get(q, 0) + 1) for q, _, _ in V]; k = max(n, key=n.get)
     return k, [int(x) for x in np.clip(np.median([r for q, r, _ in V if q == k], 0), 0, 248)], f"{n[k]}/{len(V)}"
+
+
+def hilo(q, px=400):
+    """(25 dic) hacia dónde va la veta de una hoja de madera: compara lo que cambia de lado con lo que cambia de arriba abajo, sin tiradores ni cantos → de −1 (tumbada, como en casi todos los cajones) a 1 (de pie, como en las puertas); 0 si no se sabe"""
+    from scipy import ndimage as nd
+    a = np.asarray(q, np.float32); a = a.mean(2) if a.ndim == 3 else a; h, w = a.shape
+    if min(h, w) < 24: return 0.0
+    s = px / 400; a = nd.gaussian_filter(a, 0.8); f = a - nd.gaussian_filter(a, 9 * s); m = int(max(5, 0.08 * min(h, w))); f = f[m:-m, m:-m]; gx, gy = np.abs(f[:, 2:] - f[:, :-2])[1:-1], np.abs(f[2:] - f[:-2])[:, 1:-1]
+    k = np.maximum(gx, gy); t = np.percentile(k, 97); v = (k < t) & (k > np.percentile(k, 40))      # ni lo liso ni los herrajes
+    if v.sum() < 200: return 0.0
+    # por ventanas, para que un mueble de delante o una sombra no decidan por todos
+    X, Y = nd.uniform_filter(gx * v, 21), nd.uniform_filter(gy * v, 21); r = np.log((X + 0.05) / (Y + 0.05))[10:-10:12, 10:-10:12]
+    return float(np.clip(np.median(r) / 0.5, -1, 1)) if r.size else 0.0
+
+
+def tiradores_a_juego(o, q):
+    """(25 dic) Dos muebles del mismo color con tiradores distintos: manda el que se vio más veces, pero solo sobre uno que casi no se vio. Si se han visto bien los dos, cada uno lleva el suyo (una cómoda con doce barras de acero a la vista salía con pomos porque el armario de al lado los tenía)"""
+    a, b = o.get("_tir_vistos") or 0, q.get("_tir_vistos") or 0
+    if min(a, b) >= 3: return False
+    o["tirador"] = q["tirador"] = (o if a > b else q)["tirador"] if a != b else "pomo"; return True

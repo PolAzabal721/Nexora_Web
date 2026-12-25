@@ -122,3 +122,10 @@ def test_la_lampara_en_su_mueble_o_en_el_suelo():
     assert lv.sitio(q(x=2.0, y=1.5, zb=0.03, zt=1.6), S, 2.6, [], cosas.local)[3] == "suelo"; r = lv.sitio(q(x=2.0, y=1.5, zb=0.95, zt=1.6), S, 2.6, [], cosas.local); assert r[3] == "suelo" and r[4]      # tapada por el sofá
     assert lv.sitio(q(zb=1.9, zt=2.45), S, 2.6, [], cosas.local) is None and lv.sitio(q(x=2, y=2, zb=1.98, zt=2.26), S, 3.4, [], cosas.local) is None
     a = [dict(x=0.0, y=0.0, zb=0.0, zt=1.5, veces=9, voto=.9), dict(x=0.3, y=0.2, zb=0.65, zt=1.56, veces=7, voto=.97), dict(x=2.0, y=0.0, zb=0.0, zt=1.5, veces=3, voto=.9)]; assert len(lv.juntar(a)) == 2
+
+
+def test_en_la_cama_los_libros_si_y_la_taza_no(monkeypatch):
+    import cosas; from comun import CFG
+    cams, D = casa(); monkeypatch.setattr(menudo, "mirar", lambda t, c: D); monkeypatch.setitem(CFG, "que_es", False); monkeypatch.setattr(cosas, "recorte", lambda c, q, X, tipo: dict(foto=np.zeros((30, 20, 3), np.uint8), lado=20, color=[120, 130, 140], mira=0.0))
+    esc = _escena(); esc["objetos"] = [dict(id=4, tipo="cama", color=[230, 228, 220], cama=dict(alto_colchon=0.70), caja=dict(cx=0.0, cy=0.0, sx=1.9, sy=1.4, yaw=0.0, z0=0.0, z1=1.0))]; S = cosas.apoyos(esc); S = S[:-1] + cosas.camas(esc) + S[-1:]; assert S[0]["de"] == 4 and abs(S[0]["z"] - 0.732) < 1e-6
+    C, aire = cosas.seguidas(T(), esc, cams, S, lambda *a: False); assert [q["tipo"] for q in C if S[q["apoyo"]]["de"] == 4] == ["libros"], (C, aire)      # la colcha hace bulto: 7 cm más arriba siguen estando en la cama

@@ -132,4 +132,27 @@ def sillon_laminado(o, ex, ey, z0, z1):
     P.append(_cinta(nm + "_colchoneta", K, Yu, -f, f, 0.072, T, 0.030, abomba=0.012)); u, z = K[-3]; q = blando_pro(nm + "_cabezal", -f + 0.03, f - 0.03, *sorted((Yu(u + 0.035), Yu(u + 0.095))), z - 0.17, z + 0.01, T, 0.028, 0.001); return P + _inclinado([q], Yu, u + 0.06, z - 0.08, 17)
 
 
-SILLONES = {"curvo": sillon_curvo, "orejero": sillon_orejero, "barril": sillon_barril, "madera": sillon_madera, "laminado": sillon_laminado}
+def sillon_concha(o, ex, ey, z0, z1):
+    """(25 dic) de concha: respaldo de gajos acolchados que se abre hacia arriba y acaba en ondas, asiento redondo y cuatro patas finas de metal"""
+    nm = f"obj{o['id']}"; T = _telas_sillon(o, nm); Yu = _ejes_sillon(o, ey); k = o.get("patas_de") or "dorado"; MA = mat("laton", (196, 152, 78), metal=1.0, rough=0.24) if k == "dorado" else acabado(nm + "_patas", o.get("color_patas") or (150, 108, 70), madera=True) if k == "madera" else mat("patas_negras", (22, 22, 24), rough=0.4, coat=0.2)
+    w = min(ex, 0.40); D = min(2 * ey, 0.78); H = min(z0 + 0.92, max(z1, z0 + 0.72)); hb = z0 + 0.60; zb = z0 + 0.255; zs = z0 + 0.455; g = 0.062; a, b = w - g - 0.055, 0.44 * D; n = 9; C = []; K = 12 * n
+    for i in range(K + 1): t = math.pi * (-0.10 + 1.20 * i / K); C.append((-a * math.cos(t), b + 0.02 - (b - g / 2 - 0.05) * math.sin(t)))
+    vs, fs = [], []; NZ = 14; N = len(C)
+    for i, (x, u) in enumerate(C):
+        p, q = C[max(0, i - 1)], C[min(N - 1, i + 1)]; d = math.dist(p, q) or 1; nx, nu_ = (q[1] - p[1]) / d, -(q[0] - p[0]) / d; t = i / K; on = abs(math.sin(math.pi * n * t)) ** 0.55; al = math.sin(math.pi * min(1.0, max(0.0, t))) ** 0.75; h = hb - 0.10 + (H - hb + 0.10) * al + 0.032 * (on - 1); e_ = min(1.0, 0.25 + 6 * min(t, 1 - t))
+        if (x + nx * 0.1) ** 2 + (u + nu_ * 0.1 - b) ** 2 < x * x + (u - b) ** 2: nx, nu_ = -nx, -nu_      # hacia fuera
+        G_ = g * e_ * (0.52 + 0.48 * on)
+        for lado in (1, -1):                                                  # por fuera, lisa; por dentro, los gajos
+            for j in range(NZ + 1):
+                f = j / NZ if lado > 0 else 1 - j / NZ; z = zb + (h - zb) * f; ab = 0.075 * f ** 1.4; r = math.sqrt(max(0.0, 1 - max(0.0, (f - 0.88) / 0.12) ** 2)); y = (0.012 if lado > 0 else -G_ * (0.35 + 0.65 * min(1.0, f * 3))) * r; vs.append((x + nx * (ab + y), Yu(u + nu_ * (ab + y)), z))
+    M_ = 2 * (NZ + 1)
+    for i in range(N - 1):
+        for j in range(M_): fs.append((i * M_ + j, i * M_ + (j + 1) % M_, (i + 1) * M_ + (j + 1) % M_, (i + 1) * M_ + j))
+    fs += [tuple(range(M_)), tuple(range((N - 1) * M_, N * M_))[::-1]]; q = malla(nm + "_concha", vs, fs, [T], suave=True); bm = bmesh.new(); bm.from_mesh(q.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(q.data); bm.free(); P = [q]
+    yc = Yu(0.50 * D + 0.02); ai = w - 0.075; bi = 0.44 * D; P.append(loft(nm + "_faldon", [(zb - 0.012, 0, yc, ai - 0.03, bi - 0.03, 2.4), (zb + 0.012, 0, yc, ai, bi, 2.4), (zs - 0.10, 0, yc, ai, bi, 2.4)], T, seg=64, exp=2.4))
+    P.append(loft(nm + "_asiento", [(zs - 0.105, 0, yc, ai - 0.02, bi - 0.02, 2.4), (zs - 0.085, 0, yc, ai + 0.004, bi + 0.004, 2.4), (zs - 0.03, 0, yc, ai + 0.006, bi + 0.006, 2.4), (zs - 0.006, 0, yc, ai - 0.02, bi - 0.02, 2.3), (zs + 0.006, 0, yc, ai - 0.07, bi - 0.07, 2.2), (zs + 0.010, 0, yc, 0.02, 0.02, 2.0)], T, seg=64, exp=2.4))
+    for sx in (-1, 1): P += [cil(nm + "_pata", (sx * (w - 0.15), Yu(D - 0.16), zb), (sx * (w - 0.055), Yu(D - 0.05), z0), 0.012, MA, r1=0.0075, seg=20), cil(nm + "_pata", (sx * (w - 0.17), Yu(0.20), zb), (sx * (w - 0.09), Yu(0.07), z0), 0.012, MA, r1=0.0075, seg=20)]
+    return P
+
+
+SILLONES = {"curvo": sillon_curvo, "concha": sillon_concha, "orejero": sillon_orejero, "barril": sillon_barril, "madera": sillon_madera, "laminado": sillon_laminado}

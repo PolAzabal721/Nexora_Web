@@ -16,6 +16,7 @@ def _cuelga(a, b, baja, n=16):
 
 def inodoro_segun(o, ex, ey, z0, z1):
     """con la cisterna metida en la pared (y, si va colgado, sin tocar el suelo): la taza sale de la pared y encima está la placa del pulsador"""
+    if "tapa_wc" in o or "forma_wc" in o: return inodoro_de(o, ex, ey, z0, z1)      # (25 dic) con su tapa abierta o cerrada y su forma (modelos_aseo.py)
     if o.get("estilo") != "oculta": return inodoro_pro(o, ex, ey, z0, z1)
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); LO = loza(); CR = _cromo(); L = 0.54; w = 0.182; cy = F - L / 2; ry = L / 2; ha = 0.40; zb = 0.10 if o.get("colgado", True) else 0.0
     P = [loft(nm + "_taza", [(zb, 0, cy + 0.055, w * 0.66, ry - 0.075, 2.8), (zb + 0.05, 0, cy + 0.045, w * 0.76, ry - 0.055, 2.7), (0.26, 0, cy + 0.012, w * 0.94, ry - 0.016, 2.5), (ha - 0.03, 0, cy, w, ry, 2.4), (ha - 0.010, 0, cy, w, ry, 2.4), (ha, 0, cy, w - 0.006, ry - 0.006, 2.4)], LO, seg=56, sub=1),
@@ -33,6 +34,7 @@ def _sifon(nm, zt, F, CR):
 
 def lavabo_segun(o, ex, ey, z0, z1):
     e = o.get("estilo")
+    if o.get("forma_lavabo") and e not in ("cuenco", "fregadero") and not o.get("encastrado"): return lavabo_de(o, ex, ey, z0, z1)      # (25 dic) de loza y de una pieza, recto o con barriga (modelos_aseo.py)
     if e not in ("colgado", "cuenco") or o.get("encastrado"): return lavabo_pro(o, ex, ey, z0, z1)
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); LO = loza(); CR = _cromo(); W = max(0.20, min(W, 0.45)); F = max(0.17, min(F, 0.26)); zt = max(0.80, min(z1, 0.95))
     if e == "cuenco": zt += 0.0 if not o.get("sobre") else 0.0; z = zt if o.get("sobre") else zt - 0.13; P = [cuenco(nm + "_seno", min(W, 0.27), min(F, 0.21), z, z + 0.135, LO, borde=0.018, e=2.4, fondo=0.016)] + grifo(nm, F - 0.03, z, CR, largo=0.17, alto=0.24); return enmarcar(P, fr)

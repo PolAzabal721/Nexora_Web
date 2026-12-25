@@ -1,7 +1,7 @@
 # (24 dic) Radiadores según su clase (lo carga constructor_blender.py con exec): de panel acanalado, de columnas de tubo, toallero y el de elementos de aluminio de siempre
 def radiador_segun(o, ex, ey, z0, z1):
     k = o.get("clase")
-    if k not in ("panel", "columnas", "toallero") or max(ex, ey) < 0.12: return radiador_pro(o, ex, ey, z0, z1)
+    if k not in ("panel", "columnas", "toallero", "liso") or max(ex, ey) < 0.12: return radiador_pro(o, ex, ey, z0, z1)
     nm = f"obj{o['id']}"; c = o.get("color", (236, 235, 230)); larg_x = ex >= ey; L = 2 * max(ex, ey); d = o.get("detras_corto", o.get("detras", 1)); fondo = d * min(ex, ey); a = -L / 2; H_ = z1 - z0
     BL = mat(nm + "_esmalte", c, rough=0.30, coat=0.3); CROMO = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); OSC = mat("rad_interior", (90, 85, 75), rough=0.6)
     xy = lambda u, p: (u, fondo - d * p) if larg_x else (fondo - d * p, u)      # u: a lo largo; p: metros desde la pared
@@ -12,7 +12,7 @@ def radiador_segun(o, ex, ey, z0, z1):
         q = u + lado * 0.035; return [Tu(nm + "_racor", (u, p, z), (q, p, z), 0.008, CROMO), Tu(nm + "_cabezal", (q - 0.004 * lado, p, z), (q + 0.058 * lado, p, z), 0.021, BL, 24), Tu(nm + "_tubo", (q, p, z), (q, p, 0.0), 0.0075, CROMO)]
     P = []
     if k == "panel":
-        gr = 0.10; n_ = max(6, int(round(L / 0.0333))); pa = L / n_; vs, fs = [], []; zs = (z0, z0 + 0.028, z0 + 0.040, z1 - 0.040, z1 - 0.028, z1); pr = [(0.0, 0), (0.30, 0), (0.42, 1), (0.88, 1), (1.0, 0)]; col = [(a + (i + f) * pa, s_) for i in range(n_) for f, s_ in pr[:-1]] + [(a + L, 0)]
+        gr = 0.10; n_ = max(6, int(round((L - 0.02) / float(o.get("paso") or 0.047)))); pa = L / n_; vs, fs = [], []; zs = (z0, z0 + 0.028, z0 + 0.040, z1 - 0.040, z1 - 0.028, z1); pr = [(0.0, 0), (0.30, 0), (0.42, 1), (0.88, 1), (1.0, 0)]; col = [(a + (i + f) * pa, s_) for i in range(n_) for f, s_ in pr[:-1]] + [(a + L, 0)]
         for j, z in enumerate(zs):                                            # el frente: canales verticales que mueren en un borde liso arriba y abajo
             for u, s_ in col: x, y = xy(u, gr - (0.0065 * (1 - s_) if 2 <= j <= 3 else 0.0)); vs.append((x, y, z))
         m_ = len(col)
@@ -22,6 +22,14 @@ def radiador_segun(o, ex, ey, z0, z1):
         P += [Bx(nm + "_trasera", a, a + L, 0.028, 0.034, z0, z1, BL, bev=0.002), Bx(nm + "_aletas", a + 0.01, a + L - 0.01, 0.036, gr - 0.012, z0 + 0.03, z1 - 0.02, OSC)] + [Bx(nm + "_lado", u, u + 0.0015, 0.028, gr, z0 + 0.012, z1 - 0.004, BL) for u in (a, a + L - 0.0015)]
         r_ = max(8, int(L / 0.018)); P += [Bx(nm + "_marcotapa", a, a + L, p0, p1, z1 - 0.004, z1 + 0.001, BL, bev=0.001) for p0, p1 in ((0.028, 0.036), (gr - 0.010, gr))] + [Bx(nm + "_rejilla", a + (i + 0.1) * L / r_, a + (i + 0.55) * L / r_, 0.034, gr - 0.008, z1 - 0.004, z1 - 0.0005, BL) for i in range(r_)]
         P += llave(a + L, 0.05, z0 + 0.03, 1) + [Tu(nm + "_racor2", (a, 0.05, z0 + 0.03), (a - 0.03, 0.05, z0 + 0.03), 0.008, CROMO), Tu(nm + "_tubo2", (a - 0.03, 0.05, z0 + 0.03), (a - 0.03, 0.05, 0.0), 0.0075, CROMO)]
+    elif k == "liso":                                                         # (25 dic) de frente plano: el panel moderno, con su rejilla arriba, y el acumulador eléctrico, que es una caja más honda con la salida del aire delante
+        hd = min(0.30, max(0.06, float(o.get("hondo") or 0.095))); ac = hd > 0.13; p0 = 0.012 if ac else 0.028; r_ = max(8, int(L / 0.018)); GR = mat("rad_salida", (52, 48, 44), rough=0.7)
+        if ac:
+            P += [Bx(nm + "_cuerpo", a, a + L, p0, hd, z0 + 0.045, z1 - 0.030, BL, bev=0.006), Bx(nm + "_tapa", a - 0.004, a + L + 0.004, p0, hd + 0.006, z1 - 0.028, z1, BL, bev=0.007), Bx(nm + "_salida", a + 0.025, a + L - 0.025, hd - 0.004, hd + 0.0015, z1 - 0.085, z1 - 0.038, GR, bev=0.002)]
+            P += [Bx(nm + "_lama", a + 0.03, a + L - 0.03, hd - 0.002, hd + 0.0030, z1 - 0.081 + 0.0085 * i, z1 - 0.0775 + 0.0085 * i, BL) for i in range(5)] + [Bx(nm + "_pie", u - 0.02, u + 0.02, p0 + 0.02, hd - 0.015, z0, z0 + 0.05, GR, bev=0.004) for u in (a + 0.10, a + L - 0.10)]
+        else:
+            P += [Bx(nm + "_frente", a, a + L, hd - 0.016, hd, z0, z1, BL, bev=0.005), Bx(nm + "_trasera", a, a + L, p0, p0 + 0.012, z0, z1, BL, bev=0.003), Bx(nm + "_aletas", a + 0.01, a + L - 0.01, p0 + 0.013, hd - 0.018, z0 + 0.03, z1 - 0.02, OSC)] + [Bx(nm + "_lado", u, u + 0.0015, p0, hd - 0.004, z0 + 0.012, z1 - 0.004, BL) for u in (a, a + L - 0.0015)]
+            P += [Bx(nm + "_marcotapa", a, a + L, q0, q1, z1 - 0.004, z1 + 0.001, BL, bev=0.001) for q0, q1 in ((p0, p0 + 0.008), (hd - 0.012, hd))] + [Bx(nm + "_rejilla", a + (i + 0.1) * L / r_, a + (i + 0.55) * L / r_, p0 + 0.006, hd - 0.010, z1 - 0.004, z1 - 0.0005, BL) for i in range(r_)] + llave(a + L, 0.05, z0 + 0.03, 1)
     elif k == "columnas":
         n_ = max(4, int(round(L / 0.046))); pa = L / n_; r = 0.0125; pp = (0.045, 0.082, 0.119)
         for i in range(n_):
@@ -57,6 +65,10 @@ def _haz(n, u, y, z, s, energia):
 def detalle_pared(n, d):
     """(24 dic) interruptor, enchufe, termostato, reloj, rejilla o aplique. Marco de pared: x a lo largo, −y hacia la habitación, z alto"""
     u, z, an, al, q = d["u"], d["z"], d["an"], d["al"], d["que"]; BL = mat("mecanismo", (238, 238, 234), rough=0.32, coat=0.25); OS = mat("mecanismo_hueco", (60, 60, 62), rough=0.6); P = []
+    if q == "toalla":                                                         # (25 dic) colgada de un gancho
+        P = pano_en_gancho(n, an, al, d["color"], int(1000 * u) % 97)
+        for p in P: p.matrix_world = Matrix.Translation((u, 0, z)) @ p.matrix_world
+        return P
     if q in ("interruptor", "enchufe"):
         k = max(1, min(4, round(an / max(0.06, al)))) if an > al else 1; m = 0.082; w = 0.071 * (k - 1) + m
         P.append(caja(n + "_placa", u - w / 2, u + w / 2, -0.009, 0.0, z - m / 2, z + m / 2, BL, bev=0.003))

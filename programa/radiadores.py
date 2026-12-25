@@ -3,6 +3,7 @@ import math, os, numpy as np
 from PIL import Image
 import geometria as g
 import muretes
+from comun import CFG
 import verificador as ve
 from cojines import desgirar
 from techos import _rayo
@@ -56,6 +57,68 @@ def medir(o, cams, pared, detectar, fotos=6, tapan=None):
     return (max(0.0, u0), min(L, u1), float(np.median(Z0)) if Z0 else b["z0"], float(np.median(Z1)) if Z1 else b["z1"], len(S)) if u1 - u0 > 0.3 else None
 
 
+def ejes(b):
+    """→ (centro, a lo largo, a lo hondo, largo, hondo) de la caja, en planta"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); e, f = np.array([c, s]), np.array([-s, c]); L, A = (e, f) if b["sx"] >= b["sy"] else (f, e); return np.array([b["cx"], b["cy"]]), L, A, max(b["sx"], b["sy"]), min(b["sx"], b["sy"])
+
+
+def _a_la_pared(p, L, w):
+    """a cuántos metros de p queda la pared w, si va en la misma dirección que L y pasa por detrás; None si no es la suya"""
+    a = np.array(w["a"], float); e = np.array(w["b"], float) - a; la = float(np.hypot(*e))
+    if la < 0.3: return None
+    e = e / la; d = float((p - a) @ np.array([e[1], -e[0]])); return d if abs(float(e @ L)) > 0.95 and -0.06 < d < 0.6 and -0.1 < float((p - a) @ e) < la + 0.1 else None
+
+
+def repetidos(t, objs, X, paredes=()):
+    """(25 dic) El mueble bajo que es el propio radiador: un acumulador (una caja lisa de casi dos palmos de hondo) salía dos veces, como radiador y como mueble con sus puertas. Mide lo mismo de alto, cae encima de él y en su plano de delante no hay nada: lo que hay está más atrás
+    → cuántos quita. Al radiador le deja lo hondo que es de verdad"""
+    X = np.asarray(X, float); n = 0
+    for r in [o for o in objs if o["tipo"] == "radiador"]:
+        p, L, A, la, fo = ejes(r["caja"])
+        for m in [o for o in objs if o["tipo"] in ("mueble_bajo", "armario", "mesita")]:
+            q = m["caja"]
+            if abs(q["z1"] - r["caja"]["z1"]) > 0.09 or q["z0"] > r["caja"]["z0"] + 0.2: continue
+            c, s = math.cos(q["yaw"]), math.sin(q["yaw"]); K = np.array([[q["cx"] + a * q["sx"] / 2 * c - b * q["sy"] / 2 * s, q["cy"] + a * q["sx"] / 2 * s + b * q["sy"] / 2 * c] for a in (-1, 1) for b in (-1, 1)]) - p; u, w = K @ L, K @ A
+            if min(u.max(), la / 2) - max(u.min(), -la / 2) < 0.8 * (u.max() - u.min()): continue
+            ld = 1 if w.max() > -w.min() else -1; w = w * ld; f = float(w.max())
+            if w.min() > fo / 2 + 0.05 or f < fo / 2 + 0.10: continue
+            D = X[:, :2] - p; uu, ww = D @ L, D @ A * ld; k = (uu > u.min() + 0.03) & (uu < u.max() - 0.03) & (X[:, 2] > max(q["z0"], 0.05) + 0.05) & (X[:, 2] < q["z1"] - 0.05) & (ww > -0.12) & (ww < f + 0.06); h = np.histogram(ww[k], bins=np.arange(-0.12, f + 0.0601, 0.03))[0]; de = int(h[-4:].max()); i = int(h[:-4].argmax()) if len(h) > 5 else 0      # (los cuatro últimos: del plano de delante, dos dedos a cada lado)
+            if len(h) <= 5 or h[i] < 150 or de > 0.3 * h[i]: continue
+            fr = -0.12 + 0.03 * (i + 0.5); objs.remove(m); n += 1; de_ = [_a_la_pared(p, L, w_) for w_ in paredes]; de_ = [v for v in de_ if v is not None]; hondo = float(np.clip(fr + (min(de_, key=abs) if de_ else fo / 2), 0.06, 0.32)); r["hondo"] = round(hondo, 3); t.log(f"{m.get('nombre')}: es el propio {r.get('nombre')} (delante, a {100 * f:.0f} cm, {de} puntos; a {100 * fr:.0f} cm, {h[i]}): fuera; el radiador tiene {100 * hondo:.0f} cm de hondo")
+    return n
+
+
+def rayas(im, v, px):
+    """las rayas de pie del frente enderezado: los canales de un panel, los elementos de uno de aluminio → (cuánto se marcan, en tanto por ciento; cada cuánto, en metros (0: no se repiten); cuánto se repiten) o None si no se ve bastante"""
+    from scipy import ndimage
+    h, R = v.shape[0], []
+    for a, b in ((0.25, 0.45), (0.40, 0.60), (0.55, 0.75)):
+        q, m = im[int(a * h):int(b * h)].astype(np.float32).mean(2), v[int(a * h):int(b * h)]; ok = m.mean(0) > 0.8; i = np.where(ok)[0]
+        if len(i) < 0.25 * px: continue
+        i = max(np.split(i, np.where(np.diff(i) > 3)[0] + 1), key=len)
+        if len(i) < 0.25 * px: continue
+        s = np.log(np.maximum((np.where(m, q, 0).sum(0) / np.maximum(m.sum(0), 1))[i[0]:i[-1] + 1], 5)); d = ndimage.gaussian_filter1d(s, 0.0015 * px) - ndimage.gaussian_filter1d(s, 0.03 * px); am = 100 * float(np.percentile(d, 92) - np.percentile(d, 8)); d = d - np.median(d); u = 2.2 * 1.48 * float(np.median(np.abs(d))) + 1e-4; d = np.clip(d, -u, u); d = d - d.mean(); n = len(d); K = min(n // 2, int(0.21 * px))
+        A = np.array([0.0] + [float((d[:n - k] * d[k:]).sum() / max(1e-9, math.sqrt((d[:n - k] ** 2).sum() * (d[k:] ** 2).sum()))) for k in range(1, K)]); k0 = int(0.022 * px); C = [k for k in range(k0, min(K - 1, int(0.13 * px))) if A[k] >= A[k - 1] and A[k] >= A[k + 1] and A[k] > 0.12]
+        S = {k: float(np.mean([A[max(1, j * k - 2):j * k + 3].max() for j in (1, 2, 3) if j * k + 3 < K])) for k in C}; m_ = max(S.values(), default=0.0); k = next((k for k in C if S[k] > 0.72 * m_), 0); R.append((am, k / px, S.get(k, 0.0)))
+    if not R: return None
+    am = float(np.median([r[0] for r in R])); B = sorted((r for r in R if r[1]), key=lambda r: -r[2]); return am, (B[0][1] if len(B) >= max(1, len(R) - 1) else 0.0), (B[0][2] if B else 0.0)
+
+
+def frente_visto(o, cams, tapan, cen, px=400):
+    """el frente del radiador enderezado, de la foto que mejor lo ve → (foto, lo que se ve). cen: el centro de la sala"""
+    b = o["caja"]; p, L, A, la, fo = ejes(b); A = A if A @ (np.asarray(cen, float) - p) > 0 else -A; q = p + A * fo / 2; L = np.array([-A[1], A[0]]); im, _ = g.textura_nitida(cams, np.array([*(q - L * la / 2), b["z0"]]), np.array([*L, 0.0]), np.array([0, 0, 1.0]), la, b["z1"] - b["z0"], normal=np.array([*A, 0.0]), px_m=px, max_cams=1, tapan=tapan); return im, g.ULTIMA_MASCARA.copy()
+
+
+def clase_por_rayas(k, r):
+    """k: lo que dice el que reconoce fotos; r: rayas(...) → (clase, cada cuánto van los canales o None). Los de panel y los de aluminio los confunde siempre; las rayas, no"""
+    if k == "toallero" or r is None: return k, None
+    am, pa, cu = r
+    if am < 3.2 and k != "columnas": return "liso", None
+    if 0.070 <= pa <= 0.092 and am > 14 and cu > 0.35: return "aluminio", round(pa, 4)
+    if 0.024 <= pa < 0.066 and cu > 0.3 and k != "columnas": return "panel", round(pa, 4)
+    return k, None
+
+
 def poner(t, esc, cams, X, detectar):
     for o in esc["objetos"]:
         if o["tipo"] != "radiador": continue
@@ -75,6 +138,12 @@ def poner(t, esc, cams, X, detectar):
             F = [f[0] for f in ve.recortes(cams, o, X, n=3)]
             if F:
                 q = plantas._notas(ve._siglip(), F, CLASE); k = max(q, key=q.get)
+                inf = ""
+                if CFG.get("rayas_radiador", True):
+                    m_ = esc["medidas"]["caja"]; r_ = rayas(*frente_visto(o, cams, g.estorban(esc["objetos"], menos=(o,)), ((m_["x0"] + m_["x1"]) / 2, (m_["y0"] + m_["y1"]) / 2)), 400); k2, pa_ = clase_por_rayas(k, r_); inf = "; de cerca no se ve" if r_ is None else f"; rayas {r_[0]:.0f} %" + (f" cada {1000 * r_[1]:.0f} mm ({r_[2]:.2f})" if r_[1] else "")
+                    if k2 != k or pa_: k = k2; q[k] = 1.0
+                    if pa_: o["paso"] = pa_
+                if o.get("hondo", 0) > 0.13 and k in ("panel", "liso"): k = "liso"; q[k] = 1.0
                 if q[k] > 0.45: o["clase"] = k
-                t.log(f"{o.get('nombre')}: de {k} ({q[k]:.2f})")
+                t.log(f"{o.get('nombre')}: de {k} ({q[k]:.2f}){inf}")
         except Exception as e_: t.log(f"clase de radiador: {e_}")

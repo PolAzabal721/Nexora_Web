@@ -125,14 +125,14 @@ def mesa_pro(o, ex, ey, z0, z1):
     TAB = mat(f"{nm}_tablero", alb(ct), rough=0.12 if brillo else 0.35, coat=0.6 if brillo else 0.2)
     SV = SH = mat(f"{nm}_madera", cp, rough=0.5, pbr="roble_claro", pbr_color=True, pbr_tile=0.6, pbr_normal=0.6)
     e = 0.038; zt = z1
-    P = [caja(nm + "_tablero", -ex, ex, -ey, ey, zt - e, zt, TAB, bev=0.012)]
-    for y0, y1 in ((-ey + 0.05, -ey + 0.07), (ey - 0.07, ey - 0.05)):
-        P.append(caja(nm + "_falda", -ex + 0.05, ex - 0.05, y0, y1, zt - e - 0.09, zt - e, SH))
-    for x0, x1 in ((-ex + 0.05, -ex + 0.07), (ex - 0.07, ex - 0.05)):
-        P.append(caja(nm + "_falda", x0, x1, -ey + 0.05, ey - 0.05, zt - e - 0.09, zt - e, SH))
+    P = [tablero(o, nm + "_tablero", ex, ey, zt - e, zt, TAB, bev=0.012)]; mx, my = meter_patas(o, ex, ey, 0.07)
+    for y0, y1 in ((-ey + my - 0.02, -ey + my), (ey - my, ey - my + 0.02)):
+        P.append(caja(nm + "_falda", -ex + mx - 0.02, ex - mx + 0.02, y0, y1, zt - e - 0.09, zt - e, SH))
+    for x0, x1 in ((-ex + mx - 0.02, -ex + mx), (ex - mx, ex - mx + 0.02)):
+        P.append(caja(nm + "_falda", x0, x1, -ey + my - 0.02, ey - my + 0.02, zt - e - 0.09, zt - e, SH))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            x = sx * (ex - 0.07); y = sy * (ey - 0.07)
+            x = sx * (ex - mx); y = sy * (ey - my)
             P.append(caja(nm + "_pata", x - 0.035, x + 0.035, y - 0.035, y + 0.035, 0, zt - e, SV, bev=0.004))
     return P
 

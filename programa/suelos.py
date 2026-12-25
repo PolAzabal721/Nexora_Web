@@ -303,6 +303,12 @@ def juntas_suelo(im, li, px, visto=None, dmin=0.09, tope=0.85, claro=0.036):
     return out
 
 
+def tablas_creibles(tb, P):
+    """(25 dic) unas rayas flojas en una moqueta (las de la aspiradora, el borde de la alfombra) no son tablas. Las de verdad se marcan más (0,14 y 0,15, contra 0,10) y van con las paredes, y al que reconoce fotos el suelo le parece de madera. P: {tipo: probabilidad}"""
+    ma, mo = P.get("tarima", 0) + P.get("espiga", 0) + 0.5 * P.get("vinilo", 0), P.get("moqueta", 0) + 0.5 * P.get("baldosa", 0); g_ = tb["giro"] % 45; torcidas = min(g_, 45 - g_) > 5
+    return tb["fuerza"] >= 0.125 or ma > 0.45 and not torcidas or ma > 2 * mo and ma > 0.45
+
+
 def _como_es(im, li, m, f, px, an, al, a, sg, c, ruido, k):
     """el tamaño de la pieza, y el color y el grueso de la junta y de la pieza, sin sombras ni reflejos"""
     if abs(an - al) < 0.07 * max(an, al): an = al = (an + al) / 2

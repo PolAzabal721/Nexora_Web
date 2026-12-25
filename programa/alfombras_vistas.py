@@ -37,7 +37,7 @@ def figuras(P, N, B, area_sala, minimo=0.30):
         g = (g + 90) % 180 - 90
         if abs(g) < 4: g = 0.0
         if abs(abs(g) - 90) < 4: g = 90.0
-        out.append(dict(cx=float((cx + 0.5) * PASO), cy=float((cy + 0.5) * PASO), an=float(w), al=float(h), giro=float(g), redonda=bool(lleno < 0.86 and h > 0.80 * w), area=round(float(a), 2), lleno=round(lleno, 2)))
+        out.append(dict(cx=float((cx + 0.5) * PASO), cy=float((cy + 0.5) * PASO), an=float(w), al=float(h), giro=float(g), redonda=bool(lleno < 0.86 and h > 0.80 * w), area=round(float(a), 2), lleno=round(lleno, 2), veces=round(float(np.median(N[M])), 1)))
     return sorted(out, key=lambda q: -q["area"])
 
 
@@ -53,5 +53,5 @@ def buscar(t, cams, B, area_sala, minimo=0.38, tope=16):
     P, N = votar(cams, B, list(S.items())); F = figuras(P, N, B, area_sala); out = []
     for q in F:
         c_, s_ = abs(math.cos(math.radians(q["giro"]))), abs(math.sin(math.radians(q["giro"]))); a, b = (q["an"] * c_ + q["al"] * s_) / 2, (q["an"] * s_ + q["al"] * c_) / 2; q.update(buena=True, vista=True, x0=q["cx"] - a, x1=q["cx"] + a, y0=q["cy"] - b, y1=q["cy"] + b); out.append(q)
-    if out: t.log(f"alfombras vistas en {len(S)} fotos: " + "; ".join(f"{q['an']:.2f} × {q['al']:.2f} m" + (f" a {q['giro']:.0f}°" if q["giro"] else "") + (" redonda" if q["redonda"] else "") + f" (llena {q['lleno']})" for q in out))
+    if out: t.log(f"alfombras vistas en {len(S)} fotos: " + "; ".join(f"{q['an']:.2f} × {q['al']:.2f} m" + (f" a {q['giro']:.0f}°" if q["giro"] else "") + (" redonda" if q["redonda"] else "") + f" (llena {q['lleno']}, {q['veces']:.0f} fotos)" for q in out))
     return out

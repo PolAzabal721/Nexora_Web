@@ -41,6 +41,14 @@ def apoyos(esc):
 EN_SUELO = {"planta": 0.25, "cesta": 0.14, "caja": 0.14, "jarron": 0.28, "bolso": 0.18, "peluche": 0.20, "zapatos": 0.05, "maleta": 0.25, "torre": 0.28, "altavoz": 0.25, "papelera": 0.16, "marco": 0.28, "vela": 0.20, "jarra": 0.18, "olla": 0.14, "botella": 0.2}      # en el suelo, solo esto, y a partir de este alto
 
 
+EN_CAMA = {"panuelos", "mando", "portatil", "tableta", "libros", "revista", "peluche", "bolso", "caja", "telefono", "bandeja", "cesta", "toalla", "juguete", "bolsa", "maleta"}      # lo que se deja encima de una cama
+
+
+def camas(esc):
+    """(25 dic) la cama también sostiene cosas: unos pañuelos, un mando, unas toallas dobladas. La colcha hace bulto, así que ahí se pide menos puntería con la altura"""
+    return [dict(cx=o["caja"]["cx"], cy=o["caja"]["cy"], sx=o["caja"]["sx"] - 0.10, sy=o["caja"]["sy"] - 0.10, yaw=o["caja"]["yaw"], z=float(max(0.32, min(0.72, o["cama"]["alto_colchon"]))) + 0.032, de=o["id"], tras=None, solo=EN_CAMA, holgura=0.10) for o in esc["objetos"] if o["tipo"] == "cama" and (o.get("cama") or {}).get("alto_colchon")]
+
+
 def local(s, p): c, q = math.cos(s["yaw"]), math.sin(s["yaw"]); d = np.asarray(p, float)[..., :2] - [s["cx"], s["cy"]]; return d[..., 0] * c + d[..., 1] * q, -d[..., 0] * q + d[..., 1] * c
 
 
@@ -201,7 +209,9 @@ def seguidas(t, esc, cams, S, ocupado):
             q = next(q for q in QUE.values() if q[0] == tipo); al, fo = menudo.alto_y_fondo(g_, q[5], FONDO.get(tipo, (0.01, 1.2))); zb = X[2] - al / 2; me = None
             for i, s in enumerate(S):                                         # lo que tiene justo debajo
                 lu, lv = local(s, X); m = 0.05 + 0.25 * g_["an"]; fu = math.hypot(max(0.0, abs(lu) - s["sx"] / 2), max(0.0, abs(lv) - s["sy"] / 2)); dz = zb - s["z"]
-                if fu > m or not -0.07 - 0.25 * al < dz < 0.07 + 0.12 * al: continue
+                if s.get("solo") and tipo not in s["solo"]: continue
+                ho = s.get("holgura", 0.0)
+                if fu > m or not -0.07 - 0.25 * al - ho < dz < 0.07 + 0.12 * al + ho: continue
                 if me is None or abs(dz) + 0.5 * fu < me[0]: me = (abs(dz) + 0.5 * fu, i, float(lu), float(lv), dz)
             if me is not None:
                 al = float(np.clip(X[2] + al / 2 - S[me[1]]["z"], 0.75 * al, 1.3 * al)); v_ = _alto_visto(cams, g_, S[me[1]]["z"]) if tipo in PLANAS else None
@@ -297,6 +307,7 @@ def poner(t, esc, cams, detectar):
             import repisas
             S = S[:-1] + repisas.apoyos(esc) + S[-1:]
         except Exception as e_: t.log(f"repisas: {e_}")
+    if CFG.get("cosas_en_la_cama", True) and CFG.get("menudo", True): S = S[:-1] + camas(esc) + S[-1:]
     MU = [dict(o["caja"], tp=o["tipo"]) for o in esc["objetos"] if o["tipo"] not in ("alfombra", "lampara_techo", "cuadro", "cortina", "puerta", "tele") and o["caja"]["z0"] < 0.4]
     def ocupado(p, al=None):                                                  # debajo o dentro de un mueble no hay plantas; debajo de una mesa sí cabe una cesta
         return any(abs(local(b, p)[0]) < b["sx"] / 2 - 0.02 and abs(local(b, p)[1]) < b["sy"] / 2 - 0.02 and not (al is not None and b["tp"] in ("mesa", "mesita") and al < b["z1"] - 0.06) for b in MU)
@@ -351,7 +362,7 @@ def poner(t, esc, cams, detectar):
                 if r_ and q["tipo"] == "jarron" and q.get("alta") is not None: d["an_maceta"], d["al_maceta"] = d["an"], d["al"]; d["al"], d["an"] = (round(v_, 3) for v_ in ramo(q, detectar))
                 if r_:
                     d["especie"], d["recipiente"] = r_["especie"], r_["recipiente"]
-                    if q["tipo"] == "jarron": d["tipo"], d["maceta"] = "planta", d["color"]
+                    if q["tipo"] == "jarron": d["tipo"], d["maceta"] = "planta", d["color"]; d.pop("perfil", None); d.pop("bandas", None)      # (25 dic) con su perfil girado salía un jarrón macizo de medio metro donde había un ramo
                     if r_["verde"]: d["color"] = r_["verde"]
                     if r_["flor"]: d["flor"] = r_["flor"]
                     if r_.get("flor_tipo"): d["flor_tipo"] = r_["flor_tipo"]
