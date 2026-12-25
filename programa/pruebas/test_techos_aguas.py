@@ -124,3 +124,11 @@ def test_la_encimera_quemada_por_la_ventana_no_cuenta():
     import cocina
     im = np.full((200, 400, 3), (120, 90, 70), np.uint8); im[:, 100:] = 255; v = np.ones((200, 400), bool); q = cocina.sin_quemar(im, v); assert q[:, :90].all() and not q[:, 100:].any()
     im[:] = (225, 224, 220); assert cocina.sin_quemar(im, v).all()                                                            # una blanca bien expuesta se queda entera
+
+
+def test_la_repisa_de_una_ventana_no_es_una_moldura():
+    import molduras
+    im, lib, px = _pared([(0.9, .06), (2.05, .05)]); L = im.shape[1] / px; V = [dict(u0=0.5, u1=L - 0.5, z0=0.9, z1=2.0)]; assert molduras.de_alfeizar(im, lib, px, 0.9, V) and not molduras.de_alfeizar(im, lib, px, 0.9, [dict(u0=0.2, u1=0.5, z0=0.9, z1=2.0)])      # si sigue por toda la pared, sí lo es
+    assert not molduras.de_alfeizar(im, lib, px, 0.9, [dict(u0=0.5, u1=L - 0.5, z0=1.1, z1=2.0)]) and not molduras.de_alfeizar(im, lib, px, 2.05, V)
+
+

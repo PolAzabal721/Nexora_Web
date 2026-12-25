@@ -207,13 +207,15 @@
      "41048172",
      "42445884"
     ],
-    "estado": "mirada (código 95fb5c0): 4 de 6 nuevas y las 4 repetidas; faltan 41159381, 47670295 y 47670011",
+    "estado": "mirada (código 95fb5c0): 5 de 6 nuevas y las 4 repetidas; falta 47670011",
     "fallos": [
      "47331696 (baño): azulejos verdes y blancos con cenefa de mariposas dibujados de un crema liso; tres ventanas al suelo que eran azulejo y mampara; inodoro y lavabo de otro modelo; un bidé que era la tapa. Arreglado (azulejo_dibujo.py, cristaleras.py, modelos_aseo.py). SIN ARREGLAR: toallero corto, puerta empotrada con pomos, pasillo oscuro.",
      "44796428 (salón): se borraba la alfombra roja, un ramo macizo, las rayas de los radiadores. Arreglado. SIN ARREGLAR: paso falso de 0,60 m, sillón de bola, futbolín, marco dorado del espejo, cojines de más, mueble de la tele.",
-     "41125972 (dormitorio): las lamas de la ventana, azules (son grises: el azul es de la calle), y el taburete redondo, cuadrado: arreglado. SIN ARREGLAR: el armario de tres puertas (una de espejo) sale con una, la cómoda de cajones sale con dos puertas y la tapa rosa (es un paño), el cabecero acolchado sale de barrotes, una moldura a media pared que no existe.",
      "45662884 (repetida): moqueta como tablas, arreglado. SIN ARREGLAR: caoba demasiado oscura, alfombra persa con zonas quemadas.",
-     "41048172 (repetida): la mesa de tablones, lisa; las sillas verde menta, blancas; un acumulador que salía además de chimenea. Arreglado. SIN ARREGLAR: rinconera, pilar y chimenea de piedra, lámpara de arco, baldas de pino."
+     "41048172 (repetida): la mesa de tablones, lisa; las sillas verde menta, blancas; un acumulador que salía además de chimenea. Arreglado. SIN ARREGLAR: rinconera, pilar y chimenea de piedra, lámpara de arco, baldas de pino.",
+     "41125972 (dormitorio): las lamas de la ventana, azules (son grises: el azul es de la calle); el taburete redondo, cuadrado; el armario de tres puertas con la de en medio de espejo, con una; la cómoda de cuatro cajones, con dos puertas y la tapa rosa (es un paño); una moldura que era la repisa de la ventana. Arreglado. SIN ARREGLAR: el cabecero acolchado sale de barrotes.",
+     "47670295 (despacho): muy parecido. La mesa de roble sale blanca y juntada con la consola de cristal de al lado (son dos). SIN ARREGLAR: respaldo con rulo, tono del suelo.",
+     "41159381 (salón, comedor y cocina): la mesa de comedor de pino sale blanca; el suelo de pizarra, de mármol blanco; la isla con encimera de granito negro, sin ella; las cenefas de tela a rayas de las ventanas, un cajón negro; una silla de otro color. SIN ARREGLAR."
     ],
     "medida": {
      "nota": {
@@ -223,7 +225,9 @@
       "47115379": 81.6,
       "45662884": 96.4,
       "42445884": 70.7,
-      "41048172": 70.2
+      "41048172": 70.2,
+      "41159381": 91.2,
+      "47670295": 85.7
      },
      "parecido": "47115379 53,0 → 64,0; 45662884 55,3 → 56,5; 42445884 34,7 → 38,0; nuevas: 44796428 48,7 y 47331696 47,8"
     }
@@ -1236,6 +1240,57 @@
    ],
    "comprobada_en": [],
    "resultado": "redondo o cuadrado"
+  },
+  "revisor_ojos": {
+   "hecha_con": [],
+   "comprobada_en": [],
+   "resultado": "el segundo detector al elegir muebles: por turnos en 122 casas de enseñar y de medir, 76,71 → 77,42 (77,40 en las 83 que no vio el primer detector)"
+  },
+  "hojas_por_tiradores": {
+   "hecha_con": [
+    "41125972"
+   ],
+   "comprobada_en": [],
+   "resultado": "sin una junta a la vista, los tiradores dicen qué cajones o puertas hay"
+  },
+  "armario_de_lado": {
+   "hecha_con": [
+    "41125972"
+   ],
+   "comprobada_en": [
+    "41048172",
+    "41159465",
+    "42899220",
+    "42899486",
+    "42899714",
+    "44358112",
+    "44358498",
+    "47115379",
+    "47331696",
+    "47332187",
+    "47334395",
+    "47430800",
+    "47670150",
+    "47895739"
+   ],
+   "resultado": "de 0,58 a 1,47 m (Apple, 1,40); en otras catorce casas no toca ninguno"
+  },
+  "raya_de_alfeizar": {
+   "hecha_con": [
+    "41125972"
+   ],
+   "comprobada_en": [
+    "41069076",
+    "42898212"
+   ],
+   "resultado": "la repisa de una ventana no es una moldura; las tres de verdad se quedan"
+  },
+  "tapa_con_pano": {
+   "hecha_con": [
+    "41125972"
+   ],
+   "comprobada_en": [],
+   "resultado": "si más de la quinta parte de la tapa es del color del frente, lo demás es lo que tiene encima"
   }
  },
  "examen_quitadas": {

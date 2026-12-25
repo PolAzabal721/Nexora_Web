@@ -342,10 +342,12 @@ def seguridad(m, F):
 
 def nota_de(m, r):
     """la seguridad de cada caja con lo aprendido en m, que puede no conocer los rasgos más nuevos (van siempre al final), ni la mirada de cerca, ni las cajas levantadas"""
+    if m.get("ojos") and any(r.get(k) is None for k in ("D", "L", "S")): m = m["sin_ojos"]      # (25 dic) si falta algo, lo aprendido sin el segundo detector
+    L_ = np.c_[r["L"], r["D"]] if m.get("ojos") else r.get("L")
     if m.get("levantadas") and r.get("L") is None: m = m["sin_levantar"]
     if m.get("mirada") and r.get("S") is None: m = m["sin_mirada"]
-    q = m.get("rasgos", len(NOMBRES)); q = q if isinstance(q, int) else len(q) - (len(MIRADA) if m.get("mirada") else 0) - (r["L"].shape[1] if m.get("levantadas") else 0)
-    return seguridad(m, np.concatenate([r["F"][:, :q]] + ([r["L"]] if m.get("levantadas") else []) + ([r["S"]] if m.get("mirada") else []), 1))
+    q = m.get("rasgos", len(NOMBRES)); q = q if isinstance(q, int) else len(q) - (len(MIRADA) if m.get("mirada") else 0) - (L_.shape[1] if m.get("levantadas") else 0)
+    return seguridad(m, np.concatenate([r["F"][:, :q]] + ([L_] if m.get("levantadas") else []) + ([r["S"]] if m.get("mirada") else []), 1))
 
 
 def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
@@ -557,6 +559,9 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
         if mirada and r["K"] and CFG.get("revisor_mirada", True):
             try: r["S"] = miradas(t, sel, r)
             except Exception as e_: t.log(f"revisor sin mirada de cerca: {e_}")
+        if (guardar or (m or {}).get("ojos")) and r["K"] and CFG.get("revisor_ojos", True):      # (25 dic) y lo que ve ahí el segundo detector
+            try: import segundo; pr_ = lambda i: None if todas[i].profundidad() is None else todas[i].profundidad() * float(todas[i].d.get("escala", 1.0)); Z_ = segundo.mirar(t, todas); r["D"] = segundo.rasgos(Vistas(todas), r["K"], r["gr"], Z_, pr_); t.log(f"segundo detector: {len(Z_)} fotos, {sum(len(q['ve']) for q in Z_.values())} recuadros; ve lo mismo en {int((r['D'][:, 5] > 0.3).sum())} de {len(r['K'])} cajas"); [c.libre() for c in todas]
+            except Exception as e_: t.log(f"revisor sin segundo detector: {type(e_).__name__} {e_}")
         return r
     if guardar: q = datos(1, True); pickle.dump({k: ([{a: b for a, b in o.items() if a != "obj"} for o in v] if k == "K" else v) for k, v in q.items() if k != "V"}, open(t.ruta("revisor_datos.pkl"), "wb"))
     if m is None: t.log("revisor: falta revisor_modelo.json"); return objetos

@@ -2,6 +2,7 @@
 dice qué luz hay: si el mueble sale del mismo tono que ella y casi igual de claro, es pintura clara y no madera."""
 import math, numpy as np
 import geometria as g
+from comun import CFG
 
 
 def _lado(o, X, paredes, H):
@@ -45,10 +46,15 @@ def _rejilla(o0, eu, ev, an, al, n=18, m=0.04):
     u, v = np.linspace(m, an - m, max(3, int(n * math.sqrt(an / al)))), np.linspace(m, al - m, max(3, int(n * math.sqrt(al / an)))); U, V = np.meshgrid(u, v); return o0 + U.ravel()[:, None] * eu + V.ravel()[:, None] * ev
 
 
+def del_frente(A, B):
+    """qué parte de estos puntos es del mismo color que B, más claros o más oscuros"""
+    r = np.log(np.maximum(np.asarray(A, float), 2) / np.maximum(np.asarray(B, float), 2)); l = r.mean(1); return float(((np.abs(r - l[:, None]).max(1) < 0.07) & (np.abs(l) < 0.55)).mean())
+
+
 def tapa_contra_frente(cams, o, cajas=(), fotos=60):
-    """(24 dic) la tapa y el frente de un mueble en las MISMAS fotos → (razón por canal, fotos, cuánto baila) o None. Una tapa blanca a la sombra o con cosas encima sale algo más oscura que su frente y baila mucho de una
+    """(24 dic) la tapa y el frente de un mueble en las MISMAS fotos → (razón por canal, fotos, cuánto baila, qué parte de la tapa es del color del frente) o None. Una tapa blanca a la sombra o con cosas encima sale algo más oscura que su frente y baila mucho de una
     foto a otra (la cómoda: de 0,49 a 1,13); una negra sale siempre igual de oscura (la isla: de 0,26 a 0,31)"""
-    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); T = _rejilla(np.array([b["cx"] - c * b["sx"] / 2 + s * b["sy"] / 2, b["cy"] - s * b["sx"] / 2 - c * b["sy"] / 2, b["z1"] + 0.004]), np.array([c, s, 0.0]), np.array([-s, c, 0.0]), b["sx"], b["sy"]); q = g.cara(b, o.get("frente") or "y0"); F = _rejilla(q[0] + q[5] * 0.006, *q[1:5]); cen = T.mean(0); R = []
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); T = _rejilla(np.array([b["cx"] - c * b["sx"] / 2 + s * b["sy"] / 2, b["cy"] - s * b["sx"] / 2 - c * b["sy"] / 2, b["z1"] + 0.004]), np.array([c, s, 0.0]), np.array([-s, c, 0.0]), b["sx"], b["sy"]); q = g.cara(b, o.get("frente") or "y0"); F = _rejilla(q[0] + q[5] * 0.006, *q[1:5]); cen = T.mean(0); R, S = [], []
     for cm in sorted(cams, key=lambda k: float(np.linalg.norm(np.asarray(k.C) - cen)))[:3 * fotos][::3]:
         C = np.asarray(cm.C, float)
         if C[2] < b["z1"] + 0.12 or (C - F.mean(0)) @ q[5] < 0.15: continue
@@ -56,10 +62,10 @@ def tapa_contra_frente(cams, o, cajas=(), fotos=60):
         if m is None or m.sum() < 40: continue
         if len(cajas): k[np.where(k)[0][g.cortado(C, T[k], cajas)]] = False; m[np.where(m)[0][g.cortado(C, F[m], cajas)]] = False
         if k.sum() < 40 or m.sum() < 40: continue
-        im = cm.imagen(); A, B = np.median(g.muestrear(im, ua[k], va[k]), 0), np.median(g.muestrear(im, ub[m], vb[m]), 0); cm.libre()
-        if B.max() < 250 and B.min() > 20: R.append(A / B)
+        im = cm.imagen(); A, B = g.muestrear(im, ua[k], va[k]), np.median(g.muestrear(im, ub[m], vb[m]), 0); cm.libre()
+        if B.max() < 250 and B.min() > 20: R.append(np.median(A, 0) / B); S.append(del_frente(A, B))
     if len(R) < 3: return None
-    R = np.array(R); l = R.mean(1); return np.median(R, 0), len(R), float(np.percentile(l, 80) - np.percentile(l, 20))
+    R = np.array(R); l = R.mean(1); return np.median(R, 0), len(R), float(np.percentile(l, 80) - np.percentile(l, 20)), float(np.median(S))
 
 
 def tapa_oscura(t, cams, o, cajas=()):
@@ -110,8 +116,8 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
         if ta and not o.get("_tapa_oscura") and max(ta) - min(ta) >= 0.16 * max(ta):      # (25 dic) la tapa salía de roble: era el tiesto naranja de encima. En las fotos donde se ven las dos, la tapa contra su frente dice si tiene color
             try: rt = tapa_contra_frente(cams, o, [q_["caja"] for q_ in esc["objetos"] if q_ is not o and q_["tipo"] not in ("alfombra", "cuadro", "lampara_techo")])
             except Exception: rt = None
-            if rt is not None and rt[0].min() > 0.86 * rt[0].max() and rt[0].mean() > 0.6: o["color_tapa"] = list(o.get("color_frente") or c0); t.log(f"  la tapa, como el frente (× {rt[0].round(2).tolist()} en {rt[1]} fotos)")
-            elif rt is not None: t.log(f"  la tapa, de otro color que el frente (× {rt[0].round(2).tolist()} en {rt[1]} fotos)")
+            if rt is not None and (rt[0].min() > 0.86 * rt[0].max() and rt[0].mean() > 0.6 or CFG.get("tapa_con_pano", True) and rt[3] > 0.18): o["color_tapa"] = list(o.get("color_frente") or c0); t.log(f"  la tapa, como el frente (× {rt[0].round(2).tolist()} en {rt[1]} fotos; {100 * rt[3]:.0f} % de ella es de su color, lo demás es lo que tiene encima)")
+            elif rt is not None: t.log(f"  la tapa, de otro color que el frente (× {rt[0].round(2).tolist()} en {rt[1]} fotos; {100 * rt[3]:.0f} % es del color del frente)")
         if cl < 1.15: o["_claro"] = [float(np.clip(cl, 0.92, 1.06) * v) for v in np.exp(0.6 * (l - l.mean()))]; _pintar(o, np.array([228, 226, 220.0]) * o["_claro"])      # como la pared, un poco más clara o más oscura
         else: m = np.array(c0, float); c = m.mean() + 0.3 * (m - m.mean()); _pintar(o, c * max(1.0, 214 / c.mean()))      # junto a una pared oscura: blanco roto
     return n

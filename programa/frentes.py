@@ -70,6 +70,11 @@ def partir(P, T, W, H):
     return R, n
 
 
+def por_tiradores(img, T, W, H):
+    """(25 dic) una cómoda blanca lisa no enseña ni una junta, y se dibujaba con las dos puertas de siempre. Los tiradores sí se ven: cuatro tumbados, uno encima de otro, son cuatro cajones; dos de pie y juntos en medio, dos puertas. T: los del detector → (hojas o None, tiradores)"""
+    P0 = [dict(u0=0.0, u1=1.0, v0=0.0, v1=1.0, tipo="puerta", color=[int(v) for v in np.median(img.reshape(-1, 3), 0)], visto=1.0)]; V = tiradores_vistos(img, P0, W, H); T = juntar(T, V, P0, W, H); P, n = partir(P0, T, W, H); return (P if n else None), T
+
+
 def colores_parejos(P):
     """una hoja de otro color y revuelto, entre hermanas iguales, es que tiene algo delante (o sombra): se queda con el de sus hermanas"""
     F = [p for p in P if p["tipo"] in ("puerta", "cajon") and p.get("color")]
@@ -338,6 +343,61 @@ def crecer(t, o, cams, fr, H, objs, detectar, X=None):
     if TO and top + 0.02 < max(TO) < top + 0.22 and top > b["z1"] + 0.06: top = max(TO)                        # la cornisa
     if top < b["z1"] + 0.12: return ha
     t.log(f"{o.get('nombre')}: sigue por arriba hasta {top:.2f} m (antes {b['z1']:.2f})"); b["z1"] = float(min(H - 0.01, top + 0.02)); return True
+
+
+def seguir_de_lado(P, a, b, es_de_espejo, junto=0.10):
+    """P: las puertas de arriba abajo que se ven en ese plano [(u0, u1, color Lab)] en metros; de a a b, lo que ya es del armario → (a, b, [huecos que son de espejo]). Se sigue mientras haya otra puerta igual pegada, o al otro lado de una hoja de espejo"""
+    ha, E = True, []; mia = [q for q in P if min(q[1], b) - max(q[0], a) > 0.6 * (q[1] - q[0])]; col = np.median([q[2] for q in mia], 0) if mia else None
+    while ha:
+        ha = False
+        for u0, u1, c in sorted(P, key=lambda q: min(abs(q[0] - b), abs(q[1] - a))):
+            if col is not None and np.linalg.norm(np.asarray(c, float) - col) > 17: continue      # de otro color: es de otro mueble
+            if u1 > b + 0.12 and u0 > b - 0.3 * (u1 - u0): h = (b, u0)
+            elif u0 < a - 0.12 and u1 < a + 0.3 * (u1 - u0): h = (u1, a)
+            else: continue
+            g_ = h[1] - h[0]
+            if g_ > junto and not (0.24 <= g_ <= 1.15 and es_de_espejo(*h)): continue
+            if g_ > junto: E.append(h)
+            a, b, ha = min(a, u0), max(b, u1), True; break
+    return a, b, sorted(E)
+
+
+def de_lado(t, o, cams, fr, H, objs, caja, detectar, margen=1.3):
+    """(25 dic) un armario de tres puertas con la de en medio de espejo salía con una: detrás del espejo la nube ve otra habitación, y ahí se cortaba. Se endereza su plano a los dos lados y se sigue de puerta en puerta → True si cambia"""
+    import geometria as g
+    b = o["caja"]; k = "sx" if fr[0] == "y" else "sy"; an, al = b[k], b["z1"] - b["z0"]
+    if al < 1.65 or an > 2.6: return False
+    b2 = dict(b); b2[k] = an + 2 * margen; c = g.cara(b2, fr); im, cob = g.textura_nitida(cams, *c[:5], normal=c[5], px_m=300); v = g.ULTIMA_MASCARA; W = b2[k]
+    if cob < 0.2: return False
+    h, w = im.shape[:2]; P = []
+    for e_, s_, u0, u1, v0, v1 in detectar(Image.fromarray(im)):
+        if "door" not in e_ or s_ < 0.27 or not 0.22 < (u1 - u0) * W < 1.3 or v0 > 0.12 or v1 < 0.80: continue
+        x0, x1 = int((u0 + 0.12 * (u1 - u0)) * w), int((u1 - 0.12 * (u1 - u0)) * w); z = im[int(0.2 * h):int(0.8 * h), x0:x1][v[int(0.2 * h):int(0.8 * h), x0:x1]]
+        if len(z) > 400: P.append((u0 * W, u1 * W, np.median(_lab(z[None]), 1)[0]))
+    def espejo(p, q): m = 0.02; f = (slice(int(0.05 * h), int(0.95 * h)), slice(int((p + m) / W * w), int((q - m) / W * w))); return v[f].mean() > 0.45 and es_espejo(im, [((p + m) / W, (q - m) / W, 0.05, 0.95)]) > 0.5
+    a0, b0 = margen, margen + an; a1, b1, E = seguir_de_lado(P, a0, b0, espejo)
+    if b1 - a1 < an + 0.15: return False
+    p0, eu = np.array(c[0], float)[:2], np.array(c[1], float)[:2]; n = np.array(c[5], float)[:2]; fo = b["sy"] if k == "sx" else b["sx"]
+    for q in np.linspace(a1, b1, 12):                                         # sin salirse de la habitación
+        x, y = p0 + eu * q - n * 0.5 * fo
+        if not (caja["x0"] - 0.08 < x < caja["x1"] + 0.08 and caja["y0"] - 0.08 < y < caja["y1"] + 0.08):
+            if q > b0: b1 = min(b1, max(b0, q - 0.05)); break
+            if q < a0: a1 = max(a1, q + 0.05)
+    if b1 - a1 < an + 0.15: return False
+    ce = p0 + eu * 0.5 * (a1 + b1) - n * 0.5 * fo; nb = dict(b, cx=float(ce[0]), cy=float(ce[1])); nb[k] = float(b1 - a1)
+    if any(q is not o and q["tipo"] in ("armario", "estanteria", "mueble_bajo", "cama", "sofa", "puerta") and pisan(nb, q["caja"]) > max(0.25, pisan(b, q["caja"]) + 0.1) for q in objs): return False      # ahí ya hay otra cosa
+    t.log(f"{o.get('nombre')}: sigue de lado, de {an:.2f} a {b1 - a1:.2f} m" + (f", con {len(E)} hoja(s) de espejo en medio" if E else "")); b.update(nb); o["_hojas_espejo"] = [((p - a1), (q - a1)) for p, q in E if p > a1 - 0.02 and q < b1 + 0.02]; return True
+
+
+def con_espejos(P, E, W):
+    """las hojas de espejo que se saltó al crecer de lado, en su sitio entre las puertas → P"""
+    for p, q in E:
+        u0, u1 = p / W, q / W; P = [z for z in P if min(z["u1"], u1) - max(z["u0"], u0) < 0.5 * min(z["u1"] - z["u0"], u1 - u0)]
+        for z in P: z["u1"] = min(z["u1"], u0) if z["u0"] < u0 < z["u1"] else z["u1"]; z["u0"] = max(z["u0"], u1) if z["u0"] < u1 < z["u1"] and z["u0"] > u0 else z["u0"]
+        P.append(dict(u0=u0, u1=u1, v0=0.0, v1=1.0, tipo="espejo", color=[200, 204, 204], tirador=False))
+    for z in P:                                                               # las demás, enteras: de una se veía media por el mueble que tiene delante
+        if z["tipo"] == "puerta" and z["v0"] < 0.12 and not any(y is not z and y["v0"] > z["v0"] and min(y["u1"], z["u1"]) - max(y["u0"], z["u0"]) > 0.3 * (z["u1"] - z["u0"]) for y in P): z["v0"], z["v1"] = 0.0, 1.0
+    return sorted(P, key=lambda z: (z["u0"], z["v0"]))
 
 
 def junta(img, v, u0, u1, H, banda=0.035):

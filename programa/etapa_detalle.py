@@ -2039,6 +2039,9 @@ def ejecutar(t, esc, cams, crudo):
             if CFG.get("mueble_entero", True) and tp in ("armario", "estanteria") and not o.get("bajo_encimera") and not o.get("encastrado") and not esc.get("encimeras") and not o.get("_entero"):
                 try: frentes.crecer(t, o, cams, o["frente"], H, objs, cajas_en_frente, X)
                 except Exception as e_: t.log(f"mueble entero: {e_}")
+                if tp == "armario" and CFG.get("armario_de_lado", True):
+                    try: frentes.de_lado(t, o, cams, o["frente"], H, objs, B, cajas_en_frente)
+                    except Exception as e_: t.log(f"armario de lado: {type(e_).__name__} {e_}")
                 o["_entero"] = True
             fr = o["frente"]; an = b["sx"] if fr[0] == "y" else b["sy"]; al = b["z1"] - b["z0"]; bf = b
             if o.get("bajo_encimera") and id(o) in FOTOFR and not o.get("frente_medido"): bf = dict(b); vi_ = FOTOFR[id(o)]; Q_ = np.array([esquina_mundo(vi_, sx * vi_["sx"] / 2, sy * vi_["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]); nf = np.array([math.sin(b["yaw"]), -math.cos(b["yaw"])]); dl = float((Q_ @ nf).max() - (np.array([b["cx"], b["cy"]]) @ nf + b["sy"] / 2)); bf["cx"] += float(nf[0] * np.clip(dl, -0.3, 0.3)); bf["cy"] += float(nf[1] * np.clip(dl, -0.3, 0.3))   # mismo ancho, en el plano donde se vio
@@ -2064,6 +2067,12 @@ def ejecutar(t, esc, cams, crudo):
                         P, u0, u1 = fd["paneles"], fd["u0"], fd["u1"]; o["con_marco"] = True
                         if fd["tapa"]: o["color_tapa"] = fd["tapa"]
                         if 0.5 < fd["v1"] < 0.9 and not o.get("bajo_encimera") and b["z0"] < 0.8: b["z1"] = float(b["z0"] + al * fd["v1"])
+                if not P and tp in ("armario", "mueble_bajo", "mesita") and not ES_ and CFG.get("hojas_por_tiradores", True):
+                    try:
+                        P, tv_ = frentes.por_tiradores(img, tiradores_dino(img, an, al), an, al)
+                        if P: u0, u1 = 0.0, 1.0; t.log(f"{o.get('nombre')}: sin juntas a la vista, pero con {len(tv_)} tiradores: {', '.join(p_['tipo'] for p_ in P)}")
+                    except Exception as e_: t.log(f"hojas por sus tiradores: {type(e_).__name__} {e_}")
+                if o.get("_hojas_espejo") and P: P = frentes.con_espejos([dict(p_, u0=u0 + p_["u0"] * (u1 - u0), u1=u0 + p_["u1"] * (u1 - u0)) for p_ in P], o["_hojas_espejo"], an); u0, u1 = 0.0, 1.0
                 if o.get("bajo_encimera"): u0, u1 = 0.0, 1.0                  # su ancho ya está decidido por los vecinos
                 if tp == "estanteria": u0, u1 = 0.0, 1.0
                 if tp == "estanteria" and CFG.get("frente_dino", True):
@@ -2887,7 +2896,7 @@ def ejecutar(t, esc, cams, crudo):
     for o in objs:                                                            # (25 dic) lo que no está dibujado donde se vio: para comparar colores con las fotos no sirve (calibrar.py)
         v_, b_ = o.get("caja_vista"), o["caja"]; o.pop("movido", None)
         if v_ and math.hypot(v_["cx"] - b_["cx"], v_["cy"] - b_["cy"]) > 0.10: o["movido"] = True
-    for o in objs: [o.pop(q, None) for q in ("_gan", "_sin_brillo", "_plano", "_tapa_vista", "_razon", "_entero", "_tir_vistos", "caja_vista", "comprobado", "rumbos")]
+    for o in objs: [o.pop(q, None) for q in ("_gan", "_sin_brillo", "_plano", "_tapa_vista", "_razon", "_entero", "_hojas_espejo", "_tir_vistos", "caja_vista", "comprobado", "rumbos")]
     if esc.get("techos_bajos") or esc.get("techo_inclinado"): techos_bajos.acomodar(t, esc)
     t.mensaje(f"Detalle: {sum(len(w.get('ventanas', [])) for w in esc['paredes'])} ventanas, {sum(len(w.get('puertas', [])) for w in esc['paredes'])} puertas, {sum(len(w.get('cuadros', [])) for w in esc['paredes'])} cuadros, {len(lis)} paredes lisas")
     return esc
