@@ -1,4 +1,5 @@
 # casas para dibujar enteras en GitHub (resultado cifrado). Una pasada nueva cada vez que cambia este archivo. Plan (reparto.json): seis casas NUEVAS por ronda, en el orden de lista_dibujo.json; una casa mirada queda gastada.
 # 24 dic, ronda 1: con el sofá mirando a donde toca, alturas medidas y nada atravesando nada
 # 24 dic, ronda 2: suelos grandes, rumbos por las fotos, comprobación de lo que se inventaba y teles levantadas
-47670150 48018838 44358112 47430236 41159465 47334395
+# 25 dic, ronda 3: papel pintado, puertas a medida, el tamaño por las puertas, revelado fiel, pupitres y vitrinas, nada metido en la pared ni en la mesa
+47332187 47332522 42447202 48458452 42444474 42899220

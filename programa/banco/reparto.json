@@ -91,6 +91,20 @@
      "47670150 (salón, comedor y cocina; nota 93,7, puestos 23 de 31, sobran 10): el papel pintado de pájaros sale pintado de crema; dos suelos distintos (espiga oscura y pizarra) salen como uno; la pared del salón, casi negra y con una sola ventana de las cuatro; las sillas del mismo juego, de cuatro colores; la encimera de granito, blanca; faltan un aparador y ventanas.",
      "De todas: el revelado oscurecía y avivaba lo oscuro; los cuadros, corridos hasta 9 cm; las vitrinas, cortadas por la repisa o con puertas macizas; una columna que era el costado de un armario; una mesa de tapa inclinada (pupitre) dibujada plana y con la silla dentro (Pol, 25 dic)."
     ]
+   },
+   {
+    "ronda": 3,
+    "fecha": "2026-12-25",
+    "casas": [
+     "47332187",
+     "47332522",
+     "42447202",
+     "48458452",
+     "42444474",
+     "42899220"
+    ],
+    "estado": "lanzada",
+    "fallos": []
    }
   ]
  },
