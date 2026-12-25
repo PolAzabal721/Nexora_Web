@@ -23,8 +23,18 @@ MINIMO = {"columna": 0.25, "foco": 0.25, "escalera": 0.45, "alfombra": 0.30, "la
 MARGEN = {"columna": 0.15, "foco": 1.2, "escalera": 0.10, "alfombra": 0.18, "lampara_techo": 0.18, "radiador": 0.20, "cortina": 0.15, "moldura_techo": 0.55, "moldura_alta": 0.5, "moldura_media": 0.5}
 
 
-def vistas(cams, b, n=4, tapa=0.35, holgura=0.12):
-    """las fotos donde la caja b sale entera y sin nada delante: [(nota, foto, recuadro)]. Se compara a qué distancia está cada cara con lo que la cámara midió ahí"""
+def _de_cara(S, b, C):
+    """los puntos de las caras de la caja que dan a la cámara (los de detrás los tapa la propia caja)"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); R = np.array([[c, s, 0], [-s, c, 0], [0, 0, 1.0]]); o = np.array([b["cx"], b["cy"], (b["z0"] + b["z1"]) / 2]); h = np.array([b["sx"], b["sy"], b["z1"] - b["z0"]]) / 2; q, k = (S - o) @ R.T, R @ (np.asarray(C, float) - o); m = np.zeros(len(S), bool)
+    for i in range(3):
+        for g_ in (-1, 1):
+            if k[i] * g_ > h[i]: m |= np.abs(q[:, i] - g_ * h[i]) < 1e-3 + 0.01 * h[i]
+    return m
+
+
+def vistas(cams, b, n=4, tapa=0.35, holgura=0.12, estricto=False):
+    """las fotos donde la caja b sale entera y sin nada delante: [(nota, foto, recuadro)]. Se compara a qué distancia está cada cara con lo que la cámara midió ahí.
+    (25 dic) estricto: punto a punto y solo con las caras que dan a la cámara. Con la distancia a la esquina más cercana, una bañera de metro y medio «se veía» desde el pasillo, a través de la pared"""
     import verificador
     S = verificador.superficie(b, 7); L = []
     for i, c in enumerate(cams):
@@ -37,9 +47,10 @@ def vistas(cams, b, n=4, tapa=0.35, holgura=0.12):
     for no, i, r in sorted(L, reverse=True)[:24]:
         c = cams[i]; D = c.profundidad(); q = S @ np.asarray(c.R).T + np.asarray(c.t); e = float(c.d.get("escala", 1.0)); u, v = c.fx * q[:, 0] / q[:, 2] + c.cx, c.fy * q[:, 1] / q[:, 2] + c.cy; ok = (q[:, 2] > 0.1) & (u > 0) & (u < c.w - 1) & (v > 0) & (v < c.h - 1); c.libre()
         if D is None: out.append((no, i, r)); continue
+        if estricto: ok &= _de_cara(S, b, c.C)
         z = D[(v[ok] / c.h * D.shape[0]).astype(int).clip(0, D.shape[0] - 1), (u[ok] / c.w * D.shape[1]).astype(int).clip(0, D.shape[1] - 1)]; hay = z > 0
         if hay.sum() < 10: out.append((0.5 * no, i, r)); continue
-        cerca = q[:, 2].min() * e; li = z[hay] * e > cerca - holgura - 0.03 * cerca; libre = float(li.mean())      # ¿hay algo más cerca que la propia caja?
+        cerca = q[ok, 2][hay] * e if estricto else q[:, 2].min() * e; li = z[hay] * e > cerca - holgura - 0.03 * cerca; libre = float(li.mean())      # ¿hay algo más cerca que la propia caja?
         if libre > 1 - tapa: out.append((no * libre, i, r))
         elif libre > 0.25:                                                    # (25 dic) un radiador detrás de la cama: se mira solo el trozo que asoma, no la cama
             x, y = u[ok][hay][li], v[ok][hay][li]; r2 = (x.min(), y.min(), x.max(), y.max()); den2 = (u[ok][hay] >= r2[0]) & (u[ok][hay] <= r2[2]) & (v[ok][hay] >= r2[1]) & (v[ok][hay] <= r2[3])
@@ -51,10 +62,34 @@ def vistas(cams, b, n=4, tapa=0.35, holgura=0.12):
     return ele
 
 
-def fotos(cams, b, margen, n=4):
+def a_trozos(cams, b, n=4, minimo=0.22, holgura=0.12):
+    """(25 dic) en un cuarto pequeño ninguna foto enseña entera una bañera: las que mejor enseñan un buen trozo de la caja sin nada delante → [(nota, foto, recuadro de lo que se ve)]"""
+    import verificador
+    S = verificador.superficie(b, 9); L = []
+    for i, c in enumerate(cams):
+        q = S @ np.asarray(c.R).T + np.asarray(c.t); m = (q[:, 2] > 0.12) & _de_cara(S, b, c.C)
+        if m.sum() < 12: continue
+        u, v = c.fx * q[:, 0] / np.maximum(q[:, 2], 1e-6) + c.cx, c.fy * q[:, 1] / np.maximum(q[:, 2], 1e-6) + c.cy; en = m & (u > 0) & (u < c.w - 1) & (v > 0) & (v < c.h - 1)
+        if en.sum() / m.sum() >= minimo: L.append((en.sum() / m.sum(), i, q, u, v, en, m.sum()))
+    out = []
+    for f, i, q, u, v, en, tot in sorted(L, key=lambda x: -x[0])[:40]:
+        c = cams[i]; D = c.profundidad(); e = float(c.d.get("escala", 1.0)); c.libre(); ve_ = en.copy()
+        if D is not None: z = D[(v[en] / c.h * D.shape[0]).astype(int).clip(0, D.shape[0] - 1), (u[en] / c.w * D.shape[1]).astype(int).clip(0, D.shape[1] - 1)] * e; ve_[en] = (z <= 0) | (z > q[en, 2] * e * 0.97 - holgura)
+        k = ve_.sum() / tot
+        if k < minimo: continue
+        r = (u[ve_].min(), v[ve_].min(), u[ve_].max(), v[ve_].max()); ar = (r[2] - r[0]) * (r[3] - r[1]) / (c.w * c.h)
+        if ar > 0.02: out.append((k * min(ar, 0.5) ** 0.3, i, r))
+    ele = []
+    for x in sorted(out, reverse=True):
+        if all(abs(x[1] - y[1]) > max(2, len(cams) // 45) for y in ele): ele.append(x)
+        if len(ele) == n: break
+    return ele
+
+
+def fotos(cams, b, margen, n=4, estricto=False):
     import verificador as ve
     F = []
-    for _, i, q in vistas(cams, b, n):
+    for _, i, q in (a_trozos(cams, b, n) if estricto == "trozos" else vistas(cams, b, n, estricto=estricto)):
         c = cams[i]; k = ve.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(getattr(c, "dir_crudas", None) or c.dir_fotos, c.nombre)).convert("RGB")), k); q = ve.girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]; m = margen * max(q[2] - q[0], q[3] - q[1], 40)
         r = [int(max(0, q[0] - m)), int(max(0, q[1] - m)), int(min(W, q[2] + m)), int(min(H, q[3] + m))]
         if min(r[2] - r[0], r[3] - r[1]) >= 24: F.append(Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy()))

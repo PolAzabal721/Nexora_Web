@@ -43,6 +43,11 @@ def misma_madera(a, m):
     sa, sm = (a[0] - a[2]) / max(1, a[0]), (m[0] - m[2]) / max(1, m[0]); return a[0] >= a[1] >= a[2] and sa > 0.35 and 0.25 * sa < sm < 0.90 * sa and 0.50 < m[0] / max(1, a[0]) < 1.08
 
 
+def pie_por_puntos(o, X, C):
+    """el color de lo que hay debajo del centro de una mesa redonda, entre el suelo y la tapa → [r, g, b] o None"""
+    b = o["caja"]; d = np.hypot(X[:, 0] - b["cx"], X[:, 1] - b["cy"]); m = (d < 0.18 * min(b["sx"], b["sy"]) + 0.02) & (X[:, 2] > 0.10) & (X[:, 2] < b["z1"] - 0.12); return [int(v) for v in np.median(np.asarray(C)[m], 0)] if m.sum() >= 25 else None
+
+
 def poner(t, objs, cams, X, C=None, IX=None):
     """pone o["patas_que"], o["patas_forma"] y el color de las patas donde las fotos lo dicen claro"""
     R = mirar(t, objs, cams, X)
@@ -56,6 +61,10 @@ def poner(t, objs, cams, X, C=None, IX=None):
         if o.get("estilo") == "tv_cristal": continue
         if o.get("estilo") == "cristal":                                      # (24 dic) las de cristal llevan armazón cromado si no se ve claro otra cosa
             if d[q] > 0.6 and q in ("negras", "blancas", "madera"): o["patas_que"] = q; o["color_patas"] = list(COLOR.get(q) or o.get("color_patas") or (150, 108, 70)); t.log(f"{nom}: armazón {q} ({d[q]:.2f})")
+            continue
+        if o.get("estilo") == "redonda" and seg < 0.5 and C is not None and not o.get("color_patas"):      # (25 dic) un velador de caoba con un tapete blanco se dibujaba todo blanco: la columna, del color de sus puntos
+            c = pie_por_puntos(o, X, C); a = o.get("color_tablero") or o["color"]
+            if c and (sum(c) < 0.62 * sum(a) or max(abs(x / max(1, sum(c)) - y / max(1, sum(a))) for x, y in zip(c, a)) > 0.07): o["color_patas"] = c; o["patas_que"] = "madera" if c[0] > 1.18 * c[2] else "negras" if sum(c) < 180 else "blancas"; t.log(f"{nom}: el pie no es del color de la tapa: {c}")
             continue
         if d["sin"] > 0.45 or o.get("cajones") or o.get("paneles") or seg < 0.5: continue
         f = r.get("forma") or {}; k = max(f, key=f.get) if f else "cuatro"

@@ -144,8 +144,15 @@
      "47115379",
      "45662884"
     ],
-    "estado": "lanzada",
-    "fallos": []
+    "estado": "en marcha (código d62c7f0, pasada 51761496581)",
+    "fallos": [
+     "48018538 (nota 65; parecido 56): las teles que elige el revisor salían dos veces (la del detector no pasaba por él). Causa arreglada (revisor.grupo, sin_teles_dobles).",
+     "48018538: una chimenea inventada detrás de la tele: la pantalla negra con su mueble parecía el hogar. Arreglado: si la tele tapa más del 30 %, no lo es.",
+     "48018538: un cajón colgado en medio del techo: era una lámpara de araña. Arreglado: una viga o un falso techo toca alguna pared (techos_bajos._toca_pared).",
+     "48018538: un asiento bajo sin respaldo (puf de media luna) salía como butaca: otro paso le cambiaba el estilo. Arreglado (_baja).",
+     "48018538: un velador de caoba con tapete blanco salía todo blanco. Arreglado: la columna, del color de sus puntos (patas.pie_por_puntos).",
+     "48018538: sin arreglar, el sofá curvo de media circunferencia (Apple lo parte en cinco sofás; de ahí la nota) y el tapete de encaje."
+    ]
    }
   ]
  },
@@ -658,6 +665,97 @@
     "48018838"
    ],
    "resultado": "separa las cuatro blancas de las cuatro que no"
+  },
+  "estores": {
+   "hecha_con": [
+    "42899220",
+    "42899486",
+    "44358498",
+    "44358518",
+    "44358112",
+    "45662987",
+    "47670150",
+    "48018361",
+    "42899714",
+    "47332187",
+    "47430236"
+   ],
+   "comprobada_en": [],
+   "resultado": "8 estores y persianas bien en 4 casas, ninguno inventado y uno sin ver (recogido del todo)"
+  },
+  "lo_que_asoma": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "un radiador detrás de la cama: de 0,09 a 0,93"
+  },
+  "papelera_bajo_la_mesa": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "vista en 2 fotos y descartada por estar «dentro» de la mesa"
+  },
+  "almohadas_apiladas": {
+   "hecha_con": [
+    "42899220",
+    "47332187"
+   ],
+   "comprobada_en": [],
+   "resultado": "dos cuando la cabecera sube 18 cm o más"
+  },
+  "mesilla_de_la_lampara_vista": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "una lámpara de un metro junto a la cama, sin base a la vista, está en su mesilla"
+  },
+  "moqueta_pareja": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "las zonas claras de la muestra, de 1,7 % a 0,1 %"
+  },
+  "aguas_sin_dientes": {
+   "hecha_con": [
+    "42899220",
+    "47332187"
+   ],
+   "comprobada_en": [],
+   "resultado": "de 135 escaloncitos a 0"
+  },
+  "banos": {
+   "hecha_con": [
+    "42447202",
+    "41069051",
+    "41125763",
+    "41142281",
+    "41159508",
+    "42444954",
+    "42446535",
+    "42899723",
+    "42899726",
+    "42899699"
+   ],
+   "comprobada_en": [],
+   "resultado": "clase de lavabo bien en 10 de 10; bañera, grifo, ducha y cortina bien en el que se tiene entero"
+  },
+  "teles_dobles": {
+   "hecha_con": [
+    "48018538"
+   ],
+   "comprobada_en": [],
+   "resultado": "las teles pasan por el revisor como los demás muebles"
+  },
+  "viga_que_toca_pared": {
+   "hecha_con": [
+    "48018538"
+   ],
+   "comprobada_en": [],
+   "resultado": "un trozo suelto en medio del techo es una lámpara"
   }
  },
  "examen_quitadas": {

@@ -60,8 +60,17 @@ def buscar(X, N, H, rects, muebles=(), muros=(), minimo=1.9):
                 p, a, b = (xa, *sorted((ya, yb))) if lx else (ya, *sorted((xa, xb))); u0, u1 = (r["y0"], r["y1"]) if lx else (r["x0"], r["x1"])
                 if abs(p - m) < an / 2 + 0.06: co += max(0.0, min(b, u1) - max(a, u0))
             if co > 0.5 * la and min(abs((xa if lx else ya) - m) for xa, ya, xb, yb in muros if (abs(xa - xb) < 0.02) == lx) < 0.3 * an: continue
-        out.append(_hasta_la_pared(r, Pl, te, o))
+        r = _hasta_la_pared(r, Pl, te, o)
+        if _toca_pared(r, Pl, o): out.append(r)                                # (25 dic) un trozo en medio del techo, sin tocar ninguna pared, es una lámpara grande (una araña): salía un cajón colgado encima del salón
     return out
+
+
+def _toca_pared(r, Pl, o, junto=3):
+    """¿alguno de sus cuatro lados llega al borde de la habitación?"""
+    i = lambda v, k: int(round((v - o[k]) / PASO)); a, b, c, d = i(r["x0"], 0), i(r["x1"], 0), i(r["y0"], 1), i(r["y1"], 1); Q = np.pad(Pl, junto + 1); s = junto + 1; a, b, c, d = a + s, b + s, c + s, d + s
+    for z in (Q[max(0, a - junto):a, c:d], Q[b:b + junto, c:d], Q[a:b, max(0, c - junto):c], Q[a:b, d:d + junto]):
+        if z.size == 0 or z.mean() < 0.6: return True
+    return False
 
 
 def _hasta_la_pared(r, Pl, te, o, tope=0.45):

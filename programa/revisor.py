@@ -526,6 +526,19 @@ def tipo_de(o, r, a):
     return TIPO[gr]
 
 
+def sin_teles_dobles(t, objs):
+    """(25 dic) dos teles en el mismo sitio son una: se queda la más segura"""
+    T = sorted((o for o in objs if o["tipo"] == "tele"), key=lambda o: -(o.get("seguridad") or 0) - 0.01 * min(20, o.get("detecciones") or 0)); fu = []
+    for i, o in enumerate(T):
+        a = o["caja"]; la = max(a["sx"], a["sy"])
+        for q in T[:i]:
+            b = q["caja"]; lb = max(b["sx"], b["sy"])
+            if any(q is f for f in fu): continue
+            if math.hypot(a["cx"] - b["cx"], a["cy"] - b["cy"]) < 0.35 * min(la, lb) + 0.05 and min(a["z1"], b["z1"]) - max(a["z0"], b["z0"]) > 0.4 * min(a["z1"] - a["z0"], b["z1"] - b["z0"]): fu.append(o); break
+    if fu: t.log(f"{len(fu)} tele(s) dos veces en el mismo sitio: fuera")
+    return [o for o in objs if not any(o is f for f in fu)]
+
+
 def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     """→ la lista de muebles revisada: quita los que las fotos no respaldan, añade los que faltaban y afina las medidas de los demás"""
     from comun import CFG
@@ -552,7 +565,7 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     pr = nota_de(m, r); S = elegir(r, pr, **m["elegir"]); quedan = {id(K[a]["obj"]): a for a in S if K[a]["de"] == "P"}; out = []; fuera = []; nuevos = 0
     pareja = lambda a: max((b for b in range(len(K)) if K[b]["de"] != K[a]["de"] and r["gr"][b] == r["gr"][a] and r["I"][a, b] > 0.25), key=lambda b: r["G"][b].sum(), default=None)
     for o in objetos:
-        if o["tipo"] not in GR: out.append(o); continue
+        if grupo(o["tipo"]) is None: out.append(o); continue                  # (25 dic) las teles, si también las elige él, pasan por aquí: se quedaban siempre la del detector y la suya, una encima de otra
         a = quedan.get(id(o))
         if a is None: fuera.append(o); continue
         b = pareja(a)
@@ -593,6 +606,7 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     if CFG.get("teles_medidas", True):
         try: import teles; teles.medir(t, out, Vistas(todas), rec, med["caja"])
         except Exception as e_: t.log(f"midiendo la tele: {e_}")
+    out = sin_teles_dobles(t, out)
     fa = [o for o in out if o["tipo"] == "puerta" and any(q["tipo"] in ("armario", "estanteria", "mueble_bajo") and q.get("seguridad", 0) > 0.4 and pisar(bx(o["caja"]), bx(q["caja"]))[1] > 0.5 for q in out)]      # (24 dic) lo que parecía una puerta (fino y alto) y el revisor dice que es un armario: uno de los dos
     if fa: t.log(f"{len(fa)} puerta(s) que eran el armario de al lado: fuera"); out = [o for o in out if not any(o is q for q in fa)]
     if fuera or nuevos: t.log(f"revisor: {nuevos} muebles nuevos (" + ", ".join(o["nombre"] for o in out if o.get("fuentes") == ["revisor"]) + f"); quitados {len(fuera)} (" + ", ".join(o.get("nombre", o["tipo"]) for o in fuera) + ")")

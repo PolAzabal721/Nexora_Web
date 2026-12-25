@@ -47,3 +47,12 @@ def test_teles_levantadas_medida_sitio_y_la_que_faltaba():
     assert teles.levantadas(t, objs, S) == 2 and len(objs) == 3; c = objs[0]["caja"]; assert abs(c["cx"] - .2) < .03 and abs(c["sx"] - 1.0) < .04 and .04 <= c["sy"] <= .08 and abs(c["z1"] - 1.48) < .02 and objs[0]["tele_levantada"] == 6
     assert objs[2]["tipo"] == "tele" and abs(objs[2]["caja"]["cx"] + 2.0) < .03      # la del horno no es una tele, y la vista en una sola foto no basta
     assert teles.medir(t, objs, V, [(f, l, s, q) for f, l, s, q, _ in vistos(b, 15)], None) == 0      # las levantadas ya no se vuelven a medir
+
+
+def test_la_misma_tele_no_sale_dos_veces():
+    """(25 dic) la del detector y la del revisor, una encima de otra"""
+    import revisor as rv
+    class T:
+        def log(s, m): pass
+    a = dict(id=1, tipo="tele", seguridad=0.9, caja=dict(cx=0.43, cy=1.26, sx=1.21, sy=0.08, yaw=-0.26, z0=0.39, z1=1.13)); b = dict(id=2, tipo="tele", detecciones=17, caja=dict(cx=0.49, cy=1.22, sx=1.06, sy=0.08, yaw=2.87, z0=0.49, z1=1.13)); c = dict(id=3, tipo="tele", caja=dict(cx=3.0, cy=1.2, sx=1.0, sy=0.08, yaw=0.0, z0=0.5, z1=1.1)); m = dict(id=4, tipo="mesa", caja=dict(cx=0.4, cy=1.2, sx=1.0, sy=0.5, yaw=0.0, z0=0.0, z1=0.4))
+    assert [o["id"] for o in rv.sin_teles_dobles(T(), [b, a, c, m])] == [1, 3, 4]

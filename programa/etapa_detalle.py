@@ -1920,7 +1920,7 @@ def ejecutar(t, esc, cams, crudo):
             if o.get("rumbos") and tp in ("armario", "mueble_bajo", "estanteria", "electrodomestico") and o["frente"] != cara_frente(b, B): t.log(f"{o.get('nombre')}: por la pared miraría a {cara_frente(b, B)}, pero en las fotos se le ve el frente en {o['frente']}")
         if o.get("estilo") and tp == "electrodomestico": continue             # ya se sabe qué es por su foto
         if tp in ESTILOS and not o.get("sin_puntos"):                         # (la mesa sin puntos ya viene con su estilo: cristal)
-            if not o.pop("_silla", False) and not o.get("rampa"): o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
+            if not o.pop("_silla", False) and not o.pop("_baja", False) and not o.get("rampa"): o["estilo"] = decidir_estilo(o, est.get(o["id"]), pts(o)); t.log(f"{o.get('nombre', tp)}: estilo {o['estilo']} {({k: round(v, 2) for k, v in est.get(o['id'], {}).items()})}")
             if o.get("estilo") is None: o.pop("estilo", None)
             if tp == "silla" and CFG.get("silla_por_partes", True) and pts(o) is not None:
                 I_ = IX[str(o["id"])]; e_ = o.get("estilo"); k_ = colores_silla(o, X[I_], C[I_].astype(float), o.get("_gan"))
@@ -2064,7 +2064,7 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("patas_reales", True):                                         # (24 dic) las patas de las mesas: de qué son y qué forma tienen
         try:
             import patas
-            patas.poner(t, objs, cams, X)
+            patas.poner(t, objs, cams, X, C)
         except Exception as e_: t.log(f"patas: {e_}")
     try:                                                                      # (25 dic) las de colegio: de qué color es su armazón de tubo
         import sillas
@@ -2280,6 +2280,8 @@ def ejecutar(t, esc, cams, crudo):
             if len(den) >= 2 and q["voto"] >= 0.3: q["voto"] = max(q["voto"], min(0.6, 1 - (1 - q["voto"]) * 0.88 ** len(den)))
         for q in sorted(ch_, key=lambda q: -q["voto"]):    # solo si se ve bien, llega al suelo y tiene medida de chimenea
             if q["voto"] < 0.38 or not (0.7 < q["u1"] - q["u0"] < 2.2 and 0.6 < q["z1"] < 1.7 and q["z0"] < 0.35) or q["lleno"] < 0.55 or chi: continue
+            tv_ = sum(max(0.0, min(q["u1"], z[1]) - max(q["u0"], z[0])) * max(0.0, min(q["z1"], z[3]) - max(0.0, z[2])) for z in tapa if z[5] == "tele") / max(0.05, (q["u1"] - q["u0"]) * q["z1"])
+            if tv_ > 0.30: t.log(f"{w['nombre']}: la «chimenea» es la tele con su mueble ({100 * tv_:.0f} % tapada por ella)"); continue      # (25 dic) la pantalla negra parecía el hogar
             q["z0"] = 0.0; im, v = recorte(q, px=400)
             if v < 0.5: continue
             q["textura"] = f"{w['nombre']}_chimenea.jpg"; Image.fromarray(im).save(t.ruta("texturas", q["textura"]), quality=94); bd = max(4, int(0.08 * im.shape[1])); q["color"] = tono([int(x) for x in np.percentile(im[int(0.05 * im.shape[0]):int(0.16 * im.shape[0]), im.shape[1] // 4:-im.shape[1] // 4].reshape(-1, 3), 60, axis=0)], 0.5); chi.append(q); t.log(f"chimenea en {w['nombre']}: {q['u1'] - q['u0']:.2f} × {q['z1']:.2f} m")
@@ -2480,6 +2482,11 @@ def ejecutar(t, esc, cams, crudo):
             import radiadores
             radiadores.poner(t, esc, cams, X, cajas_en_foto)
         except Exception as e_: t.log(f"radiadores: {e_}")
+    if CFG.get("banos", True) and any(o["tipo"] in ("inodoro", "lavabo", "banera") for o in objs):      # (25 dic) de qué clase es cada pieza del baño, y la ducha de cristales
+        try:
+            import banos
+            banos.poner(t, esc, cams, cajas_en_foto, X)
+        except Exception as e_: t.log(f"baño: {e_}")
     if CFG.get("especies", True):
         try:
             import plantas

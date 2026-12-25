@@ -28,3 +28,8 @@ def test_lo_que_no_es_un_techo():
     assert tb.buscar(*nube(te, a), H, tb.planta_a_rects(MU), [dict(cx=3, cy=.2, sx=2, sy=.4, yaw=0.0, z0=2.1, z1=2.4)], MU) == []      # el fondo de un armario
     assert tb.buscar(*nube(te, plano(2, 4, 0, .4, 2.1, d=120)), H, tb.planta_a_rects(MU), [], MU) == []      # cuatro puntos
     te = plano(0, 2.9, 0, 4, H), plano(3.1, 6, 0, 4, H); mu = [(0, 0, 3, 0), (3, 0, 3, 4), (3, 4, 0, 4), (0, 4, 0, 0)]; assert tb.buscar(*nube(*te, plano(2.9, 3.1, 1, 2, 2.05)), H, [(0, 3.2, 0, 4)], [], mu) == []      # el de una puerta
+
+
+def test_una_arana_en_medio_del_salon_no_es_una_viga():
+    """(25 dic) la lámpara de brazos tapa el techo y da puntos planos a 2,35: no toca ninguna pared"""
+    te = plano(0, 6, 0, 1.6, H), plano(0, 6, 2.2, 4, H), plano(0, 2.4, 1.6, 2.2, H), plano(3.3, 6, 1.6, 2.2, H); a = plano(2.4, 3.3, 1.6, 2.2, 2.35); assert tb.buscar(*nube(*te, a), H, tb.planta_a_rects(MU), [], MU) == []
