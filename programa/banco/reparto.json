@@ -487,6 +487,30 @@
    ],
    "comprobada_en": [],
    "resultado": "Falta: ronda 3"
+  },
+  "fuera_de_la_pared": {
+   "hecha_con": [
+    "44358112",
+    "48018399",
+    "47430800",
+    "44358693"
+   ],
+   "comprobada_en": [],
+   "resultado": "mirado en 20 casas, sin dibujar. Falta: ronda 3"
+  },
+  "asientos": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "madera_de_silla_viva": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
   }
  },
  "examen_quitadas": {

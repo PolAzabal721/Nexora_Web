@@ -104,6 +104,7 @@ def _sin_bombilla(b, luz):
 def _puede_ser_gris(m, k):
     """la madera clara con luz de bombilla cae en la misma raya que un gris: a lo que lleva veta no se le toca el color"""
     t = (m + " " + " ".join(str(q) for q in k if isinstance(q, str))).lower()
+    if "asiento_" in t and ".png" in t or "tras_cristal" in t: return False      # (25 dic) una tela a rayas rosa y crema, o lo que se ve por el cristal de una vitrina: tienen su color, no es la bombilla
     if m.startswith(("cosa", "marco_", "chimenea")): return not any(q in t for q in ("mad", "roble", "nogal", "haya", "pino", "chapa", "veta", "wood", "mimbre", "yute", "hoja", "tronco", "tierra", "fruta", "cara", "libro", "barro", "cesta"))      # (24 dic) el marco negro, la maceta gris y la losa de pizarra salían verdosos
     return m.startswith(("obj", "encimera", "frente_liso")) and not any(q in t for q in ("mad", "roble", "nogal", "haya", "pino", "chapa", "veta", "wood", "mimbre", "yute"))
 

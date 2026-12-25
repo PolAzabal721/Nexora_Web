@@ -145,6 +145,9 @@ QUE_ASIENTO = {"dibujo": ["a close-up of striped upholstery fabric", "a close-up
                "madera": ["a close-up of varnished wood", "wooden slats of a chair back"], "otro": ["a tablecloth", "a carpet", "a wooden floor", "a blurry photo", "the edge of a table"]}
 
 
+QUE_SILLA = {"dibujo": ["a wooden chair with a striped upholstered seat", "a wooden chair with a floral patterned seat cushion", "a dining chair with a checked fabric seat"], "liso": ["a wooden chair with a plain fabric seat", "a wooden chair with a leather seat"], "madera": ["a wooden chair with a solid wood seat", "a wooden chair with a rush woven seat"]}
+
+
 def trozos_de_asiento(cams, L, tapan=None, px=400, formas=((0.20, 0.10), (0.10, 0.20), (0.14, 0.14)), fotos=6):
     """L: [(centro x, y, giro, medio ancho, medio fondo)] de las sillas del juego, donde se vieron → [(imagen, nitidez, silla, foto)], derechos: de abajo arriba va hacia el respaldo"""
     R = []
@@ -186,7 +189,7 @@ def rayada(T, px, dmin=0.022, dmax=0.125):
                 q = ndimage.gaussian_filter(q, 0.8)[m:-m, m:-m]; p, o = q.mean(eje), q.mean(1 - eje); n = len(p); p, o = p - ndimage.gaussian_filter1d(p, 0.05 * px), o - ndimage.gaussian_filter1d(o, 0.05 * px); k = float(p.std() / (q.std() + 1.5)) * float(np.clip(1.6 - 0.6 * o.std() / max(1e-3, p.std()), 0, 1))
                 if k < 0.15: continue
                 f = np.array([float(np.corrcoef(p[:n - d], p[d:])[0, 1]) if n - d > 0.36 * n else -1.0 for d in range(n)])
-                for i in range(int(dmin * px), min(int(dmax * px), n - 2)):
+                for i in range(int(dmin * px), min(int(dmax * px), int(n / 1.8) + 1, n - 2)):      # tienen que verse casi dos vueltas: con una, dos cantos cualesquiera parecen rayas
                     if f[i] > 0.6 and f[i] >= f[i - 1] and f[i] >= f[i + 1] and f[i + 1] > -1 and f[max(2, i // 3):i].min() < 0.25 and (me is None or k * f[i] > 1.15 * me[2]): me = (eje, i / px, k * f[i], t)      # (entre una vuelta y la siguiente tiene que dejar de casar)
             if me: R.append(me)
     if len(R) < 2: return None
@@ -215,7 +218,7 @@ def con_su_luz(G, c, color):
     o = np.clip(0.75 * a * k + 0.25 * ((a @ lu) / (m @ lu))[..., None] * d, 0, 1); o = np.where(o > 0.0031308, 1.055 * o ** (1 / 2.4) - 0.055, 12.92 * o); G2 = (np.clip(o, 0, 1) * 255).astype(np.uint8); return G2, [int(v) for v in np.median(G2.reshape(-1, 3), 0)]
 
 
-def asientos(t, objs, cams, px=400, estilos=("clasica", "madera", "palillos", "cruz", "rejilla"), notas=None):
+def asientos(t, objs, cams, X=None, px=400, estilos=("clasica", "madera", "palillos", "cruz", "rejilla"), notas=None, mirar_silla=None):
     """(25 dic) la tela de las sillas de madera con el asiento tapizado (de comedor, a rayas o con flores): el asiento se ve desde arriba y casi siempre a trozos, entre la mesa y el respaldo; se juntan los de todas las sillas del juego → cuántas sillas"""
     J = {}; hechas = 0
     for o in objs:
@@ -230,12 +233,22 @@ def asientos(t, objs, cams, px=400, estilos=("clasica", "madera", "palillos", "c
             M_ = verificador._siglip(); notas = lambda I: plantas._por_foto(M_, [Image.fromarray(np.ascontiguousarray(z)) for z in I], QUE_ASIENTO)
         P = np.asarray(notas([q[0] for q in T])); B = [q for q, p in zip(T, P) if p[0] > 0.55]; li = sum(p[1] > 0.55 for p in P); no = G[0].get("nombre")
         t.log(f"asientos de {len(G)} silla(s) como {no}: {len(T)} trozos, {len(B)} con dibujo, {li} lisos")
-        if len(B) < 3 or len({q[3] for q in B}) < 2 or li > 1.5 * len(B): continue
-        I = [q[0] for q in B[:20]]; r = rayada(I, px); q = muestra_a_rayas([I[k] for k, _ in r[2]], px, [p for _, p in r[2]], r[1]) if r else None
+        if len(B) < 3 or len({q[3] for q in B}) < 2 or li > 1.5 * len(B):      # los trozos son pequeños y salen movidos: por sí solos no parecen nada. Vale si las rayas se repiten igual en dos fotos o más y las sillas enteras parecen tapizadas con dibujo
+            r = rayada([q[0] for q in T], px)
+            if li > 1.5 * len(B) + 2 or not r or len({T[k][3] for k, _ in r[2]}) < 2: continue
+            if mirar_silla is None:
+                import plantas, verificador
+                v_ = [plantas._notas(verificador._siglip(), F, QUE_SILLA)["dibujo"] for F in ([f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=3)] for o in G[:5]) if F]
+            else: v_ = [mirar_silla(o) for o in G[:5]]
+            t.log(f"  rayas cada {100 * r[0]:.1f} cm en {len(r[2])} trozos; las sillas parecen de tela con dibujo: {np.round(v_, 2).tolist()}")
+            if not v_ or np.mean(v_) < 0.42: continue
+            B = T
+        I = [q[0] for q in B[:36]]; r = rayada(I, px); q = muestra_a_rayas([I[k] for k, _ in r[2]], px, [p for _, p in r[2]], r[1]) if r else None
         if q: G_, c, an, al = q; que = f"a rayas, cada {100 * r[0]:.1f} cm"
         else:
             I = [z for z in I if z.shape[0] == z.shape[1]]
             if len(I) < 2: continue
+            if B is T: continue
             G_, c, ni = tejida(I, px)
             if G_ is None: continue
             an = al = G_.shape[0] / px; que = "con dibujo"

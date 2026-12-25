@@ -56,6 +56,19 @@ def puntos_de_grabacion(t, cams, med):
     return [dict(pos=[float(v) for v in p]) for p in out[:5]]
 
 
+def sacar_de_la_pared(t, objs, M, tipos, tope):
+    """(25 dic, Pol: la mesa de la esquina) los armarios ya se ajustaban a la pared; las mesas, los sillones y las lámparas de pie se quedaban metidos en ella (once de veinte casas): al pupitre no se le veía la repisa de los lápices → cuántos ha movido"""
+    import habitacion as hb
+    n = 0
+    for o in objs:
+        if o["tipo"] not in tipos or o["caja"]["z0"] > 0.9 or o.get("en_pared"): continue
+        b = dict(o["caja"]); k = hb.meter(b, M)
+        if not 0.02 < k: continue
+        if k > tope: t.log(f"{o.get('nombre')}: se mete {k:.2f} m en la pared: es demasiado, se deja"); continue
+        o["caja"].update(b); n += 1; t.log(f"{o.get('nombre')}: se metía en la pared, {k:.2f} m hacia dentro de la habitación")
+    return n
+
+
 def ordenar_sillas(t, objs, mesas, B):
     meter = float(CFG.get("silla_bajo_mesa", 0.12)); nid = max(o["id"] for o in objs) + 1
     for m_ in mesas:
@@ -283,6 +296,7 @@ def ejecutar(t):
     if CFG.get("cortinas_unidas", True):
         n_ = unir_cortinas(objs)
         if n_: t.mensaje(f"Cortinas repetidas quitadas: {n_}")
+    if CFG.get("fuera_de_la_pared", True) and MU: sacar_de_la_pared(t, objs, MU, ("mesa", "mesita", "sillon", "lampara_pie"), 0.45)      # (25 dic) antes de colocar las sillas
     # sillas: el respaldo (lado +y local de la plantilla) mirando hacia fuera de la mesa más cercana
     mesas = [o for o in objs if o["tipo"] in ("mesa", "mesita") and o["caja"]["z1"] >= 0.6 and max(o["caja"]["sx"], o["caja"]["sy"]) >= 0.6]   # (23 dic) solo mesas donde uno se sienta: las butacas junto a un velador o una mesa de centro no se arriman
     for o in objs:
@@ -358,6 +372,7 @@ def ejecutar(t):
             if CFG.get("meter_bien", True): orientacion.meter_bien(t, objs, dpared, np.load(t.ruta("nube.npz"))["xyz"])
         except Exception as e_:
             import traceback; t.log("rumbos: " + traceback.format_exc())
+    if CFG.get("fuera_de_la_pared", True) and MU: sacar_de_la_pared(t, objs, MU, ("silla",), 0.25)
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])

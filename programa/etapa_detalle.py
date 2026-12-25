@@ -546,10 +546,10 @@ def colores_silla(o, P, Q, gan=None):
     if ba.sum() < 40: return 0.0
     p = zona(ba, 10, 60) if l_[ba].mean() < 0.8 * l_[arr].mean() else zona(ba, 40, 95); o["color_patas"] = f(p); d = float(np.abs(c - p).max())      # patas oscuras: lo oscuro de abajo (lo claro es suelo entre patas); patas claras: lo claro (lo oscuro es sombra)
     tono_ = lambda v: v / max(1.0, v.sum())
-    if o.get("estilo") in ("madera", "palillos", "clasica"):                  # (25 dic) por un respaldo calado se ve lo de detrás: el asiento cogía el color del mantel y la madera, el de la sombra de las patas. La madera es lo que tiene color de madera, a la luz (el respaldo); el asiento, lo que hay a su altura
+    if o.get("estilo") in ("madera", "palillos", "clasica"):                  # (25 dic) por un respaldo calado se ve lo de detrás: el asiento cogía el color del mantel y la madera, el de la sombra de las patas. La madera es lo que tiene color de madera, a la luz (el respaldo), y de eso lo más vivo: en unos barrotes finos la mitad de los puntos van mezclados con la pared de detrás y salía parda; el asiento, lo que hay a su altura
         x = Q.max(1) - Q.min(1); W = (Q[:, 0] >= Q[:, 1]) & (Q[:, 1] >= Q[:, 2]) & (x > 0.32 * Q.max(1)) & (np.abs((Q[:, 1] - Q[:, 2]) / np.maximum(1, Q[:, 0] - Q[:, 2]) - 0.42) < 0.28); w_ = W & (z > 0.52); w_ = w_ if w_.sum() >= 40 else W & ((z > 0.52) | ba)
         if w_.sum() >= 40 and w_.sum() > 0.2 * ((z > 0.52) | ba).sum():
-            m_ = zona(w_, 35, 90); A = (z > 0.40) & (z < 0.52) & ~W; o["color_patas"] = f(m_)
+            sa_ = x / np.maximum(1, Q.max(1)); v_ = w_ & (sa_ >= np.percentile(sa_[w_], 55)); m_ = zona(v_ if v_.sum() >= 30 else w_, 50, 92); A = (z > 0.40) & (z < 0.52) & ~W; o["color_patas"] = f(m_)
             if o["estilo"] == "clasica": o["color"] = f(zona(A, 20, 80)) if A.sum() >= 40 else o["color"]
             else: o["color"] = f(m_)
             return float(np.abs(np.array(o["color"], float) - o["color_patas"]).max())
@@ -1916,7 +1916,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import telas
             telas.poner(t, objs, cams, X, IX, cajas_en_foto)
-            if CFG.get("asientos", True): telas.asientos(t, objs, cams)       # (25 dic) la de las sillas de madera con el asiento tapizado
+            if CFG.get("asientos", True): telas.asientos(t, objs, cams, X)    # (25 dic) la de las sillas de madera con el asiento tapizado
         except Exception as e_: t.log(f"telas: {e_}")
     MA_ = [o for o in objs if o.get("con_marco")]
     for o in MA_:                                                             # muebles leídos hoja a hoja: el cuerpo es del color de sus hojas
