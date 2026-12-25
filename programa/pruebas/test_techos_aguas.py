@@ -109,3 +109,18 @@ def test_rodapie_blanco_con_luz_de_bombilla():
     px, H = 160, 2.5; h, w = int(H * px), 300; luz = np.array([1.0, 0.86, 0.66]); r = np.random.default_rng(0)
     def pared(rod): im = np.zeros((h, w, 3)) + np.array([200, 198, 192]) * luz; im[h - int(.12 * px):] = np.array(rod) * luz * 0.86; return np.clip(im + r.normal(0, 2, im.shape), 0, 255).astype(np.uint8)
     b, _ = ed.franjas(pared([165, 163, 158]), np.ones((h, w), bool), [], H, px); m, _ = ed.franjas(pared([150, 112, 70]), np.ones((h, w), bool), [], H, px); assert ed.rodapie_pintado(b["tinte"], b["claro"]) and not ed.rodapie_pintado(m["tinte"], m["claro"]), (b, m)
+
+
+def test_un_recorte_corrido_vuelve_a_su_sitio():
+    """(25 dic) la foto nítida de un cuadro sale de otra foto que la pared: si cae 9 cm más arriba, se cortaba el marco y se cogía pared por abajo"""
+    import etapa_detalle as ed
+    r = np.random.default_rng(0); W = np.full((500, 600, 3), 170, np.uint8); D = r.integers(0, 255, (8, 10, 3)).astype(np.uint8); D = np.kron(D, np.ones((10, 10, 1), np.uint8)); W[200:280, 300:400] = D; q = dict(u0=1.5, u1=2.0, z0=1.1, z1=1.5); px, m, k = 200, .07, .22; V = np.ones((500, 600), bool)
+    G = lambda s, m_: W[int(500 - (q["z1"] + m_) * px) + s:int(500 - (q["z0"] - m_) * px) + s, int((q["u0"] - m_) * px):int((q["u1"] + m_) * px)]
+    assert ed.corrimiento(G(0, m), px, W, V, px, q, m, 0.0)[2] > .97 and ed.corrimiento(G(18, m), px, W, V, px, q, m, 0.0)[2] < .6
+    a = ed.corrimiento(G(18, m + k), px, W, V, px, q, m, k); assert abs(a[1] - .09) < .015 and abs(a[0]) < .015 and a[2] > .9
+
+
+def test_la_encimera_quemada_por_la_ventana_no_cuenta():
+    import cocina
+    im = np.full((200, 400, 3), (120, 90, 70), np.uint8); im[:, 100:] = 255; v = np.ones((200, 400), bool); q = cocina.sin_quemar(im, v); assert q[:, :90].all() and not q[:, 100:].any()
+    im[:] = (225, 224, 220); assert cocina.sin_quemar(im, v).all()                                                            # una blanca bien expuesta se queda entera

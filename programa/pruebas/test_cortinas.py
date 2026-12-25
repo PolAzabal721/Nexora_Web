@@ -1,43 +1,41 @@
-import math, types
-
+"""(25 dic) El color de una cortina es el de su tela (no el de la ventana ni el de la pared que asoman) y, si tiene dibujo, se copia."""
+import os, sys
 import numpy as np
 from PIL import Image
-from etapa_escena import ampliar_cortina, unir_cortinas
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import cortinas
+
+PX = 200
 
 
-def obj(tipo, cx, cy, sx, sy, yaw):
-    return {"tipo": tipo, "caja": {"cx": cx, "cy": cy, "sx": sx, "sy": sy, "yaw": yaw}}
+def tela(color, rayas=0.0, h=400, w=90):
+    r = np.random.default_rng(0); im = np.tile(np.array(color, float), (h, w, 1)); im *= (1 + .3 * np.sin(np.arange(w) / 2.6))[None, :, None]
+    if rayas: im *= (1 - rayas * ((np.arange(h) // 20) % 3 == 0))[:, None, None]
+    return np.clip(im + r.normal(0, 2, (h, w, 1)), 0, 255).astype(np.uint8)
 
 
-def test_quita_las_cortinas_repetidas_y_deja_las_de_otras_paredes():
-    a = obj("cortina", 1.88, 0.22, 8.09, 0.06, math.pi / 2)
-    b = obj("cortina", 1.96, 0.36, 8.4, 0.06, math.pi / 2)   # la misma tela
-    trozo = obj("cortina", 1.9, 2.0, 0.88, 0.31, math.pi / 2)  # un trozo dentro de ella
-    otra = obj("cortina", 1.03, -6.34, 0.58, 0.19, 0.0)       # otra pared
-    mesa = obj("mesa", 1.9, 0.3, 2.0, 1.0, 0.0)
-    objs = [a, b, trozo, otra, mesa]
-    assert unir_cortinas(objs) == 2
-    assert objs == [b, otra, mesa]
+def notas(**k): return {**{q: 0.0 for q in cortinas.TELA}, **k}
 
 
-def pared_clara(tmp_path, desde, hasta, largo=9.0, H=2.5, px=220):
-    """Pared de 9 m con una zona clara (la «tela») entre `desde` y `hasta` metros."""
-    img = np.full((int(H * px), int(largo * px)), 100, np.uint8)
-    img[:, int(desde * px):int(hasta * px)] = 220
-    Image.fromarray(img).convert("RGB").save(tmp_path / "pared.png")
-    t = types.SimpleNamespace(ruta=lambda *a: str(tmp_path / a[-1]), mensaje=lambda m: None)
-    return t, [{"a": [0.0, 0.0], "b": [largo, 0.0], "textura": "pared.png"}]
+def test_el_color_no_cuenta_la_ventana():
+    im = tela((52, 48, 42)); g = np.full((400, 60, 3), (235, 246, 238), np.uint8); f = np.concatenate([g, im], 1); s = np.zeros(f.shape[:2], bool); s[:, 60:] = True
+    r = cortinas.mirar(f, np.ones(f.shape[:2], bool), PX, notas(lisa=.9), lambda z: s); assert r["clase"] == "lisa" and max(r["color"]) < 80 and "foto" not in r
 
 
-def test_la_cortina_no_se_estira_a_toda_la_pared(tmp_path):
-    t, paredes = pared_clara(tmp_path, 0.5, 8.9)
-    o = dict(obj("cortina", 2.0, -0.1, 0.9, 0.3, 0.0), id=1)
-    ampliar_cortina(t, o, paredes, 2.5)
-    assert o["caja"]["sx"] == 0.9
+def test_las_rayas_de_verdad_y_los_pliegues():
+    s = lambda z: np.ones(z.shape[:2], bool); im = tela((150, 90, 60), .5); r = cortinas.mirar(im, s(im), PX, notas(rayas=.98), s); assert r["clase"] == "rayas" and r["rayas"] > .15 and r["trozo"][3] > 1.5
+    L = r["foto"].astype(float).mean(-1); assert L.std(1).max() < 1 and L.mean(1).std() > 12                              # rectas de lado a lado, y se ven
+    im = tela((150, 90, 60)); r = cortinas.mirar(im, s(im), PX, notas(rayas=.68), s); assert r["clase"] == "lisa" and r["rayas"] < .1      # los pliegues no son rayas
 
 
-def test_la_cortina_si_se_amplia_a_su_tela(tmp_path):
-    t, paredes = pared_clara(tmp_path, 1.0, 4.0)
-    o = dict(obj("cortina", 2.0, -0.1, 0.9, 0.3, 0.0), id=1)
-    ampliar_cortina(t, o, paredes, 2.5)
-    assert 2.8 < o["caja"]["sx"] < 3.4
+def test_la_pareja_lleva_la_misma_tela(tmp_path):
+    t = type("T", (), dict(ruta=lambda self, *a: str(tmp_path / a[-1]), log=lambda self, m: None))(); F = np.zeros((300, 60, 3), np.uint8) + 90
+    A = dict(color=[213, 145, 145], caja=dict(z0=0.02, z1=2.22), _tela=dict(clase="estampada", color=[122, 67, 20], foto=F[:200], trozo=[0, .6, .2, 1.0])); B = dict(color=[151, 89, 32], caja=dict(z0=0.02, z1=2.22), _tela=dict(clase="estampada", color=[125, 70, 22], foto=F, trozo=[.05, .4, .3, 1.5])); C = dict(color=[240, 240, 240], caja=dict(z0=0.02, z1=2.22), _tela=dict(clase="visillo", color=[240, 240, 240]))
+    assert cortinas.misma_tela(t, [A, B, C]) == 2 and A["color"] == B["color"] == [125, 70, 22] and A["tela_m"] == [.05, .3, .3, 1.5] and "tela_m" not in C and Image.open(str(tmp_path / "cortina_tela.png")).size == (60, 300)
+
+
+def test_la_pareja_cuelga_de_una_sola_barra():
+    import math
+    s = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "modelos_casa.py"), encoding="utf8").read(); d = dict(math=math); exec(s[s.index("def barras_de_cortina"):s.index("def cortina_tela")], d); c = lambda x, y, yaw=0.0, z1=2.1: dict(tipo="cortina", caja=dict(cx=x, cy=y, sx=.4, sy=.1, yaw=yaw, z0=0, z1=z1))
+    O = [c(0, 0), c(1.5, .02), c(5, 0), c(0, 3)]; d["barras_de_cortina"](O); assert O[1]["barra"] is False and abs(O[0]["barra"][0] + .28) < 1e-6 and abs(O[0]["barra"][1] - 1.78) < 1e-6 and O[2]["barra"] == O[3]["barra"]
+    O = [c(0, 0, math.pi / 2), c(0, 1.4, math.pi / 2)]; d["barras_de_cortina"](O); assert O[1]["barra"] is False and abs(O[0]["barra"][1] - 1.68) < 1e-6

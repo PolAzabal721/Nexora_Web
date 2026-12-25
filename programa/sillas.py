@@ -73,7 +73,8 @@ def mirar(t, S, cams, X, vistas=4):
     return out
 
 
-BAJAS = {"reposapies": ["an upholstered footstool with wooden legs", "a low padded ottoman without a backrest"], "taburete": ["a small backless wooden stool", "a step stool"], "nino": ["a small children's chair with a backrest", "a toddler's chair with a back"]}
+BAJAS = {"reposapies": ["an upholstered footstool with wooden legs", "a low padded ottoman without a backrest"], "taburete": ["a small backless wooden stool", "a step stool"], "nino": ["a small children's chair with a backrest", "a toddler's chair with a back"],
+         "arcon": ["a carved wooden chest", "an old wooden trunk", "a wooden storage chest with a lid"]}
 ANCHAS = {"butaca": ["an armchair", "a lounge chair with armrests", "a comfortable reading chair"], "silla": ["a dining chair", "a desk chair", "a folding chair"]}
 
 
@@ -101,7 +102,9 @@ def bajas_y_anchas(t, objs, cams, X):
         q = plantas._notas(verificador._siglip(), F, BAJAS if baja else ANCHAS)
         if baja:
             k = que_es_baja(b["z1"], q)
-            if k: o["estilo"] = k; o["_baja"] = True; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); n += 1; t.log(f"{o.get('nombre')}: sin respaldo, {k} ({', '.join(f'{a} {v:.2f}' for a, v in q.items())})")
+            if k == "arcon":                                                  # (25 dic) un arcón tallado se dibujaba como un taburete de piel: es un mueble, con su tapa
+                o.update(tipo="mueble_bajo", estilo="arcon", paneles=[]); [o.pop(q_, None) for q_ in ("material", "brillo", "respaldo", "patas", "color_patas")]; o["caja"].update(cx=b["cx"], cy=b["cy"], sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); n += 1; t.log(f"{o.get('nombre')}: es un arcón ({q['arcon']:.2f})")
+            elif k: o["estilo"] = k; o["_baja"] = True; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); n += 1; t.log(f"{o.get('nombre')}: sin respaldo, {k} ({', '.join(f'{a} {v:.2f}' for a, v in q.items())})")
         elif es_butaca(b, q):
             o["tipo"] = "sillon"; o["respaldo"] = 1; o["respaldo_por"] = "silla"; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); o.pop("estilo", None); n += 1; t.log(f"{o.get('nombre')}: mide {b['sx']:.2f} × {b['sy']:.2f} m y es una butaca ({q['butaca']:.2f})")
     return n

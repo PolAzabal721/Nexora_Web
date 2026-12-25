@@ -95,6 +95,12 @@ def corregir(t, objs, X, N, H=2.6, minimo=0.03):
     for o in objs:
         if o["tipo"] not in TIPOS or o.get("altura_medida"): continue
         b = o["caja"]; a, z, s = medir(o, X, N, H - 0.02); o["altura_medida"] = round(s, 2)
+        if z < b["z1"] - 0.5 and o["tipo"] in ("armario", "mueble_bajo", "estanteria"):      # (25 dic) una vitrina encima de su aparador: la repisa del de abajo parece la tapa, pero el mueble sigue
+            if not o.get("dos_cuerpos"):
+                from etapa_objetos import dos_cuerpos
+                lx, ly = _local(b, X); q = (abs(lx) < b["sx"] / 2 - 0.05) & (abs(ly) < b["sy"] / 2 - 0.05) & (X[:, 2] > 0.05) & (X[:, 2] < b["z1"] + 0.02)
+                if q.sum() > 200 and dos_cuerpos(X[q], b, z): o["dos_cuerpos"] = round(z, 2)
+            if o.get("dos_cuerpos"): z = b["z1"]
         if abs(a - b["z0"]) < minimo and abs(z - b["z1"]) < minimo: continue
         L.append(f"{o.get('nombre') or o['tipo']}: {b['z0']:.2f}–{b['z1']:.2f} → {a:.2f}–{z:.2f}"); b["z0"], b["z1"] = a, z; n += 1
     if L: t.log("alturas medidas: " + "; ".join(L))

@@ -14,12 +14,13 @@ QUE = {
     "foco": (["a small recessed ceiling spotlight", "a round downlight in the ceiling", "a small ceiling lamp"], ["a bare white ceiling", "a smoke detector on the ceiling", "an air vent on the ceiling", "the corner between a wall and the ceiling", "a window"]),
     "radiador": (["a radiator on the wall", "a white panel radiator", "an old column radiator"], ["a bare wall", "a skirting board", "a window", "curtains", "a cabinet", "a chair in front of a wall", "a door", "an air vent"]),
     "cortina": (["a curtain", "curtains hanging next to a window", "a sheer curtain", "window blinds"], ["a bare wall", "a shower curtain", "a door", "a door frame", "a wardrobe", "a window without curtains", "a Christmas tree"]),
+    "columna": (["a square pillar in a room", "a structural column against a wall", "a brick pillar", "a chimney breast on a wall", "a boxed-in pipe in the corner of a room"], ["the side of a tall cabinet", "a wooden cabinet", "a refrigerator", "a flat empty wall", "the corner of a room", "a doorway", "a window", "a curtain", "a bathtub with a tiled wall", "clothes hanging on a wall"]),
     "moldura_techo": (["a crown molding between the wall and the ceiling", "a decorative plaster cornice along the ceiling"], ["a plain corner between a wall and the ceiling", "a plain white ceiling meeting a plain wall", "a curtain rail near the ceiling", "tiles up to the ceiling"]),
     "moldura_alta": (["a picture rail on a wall", "a wooden rail running along the upper part of a wall"], ["a plain wall", "a decorative strip of small mosaic tiles on a tiled wall", "a tile border in a bathroom", "a tiled bathroom wall", "a kitchen with wall cabinets", "a curtain rail", "a shelf on the wall", "the top of a door"]),
     "moldura_media": (["a chair rail molding along the middle of a wall", "wainscoting panels on the lower half of a wall", "a dado rail on a wall"], ["a plain wall", "a decorative strip of small mosaic tiles on a tiled wall", "a tile border in a bathroom", "a tiled bathroom wall", "a kitchen backsplash", "a shelf on the wall", "the edge of a worktop", "a bed headboard"]),
 }
-MINIMO = {"foco": 0.25, "escalera": 0.45, "alfombra": 0.30, "lampara_techo": 0.35, "radiador": 0.35, "cortina": 0.30, "moldura_techo": 0.40, "moldura_alta": 0.40, "moldura_media": 0.40}      # por debajo, no está
-MARGEN = {"foco": 1.2, "escalera": 0.10, "alfombra": 0.18, "lampara_techo": 0.18, "radiador": 0.20, "cortina": 0.15, "moldura_techo": 0.55, "moldura_alta": 0.5, "moldura_media": 0.5}
+MINIMO = {"columna": 0.25, "foco": 0.25, "escalera": 0.45, "alfombra": 0.30, "lampara_techo": 0.35, "radiador": 0.35, "cortina": 0.30, "moldura_techo": 0.40, "moldura_alta": 0.40, "moldura_media": 0.40}      # por debajo, no está
+MARGEN = {"columna": 0.15, "foco": 1.2, "escalera": 0.10, "alfombra": 0.18, "lampara_techo": 0.18, "radiador": 0.20, "cortina": 0.15, "moldura_techo": 0.55, "moldura_alta": 0.5, "moldura_media": 0.5}
 
 
 def vistas(cams, b, n=4, tapa=0.35, holgura=0.12):
@@ -124,6 +125,7 @@ def moldura(cams, esc, m, n=6):
 
 def clase(o):
     """con qué se compara: una lámpara de techo de un palmo es un foco empotrado"""
+    if o.get("columna"): return "columna"                                     # (25 dic) tres de tres no lo eran: el rincón de una vitrina y los de dos bañeras
     return "foco" if o["tipo"] == "lampara_techo" and max(o["caja"]["sx"], o["caja"]["sy"]) < 0.20 else o["tipo"]
 
 

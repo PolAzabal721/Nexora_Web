@@ -273,6 +273,13 @@ def de_cocina(o, cams, X, _g={}):
     return _g[k]
 
 
+def sin_quemar(im, v):
+    """(25 dic) lo que en la foto está quemado (la ventana reflejada en la encimera) no tiene color: fuera, con su borde. Si está quemada entera, se queda lo poco que no"""
+    from scipy import ndimage
+    q = ndimage.binary_dilation(im.min(-1) >= 243, iterations=6) & v
+    return v if q.sum() < 0.02 * v.sum() or v.sum() - q.sum() < 400 else v & ~q
+
+
 def encimeras(t, esc, cams, cajas=None):
     med = esc["medidas"]; B = med["caja"]; objs = esc["objetos"]; esc["encimeras"] = []
     if not any(o["tipo"] in ("electrodomestico", "lavabo") for o in objs): return
@@ -387,7 +394,8 @@ def encimeras(t, esc, cams, cajas=None):
                 import materiales as ma
                 v = v.copy(); h_, w_ = v.shape                                # sin la placa ni el fregadero
                 for z_ in [(q["u0"], q["u1"], q["d0"], q["d1"]) for q in pls] + [tuple(q) for q in hu]: v[max(0, int(z_[2] * 400) - 12):int(z_[3] * 400) + 12, max(0, int((z_[0] - u0) * 400) - 12):max(0, int((z_[1] - u0) * 400) + 12)] = False
-                e["_tr"] = ma.mejores_trozos(im, v, 400, lados=(0.35, 0.25, 0.18), n=6)[0]; q = im[v]; TOPE.append(q[:: max(1, len(q) // 20000)])
+                if CFG.get("encimera_sin_quemar", True): v = sin_quemar(im, v)
+                e["_tr"] = ma.mejores_trozos(im, v, 400, lados=(0.35, 0.25, 0.18), n=6)[0]; q = im[v]; TOPE.append(q[:: max(1, len(q) // 20000)]); e["_vale"] = float(v.mean())
             t.log(f"encimera en {w['nombre']}: {u1 - u0:.2f} m, {len(T_)} muebles debajo, {len(hu)} fregadero(s), color {col}")
             # azulejo: la franja entre la encimera y los muebles altos
             z1 = min([o["caja"]["z0"] for o in objs if o["tipo"] in ("armario", "estanteria", "mueble_bajo") and o["caja"]["z0"] > zt + 0.3 and abs((np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a) @ nor) < 0.5] + [zt + 0.52]); z1 = float(np.clip(z1, zt + 0.4, zt + 0.7))
@@ -400,8 +408,10 @@ def encimeras(t, esc, cams, cajas=None):
     def moda(L):
         """el color que más se repite entre todos los trozos (lo demás son cosas puestas encima, sombras y reflejos)"""
         q = np.concatenate(L).astype(float); k = np.round(q / 14).astype(int); u, c = np.unique(k, axis=0, return_counts=True); m = (np.abs(k - u[c.argmax()]).max(1) <= 1); return [int(x) for x in np.median(q[m], 0)]
-    TR = []
-    for e in E_: TR += e.pop("_tr", [])
+    TR = []; me_ = max([e.get("_vale", 0) for e in E_] or [0])
+    if TOPE and any(e.get("_vale", 0) < 0.25 * me_ for e in E_):              # (25 dic) la de debajo de la ventana, quemada casi entera, no dice nada: una de granito marrón salía blanca
+        k_ = [e.get("_vale", 0) >= 0.25 * me_ for e in E_ if "_vale" in e]; TOPE = [q for q, s_ in zip(TOPE, k_) if s_]; [e.pop("_tr", None) for e in E_ if e.get("_vale", 1) < 0.25 * me_]
+    for e in E_: TR += e.pop("_tr", []); e.pop("_vale", None)
     if TOPE:
         col = moda(TOPE)
         if TR:                                                               # mejor, el color de los trozos limpios que más se parecen entre sí

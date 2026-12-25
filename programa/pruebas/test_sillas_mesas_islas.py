@@ -178,3 +178,11 @@ def test_una_silla_ancha_con_brazos_es_una_butaca():
 def test_la_silla_de_la_que_solo_se_vio_la_madera():
     A = [dict(id=i, tipo="silla", _juego=1, color=list(c), caja=dict(z1=.9)) for i, c in enumerate(([193, 178, 155], [180, 170, 150], [200, 182, 160], [190, 176, 150], [177, 91, 32], [30, 60, 170]))]; sillas.a_juego(A)
     assert A[4]["color"] == A[0]["color"] and A[5]["color"] == [30, 60, 170]
+
+
+def test_la_caoba_de_un_respaldo_calado():
+    """(25 dic) por el respaldo se ve el mantel blanco: el asiento es el del asiento y la madera, la del respaldo a la luz"""
+    import etapa_detalle as ed
+    r = np.random.default_rng(0); z = np.r_[np.full(300, .45), r.uniform(.55, .95, 900), r.uniform(.06, .32, 300)]; Q = np.r_[np.tile([150, 120, 112], (300, 1)), np.tile([178, 98, 42], (500, 1)), np.tile([225, 215, 190], (400, 1)), np.tile([80, 35, 7], (300, 1))].astype(float); P = np.c_[r.uniform(-.2, .2, (1500, 2)), z]
+    o = dict(estilo="clasica", color=[0, 0, 0]); ed.colores_silla(o, P, Q); assert o["color"] == [150, 120, 112] and o["color_patas"] == [178, 98, 42]
+    o = dict(estilo="madera", color=[0, 0, 0]); ed.colores_silla(o, P, Q); assert o["color"] == o["color_patas"] == [178, 98, 42] and o["estilo"] == "madera"

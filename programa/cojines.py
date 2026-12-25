@@ -59,7 +59,7 @@ def buscar(t, o, cams, X, detectar):
         for a, s, uc, zc, an in D:
             z_ = im[int(a[1] + 0.2 * (a[3] - a[1])):int(a[3] - 0.2 * (a[3] - a[1])), int(a[0] + 0.2 * (a[2] - a[0])):int(a[2] - 0.2 * (a[2] - a[0]))]
             if z_.shape[0] < 12 or z_.shape[1] < 12: continue
-            gan = np.array(getattr(c, "gan", np.ones(3)), float); T.append(dict(u=float(np.clip(uc, -L + 0.12, L - 0.12)), z=zc, w=float(np.clip(0.88 * an, 0.34, 0.52)), voto=float(s), vista=orden, color=[int(v_) for v_ in np.clip(np.median(z_.reshape(-1, 3), 0) * gan, 0, 255)], foto=z_, lado=min(z_.shape[:2])))
+            m_ = 0.18 * max(a[2] - a[0], a[3] - a[1]); q_ = [int(max(0, a[0] - m_)), int(max(0, a[1] - m_)), int(min(W, a[2] + m_)), int(min(H, a[3] + m_))]; gan = np.array(getattr(c, "gan", np.ones(3)), float); T.append(dict(entero=np.ascontiguousarray(im[q_[1]:q_[3], q_[0]:q_[2]]), caja=(a[0] - q_[0], a[1] - q_[1], a[2] - q_[0], a[3] - q_[1]), gan=gan, u=float(np.clip(uc, -L + 0.12, L - 0.12)), z=zc, w=float(np.clip(0.88 * an, 0.34, 0.52)), voto=float(s), vista=orden, color=[int(v_) for v_ in np.clip(np.median(z_.reshape(-1, 3), 0) * gan, 0, 255)], foto=z_, lado=min(z_.shape[:2])))
     C = []
     for q in sorted(T, key=lambda q: -(q["voto"] * (1.0 if q["vista"] == 0 else 0.8) * min(1.0, q["lado"] / 60))):   # el mismo cojín en varias fotos: la mejor
         if not any(abs(q["u"] - z["u"]) < 0.42 * min(q["w"], z["w"]) + (0.10 if q["vista"] != z["vista"] else 0.0) for z in C): C.append(q)
@@ -79,6 +79,36 @@ def del_sofa(c, s):
     c, s = np.array(c[:3], float) + 6, np.array(s[:3], float) + 6; return bool(np.abs(c / c.sum() - s / s.sum()).max() < 0.022 and 0.62 < c.sum() / s.sum() < 1.45)
 
 
+DIBUJO = {"liso": ["a plain cushion in one solid color", "a plain velvet cushion", "a smooth leather cushion"], "dibujo": ["a cushion with a printed pattern", "a floral cushion", "a tartan plaid cushion", "a cushion with geometric lines", "an embroidered cushion"]}
+
+
+def tela(q, notas=None, silueta=None):
+    """(25 dic) la foto del cojín cogía también el de al lado, el sofá o la pared, y las arrugas de verdad se pegaban encima de las del modelo: un cojín verde liso salía como un trapo colgado. Ahora, su silueta: si es liso, su color y nada más; si tiene dibujo,
+    el trozo más grande que es solo suyo, sin sombras y a su tamaño (lo que falta, en espejo). q: lo que dio buscar() → (color, imagen de 256 × 256 o None, probabilidad de que tenga dibujo)"""
+    from camas import mayor_rectangulo
+    from scipy import ndimage
+    im, (x0, y0, x1, y1) = q["entero"], q["caja"]; h, w = im.shape[:2]
+    if silueta is None:
+        import telas
+        silueta = telas.silueta
+    try: M = silueta(im, (x0, y0, x1, y1))
+    except Exception: M = np.zeros((h, w), bool)
+    C = np.zeros((h, w), bool); C[int(max(0, y0)):int(y1) + 1, int(max(0, x0)):int(x1) + 1] = True; M = M & C; a = (x1 - x0) * (y1 - y0)
+    if M.sum() < 0.25 * a or M.sum() < 150: M = np.zeros((h, w), bool); dx, dy = 0.24 * (x1 - x0), 0.24 * (y1 - y0); M[int(y0 + dy):int(y1 - dy) + 1, int(x0 + dx):int(x1 - dx) + 1] = True
+    E = ndimage.binary_erosion(M, iterations=max(1, int(0.03 * min(x1 - x0, y1 - y0)))); E = E if E.sum() > 100 else M; P = im[E].astype(float); s = P.sum(1); P = P[(s >= np.percentile(s, 25)) & (s <= np.percentile(s, 88))]; col = [int(v) for v in np.clip(np.median(P, 0) * q.get("gan", np.ones(3)), 0, 255)]
+    if notas is None:
+        import plantas
+        ys, xs = np.where(M); z = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; notas = plantas._notas(ve._siglip(), [Image.fromarray(np.ascontiguousarray(z))], DIBUJO)
+    if notas["dibujo"] < 0.6 or min(x1 - x0, y1 - y0) < 40: return col, None, notas["dibujo"]
+    n = max(1, int(min(x1 - x0, y1 - y0) / 90)); f0, f1, c0, c1 = (n * v for v in mayor_rectangulo(E[::n, ::n]))
+    if min(f1 - f0, c1 - c0) < 0.3 * min(x1 - x0, y1 - y0): return col, None, notas["dibujo"]
+    A = np.log(im.astype(np.float32) + 8); L = A.mean(-1); m = E.astype(np.float32); sg = 0.22 * min(x1 - x0, y1 - y0); S = ndimage.gaussian_filter(L * m, sg) / np.maximum(ndimage.gaussian_filter(m, sg), 1e-3); T = np.clip((np.exp((A - S[..., None] + np.median(S[E]))[f0:f1, c0:c1]) - 8) * q.get("gan", np.ones(3)), 0, 255).astype(np.uint8)      # sin lo que cambia despacio, que es luz
+    lado = max(x1 - x0, y1 - y0); k = 256 / lado; T = Image.fromarray(T); T = T.resize((max(8, round(T.width * k)), max(8, round(T.height * k))), Image.LANCZOS); Z = Image.new("RGB", (256, 256)); X0, Y0 = round((c0 - x0) * k), round((f0 - y0) * k)
+    for i in range(-(256 // T.width) - 2, 256 // T.width + 3):
+        for j in range(-(256 // T.height) - 2, 256 // T.height + 3): z = T if i % 2 == 0 else T.transpose(Image.FLIP_LEFT_RIGHT); z = z if j % 2 == 0 else z.transpose(Image.FLIP_TOP_BOTTOM); Z.paste(z, (X0 + i * T.width, Y0 + j * T.height))
+    return col, Z, notas["dibujo"]
+
+
 def poner(t, objs, cams, X, detectar):
     for o in objs:
         if o["tipo"] not in ("sofa", "sillon") or len(o.get("partes") or []) > 1 and not o.get("sofa_estilo"): continue
@@ -89,7 +119,13 @@ def poner(t, objs, cams, X, detectar):
         else: C = [q for q in C if q["voto"] > 0.6 or not del_sofa(q["color"], (o.get("colores") or [o["color"]])[0])]      # (de tela, lo mismo: tres «cojines» grises en un sofá gris eran sus tres respaldos)
         o["cojines"] = []
         for k, q in enumerate(C):
-            d = dict(u=round(q["u"], 3), w=round(q["w"], 3), color=q["color"])
-            if q["lado"] >= 28 and CFG.get("cojin_con_foto", True): d["img"] = f"obj{o['id']}_cojin{k}.jpg"; Image.fromarray(np.ascontiguousarray(q["foto"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", d["img"]), quality=93)
+            d = dict(u=round(q["u"], 3), w=round(q["w"], 3), color=q["color"]); di = -1.0
+            if CFG.get("cojin_silueta", True):
+                try:
+                    d["color"], im_, di = tela(q)
+                    if im_ is not None: d["img"] = f"obj{o['id']}_cojin{k}.jpg"; im_.save(t.ruta("texturas", d["img"]), quality=93)
+                except Exception as e_: t.log(f"cojín: {e_}")
+                q["color"], q["dibujo"] = d["color"], di
+            if di < 0 and q["lado"] >= 28 and CFG.get("cojin_con_foto", True): d["img"] = f"obj{o['id']}_cojin{k}.jpg"; Image.fromarray(np.ascontiguousarray(q["foto"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", d["img"]), quality=93)
             o["cojines"].append(d)
-        t.log(f"{o.get('nombre')}: {len(C)} cojines de verdad " + ", ".join(f"{q['u']:+.2f} m {q['color']} ({q['voto']:.2f})" for q in C))
+        t.log(f"{o.get('nombre')}: {len(C)} cojines de verdad " + ", ".join(f"{q['u']:+.2f} m {q['color']} ({q['voto']:.2f}{'; con dibujo' if q.get('dibujo', 0) > 0.6 else ''})" for q in C))

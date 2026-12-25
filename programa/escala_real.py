@@ -18,8 +18,23 @@ def tallas():
 def _normal(x, m, s): return -0.5 * ((x - m) / s) ** 2 - math.log(s)
 
 
-def estimar(objetos, alturas_movil, alto=2.5):
-    """objetos: [dict(tipo, caja, seguridad)] medidos con el techo a «alto»; alturas_movil: a qué altura iba el móvil en cada foto → (por cuánto hay que multiplicar, duda, muebles usados)"""
+def puertas_vistas(t, cams, m, O):
+    """(25 dic) lo único de una casa que mide siempre lo mismo es una puerta: 2,00 m (1,98 una inglesa, 2,03 una española). Se buscan en las fotos y se miden en su pared → [(alto, peso)] con la escala de ahora"""
+    import de_pie, etapa_detalle, habitacion as hb, puertas_fotos as pf
+    from etapa_escena import SIN_MURO
+    B, H = m["caja"], m["alto"]; z = np.load(t.ruta("nube.npz")); W = []
+    try:
+        PL = hb.planta(z["xyz"], z["n"], cams, B, H, [o["caja"] for o in O if o["tipo"] not in SIN_MURO])
+        if PL and PL["calidad"]["area"] > 1.5 and PL["calidad"]["camara"] > 0.3: W = [dict(nombre=w["nombre"], a=w["a"], b=w["b"]) for w in hb.muros(PL)]
+    except Exception as e_: t.log(f"puertas para la escala: planta: {e_}")
+    if not W: return []
+    xs, ys = [w["a"][0] for w in W], [w["a"][1] for w in W]; B = dict(x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), muros=[[*w["a"], *w["b"]] for w in W])
+    I = de_pie.fotos_del_borde(cams, B, tope=14, veces=2, alturas=((0.3, 1.0, 0.2), (1.0, 1.0, 0.1), (1.8, 1.0, 0.1))); R = pf.ver(cams, I, W, etapa_detalle.cajas_en_foto)
+    return [(float(c["z1"]), float(c["peso"])) for c in pf.juntar(R, H, 1) if c["peso"] > 0.5 and 0.5 < c["u1"] - c["u0"] < 1.3 and (c["lejos"] is None or c["lejos"] < 0.3)]
+
+
+def estimar(objetos, alturas_movil, alto=2.5, puertas=()):
+    """objetos: [dict(tipo, caja, seguridad)] medidos con el techo a «alto»; alturas_movil: a qué altura iba el móvil en cada foto; puertas: [(alto, peso)] → (por cuánto hay que multiplicar, duda, muebles usados)"""
     h = np.array([0.07, 0.15, 0.15]); lt = np.log(alto * KS); L = np.log(0.8 * np.exp(_normal(lt, math.log(2.45), 0.07)) + 0.2 * np.exp(_normal(lt, math.log(2.85), 0.16))); S = []
     if len(alturas_movil): L = L + 0.5 * _normal(np.log(KS * max(0.3, float(np.median(alturas_movil)))), math.log(1.39), 0.12) + 0.5 * _normal(np.log(KS * max(0.3, float(np.percentile(alturas_movil, 85)))), math.log(1.67), 0.156)
     for o in objetos:
@@ -27,6 +42,8 @@ def estimar(objetos, alturas_movil, alto=2.5):
         if g_ is None or o.get("balda") or o.get("columna") or float(o.get("seguridad", 0.7)) < 0.4: continue
         m = np.log([max(0.05, b["z1"]), max(0.05, b["sx"], b["sy"]), max(0.05, min(b["sx"], b["sy"]))]); d = (m[None] + np.log(KS)[:, None])[:, None] - tallas()[g_][None]; v = np.exp(-0.5 * ((d / h) ** 2).sum(2)).mean(1); S.append(min(1.0, float(o.get("seguridad", 0.7))) * np.log(v / (np.prod(h) * 15.7) + 0.03))
     if S: L = L + 0.7 * min(1.0, 6.0 / len(S)) * np.sum(S, 0)                 # (con muchos muebles parecidos, no cuentan como pruebas independientes)
+    for z, p in sorted(puertas, key=lambda q: -q[1])[:3]:                     # (25 dic) cuanto mejor vista, más se le cree; siempre con la posibilidad de que no sea una puerta normal (la de un armario, la mitad tapada)
+        s, raro = 0.018 + 0.012 / max(0.5, p), 0.12 if p > 0.8 else 0.3; x = np.log(z * KS); L = L + np.log((1 - raro) * np.exp(_normal(x, math.log(2.0), s)) + raro * 4.0)
     q = np.exp(L - L.max()); q /= q.sum(); lk = np.log(KS); m = float((q * lk).sum()); return math.exp(m), float(np.sqrt((q * (lk - m) ** 2).sum())), len(S)
 
 
@@ -58,7 +75,13 @@ def corregir(t):
     """si nadie ha dicho la altura del techo y los muebles dicen claramente que la casa es más grande (o más pequeña), se corrige. → factor aplicado (1 si no se toca)"""
     m = t.leer("medidas.json")
     if not CFG.get("escala_por_muebles", True) or t.estado().get("altura_techo_usuario") or m.get("escala_por_muebles"): return 1.0
-    O = t.leer("objetos.json", []); C = t.leer("camaras.json"); k, duda, n = estimar(O, [c["C"][2] for c in C], m["alto"])
-    t.log(f"tamaño real: los {n} muebles, el techo y la altura del móvil dicen × {k:.3f} (± {duda:.1%}); techo {m['alto']:.2f} → {m['alto'] * k:.2f} m")
-    if abs(math.log(k)) < float(CFG.get("escala_minima", 0.04)) or n < 2: return 1.0
+    O = t.leer("objetos.json", []); C = t.leer("camaras.json"); PU = []
+    if CFG.get("escala_por_puertas", True):
+        try:
+            import geometria as g
+            PU = puertas_vistas(t, g.camaras(t), m, O)
+        except Exception as e_: t.log(f"puertas para la escala: {e_}")
+    k, duda, n = estimar(O, [c["C"][2] for c in C], m["alto"], PU)
+    t.log(f"tamaño real: los {n} muebles, el techo, la altura del móvil" + (f" y {len(PU)} puerta(s) de " + " y ".join(f"{z:.2f} m (peso {p:.1f})" for z, p in PU) if PU else "") + f" dicen × {k:.3f} (± {duda:.1%}); techo {m['alto']:.2f} → {m['alto'] * k:.2f} m")
+    if abs(math.log(k)) < (0.015 if PU and duda < 0.03 else float(CFG.get("escala_minima", 0.04))) or n < 2 and not PU: return 1.0
     reescalar(t, k); t.mensaje(f"Tamaño corregido por las medidas de los muebles: techo {m['alto'] * k:.2f} m"); return k

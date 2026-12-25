@@ -301,7 +301,7 @@ for p in E["paredes"]:
         en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
         ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (v["z0"] + v["z1"]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; ov.visible_glossy = not v.get("foto"); en_pared([ov], p["a"], p["b"])      # (24 dic) lo que se refleja en un cristal es la ventana con su foto, no un cartel blanco delante
-    for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo"), q.get("manilla")), p["a"], p["b"])
+    for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo"), q.get("manilla"), q.get("cristales"), q.get("plafones"), os.path.join(TEX, q["foto"]) if q.get("foto") else None, q.get("cerco")), p["a"], p["b"])
     for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, tuple(q["cerco"]) if q.get("cerco") else next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233))), p["a"], p["b"])
     for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
         en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_), p["a"], p["b"])
@@ -576,6 +576,7 @@ def plantilla(o):
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_segun if o.get("clase") else alfombra_pro))
         if o.get("opaca") and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
+        if o.get("estilo") == "arcon": PRO["mueble_bajo"] = fr_(arcon_pro)
     if tipo in PRO:
         piezas = PRO[tipo]()
         if o.get("tablero_img"):                                              # (24 dic) el mantel o el hule, con su dibujo de verdad (tableros.py)
@@ -732,6 +733,7 @@ def plantilla(o):
     return piezas
 
 
+if CASA: barras_de_cortina(E["objetos"])
 for o in E["objetos"]:
     try:
         plantilla(o)
@@ -779,7 +781,21 @@ for ob in COL["muebles"].objects:
     d["v"] += vs; d["f"] += [(a + base, b + base, c + base) for a, b, c in tr]
     e.to_mesh_clear()
 json.dump({str(k): v for k, v in por.items()}, open(os.path.join(T, "mallas", "mallas.json"), "w"))
-def exposicion_auto(objetivo=0.33):
+def revelar(e):
+    """(25 dic) que cada color salga tal como se ha medido. El revelado neutro (Khronos) quita a todo hasta 0,04 de luz: lo oscuro salía más oscuro y mucho más vivo (el roble naranja, la caoba granate). Aquí, tal cual hasta 0,7 y por encima se va cerrando poco a poco, como en la foto de un móvil"""
+    vs = sc.view_settings
+    try:
+        vs.view_transform = "Standard"; vs.look = "None"; vs.exposure = e; vs.use_curve_mapping = True; cm = vs.curve_mapping; cm.use_clip = False; cm.extend = "EXTRAPOLATED"; k = 2.0 ** e; f = lambda x: x if x <= 0.7 else 1 - 0.09 / (x - 0.4); X = (0.0, 0.7, 0.76, 0.83, 0.92, 1.02, 1.15, 1.35, 1.6, 2.0, 2.6, 3.5, 5.0, 8.0, 16.0)
+        for c in cm.curves[:3]:                                               # (en las tres de color: la común solo cuenta hasta 1)
+            while len(c.points) > 2: c.points.remove(c.points[1])
+            c.points[0].location, c.points[1].location = (0.0, 0.0), (X[-1] / k, f(X[-1]) / k)
+            for x in X[1:-1]: c.points.new(x / k, f(x) / k)
+            for q in c.points: q.handle_type = "VECTOR"
+        cm.update()
+    except Exception as e_: print("revelado:", e_); vs.use_curve_mapping = False; vs.view_transform = "Khronos PBR Neutral"; vs.exposure = e
+
+
+def exposicion_auto(objetivo=0.30):
     """(24 dic) el brillo, como lo ajusta una cámara: se dibuja la habitación en pequeño desde los puntos de vista y se mira cuánta luz hay (sin contar las ventanas)"""
     antes = (sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine); L_ = []
     try:
@@ -802,7 +818,7 @@ if CASA and E["render"].get("calibrar", True) and not os.environ.get("SIN_CALIBR
     except Exception as e_:
         import traceback; print("sin calibrar:", traceback.format_exc())
 EXPO_AUTO = exposicion_auto() if CASA and E["render"].get("exposicion_auto", True) else None
-if EXPO_AUTO is not None: sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.look = "None"; sc.view_settings.exposure = EXPO_AUTO
+if EXPO_AUTO is not None: revelar(EXPO_AUTO)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(T, "escena.blend"))
 print("ESCENA OK", len(por))
 if MODO == "solo_escena":
@@ -822,13 +838,11 @@ try:
 except Exception as e_:
     print("sin GPU", e_)
 sc.cycles.samples = E["render"]["muestras"]; sc.cycles.use_denoising = True
-sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = E["render"].get("exposicion", -0.9)
+sc.view_settings.use_curve_mapping = False; sc.view_settings.view_transform = "AgX"; sc.view_settings.exposure = E["render"].get("exposicion", -0.9)
 for lk in (("AgX - Punchy", "Punchy") if CASA else ()) + ("AgX - Medium High Contrast", "Medium High Contrast"):
     try: sc.view_settings.look = lk; break
     except Exception: pass
-if CASA and E["render"].get("revelado", "neutro") == "neutro":   # el revelado neutro respeta los colores medidos (AgX vira la madera a rosa y lava los contrastes)
-    try: sc.view_settings.look = "None"; sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.exposure = EXPO_AUTO if EXPO_AUTO is not None else sc.view_settings.exposure - 0.3
-    except Exception: sc.view_settings.view_transform = "AgX"
+if CASA and E["render"].get("revelado", "neutro") == "neutro": revelar(EXPO_AUTO if EXPO_AUTO is not None else sc.view_settings.exposure - 0.3)   # respeta los colores medidos (AgX vira la madera a rosa y lava los contrastes)
 def elegir_vista_ficha(o, nombres, cams_):
     """De las fotos donde sale el mueble, la que lo enseña más entero (sin otro mueble delante en el modelo),
     centrado y grande. Antes se cogía la primera y a veces la mesa tapaba el mueble entero."""
@@ -951,7 +965,7 @@ for ob in sc.objects:
     if ob.type == "LIGHT": ob.hide_render = True
 for l_ in list(sc.world.node_tree.nodes["Background"].inputs[1].links): sc.world.node_tree.links.remove(l_)
 sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0
-sc.view_settings.view_transform = "Standard"; sc.view_settings.exposure = 0; sc.cycles.use_denoising = False
+sc.view_settings.view_transform = "Standard"; sc.view_settings.use_curve_mapping = False; sc.view_settings.exposure = 0; sc.cycles.use_denoising = False
 sc.cycles.samples = 16; sc.cycles.filter_width = 1.5
 sc.render.resolution_x = WC * 2; sc.render.resolution_y = WC
 for i, c in enumerate(camaras360):

@@ -23,6 +23,15 @@ NOMBRE_ES = {"sofa": "sofá", "sillon": "sillón", "silla": "silla", "mesa": "me
 SANITARIOS = {"inodoro", "lavabo", "banera"}   # (23 dic) los reconocía el detector propio y se tiraban
 
 
+def dos_cuerpos(P_, b, zt, minimo=0.5):
+    """(25 dic) ¿el mueble sigue por encima de esa tapa, entero de lado a lado y hasta arriba? Es un aparador con su vitrina: la repisa que hace el de abajo se tomaba por la tapa y una vitrina de 1,93 m se quedaba en 0,80. (Lo que hay encima de una cómoda no la cubre entera ni pasa de medio metro:
+    en 24 muebles cortados por su tapa y medidos por Apple, el corte más grande fue de 33 cm.) P_: los puntos del mueble"""
+    z1 = b["z1"]; zs = np.arange(zt + 0.06, z1 - 0.03, 0.08)
+    if z1 - zt < minimo or len(zs) < 4: return False
+    c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); d = P_[:, :2] - [b["cx"], b["cy"]]; u = c * d[:, 0] + s * d[:, 1] if b["sx"] >= b["sy"] else -s * d[:, 0] + c * d[:, 1]; L = max(b["sx"], b["sy"]); n = max(3, int(L / 0.06)); i = np.floor((P_[:, 2] - zs[0]) / 0.08).astype(int); j = np.clip(((u + L / 2) / L * n).astype(int), 0, n - 1)
+    M = np.zeros((len(zs), n), bool); ok = (i >= 0) & (i < len(zs)); M[i[ok], j[ok]] = True; return bool(M.mean() > 0.62 and M[-max(1, len(zs) // 4):].mean() > 0.5 and M.any(1).mean() > 0.9)
+
+
 def tapa_real(P, b, desde=0.3, minimo=0.55):
     """Altura de la tapa de verdad de una mesa o un mueble: la superficie horizontal más alta que cubre buena parte
     de la planta. Lo que hay encima (jarrones, figuras, la bandeja, lámparas) ocupa poco y no cuenta."""
@@ -1640,7 +1649,9 @@ def crecer_y_unir(objetos, X, C, cand, sub, med, basura=None):
                 o["tipo"] = "lampara_pie"; b["z0"] = 0.0
         if o["tipo"] in ("mesa", "mesita", "armario", "mueble_bajo"):   # altura y planta por la tapa, no por lo que hay encima
             P_ = X[np.array(o["idx"])]; zt, m_ = tapa_real(P_, b, minimo=0.35 if o["tipo"] in ("mesa", "mesita") else 0.55)   # el tablero blanco brillante da pocos puntos
-            if zt is not None and zt < b["z1"] - 0.04:
+            if zt is not None and zt < b["z1"] - 0.04 and o["tipo"] in ("armario", "mueble_bajo") and CFG.get("dos_cuerpos", True) and dos_cuerpos(P_, b, zt):      # (25 dic) una vitrina encima de su aparador no es «lo que hay encima»
+                o["dos_cuerpos"] = round(zt, 2)
+            elif zt is not None and zt < b["z1"] - 0.04:
                 o["altura_antes"] = round(b["z1"], 2); b["z1"] = zt
             if o["tipo"] in ("mesa", "mesita") and m_ is not None and m_.sum() > 200:   # la planta de la mesa es la de su tablero (sin sillas pegadas)
                 bt = obb_xy(P_[m_])

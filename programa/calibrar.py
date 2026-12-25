@@ -8,10 +8,8 @@ def _pixeles(ruta):
 
 
 def _sin_revelar(v):
-    """(25 dic) El revelado neutro (Khronos PBR Neutral) quita a todo hasta 0,04 de luz, y aprieta lo que pasa de 0,76. Comparando el dibujo SIN revelar con la foto cuadraba, y al revelarlo lo oscuro salía más oscuro y mucho más
-    vivo: el sofá gris casi negro, la viga de roble naranja. Esto es lo que hay que dibujar para que, ya revelado, salga el color de la foto"""
-    p = v.max(-1, keepdims=True); q = np.minimum(p, 0.985); a = 0.24 * 0.24 / (1 - q) - 0.24 + 0.76; g = 1 - 1 / (0.15 * np.maximum(a - q, 0) + 1); v = np.where(p > 0.76, np.maximum((v - q * g) / (1 - g), 0) * a / np.maximum(q, 1e-6), v)
-    m = np.maximum(v.min(-1, keepdims=True), 0); return v + np.where(m < 0.04, np.sqrt(m / 6.25), m + 0.04) - m
+    """(25 dic) lo que hay que dibujar para que, ya revelado (constructor_blender.revelar), salga el color de la foto: hasta 0,7 es lo mismo; por encima el revelado lo va cerrando"""
+    return np.where(v > 0.7, 0.4 + 0.09 / (1 - np.minimum(v, 0.98)), v)
 
 
 def _casillas(v, ny, nx):
@@ -146,21 +144,17 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
     sc.render.engine = "CYCLES"; sc.render.resolution_percentage = 100; sc.cycles.samples = muestras; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.image_settings.file_format = "OPEN_EXR"
     try: sc.render.image_settings.color_mode = "RGB"
     except Exception: pass
-    F = []; PIE_ = os.environ.get("CAL_PIE", "1") != "0" and E["render"].get("pie_del_revelado", True)
+    F = []; MOV = tuple(f"obj{o['id']}_" for o in E["objetos"] if o.get("movido"))      # (25 dic) las sillas se ordenan alrededor de su mesa: donde está dibujada una, en la foto se ve el suelo o el mantel, y con eso el asiento salía gris y la caoba, granate
     if prueba: print("  fotos de prueba:", [cand[k]["nombre"] for k in sel[-prueba:]])
     for k in sel:                                                             # una vez: qué hay en cada casilla y de qué color sale en la foto
         c = cand[k]; H, D, N, M = _mirada(c, NX, dg, mall); ny = H.shape[0]; fo_ = _lineal(_pixeles(os.path.join(fo, c["nombre"]))); P = _casillas(fo_, ny, NX); ok = np.zeros((ny, NX), bool)
         for j in range(1, ny - 1):
-            for i in range(1, NX - 1): h = H[j, i]; ok[j, i] = bool(h) and N[j, i] > 0.15 and all(q == h for q in (H[j, i + 1], H[j + 1, i], H[j, i - 1], H[j - 1, i])) and 0.0015 < P[j, i].min() and P[j, i].max() < 0.93
-        F.append((c, M, H, np.maximum(_casillas(_sin_revelar(fo_), ny, NX), 3e-4) if PIE_ else P, ok))
+            for i in range(1, NX - 1): h = H[j, i]; ok[j, i] = bool(h) and not (MOV and h.startswith(MOV)) and N[j, i] > 0.15 and all(q == h for q in (H[j, i + 1], H[j + 1, i], H[j, i - 1], H[j - 1, i])) and 0.0015 < P[j, i].min() and P[j, i].max() < 0.93
+        F.append((c, M, H, np.maximum(_casillas(_sin_revelar(fo_), ny, NX), 3e-4), ok))
     base, gru = {}, {}
     for m in bpy.data.materials:
         if m.users and _calibrable(m): c, k = _color_base(m); base[m.name] = c; gru[m.name] = k
-    gru = _juntar_claves(gru); PIE = {}
-    if PIE_:                                                                  # los colores se midieron en fotos ya reveladas: a los oscuros se les devuelve lo que el revelado les va a quitar
-        for k in set(gru.values()):
-            L = [m for m in gru if gru[m] == k]; b = np.maximum(np.mean([base[m] for m in L], 0), 1e-4); PIE[k] = _sin_revelar(b) / b
-            for m in L: base[m] = base[m] * PIE[k]; _factor(bpy.data.materials[m], PIE[k])
+    gru = _juntar_claves(gru)
     lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); EE = []; tinte = np.ones(3)
     for v in range(vueltas + (1 if prueba else 0)):
         M_, R_, P_, I_ = [], [], [], []
@@ -174,10 +168,9 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
                 G_ = {}; lz_ = np.clip(np.median(x, 0), 0.6, 1.45); lz_ = lz_ / float(lz_ @ lum)
                 for m, k in gru.items(): G_.setdefault(k, []).append(m)
                 for k, L in G_.items():
-                    b_ = np.mean([base[m] for m in L], 0) / PIE.get(k, 1.0); s_ = _sin_bombilla(b_, lz_) if all(_puede_ser_gris(m, k) for m in L) else None
+                    b_ = np.mean([base[m] for m in L], 0); s_ = _sin_bombilla(b_, lz_) if all(_puede_ser_gris(m, k) for m in L) else None
                     if s_ is None: continue
-                    if PIE_: s_ = s_ * _sin_revelar(b_ * s_) / np.maximum(b_ * s_, 1e-4) / PIE[k]
-                    S[k] = s_; NEUTRO.add(k); [_factor(bpy.data.materials[m], s_ * PIE.get(k, 1.0)) for m in L]
+                    S[k] = s_; NEUTRO.add(k); [_factor(bpy.data.materials[m], s_) for m in L]
                 if NEUTRO: print(f"  {len(NEUTRO)} acabados grises o negros que la bombilla ponía marrones")
             print(f"calibrar: {len(sel)} fotos, {len(M_)} puntos, tono de la luz {np.round(tinte, 2).tolist()} ({int(bl.sum())} puntos blancos), {time.time() - t0:.0f} s")
         lp = lp - np.log(tinte); ex = np.zeros(len(F)); a = lp @ lum - contraste * (lr @ lum)
@@ -200,6 +193,6 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
             x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0); s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = s * min(1.0, 3.2 / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
             if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f} (baila {ma_:.2f}, {int(q.sum())} puntos); matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
-            for m in L: _factor(bpy.data.materials[m], s * PIE.get(k, 1.0))
+            for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda
-    fa = {m: [round(float(v), 4) for v in S.get(k, np.ones(3)) * PIE.get(k, 1.0)] for m, k in gru.items() if k in S or k in PIE}; json.dump(dict(escena=fi, factores=fa), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))
+    fa = {m: [round(float(v), 4) for v in S[k]] for m, k in gru.items() if k in S}; json.dump(dict(escena=fi, factores=fa), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))

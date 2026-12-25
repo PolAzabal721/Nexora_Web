@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image
 
-ESTILOS = {"lisa": ["a plain flat interior door", "a flush wooden door"], "plafones": ["an interior door with raised panels", "a white six panel door"], "media": ["a door with frosted glass panes in its upper half", "an interior door with glass panels"], "cristalera": ["a full length glass door", "a glass patio door"]}
+ESTILOS = {"lisa": ["a plain flat interior door", "a flush wooden door"], "plafones": ["an interior door with raised panels", "a white six panel door"], "media": ["a door with frosted glass panes in its upper half", "an interior door with glass panels"], "cristalera": ["a full length glass door", "a glass patio door"], "lamas": ["a louvered wooden door with horizontal slats", "a slatted shutter door"]}
 
 
 def parecido(im, textos):
@@ -44,3 +44,82 @@ def color(im, vista, est):
     if len(q) < 200: return None
     k = np.round(q / 18).astype(int); u, n = np.unique(k, axis=0, return_counts=True); z = np.abs(k - u[n.argmax()]).max(1) <= 1; c = np.median(q[z], 0)
     return [235, 233, 228] if c.min() > 116 and c.max() - c.min() < 0.27 * c.max() else [int(v) for v in c]      # casi todas las claras y sin color son blancas: la foto las coge en sombra
+
+
+QUE_ES = {"puerta": ["a closed interior door", "a white panel door", "a closed wooden door with a handle", "an interior door with glass panes"], "abierta": ["an open doorway with a view into another room", "a kitchen seen through an open doorway", "a hallway seen through a door frame"], "pared": ["a plain empty wall", "a corner of a wall with a baseboard"], "armario": ["a wardrobe door", "kitchen cabinets"]}
+
+
+def que_es(im):
+    """(25 dic) ¿de verdad es una puerta cerrada? El hueco por el que se ve la cocina se dibujaba como una puerta de cristal, y un trozo de pared con su moldura, también. En nueve: las seis puertas, 0,47-0,99 de puerta y 0,02 de paso; los dos pasos, 0,97 y 0,99 → {clase: probabilidad}"""
+    import plantas, verificador
+    return plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im)).convert("RGB")], QUE_ES)
+
+
+def _partir(A, r, px):
+    """un cristal ancho que en realidad son dos con un listón en medio (a la sombra no se distingue por el color): la columna central, lisa de arriba abajo y distinta de los dos lados"""
+    z0, z1, u0, u1 = r; an = u1 - u0
+    if an < 0.40 * px: return [r]
+    c = np.median(A[z0 + (z1 - z0) // 8:z1 - (z1 - z0) // 8, u0:u1], 0).mean(-1); s = A[z0 + (z1 - z0) // 8:z1 - (z1 - z0) // 8, u0:u1].mean(-1).std(0); me = None
+    for g in range(int(0.025 * px), int(0.13 * px)):
+        for a in range(int(0.36 * an), int(0.64 * an) - g):
+            f = int(0.03 * px); d = c[a:a + g]
+            if a - f < 0 or a + g + f > an: continue
+            i, e = np.median(c[a - f:a]), np.median(c[a + g:a + g + f]); k = min(abs(np.median(d) - i), abs(np.median(d) - e)) - d.std() - 0.5 * float(np.median(s[a:a + g]))
+            if (np.median(d) - i) * (np.median(d) - e) > 0 and (me is None or k > me[0]): me = (k, a, g)
+    return [r] if me is None or me[0] < 0.12 else [(z0, z1, u0, u0 + me[1]), (z0, z1, u0 + me[1] + me[2], u1)]
+
+
+def cristales(im, vista, px):
+    """(25 dic) dónde está cada cristal de la puerta: lo que no tiene el color de la hoja (que se lee en sus dos largueros, a cada altura) y es un rectángulo. Las filas de una puerta son iguales: la que sale rota copia a las demás → [[u0, u1, z0, z1]] en metros"""
+    from scipy import ndimage
+    im = np.asarray(im); h, w = im.shape[:2]; W = w / px; A = np.log(im.astype(np.float32) + 12); b0, b1 = max(2, int(.035 * px)), max(4, int(.085 * px)); LR = []
+    for a, b in ((b0, b1), (w - b1, w - b0)):
+        ok = vista[:, a:b].mean(1) > 0.6
+        if ok.sum() < 0.4 * h: LR.append(None); continue
+        f = np.where(ok)[0]; m = np.median(A[:, a:b], 1); LR.append(ndimage.median_filter(np.stack([np.interp(np.arange(h), f, m[f, k]) for k in range(3)], 1), (int(.25 * px) | 1, 1)))
+    if LR[0] is None and LR[1] is None: return []
+    i_, d_ = (LR[0] if LR[0] is not None else LR[1]), (LR[1] if LR[1] is not None else LR[0]); t = np.linspace(0, 1, w)[None, :, None]; R = i_[:, None] * (1 - t) + d_[:, None] * t
+    N = (np.abs(ndimage.uniform_filter(A, (3, 3, 0)) - R).max(-1) > .24) & vista; a, b = int(.03 * px), int(.02 * px); N = ndimage.binary_closing(ndimage.binary_opening(N, np.ones((a, a))), np.ones((b, b))); L, _ = ndimage.label(N); P = []
+    for k, s in enumerate(ndimage.find_objects(L)):
+        z0, z1, u0, u1 = s[0].start, s[0].stop, s[1].start, s[1].stop
+        if min(u1 - u0, z1 - z0) < .07 * px or (L[s] == k + 1).mean() < .72 or u0 < .045 * px or u1 > w - .045 * px or z0 < .05 * px or u1 - u0 > w - .12 * px: continue
+        P += _partir(A, (z0, z1, u0, u1), px)
+    if not P: return []
+    F = []                                                                    # por filas
+    for q in sorted(P, key=lambda q: (q[0] + q[1])):
+        f = next((f for f in F if min(q[1], np.median([x[1] for x in f])) - max(q[0], np.median([x[0] for x in f])) > 0.6 * min(q[1] - q[0], np.median([x[1] - x[0] for x in f]))), None); f.append(q) if f else F.append([q])
+    U = [sorted((q[2], q[3]) for q in f) for f in F]; me = max(U, key=lambda u: (sum(len(v) == len(u) and all(abs(a[0] - b[0]) < .06 * px and abs(a[1] - b[1]) < .06 * px for a, b in zip(u, v)) for v in U), sum(b - a for a, b in u))); ig = [u for u in U if len(u) == len(me) and all(abs(a[0] - b[0]) < .06 * px and abs(a[1] - b[1]) < .06 * px for a, b in zip(u, me))]; col = [[float(np.median([u[k][j] for u in ig])) for j in (0, 1)] for k in range(len(me))]
+    if len(col) == 2: g = (w - col[1][1] - col[0][0]) / 2; col = [[col[0][0] + g, col[0][1] + g], [col[1][0] + g, col[1][1] + g]] if abs(g) < .03 * px else col      # centrados en la hoja
+    out = []
+    for f, u in zip(F, U):
+        a, b = min(q[2] for q in f), max(q[3] for q in f)
+        if b - a < 0.6 * (col[-1][1] - col[0][0]): continue
+        z0, z1 = float(np.median([q[0] for q in f])), float(np.median([q[1] for q in f])); out += [[round(c / px, 3), round(d / px, 3), round((h - z1) / px, 3), round((h - z0) / px, 3)] for c, d in col]
+    return out
+
+
+def plafones(im, vista, px, techo=None):
+    """(25 dic) cuántos plafones tiene la hoja y de qué tamaño: sus molduras son rayas de lado a lado, a la misma altura en las dos mitades, y con la luz de arriba la del borde de abajo es clara y la del de arriba, oscura. Se busca la serie de parejas que más se ve, con listones de 5 a 24 cm entre medias. techo: donde empiezan los cristales → [[u0, u1, z0, z1]] en metros"""
+    from scipy import ndimage
+    im = np.asarray(im); h, w = im.shape[:2]; W = w / px; A = np.log(im.astype(np.float32).mean(-1) + 10); q = lambda x: int(round(x * px)); N = int(min(h, q(techo) if techo else h) / px * 100); fi = lambda k: min(h - 1, max(1, h - 1 - int((k + .5) / 100 * px)))
+    if N < 40 or vista.mean() < 0.5: return []
+    def raya_z(a, b):                                                         # a cada altura, cuánto más clara (o más oscura) es que lo de alrededor, de lado a lado
+        m = vista[:, q(a):q(b)].astype(np.float32); v = (A[:, q(a):q(b)] * m).sum(1) / np.maximum(m.sum(1), 1); r = ndimage.gaussian_filter1d(v - ndimage.median_filter(v, int(.12 * px) | 1), .7); r[m.mean(1) < 0.6] = 0; return r
+    I_, D_, C_ = raya_z(.13 * W + .02, .42 * W), raya_z(.58 * W, .87 * W - .02), raya_z(.47 * W, .53 * W); cm = lambda P: np.array([P[max(0, fi(k) - 2):fi(k) + 3].max() for k in range(N)]).clip(0, .12); cl, os_ = (0.5 * cm(np.minimum(s_ * I_, s_ * D_)) + 0.25 * (cm(s_ * I_) + cm(s_ * D_)) for s_ in (1, -1)); lam = max(4.5 * float(np.median(np.abs(np.concatenate([I_[fi(N - 1):], D_[fi(N - 1):]])))), .014)
+    ab, ar = cl - lam, os_ - lam; NO = -1e9; B, T, pb, pt = np.full(N, NO), np.full(N, NO), [None] * N, [None] * N      # B[k]: lo mejor con el borde de abajo de un plafón a la altura k; T[k]: con el de arriba
+    for k in range(N):
+        if 14 <= k <= 38: B[k] = ab[k]
+        a, b = max(0, k - 24), k - 4
+        if b > a and T[a:b].max() + ab[k] > B[k]: pb[k] = a + int(T[a:b].argmax()); B[k] = T[pb[k]] + ab[k]
+        a, b = max(0, k - 190), k - 13
+        if b > a and B[a:b].max() > -1e8: pt[k] = a + int(B[a:b].argmax()); T[k] = B[pt[k]] + ar[k]
+    a, b = max(0, N - (24 if techo else 40)), max(1, N - 3); k = a + int(T[a:b].argmax()); F, G = [], []
+    if T[k] < 0.03: return []
+    while k is not None: j = pt[k]; F.append(((j + .5) / 100, (k + .5) / 100)); G += [(k, os_[k]), (j, cl[j])]; k = pb[j]
+    F = F[::-1]
+    if np.mean([v > lam for _, v in G]) < 0.7: return []                      # faltan rayas: no son plafones
+    dos = float(np.mean([min(1.0, np.abs(C_[max(0, fi(k) - 2):fi(k) + 3]).max() / v) for k, v in G if v > lam])) < 0.65; Dx = np.gradient(ndimage.gaussian_filter(A, px * .004), axis=1) * px / 100; Dx[~vista] = 0; V = np.zeros(w)
+    for z0, z1 in F: V += np.abs(Dx[max(0, h - q(z1) + 4):max(1, h - q(z0) - 4)].mean(0)) * (z1 - z0)
+    def raya(a, b, de): x = V[q(a):q(b)]; return (q(a) + int(x.argmax())) / px if len(x) and x.max() > 3 * np.median(V) and x.max() > .004 * sum(b_ - a_ for a_, b_ in F) else de
+    a, d = raya(.05, .17, .11), raya(W - .17, W - .05, W - .11); n = (a + W - d) / 2; a, d = n, W - n; b, c = raya(W / 2 - .09, W / 2 - .02, W / 2 - .05), raya(W / 2 + .02, W / 2 + .09, W / 2 + .05); g_ = (c - b) / 2
+    return [[round(x0, 3), round(x1, 3), z0, z1] for z0, z1 in F for x0, x1 in ([(a, W / 2 - g_), (W / 2 + g_, d)] if dos and W > .5 else [(a, d)])]

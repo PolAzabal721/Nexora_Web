@@ -2,7 +2,7 @@
 import bpy, sys, json, os
 from mathutils import Matrix, Vector
 P = json.load(open(sys.argv[sys.argv.index("--") + 1])); sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = P.get("muestras", 24); sc.cycles.use_denoising = True; sc.cycles.use_adaptive_sampling = True; sc.cycles.max_bounces = 6
-sc.view_settings.view_transform = "Khronos PBR Neutral"; sc.view_settings.look = "None"; sc.render.use_persistent_data = True; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
+sc.render.use_persistent_data = True; sc.render.image_settings.file_format = "JPEG"; sc.render.image_settings.quality = 92
 for i, v in enumerate(P["generales"]):
     c = bpy.data.cameras.new("v"); c.lens = v.get("lente", 16); o = bpy.data.objects.new("v", c); sc.collection.objects.link(o); f, t = Vector(v["desde"]), Vector(v["hacia"]); o.location = f; o.rotation_euler = (t - f).to_track_quat("-Z", "Y").to_euler(); sc.camera = o
     sc.render.resolution_x, sc.render.resolution_y = 900, 630; sc.render.filepath = os.path.join(P["salida"], f"general_{i}.jpg"); bpy.ops.render.render(write_still=True)

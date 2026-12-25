@@ -45,11 +45,16 @@ def en_la_pared(c, k, h, w, caja, paredes, D=None):
     return dict(pared=p["nombre"], u0=M[0], u1=M[1], z0=M[2], z1=M[3], frente=fr, lejos=lejos, cortada=(caja[0] * w < 3 or caja[1] * w > w - 3), sin_pie=y1 > h - 4, sin_alto=y0 < 4, d=t)
 
 
+VISTAS = {}                                                                    # lo ya mirado en cada foto: primero se miran para saber a qué escala está la casa y luego para poner las puertas
+
+
 def ver(cams, I, paredes, detectar):
     """→ lo que cada foto dice que es una puerta, ya en su pared"""
     R = []
     for i in I:
-        c = cams[i]; k = ve.giro(c); im = np.ascontiguousarray(np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k)); R += anotar(c, i, k, im, detectar(Image.fromarray(im), TEXTOS), paredes); c.libre()
+        c = cams[i]; k = ve.giro(c); f = os.path.join(str(c.dir_fotos), c.nombre); im = np.ascontiguousarray(np.rot90(np.asarray(Image.open(f).convert("RGB")), k)); s = os.stat(f); f = (f, s.st_size, s.st_mtime)
+        if f not in VISTAS: VISTAS[f] = detectar(Image.fromarray(im), TEXTOS)
+        R += anotar(c, i, k, im, VISTAS[f], paredes); c.libre()
     return R
 
 

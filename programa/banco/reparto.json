@@ -258,6 +258,143 @@
     "48 casas contra Apple"
    ],
    "resultado": "sofás, camas y mesas: 7 de 7 mejoran; armarios no (a esos no se les toca)"
+  },
+  "escala_puertas": {
+   "hecha_con": [
+    "44358112",
+    "44358693",
+    "42898212"
+   ],
+   "comprobada_en": [],
+   "resultado": "las tres puertas claras miden 2,00, 2,00 y 1,98 m de verdad; el error de tamaño baja del 6,3 % al 1,2 %. Falta: más casas"
+  },
+  "puerta_a_medida": {
+   "hecha_con": [
+    "42898212",
+    "42899486",
+    "44358112",
+    "44358693"
+   ],
+   "comprobada_en": [],
+   "resultado": "cristales y plafones, los que son en las cuatro. Falta: ronda 3"
+  },
+  "puerta_que_es": {
+   "hecha_con": [
+    "47430800",
+    "47334395",
+    "44358518"
+   ],
+   "comprobada_en": [],
+   "resultado": "dos pasos abiertos y un trozo de pared dejan de ser puertas; las seis puertas de verdad siguen. Falta: ronda 3"
+  },
+  "cortinas_tela": {
+   "hecha_con": [
+    "41159465",
+    "44358112",
+    "42447258",
+    "45662987",
+    "47430800",
+    "48018361",
+    "48018399"
+   ],
+   "comprobada_en": [],
+   "resultado": "rayas y hojas en las dos parejas que las tienen y en ninguna más. Falta: ronda 3"
+  },
+  "techos_bajos": {
+   "hecha_con": [
+    "44358498",
+    "47895739",
+    "47430800"
+   ],
+   "comprobada_en": [],
+   "resultado": "15 casas miradas: todos de verdad menos dos dudosos junto a una ventana. Falta: ronda 3"
+  },
+  "alicatado": {
+   "hecha_con": [
+    "47430236",
+    "44358518"
+   ],
+   "comprobada_en": [],
+   "resultado": "15 casas miradas: sale en las 2 que lo tienen y en ninguna más. Falta: ronda 3"
+  },
+  "muretes_de_verdad": {
+   "hecha_con": [
+    "44358112",
+    "41159465",
+    "44358498"
+   ],
+   "comprobada_en": [],
+   "resultado": "tres falsos fuera (0,01-0,13) y tres buenos dentro (0,62-0,98). Falta: ronda 3"
+  },
+  "salientes_puerta_abierta": {
+   "hecha_con": [
+    "44358112",
+    "41159465",
+    "47334395"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "cama_sin_inventos": {
+   "hecha_con": [
+    "48018838",
+    "48018361"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "cojines_tela": {
+   "hecha_con": [
+    "41159465",
+    "42899714",
+    "45662987"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "arcon": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "jarron_con_flores": {
+   "hecha_con": [
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "calibrar_sin_revelar": {
+   "hecha_con": [
+    "44358498",
+    "45662987"
+   ],
+   "comprobada_en": [],
+   "resultado": "claridad 9,3 → 7,7 y 9,8 → 8,8 (cuanto menos, más igual que la foto). Falta: ronda 3"
+  },
+  "nevera_en_dos": {
+   "hecha_con": [
+    "47334395"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "aparatos_repetidos": {
+   "hecha_con": [
+    "44358498"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "pared_por_el_techo": {
+   "hecha_con": [
+    "41159465",
+    "44358112"
+   ],
+   "comprobada_en": [],
+   "resultado": "granate y verde salvia ya no se destiñen. Falta: ronda 3"
   }
  },
  "examen_quitadas": {
