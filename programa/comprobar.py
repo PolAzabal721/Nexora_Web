@@ -86,6 +86,18 @@ def es_espejo(cams, w, q):
 FORMA_ESPEJO = {"redondo": ["a round mirror on a wall", "a circular mirror with a round frame"], "ovalado": ["an oval mirror on a wall"], "arco": ["an arched mirror with a curved top"], "recto": ["a rectangular mirror on a wall", "a square mirror with straight edges"]}
 
 
+MARCO_ESPEJO = {"madera": ["a mirror with a wooden frame"], "negro": ["a mirror with a black frame"], "dorado": ["a mirror with a gold frame", "a brass framed mirror"], "plateado": ["a mirror with a silver metal frame"], "blanco": ["a mirror with a white frame"], "mimbre": ["a mirror with a rattan or wicker frame"], "sin": ["a frameless mirror"]}
+DE_MARCO = {"madera": [168, 116, 66], "negro": [32, 31, 30], "dorado": [186, 150, 88], "plateado": [178, 180, 182], "blanco": [232, 230, 225], "mimbre": [186, 146, 98], "sin": [196, 200, 200]}
+
+
+def marco_espejo(cams, w, q):
+    """de qué es el aro → (qué, probabilidad) o None"""
+    import plantas, verificador
+    F = fotos(cams, en_pared(w, q), 0.15, 4)
+    if not F: return None
+    d = plantas._notas(verificador._siglip(), F, MARCO_ESPEJO); k = max(d, key=d.get); return k, d[k]
+
+
 def forma_espejo(cams, w, q):
     """(25 dic) un espejo redondo con su aro de madera se dibujaba como un cuadro de esquinas → (forma, probabilidad) o None"""
     import plantas, verificador

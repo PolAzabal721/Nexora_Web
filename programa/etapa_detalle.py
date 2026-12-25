@@ -727,12 +727,12 @@ def _pisa(a, b): return max(0, min(a["u1"], b["u1"]) - max(a["u0"], b["u0"])) * 
 def aclarar_huecos(h, ven, pue, cua, L, H, que, nota=lambda m: None):
     """(25 dic) lo que el detector llama ventana y puerta a la vez (o puerta, sin medir como una) se mira en las fotos sueltas; y la «ventana» que llega al suelo, por si es una puerta. que(q) → {clase: probabilidad} o None → (ventanas, puertas)"""
     ven, pue = list(ven), list(pue); C = [q for k in ("ventana", "puerta", "dudosos") for q in h.get(k, []) if q["voto"] >= 0.20 and q["lleno"] > 0.55 and 0.35 < q["u1"] - q["u0"] < 2.6 and q["z1"] - q["z0"] > 0.9 and q["z1"] > 1.5]; G = []
-    for q in sorted(C, key=lambda q: -(q["u1"] - q["u0"]) * (q["z1"] - q["z0"])):
+    for q in sorted(C, key=lambda q: -q["voto"]):                             # de varios recuadros de lo mismo, el que mejor lo ve
         if not any(_pisa(q, z) > 0.4 for z in ven + pue + cua + G): G.append(q)
     for q in G[:5]:
         p = que(q)
         if p and p["ventana"] > 0.5 and p["ventana"] > 1.8 * p["puerta"]:
-            v = dict(q, u0=max(0.05, q["u0"]), u1=min(L - 0.05, q["u1"]), z0=0.0 if q["z0"] < 0.1 else q["z0"], z1=min(q["z1"], H - 0.06)); v.pop("_k", None)
+            v = dict(q, visto=True, u0=max(0.05, q["u0"]), u1=min(L - 0.05, q["u1"]), z0=0.0 if q["z0"] < 0.1 else q["z0"], z1=min(q["z1"], H - 0.06)); v.pop("_k", None)
             if v["u1"] - v["u0"] > 0.3: ven.append(v); nota(f"ventana de {v['u1'] - v['u0']:.2f} × {v['z1'] - v['z0']:.2f} m que podía ser puerta: en las fotos es ventana ({p['ventana']:.2f}; puerta {p['puerta']:.2f})")
     for v in list(ven):
         if v["z0"] > 0.05 or v["u1"] - v["u0"] > 1.15 or v in G: continue
@@ -1584,7 +1584,7 @@ def paneles_oscuros(ims_, ven, de_dia=True):
     F = []
     for q in ven:
         l_, c = luz_en(ims_, q)
-        if l_ is None or not de_dia or q["voto"] >= 0.5 or l_ > 150: continue
+        if l_ is None or not de_dia or q["voto"] >= 0.5 or l_ > 150 or q.get("visto"): continue      # (visto: ya se ha mirado en las fotos que es una ventana, de noche)
         q["_panel"] = True; F.append(dict(u0=float(q["u0"]), u1=float(q["u1"]), z0=float(q["z0"]), z1=float(q["z1"]), color=c))
     return F
 
@@ -2106,6 +2106,9 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import alicatado
             alicatado.poner(t, esc, cams, det)
+            if CFG.get("azulejo_por_fotos", True):                            # (25 dic) el liso de un baño pequeño, palmo a palmo en las fotos
+                import azulejo_fotos
+                azulejo_fotos.poner(t, esc, cams)
         except Exception as e_: t.log(f"azulejo de las paredes: {e_}")
     de_dia = any((luz_en(ims[n_], q)[0] or 0) > 190 for n_, h_ in det.items() if n_ in ims for q in h_.get("ventana", []) if q["voto"] >= 0.3)
     AGUAS, PAREDES, PAPELES = {}, {}, {}
@@ -2216,7 +2219,11 @@ def ejecutar(t, esc, cams, crudo):
                     import comprobar
                     f_ = comprobar.forma_espejo(cams, w, c)
                     if f_ and f_[0] in ("redondo", "ovalado") and f_[1] > 0.45:
-                        c["forma"] = f_[0]; r_, v = recorte(c, 0.07); A_ = cuadros.aro(r_, 500, 0.07, g.ULTIMA_MASCARA.copy()) if f_[0] == "redondo" and v > 0.35 else None; c.update(marco=A_["color"], marco_ancho=round(A_["ancho"], 3), marco_metal=False) if A_ else None
+                        c["forma"] = f_[0]; r_, v = recorte(c, 0.07); A_ = cuadros.aro(r_, 500, 0.07, g.ULTIMA_MASCARA.copy()) if f_[0] == "redondo" and v > 0.35 else None; c.update(marco=A_["color"], marco_ancho=round(A_["ancho"], 3), marco_metal=False) if A_ else None; Q_ = comprobar.marco_espejo(cams, w, c)
+                        if Q_ and Q_[1] > 0.4:                                # de qué es el aro: medido, si es de ese color; si no (cogía la pared de al lado), el corriente
+                            m_ = np.array(c.get("marco") or [0, 0, 0], float); d_ = np.array(comprobar.DE_MARCO[Q_[0]], float); t_ = lambda x: x / max(1.0, x.sum()); c["marco_que"] = Q_[0]; c["marco_metal"] = Q_[0] in ("dorado", "plateado")
+                            if not A_ or np.abs(t_(m_) - t_(d_)).max() > 0.07 or abs(m_.sum() - d_.sum()) > 260: c["marco"] = [int(v) for v in d_]
+                            c.setdefault("marco_ancho", 0.012 if Q_[0] == "sin" else 0.045)
                         t.log(f"  espejo {f_[0]} ({f_[1]:.2f}) de {c['u1'] - c['u0']:.2f} × {c['z1'] - c['z0']:.2f} m" + (f", aro de {100 * A_['ancho']:.1f} cm {A_['color']}" if A_ else "")); bien.append(c); continue
                 except Exception as e__: t.log(f"forma del espejo: {e__}")
             im, v = en_su_sitio(c, 0.07); r_ = im; vi_ = g.ULTIMA_MASCARA.copy(); r = cuadros.separar(im, 500, 0.07, vi_) if v > 0.6 else None
@@ -2581,6 +2588,9 @@ def ejecutar(t, esc, cams, crudo):
             blancos.rematar(t, esc)
             import mesas
             mesas.rematar(t, objs)
+            if esc.get("luz_fotos"):
+                import luz
+                luz.maderas(t, objs)
             if CFG.get("encimera_sin_reflejos", True) and esc.get("encimeras"):
                 n_ = np.load(t.ruta("nube.npz")); c_ = blancos.encimera_sin_reflejos(t, esc, cams, n_["xyz"], n_["n"])
                 if c_:

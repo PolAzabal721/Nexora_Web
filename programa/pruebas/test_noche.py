@@ -53,7 +53,7 @@ def test_unas_toallas_no_son_almohadas(monkeypatch):
     monkeypatch.setattr(camas, "mejores_vistas", lambda *a, **k: [0]); monkeypatch.setattr(camas.ve, "giro", lambda c: 0); monkeypatch.setattr(camas.Image, "open", lambda f: Image.new("RGB", (600, 600), (200, 200, 200)))
     o = dict(caja=dict(cx=0, cy=0, sx=2.0, sy=1.4, yaw=0, z0=0, z1=0.6), frente="x1", cama=dict(alto_colchon=0.5))
     def det(f, tx): return [("pillow", 0.6, 0.02, 0.27, 0.3, 0.7), ("pillow", 0.7, 0.72, 0.97, 0.3, 0.7)]
-    quien = iter([dict(almohada=.8, cojin=.05, toalla=.05, ropa=.05, cama=.03, otro=.02), dict(almohada=.1, cojin=.05, toalla=.75, ropa=.05, cama=.03, otro=.02)]); r = camas.almohadas(o, [Cam()], det, 0.5, None, lambda F, Q: next(quien)); assert r is not None and len(r) == 1 and len(camas.almohadas.fuera) == 1 and camas.almohadas.fuera[0]["que"] in ("toalla", "almohada")
+    quien = iter([dict(almohada=.8, cojin=.05, toalla=.05, ropa=.05, cama=.03, otro=.02), dict(almohada=.1, cojin=.05, toalla=.75, ropa=.05, cama=.03, otro=.02)]); r = camas.almohadas(o, [Cam()], det, 0.5, None, lambda F, Q: next(quien) if "toalla" in Q else dict(blanca=.9, color=.05, dibujo=.05)); assert r and r[0]["blanca"]; assert r is not None and len(r) == 1 and len(camas.almohadas.fuera) == 1 and camas.almohadas.fuera[0]["que"] in ("toalla", "almohada")
 
 
 def test_una_ventana_alta_de_noche_no_desaparece():
@@ -63,3 +63,21 @@ def test_una_ventana_alta_de_noche_no_desaparece():
     v, p = ed.aclarar_huecos(h, ven, pue, cua, 1.46, 2.37, lambda q: dict(ventana=.7, puerta=.2, espejo=.05, cuadro=0, otro=.05)); assert len(v) == 2 and not p and all(q["u1"] - q["u0"] > .5 for q in v)
     v, p = ed.aclarar_huecos(h, ven, pue, cua, 1.46, 2.37, lambda q: dict(ventana=.2, puerta=.7, espejo=.05, cuadro=0, otro=.05)); assert not v and not p
     v, p = ed.aclarar_huecos(dict(ventana=[], puerta=[]), [r(.05, .8, 0.0, 2.2, .31)], [], [], 1.2, 2.4, lambda q: dict(ventana=.1, puerta=.71, espejo=.1, cuadro=0, otro=.05)); assert not v and len(p) == 1 and p[0]["z1"] < 2.16
+
+
+def test_madera_creible_y_pantalla_crema():
+    import luz
+    from colores_vistos import lab
+    c = luz.madera_creible([167, 97, 2]); L = lab(np.array(c, float)); assert math.hypot(L[1], L[2]) < 42 and c[2] > 35 and c[0] > c[1] > c[2]; assert luz.madera_creible([190, 150, 110]) == [190, 150, 110]
+    class T:
+        def log(s, m): pass
+    O = [dict(tipo="armario", color=[167, 97, 2], paneles=[dict(color=[174, 99, 6])]), dict(tipo="sofa", color=[200, 60, 5]), dict(tipo="cama", cama=dict(color_base=[133, 71, 4], color_colcha=[200, 90, 5]))]; assert luz.maderas(T(), O) == 3 and O[1]["color"] == [200, 60, 5] and O[2]["cama"]["color_colcha"] == [200, 90, 5]
+
+
+def test_madera_creible_y_pantalla_crema():
+    import luz
+    from colores_vistos import lab
+    c = luz.madera_creible([167, 97, 2]); L = lab(np.array(c, float)); assert math.hypot(L[1], L[2]) < 42 and c[2] > 35 and c[0] > c[1] > c[2]; assert luz.madera_creible([190, 150, 110]) == [190, 150, 110]
+    class T:
+        def log(s, m): pass
+    O = [dict(tipo="armario", color=[167, 97, 2], paneles=[dict(color=[174, 99, 6])]), dict(tipo="sofa", color=[200, 60, 5]), dict(tipo="cama", cama=dict(color_base=[133, 71, 4], color_colcha=[200, 90, 5]))]; assert luz.maderas(T(), O) == 3 and O[1]["color"] == [200, 60, 5] and O[2]["cama"]["color_colcha"] == [200, 90, 5]

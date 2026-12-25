@@ -472,6 +472,9 @@ def ejecutar(t):
         try:
             import buhardilla
             z_ = np.load(t.ruta("nube.npz")); buhardilla.poner(t, esc, z_["xyz"], z_["n"], z_["rgb"])
+            for q in puntos:                                                  # las cámaras de 360, por debajo del techo
+                h_ = buhardilla.alto_en(esc["techo_inclinado"], *q["pos"][:2]) if esc.get("techo_inclinado") else None
+                if h_: q["pos"][2] = float(min(q["pos"][2], max(1.0, h_ - 0.25)))
         except Exception as e_: t.log(f"techo inclinado: {e_}")
     if CFG.get("detalle", True):   # (23 dic) juntas, estilos, camas, ventanas, puertas, cuadros y paredes lisas
         import etapa_detalle

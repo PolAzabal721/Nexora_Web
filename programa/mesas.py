@@ -9,6 +9,7 @@ FORMA = {"redonda": ["a round table", "a table with a circular top"], "ovalada":
 TABLERO = {"cristal": ["a glass table", "a table with a transparent glass top"], "ahumado": ["a table with a dark smoked glass top", "a black glass table"], "madera": ["a wooden table", "a table with a wood grain top"],
            "blanco": ["a table with a plain white top", "a white lacquered table"], "negro": ["a table with a matte black top"], "piedra": ["a table with a white marble top", "a table with a stone top"], "mantel": ["a table covered with a tablecloth"]}
 CRISTAL = ("cristal", "ahumado")
+PATAS_BLANCA = {"blancas": ["a white desk with white legs", "a white table with white legs"], "madera": ["a white table with wooden legs"], "metal": ["a white table with metal legs"], "negras": ["a white table with black legs"]}
 PUF = {"puf": ["a leather ottoman", "a padded upholstered footstool", "an upholstered pouffe", "a storage ottoman bench with a cushioned top"], "mesa": ["a coffee table", "a low wooden table", "a glass coffee table", "a side table"], "otro": ["a cabinet", "a rug on the floor", "a cardboard box"]}
 FORRO = {"piel": ["a leather ottoman", "a leather footstool"], "tela": ["a fabric upholstered ottoman", "a velvet or linen footstool"]}
 
@@ -67,7 +68,8 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
             if o.get("estilo") in ("cristal", "redonda"): o.pop("estilo"); o.pop("redonda", None)
             if q in ("redonda", "ovalada") and o.get("estilo") != "escritorio": o["estilo"] = "redonda"
             if m in ("piedra", "mantel") and tb[m] > 0.5: o["tablero_que"] = m
-            elif m == "blanco" and not (o.get("desde_fotos") or o.get("sin_puntos")) and tb[m] > 0.36 and tb[m] > 1.3 * tb["madera"] and CFG.get("mesa_blanca", True): o["tablero_que"] = "blanco"
+            elif m == "blanco" and not (o.get("desde_fotos") or o.get("sin_puntos")) and tb[m] > 0.36 and tb[m] > 1.3 * tb["madera"] and CFG.get("mesa_blanca", True):
+                o["tablero_que"] = "blanco"; pa = plantas._notas(M, I_, PATAS_BLANCA); k_ = max(pa, key=pa.get); o["_patas_blanca"] = k_ if pa[k_] > 0.45 else None
         t.log(f"{o.get('nombre', o['tipo'])}: {q} ({f2[q]:.2f}), tablero {m} ({tb[m]:.2f}); antes {antes}")
 
 
@@ -86,7 +88,7 @@ def rematar(t, objs):
         c = list(o.get("color_tablero") or o["color"])[:3]; p = o.get("color_patas")
         if max(c) - min(c) > 0.55 * max(c): continue                          # un color de verdad (amarillo, rojo): el modelo se ha equivocado
         o["color_tablero"] = blanquear(c); o["sin_tono"] = True; n += 1
-        if p is None or o.get("patas_que") == "blancas" or max(p[:3]) - min(p[:3]) < 0.22 * max(p[:3]) and sum(p[:3]) > 0.7 * sum(c):
+        if p is None or o.get("patas_que") == "blancas" or o.pop("_patas_blanca", None) == "blancas" or max(p[:3]) - min(p[:3]) < 0.22 * max(p[:3]) and sum(p[:3]) > 0.7 * sum(c):
             o["color_patas"] = blanquear(p[:3] if p else c)
             if o.get("patas_que") in (None, "madera"): o["patas_que"] = "blancas"      # lacadas, sin veta
         if "color" in o: o["color"] = list(o["color_tablero"])

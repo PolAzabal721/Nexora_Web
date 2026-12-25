@@ -150,7 +150,7 @@ def poner(t, objs, cams, H, notas=None):
         lampara = str(o.get("tipo", "")).startswith("lampara")
         def f(c):
             q_ = np.array(c, float) * k_
-            if lampara and q_[2] > 0.96 * q_[0]: l = float(q_ @ PESO); q_ = np.array([1.02 * l, l, 0.95 * l])      # (25 dic) una pantalla encendida no se vuelve turquesa
+            if lampara and c[0] >= c[1] >= c[2]: l = float(q_ @ PESO); q_ = np.array([1.03 * l, 0.99 * l, 0.90 * l])      # (25 dic) una pantalla encendida se ve del color de su bombilla: es crema, no amarilla ni (al corregirla) turquesa
             return [int(v) for v in np.clip(q_, 0, 255)]
         for k in COL(o): o[k] = f(o[k])
         if o.get("colores"): o["colores"] = [f(c) for c in o["colores"]]
@@ -179,3 +179,28 @@ def poner(t, objs, cams, H, notas=None):
             a, b = np.median(z["rgb_crudo"][i], 0), np.median(z["rgb"][i], 0); k = np.clip(b / np.maximum(a, 3), 0.4, 4.0)
         por(o, k); o["luz"] = [round(float(v), 4) for v in k]
     return q
+
+
+def madera_creible(c, tope=40.0):
+    """(25 dic) la madera con luz de bombilla llega sin nada de azul (167, 97, 2): no hay madera así. La misma claridad, el tono dentro de lo que es madera y la viveza con un tope → el color"""
+    from colores_vistos import lab
+    L, a, b = [float(v) for v in lab(np.array(c[:3], float))]; C, h = math.hypot(a, b), math.degrees(math.atan2(b, a))
+    if C <= tope or not 20 < h < 100: return [int(v) for v in c[:3]]
+    h = math.radians(min(76.0, max(48.0, h))); return [int(round(float(v))) for v in np.clip(a_rgb(L, tope * math.cos(h), tope * math.sin(h)), 0, 255)]
+
+
+def maderas(t, objs, tope=40.0):
+    """todas las maderas de la casa (muebles, patas, camas, marcos) con un color creíble → cuántas cambia"""
+    es = lambda c: isinstance(c, (list, tuple)) and len(c) >= 3 and c[0] >= c[1] >= c[2] and max(c[:3]) - min(c[:3]) > 0.35 * max(c[:3]); n = 0
+    def mira(d, K):
+        nonlocal n
+        for k in K:
+            if es(d.get(k)):
+                c = madera_creible(d[k], tope)
+                if max(abs(a - b) for a, b in zip(c, d[k])) > 3: d[k] = c; n += 1
+    for o in objs:
+        if o["tipo"] in ("armario", "mueble_bajo", "estanteria", "mesa", "mesita", "silla") and not (o["tipo"] == "silla" and o.get("estilo") in ("oficina", "tapizada", "concha")):
+            mira(o, ("color", "color_frente", "color_lados", "color_tapa", "color_tablero", "color_patas")); [mira(p, ("color",)) for p in o.get("paneles") or []]
+        elif o["tipo"] == "cama" and o.get("cama"): mira(o["cama"], ("color_base", "color_cabecero", "color_brazos", "color_armazon"))
+    if n: t.log(f"  maderas demasiado vivas por la bombilla: {n} colores, más apagados")
+    return n

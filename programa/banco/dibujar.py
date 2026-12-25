@@ -8,10 +8,11 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); PROG = os.path.dirname(AQUI);
 
 def vistas(e, cams, n=5):
     """dos vistas generales desde donde más muebles se ven, y n fotos variadas que enseñen muebles distintos"""
-    import techos
+    import techos, techos_bajos
     B = e["medidas"]["caja"]; O = [o for o in e["objetos"] if o["tipo"] not in ("lampara_techo", "alfombra", "cuadro")]
     def fuera(p, b, m): c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = np.array(p) - [b["cx"], b["cy"]]; return abs(d @ [c, s]) > b["sx"] / 2 + m or abs(d @ [-s, c]) > b["sy"] / 2 + m
     P = [(x, y) for x in np.arange(B["x0"] + .3, B["x1"], .25) for y in np.arange(B["y0"] + .3, B["y1"], .25) if all(techos.dentro((x + dx, y + dy), B, 0.0) for dx in (-.25, 0, .25) for dy in (-.25, 0, .25)) and all(fuera((x, y), o["caja"], .15) or o["caja"]["z1"] < .5 for o in O)] or [((B["x0"] + B["x1"]) / 2, (B["y0"] + B["y1"]) / 2)]
+    alto = lambda x, y: float(techos_bajos.alto_en(e, x, y)); P = [p for p in P if alto(*p) > 1.85] or [max(P, key=lambda p: alto(*p))]      # (25 dic) en una buhardilla, donde se cabe de pie: la cámara salía por encima del techo
     def mira(p, a):
         s = 0.0
         for o in O:
@@ -20,7 +21,7 @@ def vistas(e, cams, n=5):
         return s
     V = sorted(((mira(np.array(p), a), p, a) for p in P for a in np.arange(0, 2 * math.pi, math.pi / 8)), key=lambda q: -q[0]); _, p1, a1 = V[0]
     _, p2, a2 = max(((s + 1.2 * (1 - math.cos(math.remainder(a - a1, 2 * math.pi))) + .3 * math.hypot(p[0] - p1[0], p[1] - p1[1]), p, a) for s, p, a in V if abs(math.remainder(a - a1, 2 * math.pi)) > math.radians(80)), key=lambda q: q[0])
-    G = [dict(desde=[float(p[0]), float(p[1]), 1.6], hacia=[float(p[0] + 2.4 * math.cos(a)), float(p[1] + 2.4 * math.sin(a)), 0.75], lente=16) for p, a in ((p1, a1), (p2, a2))]
+    G = [dict(desde=[float(p[0]), float(p[1]), min(1.6, alto(*p) - 0.2)], hacia=[float(p[0] + 2.4 * math.cos(a)), float(p[1] + 2.4 * math.sin(a)), 0.75], lente=16) for p, a in ((p1, a1), (p2, a2))]
     C = np.array([[o["caja"]["cx"], o["caja"]["cy"], (o["caja"]["z0"] + o["caja"]["z1"]) / 2] for o in O]) if O else np.zeros((1, 3)); M = []
     # (24 dic) solo fotos hechas desde dentro de lo dibujado: desde el pasillo solo se veía la espalda de la puerta, y con eso no se puede comparar nada
     den = np.array([techos.dentro(c.C, B, 0.12) for c in cams])

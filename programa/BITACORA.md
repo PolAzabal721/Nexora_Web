@@ -200,6 +200,10 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
     47332187 (un agua a 22°, hasta 3,82 m; salía a 2,74). En las otras siete no toca nada.
   - **Ventanas que desaparecían** (`aclarar_huecos`, `comprobar.que_hueco`): si el detector dice ventana y puerta a la vez, o lo dice flojo, se mira en las fotos sueltas. Dos ventanas altas de noche: 0,83 y 0,71 de ser ventana; no se dibujaba ninguna. Y la «ventana» hasta el suelo que era la puerta del pasillo (0,83) ya es puerta.
   - **Almohadas**: se sitúan por sus puntos (llevando su centro al plano del colchón, dos apiladas caían fuera) y no se descartan por ser del mismo naranja que la madera. **De qué color es la colcha** se mira en trozos llenos de tela, no en la foto de la cama entera: en ocho camas separa las cuatro blancas (0,84-0,94) de las cuatro que no (0,15-0,58).
+  - **Azulejo liso de los baños** (`azulejo_fotos.py`): `alicatado.py` busca un dibujo que se repita y en un baño pequeño, a trozos y con la junta casi blanca, no lo encuentra. Ahora cada palmo de pared se mira en la foto que mejor lo ve (azulejo, pintura u otra cosa) y de ahí salen las paredes, la altura y el tamaño de la pieza (sumando lo que cada trozo se parece a sí mismo desplazado).
+    En 42447202, que salía con las paredes grises: dos paredes, hasta el techo, pieza de 18 × 18 cm (la de verdad, 18,3 × 18) y blanco.
+  - Maderas con la viveza de la madera (la bombilla las dejaba sin nada de azul), pantallas de lámpara crema, patas de la mesa blanca, almohadas blancas y colcha blanca lisa sin la foto de la tela (repetía las toallas de los pies), y de qué es el aro del espejo.
+  - OJO con las pruebas de aquí: las casas montadas con `traer_r.py` no llevan los mapas de distancia y las fotos «ven» a través de las paredes. `prof.py casa` los vuelve a poner en segundos. En GitHub sí están.
   - `reparto.json` se vació por un descuido mío (abrir para escribir antes de leer) y se ha rehecho con lo que consta aquí.
 
 - **25 dic, 08:15 — el revisor nuevo, PUESTO en el programa, y la ronda 3 del dibujo mirada foto a foto.**
