@@ -192,10 +192,11 @@ def rayada(T, px, dmin=0.022, dmax=0.125):
                 for i in range(int(dmin * px), min(int(dmax * px), int(n / 1.8) + 1, n - 2)):      # tienen que verse casi dos vueltas: con una, dos cantos cualesquiera parecen rayas
                     if f[i] > 0.6 and f[i] >= f[i - 1] and f[i] >= f[i + 1] and f[i + 1] > -1 and f[max(2, i // 3):i].min() < 0.25 and (me is None or k * f[i] > 1.15 * me[2]): me = (eje, i / px, k * f[i], t)      # (entre una vuelta y la siguiente tiene que dejar de casar)
             if me: R.append(me)
-    if len(R) < 2: return None
-    W = [sum(q[2] for q in R if q[0] == e) for e in (0, 1)]; e = int(W[1] > W[0]); L = [q for q in R if q[0] == e]
-    if W[e] < 1.5 * W[1 - e]: return None
-    ce = lambda q: [k for k in L if abs(k[1] - q[1]) < 0.17 * q[1]]; Q = ce(max(L, key=lambda q: sum(k[2] for k in ce(q)))); return (float(np.average([k[1] for k in Q], weights=[k[2] for k in Q])), e, [(k[3], k[1]) for k in sorted(Q, key=lambda k: -k[2])]) if len(Q) >= 2 and len(Q) >= 0.5 * len(L) else None
+    def grupo(e):                                                             # los que dicen lo mismo en ese sentido
+        L = [q for q in R if q[0] == e]; ce = lambda q: [k for k in L if abs(k[1] - q[1]) < 0.17 * q[1]]; return max((ce(q) for q in L), key=lambda G: sum(k[2] for k in G), default=[])
+    G = [grupo(0), grupo(1)]; W = [sum(k[2] for k in g_) for g_ in G]; e = max((0, 1), key=lambda e: (len(G[e]) > 1, W[e])); Q = G[e]
+    if len(Q) < 2 or W[e] < 1.25 * W[1 - e] or len(Q) < 0.4 * sum(q[0] == e for q in R): return None
+    return float(np.average([k[1] for k in Q], weights=[k[2] for k in Q])), e, [(k[3], k[1]) for k in sorted(Q, key=lambda k: -k[2])]
 
 
 def muestra_a_rayas(T, px, pasos, eje, veces=4):
