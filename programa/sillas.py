@@ -201,3 +201,49 @@ def en_redondo(t, objs):
         for a, (_, o) in zip(B, S): f_ = max(o["caja"]["sx"], o["caja"]["sy"]) / 2; q = c + np.array([math.cos(a), math.sin(a)]) * (r + f_ - 0.13); o["caja"].update(cx=float(q[0]), cy=float(q[1]), yaw=float(a - math.pi / 2)); n += 1
     if n: t.log(f"sillas en círculo alrededor de la mesa redonda: {n}")
     return n
+
+
+DE_PALO = ("madera", "palillos", "clasica", "cruz", "rejilla", "plegable")
+
+
+def _junto_a_pared(P, paredes, d=0.045):
+    """qué puntos son de la pared: entre los palillos de una silla arrimada se ve la pared, y es de su color"""
+    m = np.zeros(len(P), bool)
+    for w in paredes or []:
+        a, b = np.array(w["a"], float), np.array(w["b"], float); L = float(np.hypot(*(b - a))); u = (b - a) / max(1e-6, L); q = P[:, :2] - a; x = q @ u; m |= (np.abs(q @ [u[1], -u[0]]) < d) & (x > -0.05) & (x < L + 0.05)
+    return m
+
+
+def color_de_la_madera(t, objs, X, C, paredes=None):
+    """(25 dic) De qué color es el armazón de las sillas de madera, por lo que asoma por encima de la mesa: ahí solo está el respaldo. Con todos los puntos de su caja, una silla verde menta metida en una mesa de pino salía de pino, y unas de caoba, naranjas por el asiento.
+    Las del mismo juego se deciden juntas; si es claro y sin tono de madera, están pintadas → cuántas cambia"""
+    X, C = np.asarray(X), np.asarray(C); J, n_ = {}, 0
+    for o in objs:
+        if o["tipo"] != "silla" or o.get("estilo") not in DE_PALO: continue
+        b = o.get("caja_vista") or o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); zt = max([q["caja"]["z1"] for q in objs if q["tipo"] in ("mesa", "mesita") and math.hypot(q["caja"]["cx"] - b["cx"], q["caja"]["cy"] - b["cy"]) < 0.6 * max(q["caja"]["sx"], q["caja"]["sy"]) + 0.5 and 0.6 < q["caja"]["z1"] < 1.0] + [0.60]); d = X[:, :2] - [b["cx"], b["cy"]]; lx, ly = d @ [c, s], d @ [-s, c]
+        m = (np.abs(lx) < b["sx"] / 2 + 0.01) & (np.abs(ly) < b["sy"] / 2 + 0.01) & (X[:, 2] > zt + 0.035) & (X[:, 2] < b["z1"] + 0.02)
+        if m.any() and paredes: i_ = np.where(m)[0]; m[i_[_junto_a_pared(X[i_], paredes)]] = False
+        if m.sum() >= 40: q = C[m].astype(float); J.setdefault(o.get("_juego") if o.get("_juego") is not None else (o["estilo"], round(zt, 2)), []).append((np.median(q, 0), min(1500, int(m.sum())), o))
+        else: J.setdefault(o.get("_juego") if o.get("_juego") is not None else (o["estilo"], round(zt, 2)), []).append((None, 0, o))
+    TO = {}
+    for k_, L in J.items():                                                   # el tono de cada juego: si uno sale gris y oscuro (se ve la pared entre los palillos) y otro del mismo tipo, en la misma casa, de madera clara de ver, es la misma madera
+        V = [q for q in L if q[0] is not None]
+        if V: c_ = np.average([q[0] for q in V], axis=0, weights=[max(1, q[1]) for q in V]); TO[k_] = (L[0][2]["estilo"], c_, float((c_.max() - c_.min()) / max(1.0, c_.max())))
+    for k_, L in J.items():
+        V = [q for q in L if q[0] is not None]
+        if k_ in TO and TO[k_][2] < 0.32 and 48 < TO[k_][1].mean() < 130:
+            H = [x for j_, x in TO.items() if j_ != k_ and x[0] == TO[k_][0] and x[2] > 0.42 and abs(math.log(x[1].mean() / TO[k_][1].mean())) < 0.5]
+            if H: V = [(np.median([x[1] for x in H], 0), 200, V[0][2])]
+        if sum(q[1] for q in V) < 150: continue
+        Q, w = np.array([q[0] for q in V]), np.sqrt([q[1] for q in V]); l = Q.sum(1); o_ = np.argsort(l); m_ = o_[int(np.searchsorted(np.cumsum(w[o_]) / w.sum(), 0.5))]; ce = np.abs(np.log((Q + 8) / (Q[m_] + 8))).max(1) < 0.5; c = np.average(Q[ce], axis=0, weights=w[ce]); sa = float((c.max() - c.min()) / max(1.0, c.max())); pin = c.mean() > 140 and sa < 0.27 or c.mean() < 48 and sa < 0.35; blancas = np.mean([q[2].get("patas_que") == "blancas" for q in L])
+        if c.mean() > 120 and sa < 0.36 and blancas > 0.5: pin = True           # y las patas, blancas a la vista
+        c = [int(v) for v in c]
+        for _, _, o in L:
+            a = o.get("color_patas") or o["color"]; todo = o["estilo"] in ("madera", "palillos", "plegable") and not o.get("tapizada") and not o.get("tela")
+            if pin: k = [int(v) for v in np.clip(np.array(c, float) * (1.08 if np.mean(c) > 140 else 1.0) * 0.6 + np.mean(c) * (1.08 if np.mean(c) > 140 else 1.0) * 0.4 if np.mean(c) > 140 and c[0] > c[2] else np.array(c, float) * (1.08 if np.mean(c) > 140 else 1.0), 0, 248)]; o["lacada"] = True; o.pop("patas_que", None)      # pintura vista con luz de casa: el tostado es de la bombilla
+            else: k = list(c); o.pop("lacada", None); o.pop("patas_que", None) if o.get("patas_que") == "blancas" else None
+            o["color_patas"] = k
+            if todo: o["color"] = list(k)
+            n_ += 1
+        t.log(f"madera de {len(L)} silla(s) como {L[0][2].get('nombre')}, por lo que asoma sobre la mesa: {c}" + (f", pintada (tono {sa:.2f}, patas blancas {blancas:.1f})" if pin else f" (tono {sa:.2f})") + f"; antes {[int(v) for v in a]}")
+    return n_

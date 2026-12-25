@@ -121,11 +121,48 @@ def tela(q, notas=None, silueta=None):
     return col, Z, notas["dibujo"]
 
 
+_SEG = {}
+
+
+def seguidos(t, o, cams, grupos=None):
+    """(25 dic) los cojines, seguidos de foto en foto (menudo.py): el mismo visto diez veces es uno, y está a dos o tres centímetros de donde está. De tres fotos salían uno o dos de cinco → lista como la de buscar(), o None si no se ha mirado"""
+    if grupos is None:
+        import menudo
+        k = (str(getattr(t, "dir", id(t))), len(cams))
+        if k not in _SEG: _SEG.clear(); _SEG[k] = menudo.agrupar(cams, menudo.mirar(t, cams), clases={"pillow"})
+        grupos = _SEG[k]
+    c0, ex, ad, L, F = ejes(o); b = o["caja"]; alto = b["z1"] - b["z0"]; C = []
+    for G in grupos:
+        if G["veces"] < 3 or G["voto"] < 0.40 or G["veces"] / max(G["veces"], G["vistas"], 1) < 0.18: continue
+        d = G["X"][:2] - c0; u, f, z = float(d @ ex), float(d @ ad), float(G["X"][2])
+        if abs(u) > L + 0.08 or not -F - 0.12 < f < F + 0.22 or not b["z0"] + 0.40 * alto < z < b["z1"] + 0.24: continue
+        V = []
+        for q in G["L"]:
+            c = cams[q["foto"]]; w = c.C[:2] - G["X"][:2]; r = float(np.hypot(*w)); fr = float(w @ ad) / max(0.2, r)
+            if fr > 0.25: V.append((q["valor"] * fr * (0.3 if q["corte"] else 1.0), q["an"] * float(c.proyectar(G["X"][None])[2][0]) / c.fx, q, fr))
+        if not V: continue
+        V.sort(key=lambda x: -x[0]); an = float(np.median([x[1] for x in V[:5]])); q = V[0][2]; c = cams[q["foto"]]
+        if not 0.20 < an < 0.85: continue
+        k = ve.giro(c); im = np.rot90(c.imagen(), k); H, W = im.shape[:2]; a = q["a"]; m_ = 0.18 * max(q["an"], q["al"]); q_ = [int(max(0, a[0] - m_)), int(max(0, a[1] - m_)), int(min(W, a[2] + m_)), int(min(H, a[3] + m_))]; gan = np.array(getattr(c, "gan", np.ones(3)), float); z_ = np.ascontiguousarray(im[int(a[1] + 0.2 * q["al"]):int(a[3] - 0.2 * q["al"]) + 1, int(a[0] + 0.2 * q["an"]):int(a[2] - 0.2 * q["an"]) + 1]); en = np.ascontiguousarray(im[q_[1]:q_[3], q_[0]:q_[2]]); c.libre()
+        if min(z_.shape[:2]) < 6: continue
+        C.append(dict(entero=en, caja=(a[0] - q_[0], a[1] - q_[1], a[2] - q_[0], a[3] - q_[1]), gan=gan, u=float(np.clip(u, -L + 0.12, L - 0.12)), z=z, w=float(np.clip(0.95 * an, 0.30, 0.62)), voto=float(G["voto"]), vista=0, color=[int(v_) for v_ in np.clip(np.median(z_.reshape(-1, 3), 0) * gan, 0, 255)], foto=z_, lado=min(z_.shape[:2]), veces=int(G["veces"])))
+    b_ = []
+    for q in sorted(C, key=lambda q: -q["voto"] * min(8, q["veces"])):
+        if del_sofa(q["color"], (o.get("colores") or [o["color"]])[0]) and (q["w"] > 0.50 or q["voto"] < 0.80) or q["w"] > 0.56 and q["voto"] < 0.75: continue      # del color del sofá, o tan ancho como una plaza y con pocos votos: es su respaldo
+        if any(abs(z["u"] - q["u"]) < (0.55 if max(abs(x - y) for x, y in zip(z["color"], q["color"])) < 45 else 0.22) * min(z["w"], q["w"]) and abs(z["z"] - q["z"]) < 0.22 for z in b_): continue      # el mismo, que en unas fotos llevaba otro recuadro
+        b_.append(q)
+    return sorted(b_, key=lambda q: q["u"])[:9]
+
+
 def poner(t, objs, cams, X, detectar):
     for o in objs:
         if o["tipo"] not in ("sofa", "sillon") or len(o.get("partes") or []) > 1 and not o.get("sofa_estilo"): continue
         import sofas
-        C = buscar(t, sofas.cuerpo(o), cams, X, detectar)                     # (24 dic) con chaise longue, los cojines siguen estando en el respaldo
+        C = None
+        if CFG.get("cojines_seguidos", True) and CFG.get("menudo", True):
+            try: C = seguidos(t, sofas.cuerpo(o), cams)
+            except Exception as e_: t.log(f"cojines seguidos: {type(e_).__name__} {e_}")
+        if C is None: C = buscar(t, sofas.cuerpo(o), cams, X, detectar)       # (24 dic) con chaise longue, los cojines siguen estando en el respaldo
         if C is None: continue
         if o.get("material") == "piel": C = [q for q in C if q["voto"] > 0.6 or max(abs(a - b) for a, b in zip(q["color"], o["color"])) > 36 or abs((q["color"][0] - q["color"][2]) - (o["color"][0] - o["color"][2])) > 18]      # (24 dic) en un sofá de piel, el «cojín» de su mismo color es su propio respaldo
         else: C = [q for q in C if q["voto"] > 0.6 or not del_sofa(q["color"], (o.get("colores") or [o["color"]])[0])]      # (de tela, lo mismo: tres «cojines» grises en un sofá gris eran sus tres respaldos)

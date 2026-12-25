@@ -31,11 +31,14 @@ def razon(cams, o, P, Q, fotos=60, n=220, semilla=0):
 PINTURA = {"claro": ["a white painted cabinet", "a cream painted cupboard", "a white cabinet"], "madera": ["a light oak wooden cabinet", "a wooden cabinet with visible wood grain", "a brown wooden cabinet"], "oscuro": ["a dark grey cabinet", "a black cabinet"], "color": ["a blue painted cabinet", "a green painted cabinet"]}
 
 
-def parece(cams, o, X):
+CON_GRIS = {**PINTURA, "gris": ["a light grey painted cabinet", "a grey cabinet"]}
+
+
+def parece(cams, o, X, clases=PINTURA):
     """SigLIP: ¿pintado de claro, de madera, oscuro o de color?"""
     import verificador, plantas
     F = [f[0] for f in verificador.recortes(cams, o, X, n=3)]
-    return plantas._notas(verificador._siglip(), F, PINTURA) if F else {}
+    return plantas._notas(verificador._siglip(), F, clases) if F else {}
 
 
 def _rejilla(o0, eu, ev, an, al, n=18, m=0.04):
@@ -96,11 +99,19 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
         r = razon(cams, o, P, Q)
         if r is None: continue
         q, k = r; l = np.log(q); cr = float(np.abs(l - l.mean()).max()); cl = float(np.exp(l.mean())); pa = parece(cams, o, X) if cl > 0.75 else {}; cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > (0.80 if COC else 0.90) or md < 0.05 and cla > 0.5 and cl > 0.85 and cr < 0.10 or not COC and cl > 0.80 and cr < 0.075 and cla > max(0.5, 1.3 * md)      # (un roble claro junto a una pared crema sale igual: lo decide SigLIP)
+        if not ok and not COC and 0.60 < cl < 1.2 and cr < 0.05:                # (25 dic) la mesilla blanca del rincón, más abajo que la pared y a la sombra de la cama, sale una cuarta parte más oscura, pero sin color: se pregunta si es blanca o gris
+            pa = parece(cams, o, X, CON_GRIS); cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > 0.62 and md < 0.06 and cla > 2.5 * pa.get("gris", 1.0)
         t.log(f"{o.get('nombre')}: junto a la pared sale × {[round(float(v), 2) for v in q]} ({k} fotos)" + (f", claro {pa['claro']:.2f}, madera {pa['madera']:.2f}" if pa else "") + (": pintado de claro, no es madera" if ok else ""))
         if not ok: continue
         n += 1
         try: tapa_oscura(t, cams, o, [q_["caja"] for q_ in esc["objetos"] if q_ is not o and q_["tipo"] not in ("alfombra", "cuadro", "lampara_techo")])
         except Exception as e_: t.log(f"tapa y frente: {e_}")
+        ta = o.get("color_tapa")
+        if ta and not o.get("_tapa_oscura") and max(ta) - min(ta) >= 0.16 * max(ta):      # (25 dic) la tapa salía de roble: era el tiesto naranja de encima. En las fotos donde se ven las dos, la tapa contra su frente dice si tiene color
+            try: rt = tapa_contra_frente(cams, o, [q_["caja"] for q_ in esc["objetos"] if q_ is not o and q_["tipo"] not in ("alfombra", "cuadro", "lampara_techo")])
+            except Exception: rt = None
+            if rt is not None and rt[0].min() > 0.86 * rt[0].max() and rt[0].mean() > 0.6: o["color_tapa"] = list(o.get("color_frente") or c0); t.log(f"  la tapa, como el frente (× {rt[0].round(2).tolist()} en {rt[1]} fotos)")
+            elif rt is not None: t.log(f"  la tapa, de otro color que el frente (× {rt[0].round(2).tolist()} en {rt[1]} fotos)")
         if cl < 1.15: o["_claro"] = [float(np.clip(cl, 0.92, 1.06) * v) for v in np.exp(0.6 * (l - l.mean()))]; _pintar(o, np.array([228, 226, 220.0]) * o["_claro"])      # como la pared, un poco más clara o más oscura
         else: m = np.array(c0, float); c = m.mean() + 0.3 * (m - m.mean()); _pintar(o, c * max(1.0, 214 / c.mean()))      # junto a una pared oscura: blanco roto
     return n

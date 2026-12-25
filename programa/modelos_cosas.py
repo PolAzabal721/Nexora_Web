@@ -21,6 +21,8 @@ def cosa(k, d):
     if d.get("aparato"):                                                      # (24 dic) los que tienen modelo de verdad (modelos_aparatos.py)
         P = aparato(k, d)
         if P: return P
+    P = menudo(k, d)                                                          # (25 dic) lo pequeño (modelos_menudo.py)
+    if P: return P
     if t in ("jarron", "tarro"):
         pf = rnd.choice([[(0.5, 0), (0.62, 0.04), (0.95, 0.30), (1.0, 0.45), (0.72, 0.74), (0.46, 0.90), (0.52, 1.0)], [(0.60, 0), (0.68, 0.03), (0.86, 0.5), (0.98, 0.92), (1.0, 1.0)], [(0.7, 0), (0.95, 0.10), (1.0, 0.35), (0.85, 0.70), (0.55, 0.88), (0.60, 1.0)]]) if t == "jarron" else [(0.92, 0), (1.0, 0.03), (1.0, 0.72), (0.86, 0.80), (0.86, 0.84), (0.95, 0.86), (0.95, 1.0)]
         P = [torno(nm, [(0, 0)] + [(r * w, z * h) for r, z in pf] + ([(pf[-1][0] * w - 0.004, h), (pf[-2][0] * w - 0.005, pf[-2][1] * h), (0.001, pf[-2][1] * h * 0.6)] if t == "jarron" else [(0, h)]), mat(nm, c, rough=0.22, coat=0.6), seg=48)]
@@ -109,7 +111,7 @@ def cosa(k, d):
 def poner_cosas():
     n = 0
     for k, d in enumerate(E.get("cosas") or []):
-        try: P = cosa(k, d)
+        try: P = cosa_completa(k, d)
         except Exception as e_: print("cosa", d.get("tipo"), e_); continue
         bpy.context.view_layer.update(); M = Matrix.Translation((d["x"], d["y"], d["z"] + 0.0008)) @ Matrix.Rotation(d["yaw"], 4, "Z")
         for p in P: p.matrix_world = M @ p.matrix_world

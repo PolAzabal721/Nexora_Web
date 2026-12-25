@@ -263,6 +263,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_sillas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_cocina.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_fijos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_camas.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_cabeceros.py"), encoding="utf8").read())      # (25 dic) el cabecero que se ve: de canales, con botones, de rejilla, en arco…
 exec(open(os.path.join(AQUI_PROG, "modelos_alfombras.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_mesas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aparatos.py"), encoding="utf8").read())      # (24 dic) cafeteras, tostadora, microondas, altavoz, impresora
@@ -271,6 +272,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read(
 exec(open(os.path.join(AQUI_PROG, "modelos_inclinados.py"), encoding="utf8").read())      # (25 dic) el pupitre y el secreter
 exec(open(os.path.join(AQUI_PROG, "modelos_estores.py"), encoding="utf8").read())      # (25 dic) estores y persianas
 exec(open(os.path.join(AQUI_PROG, "modelos_banos.py"), encoding="utf8").read())      # (25 dic) el baño según lo que se ve
+exec(open(os.path.join(AQUI_PROG, "modelos_menudo.py"), encoding="utf8").read())      # (25 dic) copas, platos, botes, mandos, bolsos… y lo torneado o inflado de su silueta
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 NOCHE = bool(E.get("luz_fotos")) and E["luz_fotos"][2] / max(1e-6, E["luz_fotos"][0]) > 1.45      # (25 dic) grabada con las bombillas encendidas (luz.py): sus lámparas también
@@ -318,7 +320,7 @@ for p in E["paredes"]:
     if p.get("alicatado"): en_pared(alicatado_pro(p["nombre"], p["alicatado"], huecos), p["a"], p["b"])
     if p.get("papel"): en_pared(papel_pro(p["nombre"], p["papel"], huecos), p["a"], p["b"])
     for k, v in enumerate(vent):
-        en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
+        en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco"), v.get("hondo", 0.10), v.get("repisa")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; zv_, dv_ = luz_de_ventana(v, p.get("estores") or []); lv.size_y = zv_[1] - zv_[0]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y * dv_; lv.color = (1.0, 0.98, 0.95)
         ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (zv_[0] + zv_[1]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; ov.visible_glossy = not v.get("foto"); en_pared([ov], p["a"], p["b"])      # (24 dic) lo que se refleja en un cristal es la ventana con su foto, no un cartel blanco delante
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo"), q.get("manilla"), q.get("cristales"), q.get("plafones"), os.path.join(TEX, q["foto"]) if q.get("foto") else None, q.get("cerco")), p["a"], p["b"])

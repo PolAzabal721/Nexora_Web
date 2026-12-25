@@ -144,15 +144,70 @@
      "47115379",
      "45662884"
     ],
-    "estado": "en marcha (código d62c7f0, pasada 51761496581)",
+    "estado": "mirada (pasada 51761496581, código d62c7f0)",
     "fallos": [
      "48018538 (nota 65; parecido 56): las teles que elige el revisor salían dos veces (la del detector no pasaba por él). Causa arreglada (revisor.grupo, sin_teles_dobles).",
      "48018538: una chimenea inventada detrás de la tele: la pantalla negra con su mueble parecía el hogar. Arreglado: si la tele tapa más del 30 %, no lo es.",
      "48018538: un cajón colgado en medio del techo: era una lámpara de araña. Arreglado: una viga o un falso techo toca alguna pared (techos_bajos._toca_pared).",
      "48018538: un asiento bajo sin respaldo (puf de media luna) salía como butaca: otro paso le cambiaba el estilo. Arreglado (_baja).",
      "48018538: un velador de caoba con tapete blanco salía todo blanco. Arreglado: la columna, del color de sus puntos (patas.pie_por_puntos).",
-     "48018538: sin arreglar, el sofá curvo de media circunferencia (Apple lo parte en cinco sofás; de ahí la nota) y el tapete de encaje."
-    ]
+     "48018538: sin arreglar, el sofá curvo de media circunferencia (Apple lo parte en cinco sofás; de ahí la nota) y el tapete de encaje.",
+     "45662816: el fregadero de lado (el mueble del rincón cogía la pared del vecino). Arreglado (cocina.es_suya).",
+     "45662816: una nevera baja tomada por lavadora (0,35) y blancos que salen grises. Arreglado con la segunda opinión (segunda_opinion.aparatos) y la pared comparada con el blanco de al lado (pared_blanco).",
+     "45662816: sin arreglar, silla y mesa inventadas donde hay abrigos sobre una caja, y el visillo dibujado como dos tiras.",
+     "42445884: el baño (lavabo como mueble de madera, suelo, azulejo): arreglado con banos.py y suelos.juntas_suelo, por comprobar en el dibujo.",
+     "45662884: mesa de caoba dibujada de cristal, patas blancas, asientos a rayas a medias, pared verde beis. Arreglados (mesas.tapa_vista, patas_cerca, telas, pared_blanco).",
+     "41048172: suelo de barro a 45°, sillas pintadas, patas, alfombra y lámpara. Arreglados (suelos.juntas_suelo, sillas.color_de_la_madera, alfombras_vistas, lamparas_vistas).",
+     "41048172: sin arreglar, la balda de pino dibujada como caja con cajones y la chimenea de piedra en blanco.",
+     "47115379: el armario de espejo alargaba el dormitorio tres metros y metía muebles que no existen. Arreglado (espejos_grandes).",
+     "47115379: sin cabecero el cabecero tapizado de canales. Arreglado (cabeceros).",
+     "47115379: sin arreglar todavía, la colcha rosada sale blanca, las mesillas blancas salen grises con la tapa de madera, la moqueta sale oscura y un murete falso bajo la ventana."
+    ],
+    "resultados": {
+     "48018538": {
+      "nota": 65.0,
+      "parecido": 56.2
+     },
+     "45662816": {
+      "nota": 77.2,
+      "parecido": 49.0
+     },
+     "42445884": {
+      "nota": 70.7,
+      "parecido": 34.7
+     },
+     "45662884": {
+      "nota": 96.4,
+      "parecido": 55.3
+     },
+     "41048172": {
+      "nota": 70.2,
+      "parecido": 35.2
+     },
+     "47115379": {
+      "nota": 73.9
+     }
+    }
+   },
+   {
+    "ronda": 5,
+    "fecha": "2026-12-25",
+    "casas": [
+     "47331696",
+     "44796428",
+     "41159381",
+     "41125972",
+     "47670295",
+     "47670011"
+    ],
+    "repetidas": [
+     "47115379",
+     "45662884",
+     "41048172",
+     "42445884"
+    ],
+    "estado": "lanzada",
+    "fallos": []
    }
   ]
  },

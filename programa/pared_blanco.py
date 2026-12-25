@@ -1,0 +1,133 @@
+"""(25 dic) De qué color es de verdad la pintura de una pared, comparada con algo blanco que tiene al lado en la misma foto: el radiador, el cerco de la puerta o el de la ventana. Los dos reciben casi la misma luz, así que lo que se llevan no depende de la bombilla ni de la exposición.
+Antes solo se comparaba con el rodapié, que está a la sombra y medio tapado: un comedor verde oscuro salía verde oliva claro."""
+import math
+import numpy as np
+import geometria as g
+
+BLANCO = 0.80                                                                 # lo que refleja un esmalte blanco
+
+
+def lineal(v): v = np.asarray(v, float) / 255; return np.where(v > 0.04045, ((v + 0.055) / 1.055) ** 2.4, v / 12.92)
+def srgb(v): v = np.clip(np.asarray(v, float), 0, 1); return 255 * np.where(v > 0.0031308, 1.055 * v ** (1 / 2.4) - 0.055, 12.92 * v)
+
+
+def _leer(c, P, holgura=0.05):
+    """color de esos puntos en la foto, solo donde lo que se ve está a su distancia → (colores, qué puntos)"""
+    u, v, z = c.proyectar(P); D = c.profundidad(); ok = (z > 0.3) & (u > 2) & (v > 2) & (u < c.w - 3) & (v < c.h - 3)
+    if D is None or ok.sum() < 6: return None
+    i = np.where(ok)[0]; d = D[(v[i] * D.shape[0] / c.h).astype(int), (u[i] * D.shape[1] / c.w).astype(int)]; k = (d > 0) & (np.abs(d - z[i]) < holgura + 0.015 * z[i]); i = i[k]
+    if len(i) < 6: return None
+    im = c.imagen(); x, y = u[i].astype(int), v[i].astype(int); return np.median(np.stack([im[y + a, x + b] for a in (-1, 0, 1) for b in (-1, 0, 1)]), 0).astype(float), i
+
+
+def _marco(w):
+    a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(1e-6, L); return a, e, np.array([e[1], -e[0]]), L
+
+
+def blancos(esc, w):
+    """puntos de lo que suele ser blanco en esa pared: el frente de los radiadores y los cercos de puertas y ventanas → [(puntos, u medio, z medio)]"""
+    a, e, n, L = _marco(w); R = []
+    for o in esc["objetos"]:
+        if o["tipo"] != "radiador" or o.get("toallero"): continue
+        b = o["caja"]; q = np.array([b["cx"], b["cy"]]) - a
+        if abs(q @ n) > 0.25 or not 0 < q @ e < L: continue
+        f = q @ n + min(b["sx"], b["sy"]) / 2; la = max(b["sx"], b["sy"]); u = np.linspace(-0.45, 0.45, 26) * la + q @ e; z = np.linspace(b["z0"] + 0.06, b["z1"] - 0.05, 9); R.append((np.array([[*(a + e * x + n * f), y] for x in u for y in z]), float(q @ e), (b["z0"] + b["z1"]) / 2))
+    for k, m in (("puertas", 0.035), ("ventanas", 0.03), ("vanos", 0.035)):
+        for q in w.get(k) or []:
+            z0, z1 = float(q.get("z0", 0.0)), float(q.get("z1") or 2.0)
+            for x in (q["u0"] - m, q["u1"] + m, q["u0"] + m, q["u1"] - m): R.append((np.array([[*(a + e * (x + dx) + n * 0.012), y] for y in np.linspace(max(0.3, z0), z1 - 0.05, 26) for dx in (-0.012, 0.012)]), float(x), (max(0.3, z0) + z1) / 2))
+    return R
+
+
+def medir(esc, cams, w, cerca=0.75, tope=60):
+    """→ dict(color=[r, g, b] (lo que refleja, en sRGB), fotos, dispersion, blanco) o None"""
+    a, e, n, L = _marco(w); R = blancos(esc, w)
+    if not R: return None
+    H = float(esc["medidas"]["alto"]); hu = [(q["u0"] - 0.10, q["u1"] + 0.10, float(q.get("z0", 0.0)) - 0.10, float(q.get("z1") or 2.0) + 0.10) for k in ("puertas", "ventanas", "vanos", "cuadros", "chimeneas") for q in w.get(k) or []]; G = np.array([[u, z] for u in np.arange(0.08, L - 0.05, 0.09) for z in np.arange(0.35, min(H - 0.15, 2.1), 0.09) if not any(x0 < u < x1 and z0 < z < z1 for x0, x1, z0, z1 in hu)])
+    if len(G) < 12: return None
+    W = np.c_[a + G[:, :1] * e, G[:, 1]]; V = []
+    for c in cams[:: max(1, len(cams) // 90)]:
+        r = _leer(c, W, 0.035)
+        if r is None: c.libre(); continue
+        for P, u, z in R:
+            q = _leer(c, P, 0.045)
+            if q is None or len(q[1]) < 8: continue
+            bl = np.median(P[q[1]], 0); m = np.linalg.norm(W[r[1]] - bl, axis=1) < cerca
+            if m.sum() < 6: continue
+            B = q[0]; l = B.sum(1); B = B[l >= np.percentile(l, 50)]; b = np.median(B, 0); p = np.median(r[0][m], 0)
+            if max(b) > 252 or max(b) < 90 or (max(b) - min(b)) / max(b) > 0.48 or min(p) < 4: continue      # quemado, a oscuras o de color: no sirve
+            V.append((lineal(p) / np.maximum(1e-4, lineal(b)), len(q[1]) * min(1.0, m.sum() / 20), b, c.nombre))
+        c.libre()
+        if len(V) >= tope: break
+    if len({v[3] for v in V}) < 3: return None
+    Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); m = np.median(Q, 0); di = float(np.median(np.abs(Q - m).max(1))); lum = np.exp(m) * BLANCO; return dict(color=[int(round(x)) for x in srgb(np.minimum(lum, 0.92))], fotos=len({v[3] for v in V}), dispersion=round(di, 2), blanco=[int(x) for x in np.median([v[2] for v in V], 0)])
+
+
+def buena(r): return bool(r) and r["fotos"] >= 5 and r["dispersion"] <= 0.30 and max(r["blanco"]) >= 175      # visto en cinco fotos que dicen lo mismo, y con el blanco bien iluminado: contra una ventana, el cerco sale gris y la pared, demasiado clara
+
+
+def aplicar(t, esc, cams):
+    """las paredes de la misma pintura, con lo medido en todas ellas → cuántos colores cambia"""
+    J, n = {}, 0
+    for w in esc["paredes"]:
+        if w.get("color_liso"): J.setdefault(tuple(int(v) for v in w["color_liso"]), []).append(w)
+    for c, L in J.items():
+        V = [(w["nombre"], medir(esc, cams, w)) for w in L]; B = [r for _, r in V if buena(r)]
+        if not B: continue
+        p = np.array([r["fotos"] / (0.08 + r["dispersion"]) for r in B]); x = np.exp(np.average(np.log(np.maximum(1e-3, lineal([r["color"] for r in B]))), axis=0, weights=p)); d = float(np.abs(np.log((x + 0.02) / (lineal(c) + 0.02))).max())
+        if d < 0.18: continue
+        z = [int(round(v)) for v in srgb(x)]; n += 1
+        for w in L: w["color_liso"] = list(z)
+        t.log(f"pared {list(c)} → {z}, comparada con lo blanco que tiene al lado: " + "; ".join(f"{k} {r['color']} ({r['fotos']} fotos, ± {r['dispersion']}, blanco {r['blanco']}{'' if buena(r) else ', no cuenta'})" for k, r in V if r))
+    return n
+
+
+def medir_puntos(cams, A, R, lejos=3.0, tope=90):
+    """lo mismo con un mueble: A, sus puntos; R, los trozos blancos de alrededor (blancos()) → dict(color, fotos, dispersion, blanco) o None"""
+    cen = A.mean(0); R = [r for r in R if np.linalg.norm(np.median(r[0], 0) - cen) < lejos]
+    if not R or len(A) < 80: return None
+    A = A[np.random.default_rng(0).choice(len(A), min(500, len(A)), replace=False)].astype(float); V = []
+    for c in cams[:: max(1, len(cams) // tope)]:
+        r = _leer(c, A)
+        if r is None or len(r[1]) < 40: c.libre(); continue
+        l = r[0].mean(1); p = np.median(r[0][(l >= np.percentile(l, 35)) & (l <= np.percentile(l, 85))], 0)
+        for Q, _, _ in R:
+            q = _leer(c, Q, 0.045)
+            if q is None or len(q[1]) < 8: continue
+            l = q[0].sum(1); b = np.median(q[0][l >= np.percentile(l, 50)], 0)
+            if max(b) > 252 or max(b) < 90 or (max(b) - min(b)) / max(b) > 0.48 or min(p) < 4: continue
+            V.append((lineal(p) / np.maximum(1e-4, lineal(b)), b, c.nombre))
+        c.libre()
+    if len({v[2] for v in V}) < 3: return None
+    Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); m = np.median(Q, 0); return dict(color=[int(round(x)) for x in srgb(np.minimum(np.exp(m) * BLANCO, 0.86))], fotos=len({v[2] for v in V}), dispersion=round(float(np.median(np.abs(Q - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)])
+
+
+CAMPOS = ("color", "color_frente", "color_lados", "color_asiento", "color_brazos", "color_tapa", "color_tablero")
+
+
+def muebles(t, esc, cams, X, IX):
+    """(25 dic) sofás, camas y muebles que se ven junto a algo blanco en la misma foto: si todas dicen lo mismo, ese es su color. Un sofá gris claro salía marrón y una librería blanca, beis (la media de sus puntos, a la sombra y con los cojines).
+    En 23 casas, con dispersión de 0,20 o menos salen seis muebles y en los seis queda más cerca de lo que se ve; con 0,26, un sofá gris oscuro salía beis → cuántos cambia"""
+    if IX is None: return 0
+    R = [r for w in esc["paredes"] for r in blancos(esc, w)]; n = 0
+    if not R: return 0
+    for o in esc["objetos"]:
+        if o["tipo"] not in ("sofa", "sillon", "cama", "mueble_bajo", "armario", "estanteria") or str(o["id"]) not in IX.files or o.get("bajo_encimera") or o.get("pintada_como") or any(p.get("tipo") == "espejo" for p in o.get("paneles") or []): continue
+        A = X[IX[str(o["id"])]].astype(float); c0 = o.get("color_frente") or o.get("color")
+        if o["tipo"] == "cama":
+            import camas
+            if not o.get("cama") or not o["cama"].get("color_colcha") or (o.get("texturas") or {}).get("colcha"): continue
+            q0, p, q, L, _ = camas.ejes(o); zc = o["cama"].get("alto_colchon", 0.5); A = A[(((A[:, :2] - q0) @ p) / L > -0.25) & (A[:, 2] > zc - 0.06)]; c0 = o["cama"]["color_colcha"]
+        elif o["tipo"] in ("sofa", "sillon"): A = A[A[:, 2] > 0.20]
+        if len(A) < 80 or not c0: continue
+        r = medir_puntos(cams, A, R)
+        if r is None or r["fotos"] < 3 or r["dispersion"] > 0.20 or max(r["blanco"]) < 150: continue
+        a, b = np.maximum(3.0, np.array(c0, float)), np.array(r["color"], float); d = float(np.abs(np.log(b / a)).max())
+        if d < 0.10: continue
+        k = np.clip(b / a, 0.5, 2.0); D = o["cama"] if o["tipo"] == "cama" else o; n += 1
+        for e in ("color_colcha",) if o["tipo"] == "cama" else CAMPOS:
+            if D.get(e): D[e] = [int(v) for v in np.clip(np.array(D[e], float) * k, 0, 246)]
+        for z in o.get("paneles") or []:
+            if z.get("color") and z["tipo"] != "hueco": z["color"] = [int(v) for v in np.clip(np.array(z["color"], float) * k, 0, 246)]
+        t.log(f"{o.get('nombre', o['tipo'])}: {[int(v) for v in c0]} → {[int(v) for v in np.clip(a * k, 0, 246)]}, comparado con lo blanco de al lado ({r['fotos']} fotos, ± {r['dispersion']}, blanco {r['blanco']})")
+    return n

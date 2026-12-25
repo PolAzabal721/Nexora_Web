@@ -61,6 +61,7 @@ def reescalar(t, k):
     t.escribir("camaras.json", C); m = t.leer("medidas.json"); _caja(m["caja"], k)
     for q in ("alto", "ancho", "fondo", "zf", "escala"):
         if isinstance(m.get(q), (int, float)): m[q] = float(m[q] * k)
+    for e in m.get("espejos") or []: e.update({q: float(e[q] * k) for q in ("d", "u0", "u1", "z0", "z1")})
     m["escala_por_muebles"] = float(m.get("escala_por_muebles", 1.0) * k); t.escribir("medidas.json", m)
     O = t.leer("objetos.json", [])
     for o in O:

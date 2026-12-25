@@ -1,13 +1,14 @@
 """(24 dic) De qué son las patas de mesas y sillas. La nube casi no tiene puntos en una pata de 4 cm y los que hay cogen el color de lo de detrás: unas patas blancas salían pardas.
 SigLIP mira hasta tres fotos del mueble y dice si son blancas, de madera, negras o de metal; el color exacto sigue siendo el medido si no lo contradice."""
 import os, numpy as np
+from comun import CFG
 from PIL import Image
 
 QUE = {"blancas": ["a {} with white painted legs", "a {} with white wooden legs"], "madera": ["a {} with wooden legs", "a {} with natural wood legs"], "negras": ["a {} with black legs", "a {} with black metal legs"],
        "metal": ["a {} with chrome metal legs", "a {} with silver steel legs"], "sin": ["a solid cabinet without legs", "a chest of drawers"]}
 FORMA = {"cuatro": ["a table with four straight legs, one at each corner", "a simple rectangular table with four legs"], "te": ["a desk with two T-shaped metal legs with feet on the floor", "an office desk with a T-leg metal frame"],
          "caballete": ["a table top resting on two trestles", "a desk with A-frame trestle legs"], "pedestal": ["a table with a single central pedestal leg", "a table with one column and a round base"],
-         "marco": ["a table with rectangular loop metal frame legs", "a table with U-shaped metal legs"], "cruz": ["a table with crossed X-shaped legs", "a farmhouse table with X legs"],
+         "marco": ["a table with rectangular loop metal frame legs", "a table with U-shaped metal legs"], "cruz": ["a table with crossed X-shaped legs", "a trestle table with X-shaped ends"],
          "paneles": ["a desk with solid side panels", "a table with solid board sides instead of legs"], "cajones": ["a desk with drawers", "a chest of drawers", "a cabinet"]}
 COLOR = {"blancas": (232, 230, 224), "negras": (30, 30, 32), "metal": (188, 188, 190)}
 
@@ -71,7 +72,19 @@ def poner(t, objs, cams, X, C=None, IX=None):
         if k == "cajones" and f[k] > 0.5: continue
         k = k if k in ("te", "caballete", "pedestal", "marco", "cruz") and f[k] > 0.42 and not (k == "te" and o["caja"]["z1"] < 0.6) else "cuatro"
         if o.get("estilo") == "escritorio": o.pop("estilo")
-        med = o.get("color_patas"); o["patas_que"], o["patas_forma"] = q, k
+        med = o.get("color_patas"); ce = None
+        if CFG.get("patas_cerca", True) and (q in ("blancas", "negras", "metal") or k in ("cruz", "pedestal")):      # (25 dic) la mesa de caoba y la de pino salían con las patas blancas: una por poco voto y la otra porque a su alrededor hay seis sillas blancas
+            try:
+                import patas_cerca
+                if k in ("cruz", "pedestal") and o.get("estilo") != "redonda" and len(patas_cerca.donde(o, X)) >= 3: t.log(f"{nom}: parecía de {k} ({f[k]:.2f}), pero en la nube tiene una pata en cada esquina"); k = "cuatro"
+                ce = patas_cerca.mirar(o, X, cams) if q != "madera" else None
+            except Exception as e_: t.log(f"{nom}: patas de cerca: {type(e_).__name__} {e_}")
+        if ce:
+            c_ = ce["pata"]; sa = (max(c_) - min(c_)) / max(1, max(c_)); calido = c_[0] > 1.15 * c_[2] and c_[0] >= c_[1]
+            if q == "blancas" and (sa > 0.45 or max(c_) < 70) or q == "negras" and max(c_) > 140 and sa > 0.45 or q == "metal" and sa > 0.60:
+                t.log(f"{nom}: patas {q} ({d[q]:.2f}), pero mirando justo en ellas son {c_} ({ce['fotos']} fotos): " + ("de madera" if calido else "negras")); q = "madera" if calido else "negras"; ta = o.get("color_tablero") or o["color"]
+                if calido: med = [int(0.94 * v) for v in ta] if misma_madera(ta, c_) or ta[0] - ta[2] > 0.3 * ta[0] and max(c_) < 70 else [int(min(230, v * max(1.0, 0.5 * max(ta) / max(c_)))) for v in c_]; o["color_patas"] = med      # debajo de la mesa no da la luz: el tono es el suyo; la claridad, la del tablero
+        o["patas_que"], o["patas_forma"] = q, k
         if k == "cuatro" and f.get("paneles", 0) > 0.35: o["patas_travesano"] = True      # patas unidas abajo por un travesaño: de lado parecen un costado
         if q in ("blancas", "negras", "metal"):
             c = np.array(COLOR[q], float)

@@ -143,6 +143,7 @@ def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, s
 def _dif(a, b): return sum(abs(float(x) - float(y)) for x, y in zip(a[:3], b[:3])) / 3
 
 
+CASA_CABECERO = True
 ALTO_DE_DOS = 0.18                                                            # lo que levanta la cabecera (medido) para que sean dos almohadas apiladas: una sola no pasa de 0,12-0,15
 
 
@@ -152,16 +153,18 @@ def cama_pro(o, ex, ey, z0, z1):
     zc = max(0.32, min(0.72, d.get("alto_colchon", min(0.55, z1))))
     col = d.get("color_colcha", o["color"]); cb = d.get("color_base", (150, 120, 92)); ca = d.get("color_almohada", (232, 230, 225))
     hc = max(zc + 0.15, min(1.35, d.get("alto_cabecero", zc + 0.42))) if d.get("con_cabecero", True) else 0; reales = d.get("almohadas")   # (24 dic) las almohadas que se ven en las fotos: puede no haber ninguna
-    ec = 0.06 if hc else 0.0
+    CAB, ec = [], 0.06 if hc else 0.0
+    if d.get("cabecero") and CASA_CABECERO:                                   # (25 dic) el que se ve en las fotos
+        CAB, ec = cabecero_visto(nm, W, L, zc, d); hc = 0
     BAS = acabado(nm + "_base", cb) if es_madera(cb) or max(cb[:3]) - min(cb[:3]) < 25 else mat(nm + "_tapizado", cb, rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_tile=0.25, pbr_normal=0.7); SAB = mat(nm + "_sabana", (236, 235, 231), rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.25, pbr_normal=0.25)
     ALM = mat(nm + "_almohada", ca, rough=0.92, sheen=0.35, pbr="lino", pbr_tile=0.22, pbr_normal=0.3)
     foto = o.get("texturas", {}).get("colcha")
     COL = mat(nm + "_colcha", col, img=foto, uv=True, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.35, ext="MIRROR") if foto else \
         mat(nm + "_colcha", col, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.35)
     yf, yc = -L, L - ec; gc = min(0.24, zc * 0.5)
-    ARM = cama_armazon(o, W, L, zc, d, nm) if d.get("clase") in ("metal", "madera", "barrotes") else None      # (24 dic) de forja o de madera: con su armazón (modelos_camas.py)
+    ARM = cama_armazon(o, W, L, zc, d, nm) if d.get("clase") in ("metal", "madera", "barrotes") and not CAB else None      # (24 dic) de forja o de madera: con su armazón (modelos_camas.py)
     if ARM: hc = 0; d = {k: v for k, v in d.items() if k not in ("piecero", "costado_n", "costado_p")}
-    P = ARM or [caja(nm + "_somier", -W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc - gc, BAS, bev=0.012)]
+    P = ARM or CAB + [caja(nm + "_somier", -W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc - gc, BAS, bev=0.012)]
     for sx in (-1, 1) if not ARM else ():
         for y in (yf + 0.10, yc - 0.12): P.append(caja(nm + "_pata", sx * (W - 0.10) - 0.025, sx * (W - 0.10) + 0.025, y - 0.025, y + 0.025, 0, 0.10, BAS, bev=0.004))
     col_ = blando_pro(nm + "_colchon", -W + 0.015, W - 0.015, yf + 0.015, yc - 0.005, zc - gc, zc, SAB, 0.05, 0.004); P.append(col_)
@@ -329,7 +332,7 @@ def arcon_pro(o, ex, ey, z0, z1):
 
 # ------------------------------------------------------------------ sillas (+y = respaldo, como en modelos_pro)
 def silla_madera(o, ex, ey, z0, z1):
-    nm = f"obj{o['id']}"; c = o.get("color_patas") if o.get("tapizada") else None; MA = acabado(nm + "_m", c or o["color"])
+    nm = f"obj{o['id']}"; c = o.get("color_patas") if o.get("tapizada") else None; MA = acabado(nm + "_m", c or o["color"], madera=False if o.get("lacada") else None)
     w, f = min(ex, 0.24), min(ey, 0.25); hs = z0 + 0.45; z1 = max(z1, hs + 0.32); P = []
     AS = tejido(o, nm, o["color"], rough=0.9, pbr_normal=0.7) if o.get("tapizada") else MA
     for sx in (-1, 1):
@@ -1081,15 +1084,18 @@ def umbral(n, u0, u1, y1):
     c = [int(0.88 * v) for v in (E["suelo"].get("color") or (150, 130, 110))]; return caja(n + "_umbral", u0, u1, -0.004, y1, -0.03, 0.0015, mat("umbral", c, rough=0.55))
 
 
-def ventana_foto(n, u0, u1, z0, z1, img, cerco=None):
-    """ventana con su foto real (carpintería y jardín incluidos), algo luminosa, y un cerco con fondo alrededor"""
+def ventana_foto(n, u0, u1, z0, z1, img, cerco=None, hondo=0.10, repisa=None):
+    """ventana con su foto real (carpintería y jardín incluidos), algo luminosa, y un cerco con fondo alrededor; con cosas en la repisa, tan honda como haga falta (repisas.py)"""
     m = bpy.data.materials.new(n + "_vista"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); e = nt.nodes.new("ShaderNodeEmission"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(img)
     e.inputs["Strength"].default_value = 2.2; nt.links.new(e.outputs[0], o.inputs[0]); lp = nt.nodes.new("ShaderNodeLightPath"); mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; nt.links.new(lp.outputs["Is Diffuse Ray"], mx.inputs[0]); nt.links.new(t.outputs[0], mx.inputs[6]); nt.links.new(mx.outputs[2], e.inputs[0])
     try: l_ = float(media_lineal(img) @ np.array([0.2126, 0.7152, 0.0722]))
     except Exception: l_ = 0.4
     mx.inputs[7].default_value = (l_ * 1.02, l_, l_ * 0.98, 1.0)              # (24 dic) lo que se ve es la foto; lo que alumbra es luz blanca: con la foto azulada de la casa de enfrente, las paredes salían lilas
-    BL = mat("carpinteria", (238, 237, 233), rough=0.3) if not cerco or sum(cerco) > 690 else acabado(n + "_cerco", cerco); y = 0.10; g = 0.05
+    BL = mat("carpinteria", (238, 237, 233), rough=0.3) if not cerco or sum(cerco) > 690 else acabado(n + "_cerco", cerco); y = hondo; g = 0.05
     P = [malla(n + "_vista", [(u0, y, z0), (u1, y, z0), (u1, y, z1), (u0, y, z1)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]
+    if repisa:                                                                # el hueco, encalado; la hoja, al fondo; y la tabla de la repisa
+        RE = mat("rebaje", (232, 230, 226), rough=0.85); P += [caja(n + "_hueco", a, b, 0.0, y + 0.02, c, d, RE) for a, b, c, d in ((u0 - 0.02, u0, z0, z1), (u1, u1 + 0.02, z0, z1), (u0 - 0.02, u1 + 0.02, z1, z1 + 0.02))]; P += [caja(n + "_cerco", a, b, y - 0.045, y + 0.02, c, d, BL, bev=0.004) for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0 + g, u1 - g, z1 - g, z1), (u0 + g, u1 - g, z0, z0 + g))]
+        return P + [caja(n + "_repisa", u0 - (0.03 if repisa > 0.02 else 0), u1 + (0.03 if repisa > 0.02 else 0), -repisa, 0.0, z0 - 0.024, z0, BL, bev=0.005), caja(n + "_repisa", u0, u1, -0.001, y + 0.02, z0 - 0.024, z0, BL)]
     for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0 + g, u1 - g, z1 - g, z1)) + (((u0 + g, u1 - g, z0, z0 + g),) if z0 > 0.1 else ()): P.append(caja(n + "_cerco", a, b, -0.012, y + 0.02, c, d, BL, bev=0.004))
     if z0 <= 0.1: P.append(umbral(n, u0, u1, y + 0.02))
     return P

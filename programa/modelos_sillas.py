@@ -40,7 +40,7 @@ def metal_silla(o, nm):
 
 def silla_alta(o, ex, ey, z0, z1):
     """tapizada entera, de respaldo alto y recto (tipo parsons), con cuatro patas cuadradas"""
-    nm = f"obj{o['id']}"; TE = tejido(o, nm, o["color"]); c = o.get("color_patas"); MA = metal_silla(o, nm) if o.get("patas_que") in ("metal", "negras", "blancas") else acabado(nm + "_patas", c if c and (es_madera(c) or sum(c[:3]) < 240) else (74, 50, 34))
+    nm = f"obj{o['id']}"; TE = tejido(o, nm, o["color"]); c = o.get("color_patas"); MA = metal_silla(o, nm) if o.get("patas_que") in ("metal", "negras", "blancas") else acabado(nm + "_patas", c if c and (es_madera(c) or sum(c[:3]) < 240 or o.get("lacada")) else (74, 50, 34), madera=False if o.get("lacada") else None)
     w, f = min(0.245, max(0.20, ex)), min(0.27, max(0.22, ey)); hs = z0 + 0.47; z1 = min(z0 + 1.10, max(z1, z0 + 0.90)); A = z1 - hs + 0.09; P = []
     P += cojin_cosido(nm + "_asiento", -w, w, -f, f - 0.055, hs - 0.105, hs - 0.012, TE, 0.030, 0.020, 0.006, None, 0.002, o["id"])
     def cara(u, v): k = abs(u); return Vector((u * w * (1 - 0.05 * v * v), f - 0.075 + 0.085 * v ** 1.5 + 0.012 * (1 - k * k) - 0.010 * math.sin(math.pi * v), hs - 0.09 + A * v - 0.022 * k ** 6 * v ** 8))
@@ -85,7 +85,7 @@ def silla_moderna(o, ex, ey, z0, z1):
 
 def silla_palillos(o, ex, ey, z0, z1):
     """de madera, con el asiento vaciado, palillos en el respaldo y patas torneadas (Windsor)"""
-    nm = f"obj{o['id']}"; MA = acabado(nm + "_m", o["color"]); w, f = min(0.235, max(0.19, ex)), min(0.235, max(0.19, ey)); hs = z0 + 0.45; z1 = min(z0 + 1.05, max(z1, z0 + 0.80)); P = []
+    nm = f"obj{o['id']}"; MA = acabado(nm + "_m", o["color"], madera=False if o.get("lacada") else None); w, f = min(0.235, max(0.19, ex)), min(0.235, max(0.19, ey)); hs = z0 + 0.45; z1 = min(z0 + 1.05, max(z1, z0 + 0.80)); P = []
     P.append(loft(nm + "_asiento", [(hs - 0.034, 0, 0, w * 0.90, f * 0.90, 2.8), (hs - 0.022, 0, 0, w * 0.985, f * 0.985, 2.8), (hs - 0.006, 0, 0, w, f, 2.8), (hs + 0.002, 0, 0, w * 0.97, f * 0.97, 2.8), (hs - 0.004, 0, 0, w * 0.80, f * 0.80, 2.6), (hs - 0.008, 0, 0, w * 0.4, f * 0.4, 2.4), (hs - 0.008, 0, 0, w * 0.1, f * 0.1, 2.4)], MA, seg=48, exp=2.8, sub=1))
     al = z1 - hs; ly = lambda x, z: f - 0.045 + 0.10 * (z - hs) / al - 0.06 * (x / w) ** 2; T_ = [(0, 0), (0.0095, 0), (0.0095, 0.12), (0.013, 0.34), (0.0125, 0.52), (0.0085, 0.80), (0.0075, 1.0), (0, 1.0)]
     n_ = 7

@@ -280,6 +280,17 @@ def sin_quemar(im, v):
     return v if q.sum() < 0.02 * v.sum() or v.sum() - q.sum() < 400 else v & ~q
 
 
+def es_suya(o, w, paredes, B, frente=None):
+    """(25 dic) el mueble de un rincón toca dos paredes: es de la que tiene a la espalda, no de la primera que se mira (el del fregadero de un lavadero salía con las puertas de lado, contra la lavadora). frente: hacia dónde mira, si ya se sabe"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); P = np.array([[b["cx"] + c * x - s * y, b["cy"] + s * x + c * y] for x in (-b["sx"] / 2, b["sx"] / 2) for y in (-b["sy"] / 2, b["sy"] / 2)])
+    if frente is None:
+        import etapa_detalle
+        frente = etapa_detalle.cara_frente(b, B, rumbos=o.get("rumbos"), tipo=o["tipo"])
+    n = {"y0": (0, -1), "y1": (0, 1), "x0": (-1, 0), "x1": (1, 0)}[frente]; f = np.array([c * n[0] - s * n[1], s * n[0] + c * n[1]])
+    def cae(q): a = np.array(q["a"], float); e = np.array(q["b"], float) - a; l = float(np.hypot(*e)); e = e / l; m = np.array([e[1], -e[0]]); u, d = (P - a) @ e, (P - a) @ m; return d.min() < 0.75 and 0.40 < d.max() < 1.15 and min(l, u.max()) - max(0.0, u.min()) > 0.25, float(m @ f)
+    return cae(w)[1] > 0.5 or not any(k and x > 0.7 for k, x in (cae(q) for q in paredes))
+
+
 def encimeras(t, esc, cams, cajas=None):
     med = esc["medidas"]; B = med["caja"]; objs = esc["objetos"]; esc["encimeras"] = []
     if not any(o["tipo"] in ("electrodomestico", "lavabo") for o in objs): return
@@ -305,6 +316,7 @@ def encimeras(t, esc, cams, cajas=None):
         a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"]) - a))); eu = (np.array(w["b"], float) - a) / L; nor = np.array([eu[1], -eu[0]]); I = []
         for o in objs:
             b = o["caja"]
+            if CFG.get("cocina_su_pared", True) and not es_suya(o, w, esc["paredes"], B): continue
             if id(o) in usados or not (o["tipo"] in ("mueble_bajo", "armario") or o["tipo"] == "electrodomestico" and o.get("estilo") != "nevera") or not 0.62 < b["z1"] < (1.32 if o["tipo"] == "electrodomestico" else 1.15) or b["z0"] > 0.3: continue
             p = planta(b); u, d = (p - a) @ eu, (p - a) @ nor
             if d.min() < 0.75 and 0.40 < d.max() < 1.15 and u.max() - u.min() > 0.25 and (b["z1"] > 0.74 or cocinero(o) > 0.6): I.append([float(max(0, u.min())), float(min(L, u.max())), float(d.max()), o])

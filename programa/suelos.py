@@ -57,15 +57,15 @@ def direccion(im, libre, px):
     t = (np.degrees(np.arctan2(gy[m], gx[m])) + 90) % 180; w = np.minimum(f[m], np.percentile(f[m], 95)); h = np.bincount((t / 3).astype(int) % 60, weights=w, minlength=60); h = (h + np.roll(h, 1) + np.roll(h, -1)) / 3; k = int(h.argmax()); return float((180 - (k * 3 + 1.5)) % 180), float(h[k] / max(1e-6, np.median(h)))
 
 
-def pintar_baldosa(an, al, color, junta, dibujo=None, px=420, nx=3, ny=3, semilla=0, fuerza=1.0):
+def pintar_baldosa(an, al, color, junta, dibujo=None, px=420, nx=3, ny=3, semilla=0, fuerza=1.0, grueso=0.0044, varia=0.012):
     """nx × ny baldosas con su junta, cada una de un tono un pelo distinto, y si hay dibujo (mármol, piedra) un trozo distinto en cada una"""
-    r = np.random.default_rng(semilla); w, h = int(an * px), int(al * px); T = np.zeros((h * ny, w * nx, 3), np.float32); e = max(1, int(round(0.0022 * px)))
+    nx, ny = max(nx, min(9, math.ceil(1.3 / an))), max(ny, min(9, math.ceil(1.3 / al))); r = np.random.default_rng(semilla); w, h = int(round(an * px)), int(round(al * px)); T = np.zeros((h * ny, w * nx, 3), np.float32); e = max(1, int(round(0.5 * grueso * px)))
     for j in range(ny):
         for i in range(nx):
             z = np.zeros((h, w, 3), np.float32) + color
             if dibujo is not None:
                 q = dibujo; y, x = r.integers(max(1, q.shape[0] - h + 1)), r.integers(max(1, q.shape[1] - w + 1)); q = q[y:y + h, x:x + w].astype(np.float32); q = q if q.shape[:2] == (h, w) else np.asarray(Image.fromarray(dibujo).resize((w, h))).astype(np.float32); z *= (np.maximum(q, 2) / np.maximum(8, q.reshape(-1, 3).mean(0))) ** fuerza      # (24 dic) fuerza: cuánto se nota el dibujo (una caliza apenas jaspeada quedaba como plástico, sin nada)
-            z *= 1 + r.normal(0, 0.012); z[:e] = z[-e:] = junta; z[:, :e] = z[:, -e:] = junta; T[j * h:(j + 1) * h, i * w:(i + 1) * w] = z
+            z *= 1 + np.clip(r.normal(0, varia), -2.2 * varia, 2.2 * varia) * np.array([1.0, 1.12, 1.25]) if varia > 0.02 else 1 + r.normal(0, 0.012); z[:e] = z[-e:] = junta; z[:, :e] = z[:, -e:] = junta; T[j * h:(j + 1) * h, i * w:(i + 1) * w] = z
     return np.clip(T, 0, 255).astype(np.uint8), w * nx / px, h * ny / px
 
 
@@ -213,3 +213,107 @@ def afinar_linea(im, li, px, rect, margen=0.45, franja=0.28):
         i = int(np.argmax(D)); j = int(np.argmin(np.abs(X - r[k] * p)))
         if D[i] > 1.15 * D[j]: r[k] = round(float(X[i] / p), 2)
     return tuple(r)
+
+
+# ------------------------------------------------------------------ las juntas, a cualquier ángulo
+def _lineas(im, px):
+    """lo fino que se sale de lo de alrededor (juntas claras, +; oscuras, −)"""
+    import cv2
+    a = cv2.GaussianBlur(np.ascontiguousarray(im), (0, 0), max(0.8, 0.0022 * px)).astype(np.float32).mean(2); return a - cv2.medianBlur(np.clip(a, 0, 255).astype(np.uint8), int(0.034 * px) // 2 * 2 + 1).astype(np.float32)
+
+
+def _parecido_consigo(f, li, px, lado=1.3, paso=0.45, minimo=0.45):
+    """cuánto se parece el suelo a sí mismo corrido en cada dirección, por ventanas de 1,3 m: la foto del suelo está cosida de varias y a lo largo de cuatro metros las juntas se descuadran; en un metro, no → mapa con el cero en el centro, ventanas usadas"""
+    import cv2
+    n, s = int(lado * px), int(paso * px); H, W = li.shape; N = cv2.getOptimalDFTSize(2 * n); A, B, k = np.zeros((N, N)), np.zeros((N, N)), 0
+    for y in range(0, max(1, H - n // 2), s):
+        for x in range(0, max(1, W - n // 2), s):
+            m = li[y:y + n, x:x + n].astype(np.float32); q = f[y:y + n, x:x + n]
+            if m.sum() < minimo * n * n: continue
+            q = np.clip(q / (np.percentile(np.abs(q[m > 0]), 97) + 1.5), -1, 1); q = (q - q[m > 0].mean()) * m; a = np.fft.irfft2(np.abs(np.fft.rfft2(q, (N, N))) ** 2, (N, N)); b = np.fft.irfft2(np.abs(np.fft.rfft2(m, (N, N))) ** 2, (N, N)); A += a / max(1e-6, a[0, 0] / max(1.0, b[0, 0])); B += b; k += 1
+    return (np.fft.fftshift(np.where(B > 0.08 * B[0, 0], A / np.maximum(B, 1), 0)) if k else None), k
+
+
+def _cresta(R, px, ang, dmax=0.95, s=0.30):
+    """el parecido consigo mismo al correr el suelo en esa dirección, sumado a lo ancho: las juntas, que son rectas, hacen cresta"""
+    c = R.shape[0] // 2; d = np.arange(0, int(dmax * px)); t = np.arange(-int(s * px), int(s * px) + 1, 2); a = math.radians(ang); q = ndimage.gaussian_filter1d(ndimage.map_coordinates(R, [c + d[None] * math.sin(a) + t[:, None] * math.cos(a), c + d[None] * math.cos(a) - t[:, None] * math.sin(a)], order=1).mean(0), 1.0); return q - ndimage.gaussian_filter1d(q, 0.035 * px)
+
+
+def _paso(q, px, dmin, tope):
+    """cada cuánto se repite: el primer pico que no se queda en menos de la mitad del mayor → (metros, altura) o None"""
+    a = int(dmin * px); b = min(len(q) - 9, int(tope * px)); P = [i for i in range(a, b) if q[i] == q[max(0, i - 8):i + 9].max() and q[i] > 0]
+    if not P: return None
+    m = max(q[i] for i in P); i = next(i for i in P if q[i] > 0.5 * m); d = float(i)
+    for k in (2, 3):                                                          # el múltiplo, que está más lejos, lo afina
+        j = [p for p in range(a, len(q) - 9) if abs(p - k * d) < 0.10 * d and q[p] == q[max(0, p - 5):p + 6].max() and q[p] > 0.2 * m]
+        if j: d = j[0] / k
+    return d / px, float(q[i])
+
+
+def _donde(f, li, px, ejes, lado, minimo):
+    """en qué ventanas se ven de verdad esas juntas → máscara: un plato de ducha blanco o una moqueta al lado no son la tarima, y su color no cuenta. ejes: [(ángulo, cada cuánto)]"""
+    import cv2
+    n, s = int(lado * px), int(0.35 * lado * px); H, W = li.shape; N = cv2.getOptimalDFTSize(2 * n); L = []
+    for y in range(0, max(1, H - n // 2), s):
+        for x in range(0, max(1, W - n // 2), s):
+            m = li[y:y + n, x:x + n].astype(np.float32); q = f[y:y + n, x:x + n]
+            if m.sum() < minimo * n * n: continue
+            q = np.clip(q / (np.percentile(np.abs(q[m > 0]), 97) + 1.5), -1, 1); q = (q - q[m > 0].mean()) * m; a = np.fft.irfft2(np.abs(np.fft.rfft2(q, (N, N))) ** 2, (N, N)); b = np.fft.irfft2(np.abs(np.fft.rfft2(m, (N, N))) ** 2, (N, N)); a /= max(1e-6, a[0, 0] / max(1.0, b[0, 0])); R = np.fft.fftshift(np.where(b > 0.08 * b[0, 0], a / np.maximum(b, 1), 0)); v = 0.0
+            for g_, p in ejes: c = _cresta(R, px, g_, dmax=min(0.95, 1.15 * p + 0.05)); v += max(0.0, float(c[int(0.9 * p * px):int(1.1 * p * px) + 2].max())) + 0.15 * max(0.0, float(c[0]))
+            L.append((v, y, x))
+    M = np.zeros_like(li)
+    if not L: return li
+    u = 0.45 * np.percentile([q[0] for q in L], 85); k = int(0.12 * n)
+    for v, y, x in L:
+        if v >= u: M[y + (k if y else 0):y + n - k, x + (k if x else 0):x + n - k] = True
+    M &= li; return M if M.sum() > 0.08 * li.sum() else li
+
+
+def color_de(im, m, f, claro=238):
+    """el color de la pieza en esos trozos, sin juntas, sombras ni reflejos"""
+    I = im.astype(np.float32); l_ = I.mean(2); p = m & (np.abs(f) < 2.5) & (l_ < claro)
+    if p.sum() < 400: return None
+    q = I[p]; w = q.mean(1); q = q[(w > np.percentile(w, 25)) & (w < np.percentile(w, 85))]; return [int(v) for v in np.median(q, 0)]
+
+
+def juntas_suelo(im, li, px, visto=None, dmin=0.09, tope=0.85, claro=0.036):
+    """(25 dic) las juntas del suelo, a cualquier ángulo. Las de la baldosa solo se buscaban paralelas a las paredes: un suelo de barro puesto a rombo salía sin juntas, como cemento pintado; y las de la tarima ni se usaban para saber que es tarima.
+    li: el suelo despejado (de ahí salen los colores); visto: todo el que se ve entre los muebles → dict(rejilla=dict(ancho, alto, giro, junta, color, …) o None, tablas=dict(ancho, giro, fuerza) o None, ventanas)"""
+    f = _lineas(im, px); out = dict(rejilla=None, tablas=None, ventanas=0); m = None; S = {}
+    for q, lado, mini in ((li, 1.3, 0.45), (visto, 1.3, 0.45), (li, 0.8, 0.40), (visto, 0.8, 0.40)):
+        if q is None or q.mean() < 0.004: continue
+        q = ndimage.binary_erosion(q, iterations=4); S = {}
+        for sg in (1, -1):
+            R, k = _parecido_consigo(np.clip(sg * f, 0, None), q, px, lado=lado, paso=0.35 * lado, minimo=mini)
+            if R is not None: S[sg] = (R, k)
+        if S and max(k for _, k in S.values()) >= (4 if lado > 1 else 2): m = q; break
+    if m is None or not S: return out
+    A = np.arange(0, 180, 1.0); mej = tab = None; dmax = min(0.95, 0.70 * lado); tope = min(tope, 0.62 * lado)
+    for sg, (R, k) in S.items():
+        out["ventanas"] = max(out["ventanas"], k); T = [_cresta(R, px, a, dmax=dmax) for a in A]; h = np.array([q[int(dmin * px):].max() for q in T]); s = h[:90] + h[90:]; ruido = float(np.median(s)); a = int(s.argmax()); e = [_paso(T[a], px, dmin, tope), _paso(T[a + 90], px, dmin, tope)]; c = float(s[a])
+        if (e[0] or e[1]) and (mej is None or c > (1.35 if mej[3] > 0 else 1.0) * mej[0]): mej = (c, a, e, sg, ruido, k)      # la junta clara, vista con reflejos, parece oscura en media casa; al revés no pasa
+        h5 = np.array([q[int(0.05 * px):].max() for q in T]); ce = np.array([q[0] for q in T]); a = int(np.argmax(h5 * np.minimum(1, ce / 0.05))); p = _paso(T[a], px, 0.05, min(0.32, tope))
+        if p and k >= 3 and ce[a] > 0.07 and ce[a] > 4 * np.median(ce) and h5[a] > 0.012 and h5[(a + 90) % 180] < 0.40 * h5[a] and (tab is None or h5[a] * ce[a] > tab[0]): tab = (float(h5[a] * ce[a]), a, p[0], float(ce[a]), sg)
+    if mej:
+        c, a, e, sg, ruido, k = mej; h = [x[1] if x else 0.0 for x in e]; an, al = (x[0] if x else 0.0 for x in e)
+        if c >= claro and c >= 5 * ruido and min(h) >= 0.20 * max(h) and max(an, al) < 4.2 * min(an, al):      # una tarima solo se repite en una dirección
+            do = _donde(np.clip(sg * f, 0, None), m, px, [(a, an), (a + 90, al)], lado, mini); q = do & li if li.mean() > 0.01 and (do & li).sum() > 0.05 * px * px else do; out["rejilla"] = _como_es(im, q, do, f, px, an, al, a, sg, c, ruido, k)
+    if tab and not out["rejilla"]:
+        g_ = (-(tab[1] + 90)) % 180; do = _donde(np.clip(tab[4] * f, 0, None), m, px, [(tab[1], tab[2])], lado, mini); out["tablas"] = dict(ancho=round(tab[2], 3), giro=0.0 if min(g_, 180 - g_) < 3 else 90.0 if abs(g_ - 90) < 3 else float(g_), fuerza=round(tab[3], 3), color=color_de(im, do, f), parte=round(float(do.sum() / max(1, m.sum())), 2))
+    return out
+
+
+def _como_es(im, li, m, f, px, an, al, a, sg, c, ruido, k):
+    """el tamaño de la pieza, y el color y el grueso de la junta y de la pieza, sin sombras ni reflejos"""
+    if abs(an - al) < 0.07 * max(an, al): an = al = (an + al) / 2
+    I = im.astype(np.float32); l_ = I.mean(2); u = np.percentile((sg * f)[m], 97.5); z = m & (sg * f > max(3.0, u)); p = ndimage.binary_erosion(li, iterations=3) & (np.abs(f) < 2.5) & ~ndimage.binary_dilation(z, iterations=3) & (l_ < 238)
+    if p.sum() < 500: p = m & (np.abs(f) < 2.5) & (l_ < 238)
+    if p.sum() < 500: return None
+    q = I[p]; w = q.mean(1); q = q[(w > np.percentile(w, 30)) & (w < np.percentile(w, 85))]; co = np.median(q, 0); y, x = np.where(z)
+    if len(y) > 60: j = np.random.default_rng(0).choice(len(y), min(600, len(y)), replace=False); ce = np.array([np.median(I[max(0, b - 9):b + 10:3, max(0, d - 9):d + 10:3].reshape(-1, 3), 0) for b, d in zip(y[j], x[j])]); ju = np.clip(co * np.median((I[y[j], x[j]] + 4) / (ce + 4), 0), 0, 250)      # cuánto más clara o más oscura que la pieza de al lado: así da igual que esté al sol o a la sombra
+    else: ju = np.clip(co + sg * 30, 0, 250)
+    d_ = 2 / (1 / an + 1 / al); fr = float((m & (sg * f > 0.5 * u)).sum() / max(1, m.sum())); gr = float(np.clip(fr * d_ / 2, 0.002, 0.010))      # el grueso de la junta: la parte del suelo que ocupa
+    b1, b2 = ndimage.gaussian_filter(np.where(p, l_, 0), 0.25 * d_ * px), ndimage.gaussian_filter(np.where(p, l_, 0), 1.2 * d_ * px); w1, w2 = ndimage.gaussian_filter(p.astype(np.float32), 0.25 * d_ * px), ndimage.gaussian_filter(p.astype(np.float32), 1.2 * d_ * px); q = p & (w1 > 0.5) & (w2 > 0.4); va = float(np.clip(np.percentile(np.abs(b1[q] / w1[q] / np.maximum(1, b2[q] / w2[q]) - 1), 60), 0.006, 0.09)) if q.sum() > 500 else 0.012      # cuánto cambia de una pieza a otra
+    g_ = float(a) if a <= 45 else float(a - 90)
+    if a > 45: an, al = al, an
+    return dict(ancho=round(float(an), 3), alto=round(float(al), 3), giro=0.0 if abs(g_) < 2.5 else -g_, junta=[int(v) for v in ju], color=[int(v) for v in co], claridad=round(c, 3), sobre_ruido=round(c / max(1e-6, ruido), 1), ventanas=k, signo=sg, grueso=round(gr, 4), varia=round(va, 3))

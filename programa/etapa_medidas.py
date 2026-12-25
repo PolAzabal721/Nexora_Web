@@ -135,6 +135,21 @@ def ejecutar(t):
     zf = s * (piso - c @ up)
     Xm = s * (P - c) @ Rw.T; Xm[:, 2] -= zf
     Nm = N @ Rw.T
+    # cámaras en metros (para proyectar fotos y revisar)
+    camaras = []
+    for im in imgs:
+        Rm = im["R"] @ Rw.T / s
+        tm = im["R"] @ c + im["t"] + Rm @ np.array([0, 0, zf])
+        Cm = s * (Rw @ (im["C"] - c)); Cm[2] -= zf
+        k = cams[im["cam"]]
+        camaras.append(dict(nombre=im["nombre"], R=Rm.tolist(), t=tm.tolist(), C=Cm.tolist(), escala=s, **k))
+    t.escribir("camaras.json", camaras); espejos = []
+    if CFG.get("espejos_grandes", True):                                      # (25 dic) lo que se ve dentro de un armario de puertas de espejo parecía otra habitación
+        try:
+            import espejos_grandes
+            import geometria
+            vale, espejos = espejos_grandes.quitar(t, Xm, C, H, geometria.camaras(t)); Xm, Nm, C = Xm[vale], Nm[vale], C[vale]
+        except Exception as e_: t.log(f"espejos grandes: {type(e_).__name__} {e_}")
     # paredes: picos extremos de los puntos con normal en x / en y
     # Las cámaras siempre están DENTRO de la habitación: una pared que deja cámaras fuera está mal elegida (en el banco
     # de Apple, 10 de 13 casas tenían muebles fuera de la habitación medida: camas enteras a 1–3 m). Entonces se busca
@@ -197,18 +212,9 @@ def ejecutar(t):
         if hechos: print("paredes por el techo:", "; ".join(hechos), flush=True); t.log("paredes por el techo: " + "; ".join(hechos))
     mg = float(CFG.get("paredes_margen", 0.0))   # ensancha la habitación medida (metros); 0 = como estaba
     if mg: caja = {k: v + (mg if k.endswith("1") else -mg) for k, v in caja.items()}
-    # cámaras en metros (para proyectar fotos y revisar)
-    camaras = []
-    for im in imgs:
-        Rm = im["R"] @ Rw.T / s
-        tm = im["R"] @ c + im["t"] + Rm @ np.array([0, 0, zf])
-        Cm = s * (Rw @ (im["C"] - c)); Cm[2] -= zf
-        k = cams[im["cam"]]
-        camaras.append(dict(nombre=im["nombre"], R=Rm.tolist(), t=tm.tolist(), C=Cm.tolist(), escala=s, **k))
     np.savez_compressed(t.ruta("nube.npz"), xyz=Xm.astype(np.float32), rgb=C, n=Nm.astype(np.float32))
-    t.escribir("camaras.json", camaras)
     med = dict(up=up.tolist(), ex=ex.tolist(), ey=ey.tolist(), c=c.tolist(), escala=s, zf=zf, alto=H, caja=caja,
-               ancho=caja["x1"] - caja["x0"], fondo=caja["y1"] - caja["y0"])
+               ancho=caja["x1"] - caja["x0"], fondo=caja["y1"] - caja["y0"], **(dict(espejos=espejos) if espejos else {}))
     t.escribir("medidas.json", med)
     if pet:
         t.guardar_estado(peticiones=(t.estado().get("peticiones") or []) + pet)

@@ -163,7 +163,11 @@ def trozos_de_asiento(cams, L, tapan=None, px=400, formas=((0.20, 0.10), (0.10, 
         for i in E:
             im, cob = g.textura_nitida([cams[i]], C - ex * eu - ey * ev, eu, ev, 2 * ex, 2 * ey, normal=np.array([0, 0, 1.0]), px_m=px, max_cams=1, tapan=tapan)
             if cob < 0.05: continue
-            M = ndimage.binary_erosion(g.ULTIMA_MASCARA, iterations=2); S = np.pad(M.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0))); h, w = M.shape
+            M = ndimage.binary_erosion(g.ULTIMA_MASCARA, iterations=2); D = cams[i].profundidad() if CFG.get("asiento_medido", True) else None
+            if D is not None:                                                 # (25 dic) lo que se coge tiene que estar a la altura del asiento: se colaban el palo de la silla, la alfombra y la pared, y de esos cantos salían «rayas» en unas sillas granate
+                k_, h, w = cams[i], *M.shape; gx, gy = np.meshgrid(np.arange(3, w, 6), np.arange(3, h, 6)); P_ = (C - ex * eu - ey * ev)[None] + ((gx.ravel() + 0.5) / px)[:, None] * eu + ((h - gy.ravel() - 0.5) / px)[:, None] * ev; u, v, z = k_.proyectar(P_); d_ = D[np.clip((v * D.shape[0] / k_.h).astype(int), 0, D.shape[0] - 1), np.clip((u * D.shape[1] / k_.w).astype(int), 0, D.shape[1] - 1)]
+                ok = ((d_ > 0) & (np.abs(d_ - z) < 0.055 + 0.015 * z)).reshape(gx.shape); M &= np.kron(ok, np.ones((6, 6), bool))[:h, :w] if min(ok.shape) * 6 >= 6 and np.kron(ok, np.ones((6, 6), bool)).shape[0] >= h and np.kron(ok, np.ones((6, 6), bool)).shape[1] >= w else np.pad(np.kron(ok, np.ones((6, 6), bool)), ((0, 6), (0, 6)), mode="edge")[:h, :w]
+            cams[i].libre(); S = np.pad(M.astype(np.int64).cumsum(0).cumsum(1), ((1, 0), (1, 0))); h, w = M.shape
             for lw, lh in formas:                                             # anchos, altos y cuadrados: con uno pequeño no cabe una vuelta entera de las rayas
                 lw, lh = int(lw * px), int(lh * px); C_, T = [], []
                 for a in range(0, h - lh + 1, max(3, lh // 6)):

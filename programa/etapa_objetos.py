@@ -544,6 +544,12 @@ def ejecutar(t):
             np.savez_compressed(t.ruta("objetos_idx.npz"), **{k: v for k, v in ix_.items() if int(k) in {o["id"] for o in objetos}}); nombres_unicos(objetos)
         except Exception as e_:
             import traceback; t.log("revisor: " + traceback.format_exc())
+    if med.get("espejos"):                                                    # (25 dic) los muebles que se ven dentro de un espejo grande
+        try:
+            import espejos_grandes
+            im_ = [o for o in objetos if espejos_grandes.dentro(med["espejos"], o["caja"], cams)]
+            if im_: t.log("dentro del espejo, fuera: " + ", ".join(o["nombre"] for o in im_)); objetos = [o for o in objetos if not any(o is q for q in im_)]
+        except Exception as e_: t.log(f"muebles dentro del espejo: {type(e_).__name__} {e_}")
     im_ = [o for o in objetos if o["tipo"] == "escalera" and no_puede_ser_escalera(o["caja"])]      # (24 dic) un botellero de madera colgado en la pared, con sus baldas, se dibujaba como una escalera en el aire
     if im_: t.log(f"escalera a {im_[0]['caja']['z0']:.2f} m del suelo y de {max(im_[0]['caja']['sx'], im_[0]['caja']['sy']):.2f} m: no lo es, fuera"); objetos = [o for o in objetos if not any(o is q for q in im_)]
     # (salón de Pol) lo que se quitó (trastos, la «silla» del radiador) sigue en las fotos de la pared: etapa_escena limpia

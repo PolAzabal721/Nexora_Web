@@ -214,6 +214,12 @@ def ejecutar(t):
             LUZ_ = luz.poner(t, objs, cams, H)
         except Exception as e_:
             import traceback; t.log("luz de la casa: " + traceback.format_exc())
+    if CFG.get("segunda_opinion", True) and CFG.get("menudo", True):         # (25 dic) sillas y armarios que no están
+        try:
+            import segunda_opinion
+            f_ = segunda_opinion.inventados(t, objs, cams)
+            if f_: objs = [o for o in objs if not any(o is q for q in f_)]
+        except Exception as e_: t.log(f"segunda opinión: {type(e_).__name__} {e_}")
     if CFG.get("planta_real", True):                                         # (24 dic) la forma y el tamaño de verdad; la caja de medidas.json es más grande a propósito (para detectar)
         try:
             import habitacion as hb

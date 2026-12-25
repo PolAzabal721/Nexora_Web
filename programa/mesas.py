@@ -20,6 +20,11 @@ def esquinas(o, P):
     return float(((lx > 0.74) & (ly > 0.74) & (lx < 1.02) & (ly < 1.02)).sum() / len(q)) if len(q) > 200 else None
 
 
+def tapa_vista(o, X):
+    """(25 dic) qué parte del tablero tiene puntos medidos a su altura. El cristal casi no los da (0 a 0,5 en ocho mesas de cristal); la madera, por mucho que brille, sí (0,65 a 1 en treinta): una mesa de caoba encerada, con los cuadros reflejados, pasaba por cristal → (parte, puntos)"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); q = X[np.abs(X[:, 2] - b["z1"]) < 0.03][:, :2] - [b["cx"], b["cy"]]; lx, ly = q @ [c, s], q @ [-s, c]; H = np.histogram2d(lx, ly, bins=(max(2, int(b["sx"] / 0.06)), max(2, int(b["sy"] / 0.06))), range=((-b["sx"] / 2, b["sx"] / 2), (-b["sy"] / 2, b["sy"] / 2)))[0]; return float((H >= 2).mean()), int(H.sum())
+
+
 def decidir(o, f, tb, esq=None):
     """f y tb: lo que dicen las fotos; esq: lo que dice la nube → (forma, tablero)"""
     b = o["caja"]; lar, cor = max(b["sx"], b["sy"]), max(1e-3, min(b["sx"], b["sy"])); f = dict(f); k = cor / lar; cr = tb["cristal"] + tb["ahumado"]
@@ -61,6 +66,9 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
                 q = plantas._notas(M, I_, FORRO); o["estilo"] = "puf"; o["material"] = "piel" if q["piel"] > 0.5 else "tela"; o["color"] = list(o.get("color_tablero") or o["color"]); f = plantas._notas(M, I_, FORMA); o["redonda"] = f["redonda"] > 0.6 and min(o["caja"]["sx"], o["caja"]["sy"]) > 0.72 * max(o["caja"]["sx"], o["caja"]["sy"])
                 t.log(f"{o.get('nombre', o['tipo'])}: es un puf ({d['puf']:.2f}) de {o['material']} ({q[o['material']]:.2f}){', redondo' if o['redonda'] else ''}"); continue
         f, tb = plantas._notas(M, I_, FORMA), plantas._notas(M, I_, TABLERO); P = X[IX[str(o["id"])]] if IX is not None and str(o["id"]) in IX.files else None
+        if X is not None and tb["cristal"] + tb["ahumado"] > 0.3 and CFG.get("tapa_vista", True):
+            v_, n_ = tapa_vista(o, X)
+            if v_ > 0.66 and n_ > 300: t.log(f"{o.get('nombre', o['tipo'])}: parecía de cristal ({tb['cristal'] + tb['ahumado']:.2f}), pero se le ve la tapa entera ({v_:.2f}, {n_} puntos): brilla, no es cristal"); tb = {k_: x * (0.05 if k_ in CRISTAL else 1.0) for k_, x in tb.items()}; k_ = sum(tb.values()); tb = {a: x / k_ for a, x in tb.items()}; o["brilla"] = True
         q, m, f2 = decidir(o, f, tb, esquinas(o, P) if P is not None else None); antes = o.get("estilo")
         if m in CRISTAL and con_tele(o, objs): o["estilo"] = "tv_cristal"; o["vidrio"] = m; o.pop("redonda", None)
         elif m in CRISTAL: o["estilo"] = "cristal"; o["redonda"] = q in ("redonda", "ovalada"); o["vidrio"] = m
