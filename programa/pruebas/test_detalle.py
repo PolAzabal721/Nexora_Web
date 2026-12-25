@@ -74,7 +74,10 @@ def test_planta_de_la_biblioteca_sale_siempre(tmp_path, monkeypatch):
 def test_sanitarios_pegados_a_su_pared():
     import etapa_objetos as eo
     b = eo.medida_sanitario("inodoro", dict(cx=2.0, cy=3.6, sx=0.4, sy=0.5, yaw=0.3, z0=0.1, z1=0.8), B); assert b["sy"] == 0.68 and b["cy"] + b["sy"] / 2 == pytest.approx(B["y1"], abs=0.01) and b["yaw"] == 0
-    assert eo.medida_sanitario("inodoro", dict(cx=2.5, cy=2.0, sx=0.4, sy=0.5, yaw=0, z0=0, z1=0.8), B) is None
+    assert eo.medida_sanitario("inodoro", dict(cx=2.5, cy=2.0, sx=0.4, sy=0.5, yaw=0, z0=0, z1=0.8), B)["suelto"]      # lejos de la caja de la casa: se espera a la planta
+    T = type("T", (), dict(log=lambda s, m: None))(); MU = [[0, 3, 4, 3], [4, 3, 4, 1.7], [4, 1.7, 0, 1.7], [0, 1.7, 0, 3]]; o = lambda y, **k: dict(tipo="inodoro", caja=dict(cx=2.0, cy=y, sx=0.38, sy=0.68, yaw=0.0, z0=0.0, z1=0.8, suelto=True), **k)
+    q = eo.arrimar_inodoros(T, [o(2.1, mira=[0.0, 1.0]), dict(tipo="silla", caja={})], MU); assert len(q) == 2 and abs(q[0]["caja"]["cy"] - 2.045) < 1e-6 and q[0]["frente"] == "y0" and abs(np.cos(q[0]["caja"]["yaw"]) + 1) < 1e-6      # contra la pared de abajo, mirando hacia arriba
+    assert eo.arrimar_inodoros(T, [o(9.0)], MU) == []; P = np.r_[np.c_[np.full(80, 1.0), np.full(80, 0.1), np.full(80, 0.7)], np.c_[np.full(80, 1.0), np.full(80, 0.5), np.full(80, 0.35)]]; assert eo.rumbo_inodoro(P) == [0.0, 1.0] and eo.rumbo_inodoro(P[:80]) is None
     b = eo.medida_sanitario("banera", dict(cx=0.9, cy=0.3, sx=1.6, sy=0.6, yaw=0, z0=0, z1=0.55), B); assert b["cy"] - b["sy"] / 2 >= 0
 
 
@@ -227,3 +230,21 @@ def test_una_franja_del_mismo_color_es_la_luz():
 def test_un_botellero_en_la_pared_no_es_una_escalera():
     import etapa_objetos as eo
     assert eo.no_puede_ser_escalera(dict(sx=.5, sy=.28, z0=1.16, z1=2.39)) and not eo.no_puede_ser_escalera(dict(sx=2.4, sy=.9, z0=.02, z1=2.6)) and not eo.no_puede_ser_escalera(dict(sx=.9, sy=.8, z0=.0, z1=.7))
+
+
+def test_el_color_de_la_pared_con_la_luz_del_techo():
+    """(25 dic) un verde salvia salía crema y un granate, marrón; una pared blanca con luz de bombilla tiene que seguir saliendo blanca o gris"""
+    try:
+        ed.LUZ_TECHO[0] = ed.luz_del_techo([200, 175, 157]); r, g_, b = ed.pintura([160, 145, 100]); assert g_ >= r - 3 and r - b > 14      # verde salvia (en las fotos, oliva)
+        ed.LUZ_TECHO[0] = ed.luz_del_techo([178, 159, 138]); c = ed.pintura([174, 160, 142]); assert max(c) - min(c) < 12      # blanca con la misma luz que el techo
+        ed.LUZ_TECHO[0] = None; r, g_, b = ed.pintura([129, 32, 24]); assert r > 120 and g_ < 40      # granate
+        r, g_, b = ed.pintura([218, 149, 96]); assert r - b < 80      # una crema junto a una lámpara
+    finally: ed.LUZ_TECHO[0] = None
+    assert ed.luz_del_techo([90, 80, 70]) is None and ed.luz_del_techo([200, 120, 60]) is None and ed.luz_del_techo([150, 170, 210]) is None      # a oscuras, de madera, azulado
+    P = [dict(nombre="a", color_liso=[150, 145, 125])]; ed.paredes_por_rodapie(P, [dict(pared="a", claro=1.0, largo=4)], techo={"a": 0.75}); assert 190 < sum(P[0]["color_liso"]) / 3 < 206      # ni más clara de lo que se ve junto al techo
+
+
+def test_rodapie_de_madera_por_su_pared():
+    """(25 dic, casa 41159465) roble claro que en la sombra del suelo sale marrón oscuro"""
+    c = ed.rodapie_de_madera([dict(pared="pared_s", largo=3.1, claro=.58, tinte=1.93, color=[162, 93, 48]), dict(pared="pared_n", largo=2.8, claro=1.71, tinte=.89, color=[120, 66, 33])], [dict(nombre="pared_s", color_liso=[240, 228, 195]), dict(nombre="pared_n", color_liso=[240, 228, 195])])
+    assert 170 < c[0] < 215 and 115 < c[1] < 150 and 65 < c[2] < 100 and ed.rodapie_de_madera([dict(pared="x", largo=2, claro=1.0, tinte=1.1)], []) is None

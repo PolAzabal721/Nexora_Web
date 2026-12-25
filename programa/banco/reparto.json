@@ -81,8 +81,14 @@
      "41159465",
      "47334395"
     ],
-    "estado": "dibujándose",
-    "fallos": []
+    "estado": "mirada (código e01324f): 5 de 6 casas; falta 47670150",
+    "fallos": [
+     "47430236 (baño): las paredes de azulejo salen pintadas de naranja; no salen el váter, el armario de espejo, el toallero ni el espejo ovalado; un albornoz colgado sale como cortina roja; el frente de la bañera, torcido y blanco (es de azulejo).",
+     "47334395 (cocina y pasillo): la nevera sale partida en dos (un armario abajo y un horno encima); el azulejo de la cocina no sale; el friso de madera del pasillo sale como pintura marrón; la puerta de lamas, lisa; las sillas redondas de tubo, como sillas de despacho; todo lo oscuro, más oscuro que en la foto.",
+     "44358112 (comedor): un murete falso debajo de la ventana; un armario empotrado donde hay una puerta abierta; una mesita y una silla que son un reflejo en la puerta de cristal; un arcón sale como una silla; la pared verde claro sale crema; el jarrón, sin sus flores; los asientos de las sillas del mismo juego, de colores distintos; un cuadro estirado que coge un trozo de pared.",
+     "48018838 (dormitorio): la cama sale con brazos de sofá y cabecero que no tiene, y la colcha a manchas (foto quemada); el monitor, encima de un palo de un metro; los armarios archivadores, sin cajones; la cortina blanca, marrón oscuro.",
+     "41159465 (salón): la pared granate lisa sale con un dibujo de ladrillos; otro murete falso; otro armario donde hay una puerta abierta; el rodapié de madera sale blanco; la pareja de cortinas, de dos colores; la alfombra persa, con manchas de lo que la tapa; los cojines, deformados."
+    ]
    }
   ]
  },
@@ -191,6 +197,67 @@
     "44358498"
    ],
    "resultado": "moqueta, espiga, tarima, moqueta, baldosa y tarima con baldosa: los seis bien"
+  },
+  "teles": {
+   "hecha_con": [
+    "44358498",
+    "40776204"
+   ],
+   "comprobada_en": [
+    "las 35 casas con tele apuntada por Apple (se afinó mirándolas: falta verla en casas nuevas)"
+   ],
+   "resultado": "bien puestas 19 → 22 de 23, a 13 → 6 cm, ancho ±6 cm. Falta: ronda 3"
+  },
+  "tapa_oscura": {
+   "hecha_con": [
+    "44358498"
+   ],
+   "comprobada_en": [],
+   "resultado": "la tapa negra de la isla y la mesita de madera ya no salen blancas. Falta: ronda 3"
+  },
+  "tableros": {
+   "hecha_con": [
+    "44358498"
+   ],
+   "comprobada_en": [
+    "14 mesas de 8 casas"
+   ],
+   "resultado": "sale en la que tiene mantel de cuadros y en ninguna más. Falta: ronda 3"
+  },
+  "puertas_fotos": {
+   "hecha_con": [
+    "44358498"
+   ],
+   "comprobada_en": [
+    "12 casas"
+   ],
+   "resultado": "añade 1 puerta de verdad y ninguna falsa. Falta: ronda 3"
+  },
+  "tablas": {
+   "hecha_con": [
+    "44358498"
+   ],
+   "comprobada_en": [
+    "44358693",
+    "19 maderas del catálogo"
+   ],
+   "resultado": "24,1 cm en la de hacerla; 16 de 19 maderas; en la otra no se mide y se queda la del catálogo. Falta: ronda 3"
+  },
+  "chimenea_obra": {
+   "hecha_con": [
+    "44358498"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 3"
+  },
+  "cortar_por_la_pared": {
+   "hecha_con": [
+    "44358498"
+   ],
+   "comprobada_en": [
+    "48 casas contra Apple"
+   ],
+   "resultado": "sofás, camas y mesas: 7 de 7 mejoran; armarios no (a esos no se les toca)"
   }
  },
  "examen_quitadas": {

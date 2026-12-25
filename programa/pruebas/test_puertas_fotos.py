@@ -34,4 +34,10 @@ def test_hacen_falta_dos_sitios_y_medidas_de_puerta():
 
 def test_un_armario_no_es_una_puerta():
     c = dict(pared="pared_n", u0=1.6, u1=2.4, z1=2.05); w = W[0]; ar = dict(tipo="armario", nombre="armario", caja=dict(cx=0.0, cy=-.3, sx=1.2, sy=.6, yaw=0.0, z0=0.0, z1=2.1)); assert pf.libre(c, w, {}, []) is None and "armario" in pf.libre(c, w, {}, [ar])
-    assert pf.libre(c, w, {}, [dict(ar, caja=dict(ar["caja"], z1=.9))]) is None and pf.libre(c, w, dict(puerta=[dict(u0=1.5, u1=2.5, voto=.5)]), []) == "ya estaba" and pf.libre(dict(c, u1=4.4), w, {}, []) == "no cabe en la pared"
+    assert pf.libre(c, w, {}, [dict(ar, caja=dict(ar["caja"], z1=.9))]) is None and pf.libre(c, w, dict(puerta=[dict(u0=1.5, u1=2.5, z0=0.0, z1=2.0, voto=.5)]), []) == "ya estaba" and pf.libre(dict(c, u1=4.4), w, {}, []) == "no cabe en la pared"
+
+
+def test_un_trozo_de_puerta_no_quita_la_buena():
+    c = dict(pared="pared_n", u0=1.6, u1=2.3, z1=2.05); w = W[0]
+    for q in (dict(u0=1.6, u1=2.05, z0=.8, z1=1.9), dict(u0=1.6, u1=2.3, z0=.9, z1=1.7), dict(u0=1.6, u1=2.3, z0=0.0, z1=2.0, lleno=.3)):
+        assert not pf.mide_como_puerta(dict(q, voto=.35)) and pf.libre(c, w, dict(puerta=[dict(q, voto=.35)]), []) is None

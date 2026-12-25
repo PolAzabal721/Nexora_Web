@@ -115,7 +115,7 @@ def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, s
     if uv: uvs = [uv(vs[i][0], vs[i][1]) for f in fs for i in f]
     ob = malla(n, vs, fs, [m], uvs=uvs, suave=True)
     # tropieza con cajas simples (con el colchón de verdad, redondeado y subdividido, la tela lo atravesaba)
-    topes = [caja("tope", *t_, m, bev=0.03) for t_ in choque] + [caja("tope", x0 - 1, x1 + 1, y0 - 1, y1 + 1, suelo - 0.05, suelo, m)]
+    topes = [caja("tope", *t_[:6], m, bev=t_[6] if len(t_) > 6 else 0.03) for t_ in choque] + [caja("tope", x0 - 1, x1 + 1, y0 - 1, y1 + 1, suelo - 0.05, suelo, m)]
     for q in topes:
         c = q.modifiers.new("choque", "COLLISION"); q.collision.thickness_outer = 0.012; q.collision.cloth_friction = 18
     c = ob.modifiers.new("tela", "CLOTH"); s = c.settings; s.quality = 7; s.mass = 0.35
@@ -167,6 +167,8 @@ def cama_pro(o, ex, ey, z0, z1):
         fs += [(0, 1, 2, 3), tuple(4 * n_ + r for r in (3, 2, 1, 0))]; ob = malla(nm + "_" + k_, vs, fs, [BR], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
         bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.035; bv.segments = 4; bv.limit_method = "ANGLE"; P.append(ob)
     choque = [(-W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc)]
+    if d.get("bulto") and not reales:                                         # (25 dic) las almohadas, debajo de la colcha: la tela cae por encima
+        q = d["bulto"]; y1_ = yc - 0.03; y0_ = max(yf + 0.6, y1_ - q["hasta"] + 0.06); T_ = [(-W + 0.05, -0.02), (0.02, W - 0.05)] if 2 * W > 1.25 else [(-W + 0.05, W - 0.05)]; choque += [(a_, b_, y0_, y1_, zc - 0.05, zc + q["alto"] - 0.02, 0.075) for a_, b_ in T_]
     # la colcha cubre desde los pies hasta las almohadas y cuelga por los lados
     lado = min(0.30, zc - 0.06); r_ = d.get("uv", [0, 1, 0, 1]); uv = (lambda x, y: (((x + W) / (2 * W) - r_[0]) / (r_[1] - r_[0]), ((y + L) / (2 * L) - r_[2]) / (r_[3] - r_[2]))); cm = d.get("colcha_m")
     if cm: uv = lambda x, y: ((x + W - cm[0]) / cm[2], (y + L - cm[1]) / cm[3])                                          # el trozo limpio, en su sitio y a su tamaño; lo demás, en espejo
@@ -1022,6 +1024,20 @@ def azulejo_pro(n, e, img, huecos=()):
         if t1 - t0 < 0.01: continue
         uv = lambda x, z: ((x - u0) / q["ancho"], (z - z0) / q["alto"]); P.append(malla(n + "_azulejo", [(a, -0.008, t0), (b, -0.008, t0), (b, -0.008, t1), (a, -0.008, t1)], [(0, 1, 2, 3)], [m], uvs=[uv(a, t0), uv(b, t0), uv(b, t1), uv(a, t1)]))
         if t1 == z1: P.append(caja(n + "_canto", a, b, -0.010, 0.0, z1, z1 + 0.006, JU))
+    return P
+
+
+def alicatado_pro(n, q, huecos=()):
+    """(25 dic) pared de azulejo hasta su altura (alicatado.py), con su pieza de verdad en su sitio y rodeando puertas y ventanas"""
+    br = q.get("clase") != "ladrillo"; m = mat(n + "_alicatado", img=q["img"], uv=True, rough=0.14 if br else 0.9, coat=0.55 if br else 0.0, ext="REPEAT"); g = 0.009 if br else 0.012; P = []; an, al = q["ancho"], q["alto"]
+    H_ = [(max(q["u0"], h[0]), min(q["u1"], h[1]), max(0.0, h[2]), min(q["z1"], h[3])) for h in huecos]; H_ = [h for h in H_ if h[1] - h[0] > 0.01 and h[3] - h[2] > 0.01]
+    U, Z = sorted({q["u0"], q["u1"], *(x for h in H_ for x in h[:2])}), sorted({0.0, q["z1"], *(x for h in H_ for x in h[2:])})
+    for a, b in zip(U, U[1:]):
+        for c, d in zip(Z, Z[1:]):
+            if b - a < 0.004 or d - c < 0.004 or any(h[0] < (a + b) / 2 < h[1] and h[2] < (c + d) / 2 < h[3] for h in H_): continue
+            uv = lambda x, z: ((x - q["fu"]) / an, (z - q["fz"]) / al); P.append(malla(n + "_alicatado", [(a, -g, c), (b, -g, c), (b, -g, d), (a, -g, d)], [(0, 1, 2, 3)], [m], uvs=[uv(a, c), uv(b, c), uv(b, d), uv(a, d)]))
+    JU = mat(n + "_canto_azulejo", tuple(q["junta"]), rough=0.5)
+    if q["z1"] < H - 0.06: P += [caja(n + "_canto_azulejo", a, b, -g, 0.0, q["z1"], q["z1"] + 0.004, JU) for a, b in zip(U, U[1:]) if b - a > 0.004 and not any(h[0] < (a + b) / 2 < h[1] and h[2] < q["z1"] - 0.01 < h[3] + 0.02 for h in H_)]
     return P
 
 

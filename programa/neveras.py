@@ -44,3 +44,26 @@ def poner(t, objs, cams, detectar):
         if r is None and q is None and not T: continue
         o["nevera"] = dict(junta=None if r is None else round(1 - r, 3), dos_hojas=q is not None, tiradores=[{k: (round(x, 3) if isinstance(x, float) else x) for k, x in z.items()} for z in T])
         t.log(f"{o.get('nombre')}: nevera de {W:.2f} × {H:.2f} m, " + (f"puertas partidas a {(1 - r) * H:.2f} m, " if r is not None else "") + ("dos hojas, " if q is not None else "") + f"{len(T)} tiradores " + ", ".join(("tumbado" if z["hor"] else "de pie") + f" de {100 * z['lg']:.0f} cm" for z in T))
+
+
+def unir(t, objs, est, minimo=0.8):
+    """(25 dic) la nevera combi, vista en dos trozos: el de arriba salía como un horno flotando y el de abajo como un armarito. Si lo de arriba es una nevera (SigLIP) y justo debajo hay un mueble que acaba donde ella empieza, es una sola. est: {id: notas}"""
+    fuera = []
+    for o in objs:
+        b = o["caja"]
+        if o["tipo"] != "electrodomestico" or not 0.35 < b["z0"] < 1.4 or not 1.35 < b["z1"] < 2.3 or (est.get(o["id"]) or {}).get("nevera", 0) < minimo: continue
+        me = None
+        for q in objs:
+            c = q["caja"]
+            if q is o or q["tipo"] not in ("armario", "mueble_bajo", "electrodomestico") or c["z0"] > 0.15 or abs(c["z1"] - b["z0"]) > 0.2 or max(c["sx"], c["sy"]) > 1.05: continue
+            d = math.hypot(c["cx"] - b["cx"], c["cy"] - b["cy"])
+            if d < 0.4 and (me is None or d < me[0]): me = (d, q)
+        if me is None: continue
+        q = me[1]; c = q["caja"]; ay = c["yaw"]; e = np.array([[math.cos(ay), math.sin(ay)], [-math.sin(ay), math.cos(ay)]]); R = []
+        for k in range(2):                                                    # en los ejes del de abajo: de lado a lado, lo que tienen en común (el vecino se cuela en uno); si no, todo
+            L = []
+            for z in (b, c): x = float(e[k] @ [z["cx"], z["cy"]]); s_ = abs(math.cos(z["yaw"] - ay)); L.append((x - (z["sx"] if (s_ > 0.7) == (k == 0) else z["sy"]) / 2, x + (z["sx"] if (s_ > 0.7) == (k == 0) else z["sy"]) / 2))
+            i0, i1, u0, u1 = max(L[0][0], L[1][0]), min(L[0][1], L[1][1]), min(L[0][0], L[1][0]), max(L[0][1], L[1][1]); R.append((i0, i1) if i1 - i0 >= 0.52 else (u0, u1))
+        m = [sum(r) / 2 for r in R]; p = e.T @ np.array(m); nu = dict(cx=float(p[0]), cy=float(p[1]), sx=float(min(0.95, R[0][1] - R[0][0])), sy=float(min(0.85, R[1][1] - R[1][0])), yaw=ay, z0=0.0, z1=b["z1"]); o["caja"] = nu; o.pop("caja_vista", None); fuera.append(q)
+        t.log(f"{o.get('nombre')}: es la parte de arriba de una nevera ({est[o['id']]['nevera']:.2f}); con {q.get('nombre')} debajo, una sola de {nu['sx']:.2f} × {nu['sy']:.2f} × {nu['z1']:.2f} m")
+    objs[:] = [o for o in objs if not any(o is q for q in fuera)]; return len(fuera)

@@ -95,12 +95,17 @@ def otras_fotos(cams, w, c, menos=(), n=2):
     return out
 
 
+def mide_como_puerta(q):
+    """la misma cuenta que hace el detalle para quedarse con una puerta de la pared enderezada"""
+    an, al = q["u1"] - q["u0"], q["z1"] - q["z0"]; return 0.5 <= an <= 1.25 and (q["z1"] > 1.75 or bool(q.get("sigue") and q["voto"] > 0.4 and q["z1"] > 1.2)) and al > 1.1 and q.get("lleno", 1) > 0.5
+
+
 def libre(c, w, det, objs):
     """¿cabe una puerta ahí? No, si ya hay una puerta o una cristalera, o si lo que hay delante es un armario o una nevera (sus puertas también lo son)"""
     a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6); n = np.array([e[1], -e[0]]); an = c["u1"] - c["u0"]; pi = lambda u0, u1: max(0.0, min(c["u1"], u1) - max(c["u0"], u0)) / an
     if c["u0"] < -0.15 or c["u1"] > L + 0.15 or L < 0.6: return "no cabe en la pared"
     for q in det.get("puerta", []):
-        if q["voto"] >= 0.28 and pi(q["u0"], q["u1"]) > 0.4: return "ya estaba"
+        if q["voto"] >= 0.28 and pi(q["u0"], q["u1"]) > 0.4 and mide_como_puerta(q): return "ya estaba"      # (24 dic) solo si esa vale: un trozo suelto de la puerta quitaba la buena y luego se descartaba él
     for q in det.get("ventana", []):
         if pi(q["u0"], q["u1"]) > 0.4 and q.get("lleno", 1) > 0.55 and not (q["z0"] > 0.5 and q["u0"] > c["u0"] - 0.1 and q["u1"] < c["u1"] + 0.1): return "hay una ventana"      # (los cristales de una puerta también parecen una ventana)
     for o in objs:

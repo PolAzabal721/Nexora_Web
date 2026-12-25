@@ -173,3 +173,8 @@ def test_reposapies_no_lleva_respaldo_y_la_silla_de_nino_si():
 
 def test_una_silla_ancha_con_brazos_es_una_butaca():
     assert sillas.es_butaca(caja(sx=0.70, sy=0.86, z1=0.94), dict(butaca=0.9, silla=0.1)) and not sillas.es_butaca(caja(sx=0.48, sy=0.55, z1=0.9), dict(butaca=0.9, silla=0.1)) and not sillas.es_butaca(caja(sx=0.70, sy=0.86, z1=0.94), dict(butaca=0.3, silla=0.7))
+
+
+def test_la_silla_de_la_que_solo_se_vio_la_madera():
+    A = [dict(id=i, tipo="silla", _juego=1, color=list(c), caja=dict(z1=.9)) for i, c in enumerate(([193, 178, 155], [180, 170, 150], [200, 182, 160], [190, 176, 150], [177, 91, 32], [30, 60, 170]))]; sillas.a_juego(A)
+    assert A[4]["color"] == A[0]["color"] and A[5]["color"] == [30, 60, 170]

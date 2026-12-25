@@ -75,7 +75,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libsm6 libxkbcommon0 > /dev/null
           pip install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet "transformers>=4.48" numpy scipy pillow
+          pip install --quiet "transformers>=4.48" numpy scipy pillow opencv-python-headless
       - name: Modelos pequeños (BoxerNet y Orient Anything)
         working-directory: programa
         run: |      # si Hugging Face está lleno, se espera y se repite

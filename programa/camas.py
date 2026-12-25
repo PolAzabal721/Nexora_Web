@@ -148,6 +148,7 @@ def colcha_limpia(im, ok, px, brazos=None):
     md, me = np.median(z, 2), z.mean(2); L = ndimage.uniform_filter(me.mean(-1), 3); t = np.median(L[v]); mal = (L < 0.62 * t) | (L > 1.7 * t); s = me.sum(-1); tono = me / np.maximum(1, s[..., None])
     g = ndimage.uniform_filter(tono, (5, 5, 0)); tm = np.median(tono[v], 0); mal |= np.abs(g - tm).max(-1) > 0.10                                              # una zona entera de otro color (los hilos de un cuadro escocés se promedian)
     if brazos is not None and max(brazos) - min(brazos) > 0.4 * max(brazos): b = np.array(brazos, float); b /= b.sum(); mal |= (np.abs(md / np.maximum(1, md.sum(-1, keepdims=True)) - b).max(-1) < 0.13) & (np.median(np.abs(z - md[:, :, None]), 2).max(-1) < 18)
+    q = z.max(-1) >= 252; mal |= q.mean(-1) > 0.25                            # (25 dic) lo quemado no es dibujo: una colcha blanca al sol salía a manchas
     M = v & ~ndimage.binary_dilation(mal & v, iterations=1); f0, f1, c0, c1 = mayor_rectangulo(M)
     if min(f1 - f0, c1 - c0) * n < 0.35 * px or (f1 - f0) * (c1 - c0) * n * n < 0.16 * px * px: return None
     r = im[f0 * n:f1 * n, c0 * n:c1 * n]; return np.ascontiguousarray(r), c0 * n / px, (im.shape[0] - f1 * n) / px, (c1 - c0) * n / px, (f1 - f0) * n / px
@@ -160,14 +161,37 @@ FORJA = {"blanca": ["a bed with a white painted metal frame"], "negra": ["a bed 
 COLOR_FORJA = {"blanca": [236, 232, 220], "negra": [28, 28, 30], "laton": [196, 152, 78], "gris": [150, 150, 152]}
 
 
+def quemada(im, ok):
+    """qué parte de la foto de la colcha está quemada (sin dibujo que copiar)"""
+    q = im[ok]; return float((q.max(-1) >= 252).mean()) if len(q) else 0.0
+
+
+BRAZOS = {"brazos": ["a sofa bed with armrests", "a daybed with a back and side arms", "a baby crib with sides"], "cama": ["a double bed with a bedspread", "a bed with pillows", "a mattress on a bed frame", "a bed seen from the side"]}
+CABECERO = {"si": ["a bed with a wooden headboard", "a bed with an upholstered headboard", "a bed with a metal headboard"], "no": ["a bed without a headboard against a plain wall", "a bed without a headboard next to a window", "a mattress on the floor"]}
+
+
+def sin_inventos(t, o, M, F):
+    """(25 dic) los «brazos» eran el bulto de las almohadas, y el «cabecero», el alféizar de la ventana de detrás: solo si en las fotos se ven. En cinco camas: brazos 0,43 en la que los tiene y 0,31 como mucho en las demás; cabecero 0,20 y 0,23 en las que lo tienen y 0,09 en las que no"""
+    import plantas
+    d = o["cama"]; k = d.get("clase")
+    if (d.get("costado_n") or d.get("costado_p")) and k != "sofa_cama":
+        p = plantas._notas(M, F, BRAZOS)["brazos"]
+        if p < 0.37: d.pop("costado_n", None); d.pop("costado_p", None); t.log(f"  brazos: en las fotos no se ven ({p:.2f}), fuera")
+    if d.get("con_cabecero") and k in (None, "divan"):
+        p = plantas._notas(M, F, CABECERO)["si"]
+        if p < 0.12: d["con_cabecero"] = False; d.pop("alto_cabecero", None); d.pop("color_cabecero", None); t.log(f"  cabecero: en las fotos no se ve ({p:.2f}), fuera")
+
+
 def clase(t, o, cams, X):
     """(24 dic) de qué es la cama: tapizada, de madera, de forja, canapé o sofá cama. Una de forja blanca con bolas de latón se dibujaba como una caja tapizada"""
     import plantas
     F = [f[k] for f in ve.recortes(cams, o, X, n=4) for k in (0, 1)]; d = o.setdefault("cama", {})
     if not F: return
     M = ve._siglip(); c = plantas._notas(M, F, CLASE); k = max(c, key=c.get); t.log(f"cama: {k} ({', '.join(f'{a} {b:.2f}' for a, b in sorted(c.items(), key=lambda z: -z[1])[:3])})")
+    if c[k] >= 0.45: d["clase"] = k
+    try: sin_inventos(t, o, M, F[::2])
+    except Exception as e_: t.log(f"brazos y cabecero: {e_}")
     if c[k] < 0.45: return
-    d["clase"] = k
     if k in ("metal", "madera", "barrotes"):
         p = plantas._notas(M, F, PIE); d["con_piecero"] = bool(p["si"] > 0.6 or d.get("piecero") and p["si"] > 0.35)
         if k == "metal": q = plantas._notas(M, F, FORJA); e = max(q, key=q.get); d["color_armazon"] = list(COLOR_FORJA[e]); d["bolas"] = "laton" if e == "blanca" and q["laton"] > 0.12 else "igual"; t.log(f"  forja {e} ({q[e]:.2f}), {'con' if d['con_piecero'] else 'sin'} piecero ({p['si']:.2f})")

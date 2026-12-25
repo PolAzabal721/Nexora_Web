@@ -93,6 +93,7 @@ def paredes(t, esc, cams, AG):
         if any(np.abs(c - h["c"]).max() < 26 for h in hechas): continue
         im, li, px = AG[w["nombre"]]; a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"], float) - a))); u = (np.array(w["b"], float) - a) / L; q = medir(cams, np.array([*a, 0.0]), np.array([*u, 0.0]), np.array([0, 0, 1.0]), L, im.shape[0] / px, np.array([u[1], -u[0], 0.0]), im, li, px, CFG.get("aguas_min", 0.028)); h = dict(c=c, img=None); hechas.append(h)
         t.log(f"aguas de {w['nombre']}: se marca un {100 * q[0]:.1f} %" + ("" if q[1] is None else f", se repite en otras fotos {q[1]:.2f}") + (f"; trozo de {q[3]:.2f} m" if q[2] is not None else ""))
+        if q[2] is not None and (q[3] < 0.5 or q[0] * float(np.mean(im[li])) < 3.2): t.log(f"  no vale: un trozo tan pequeño, o {q[0] * float(np.mean(im[li])):.1f} niveles de 255, es el grano de la foto"); q = (q[0], q[1], None, None)      # (25 dic) una pared granate lisa salía con un dibujo de ladrillos
         if q[2] is not None: h["img"] = f"aguas{len(hechas)}.jpg"; h["m"] = round(q[3], 3); guardar(q[2], t.ruta("texturas", h["img"]), q[3])
     for w in esc["paredes"]:
         if not w.get("color_liso") or w.get("pieza"): continue

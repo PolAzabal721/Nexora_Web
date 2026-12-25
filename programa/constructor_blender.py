@@ -296,6 +296,7 @@ for p in E["paredes"]:
     huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("vanos", []) if CASA else [])] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("chimeneas", []) if CASA else []) if q.get("hueco")]
     pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
     if not CASA: continue
+    if p.get("alicatado"): en_pared(alicatado_pro(p["nombre"], p["alicatado"], huecos), p["a"], p["b"])
     for k, v in enumerate(vent):
         en_pared(ventana_foto(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], os.path.join(TEX, v["foto"]), v.get("cerco")) if v.get("foto") else ventana_pro(f"ventana_{p['nombre']}{k}", v["u0"], v["u1"], v["z0"], v["z1"], H), p["a"], p["b"])
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y; lv.color = (1.0, 0.98, 0.95)
@@ -324,7 +325,7 @@ for p in E["paredes"]:
         cuadro_pared(f"cuadro_{p['nombre']}{k}", (a_, eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
                      acabado(f"marco_{p['nombre']}{k}", c.get("marco", (40, 38, 36))), mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.25, coat=0.5))
     for k, q in enumerate(p.get("espejos") or []): en_pared(puertas_espejo(f"espejo_{p['nombre']}{k}", q["u0"], q["u1"], min(H - 0.02, q["z1"]), q.get("hojas", 1)), p["a"], p["b"])
-    if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos, RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
+    if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos + [(q_["u0"], q_["u1"], 0.0, 0.5) for q_ in [p.get("alicatado")] if q_], RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
     for k_, q_ in enumerate(p.get("galerias") or []): en_pared([ob_ for ob_ in galeria_tela(f"galeria_{p['nombre']}_{k_}", q_["u1"] - q_["u0"], q_["z0"], q_["z1"], tuple(q_["color"]))], [p["a"][0] + (p["b"][0] - p["a"][0]) / L_ * q_["u0"], p["a"][1] + (p["b"][1] - p["a"][1]) / L_ * q_["u0"]], p["b"])
     for k_, q_ in enumerate(p.get("paneles") or []): en_pared([caja(f"panel_{p['nombre']}_{k_}", q_["u0"], q_["u1"], -0.012, 0, q_["z0"], q_["z1"], mat(f"panel_{p['nombre']}_{k_}", tuple(q_["color"]), rough=0.12, coat=0.6), bev=0.002)], p["a"], p["b"])
     if not p.get("pieza"):                                                    # (24 dic) molduras a media pared, de colgar cuadros y escayola del techo (molduras.py)
@@ -391,6 +392,17 @@ for k_, z_ in enumerate(E["suelo"].get("zonas") or [] if CASA else []):       # 
             if b_ - a_ > 0.05: caja("junquillo", *((v_ - 0.016, v_ + 0.016, a_, b_) if e_ == 0 else (a_, b_, v_ - 0.016, v_ + 0.016)), 0.0, 0.0042, JU_, bev=0.0015)
 mt = mat("m_techo", tuple(E["techo"]["color_liso"]), rough=0.9) if CASA and E["techo"].get("color_liso") else mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
 plano_planta("techo", H, mt, False)
+def alto_en(x, y):
+    """(25 dic) a qué altura está el techo encima de ese punto (techos_bajos.py)"""
+    return min([q["z"] for q in E.get("techos_bajos") or [] if q["x0"] <= x <= q["x1"] and q["y0"] <= y <= q["y1"]] + [H])
+
+
+for k_, q_ in enumerate(E.get("techos_bajos") or []):                         # el dintel, la viga o el falso techo: macizo hasta el techo de verdad
+    mb_ = mt
+    if q_.get("como") == "pared":
+        cx_, cy_ = (q_["x0"] + q_["x1"]) / 2, (q_["y0"] + q_["y1"]) / 2; W_ = [p for p in E["paredes"] if p.get("color_liso")]
+        if W_: w_ = min(W_, key=lambda p: min(math.hypot(a_ - cx_, b_ - cy_) for a_, b_ in (p["a"], p["b"], ((p["a"][0] + p["b"][0]) / 2, (p["a"][1] + p["b"][1]) / 2)))); mb_ = bpy.data.materials.get("m_" + w_["nombre"]) or mt
+    caja(f"techo_bajo{k_}", q_["x0"], q_["x1"], q_["y0"], q_["y1"], q_["z"], H + 0.01, mb_)
 # luz: área en el techo + mundo suave
 def rectangulos_de_luz(Q, minimo=2.2, maximo=4):
     """los rectángulos más grandes que caben en la planta: una luz de techo en cada uno (en una habitación en L una sola dejaba el brazo a oscuras)"""
@@ -419,7 +431,7 @@ def rectangulos_de_luz(Q, minimo=2.2, maximo=4):
 for k_, (xa, xb, ya, yb) in enumerate(rectangulos_de_luz(PLANTA)):
     luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (xb - xa) * 0.6; luz.size_y = (yb - ya) * 0.6
     luz.energy = 6 * (xb - xa) * (yb - ya); luz.color = (1, 0.985, 0.965) if CASA else (1, 0.96, 0.9)   # (los colores ya vienen de las fotos, con su luz: una luz cálida los teñía dos veces)
-    lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, H - 0.02); lo.visible_glossy = not CASA      # (24 dic) es la luz que rebota por toda la casa: en una mesa de cristal se veía como un rectángulo blanco en el techo
+    lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, alto_en((xa + xb) / 2, (ya + yb) / 2) - 0.02); lo.visible_glossy = not CASA      # (24 dic) es la luz que rebota por toda la casa: en una mesa de cristal se veía como un rectángulo blanco en el techo
     if CASA:                                                                  # relleno suave a media altura, sin sombras: en una casa la luz rebota por todas partes y debajo de una encimera no está negro
         rl = bpy.data.lights.new("relleno", "POINT"); rl.energy = 1.5 * (xb - xa) * (yb - ya); rl.shadow_soft_size = 0.8; rl.use_shadow = False
         try: rl.cycles.cast_shadow = False
@@ -553,14 +565,14 @@ def plantilla(o):
     PRO = {"silla": lambda: silla_pro(o, ex, ey, z0, z1), "mesa": lambda: mesa_pro(o, ex, ey, z0, z1), "mesita": lambda: mesa_pro(o, ex, ey, z0, z1),
            "sofa": lambda: sofa_pro(o, ex, ey, z0, z1), "sillon": lambda: sofa_pro(o, ex, ey, z0, z1),
            "escalera": lambda: escalera_segun(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_segun(o, ex, ey, z0, z1),
-           "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, H), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
+           "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
            "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
     if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35:   # balda colgada: tabla fina, no un bloque
         PRO["estanteria"] = lambda: estante_pro(o, ex, ey, z0, z1)
     if CASA:   # (23 dic) modelos_casa.py
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
         fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
-        PRO.update(lampara_techo=lambda: lampara_techo_segun(o, ex, ey, z0, z1, H), lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
+        PRO.update(lampara_techo=lambda: lampara_techo_segun(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_pro), lavabo=fr_(lavabo_pro), banera=fr_(banera_pro), alfombra=fr_(alfombra_segun if o.get("clase") else alfombra_pro))
         if o.get("opaca") and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)

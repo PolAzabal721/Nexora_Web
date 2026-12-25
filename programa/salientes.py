@@ -12,6 +12,10 @@ QUE = {"mueble": ["a tall built-in kitchen cabinet", "a built-in wardrobe with d
        "puerta": ["a closed interior door", "an open door", "a doorway"], "ventana": ["a window", "a radiator under a window"], "otro": ["a mirror on a wall", "a tiled shower wall", "a staircase", "a brick wall"]}
 
 
+QUE2 = {"armario": ["a wardrobe", "a built-in closet with doors", "a tall kitchen cabinet", "a pantry cupboard"], "puerta": ["an interior door of a room", "a glazed door with glass panes", "an open door leaf", "a doorway to another room"],
+        "pared": ["a plain wall", "a wall corner", "a chimney breast"], "otro": ["a window", "a curtain", "a mirror"]}
+
+
 def _e(w): a, b = np.array(w["a"], float), np.array(w["b"], float); L = float(np.hypot(*(b - a))); return (b - a) / max(1e-9, L), L
 
 
@@ -119,9 +123,20 @@ def que_es(cams, X, W, s, u0, u1, H):
     import plantas, verificador
     f = W[s["frente"]]; e, L = _e(f); n = np.array([e[1], -e[0]]); im, cob = g.textura_nitida(cams, np.array([*(np.array(f["a"], float) + e * u0), 0.0]), np.array([*e, 0.0]), np.array([0, 0, 1.0]), u1 - u0, min(H, 2.4), normal=np.array([*n, 0.0]), px_m=150, max_cams=8)
     F = [q[0] for q in verificador.recortes(cams, dict(caja=caja_de(W, s, u0, u1)), X, n=5, sin_puntos=True)]; M = verificador._siglip(); N = [plantas._notas(M, [q], QUE) for q in ([Image.fromarray(im)] if cob > 0.5 else []) + F]
-    if not N: return 0.0, "no se ve", None, cob
+    if not N: return 0.0, "no se ve", None, cob, None
     p = [d["mueble"] + 0.8 * d["puerta"] for d in N]; fo = sorted(p[1:] if cob > 0.5 else p)[::-1][:2]; fr = p[0] if cob > 0.5 else None; P = float(np.mean([fr, *fo])) if fr is not None else 0.9 * float(np.mean(fo))
-    d = N[0]; return P, ", ".join(f"{k} {v:.2f}" for k, v in sorted(d.items(), key=lambda q: -q[1])[:2]) + (" de frente" if cob > 0.5 else "") + "; en las fotos " + " ".join(f"{q:.2f}" for q in fo), im if cob > 0.5 else None, cob
+    d = N[0]; return P, ", ".join(f"{k} {v:.2f}" for k, v in sorted(d.items(), key=lambda q: -q[1])[:2]) + (" de frente" if cob > 0.5 else "") + "; en las fotos " + " ".join(f"{q:.2f}" for q in fo), im if cob > 0.5 else None, cob, plantas._notas(M, F, QUE2) if F else None
+
+
+def costados(X, W, s):
+    """(25 dic) cuánto se ve de los lados del saliente. Un trozo de muro los tiene; la hoja de una puerta abierta es solo una lámina: por detrás no hay nada → la parte vista del mejor de los dos"""
+    me = 0.0
+    for k in range(s["k"]):
+        j = (s["i"] + k) % len(W)
+        if j == s["frente"]: continue
+        w = W[j]; e, L = _e(w); q = X[:, :2] - np.array(w["a"], float); u, d = q @ e, q @ np.array([e[1], -e[0]]); m = (np.abs(d) < 0.04) & (u > 0.04) & (u < L - 0.04) & (X[:, 2] > 0.3) & (X[:, 2] < 2.0); nu = max(1, int(round((L - 0.08) / 0.1)))
+        me = max(me, len(np.unique(np.minimum(((u[m] - 0.04) / 0.1).astype(int), nu - 1) * 100 + ((X[m, 2] - 0.3) / 0.1).astype(int))) / (nu * 17))
+    return me
 
 
 def por_sus_puertas(im, ancho, detectar):
@@ -137,8 +152,12 @@ def tratar(t, W, objs, cams, X, H, detectar=None):
     for _ in range(4):
         S = [s for s in buscar(W) if tuple(np.round(W[s["frente"]]["a"], 2)) not in hechos]
         if not S: break
-        s = S[0]; hechos.add(tuple(np.round(W[s["frente"]]["a"], 2))); f = W[s["frente"]]; e, L = _e(f); u0, u1, col = trozo_de_mueble(cams, W, s); p, d, im, cob = que_es(cams, X, W, s, u0, u1, H); inf = f"saliente de {L:.2f} × {s['fondo']:.2f} m en {f['nombre']}: {p:.2f} de que sea un mueble ({d})"
+        s = S[0]; hechos.add(tuple(np.round(W[s["frente"]]["a"], 2))); f = W[s["frente"]]; e, L = _e(f); u0, u1, col = trozo_de_mueble(cams, W, s); p, d, im, cob, D2 = que_es(cams, X, W, s, u0, u1, H); inf = f"saliente de {L:.2f} × {s['fondo']:.2f} m en {f['nombre']}: {p:.2f} de que sea un mueble ({d})"
         b = caja_de(W, s, u0, u1); c = np.array([b["cx"], b["cy"]]); ya = [o for o in objs if o["tipo"] in ("armario", "electrodomestico", "estanteria", "mueble_bajo") and o["caja"]["z1"] > 1.45 and g_dentro(c, o["caja"], 0.1) and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.7 * max(b["sx"], b["sy"])]
+        if p >= (0.45 if ya else 0.60) and not ya and D2 and (D2["puerta"] > 0.7 and D2["armario"] < 0.25 or D2["otro"] > 0.5 and D2["armario"] < 0.35):      # (25 dic) la puerta de la habitación, abierta contra la pared, salía como un armario
+            c_ = costados(X, W, s); hoja = D2["puerta"] > 0.7 and c_ < 0.25; t.log(inf + f"; pero de cerca es {'una puerta' if D2['puerta'] > 0.7 else 'una ventana, una cortina o un espejo'} ({max(D2['puerta'], D2['otro']):.2f}; costados vistos {c_:.2f}) → " + ("la hoja de una puerta abierta: la pared pasa por detrás" if hoja else "pared"))
+            if hoja: W = quitar(W, s)
+            continue
         if p < (0.45 if ya else 0.60): t.log(inf + " → pared"); continue
         q = por_sus_puertas(im, u1 - u0, detectar) if im is not None and detectar else None
         if q and q[1] - q[0] < 0.88 * (u1 - u0): u0, u1 = u0 + (q[0] if q[0] > 0.08 else 0.0), u0 + (q[1] if q[1] < u1 - u0 - 0.08 else u1 - u0); b = caja_de(W, s, u0, u1)

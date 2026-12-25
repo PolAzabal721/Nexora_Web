@@ -108,6 +108,8 @@ def ver(c, S, detectar, ocupado=lambda p: False):
         if S[i]["de"] == "suelo" and (al < EN_SUELO.get(q[0], 9) or ocupado(pc)): continue
         lu, lv = local(S[i], pc); z_ = im[int(a[1]):int(a[3]) + 1, int(a[0]):int(a[2]) + 1]; yaw = math.atan2(n[1], n[0]) + math.pi / 2                       # el frente (−y propio) mira a quien hace la foto
         R.append(dict(tipo=q[0], apoyo=i, u=float(lu), v=float(lv), an=float(an), al=float(al), fo=float(fo), voto=float(s), mira=float(yaw), color=[int(x) for x in np.clip(np.array(color_de(im, a)) * ga, 0, 255)], foto=np.clip(z_ * ga, 0, 255).astype(np.uint8), lado=min(an_, al_)))
+        if q[0] == "jarron":                                                  # (25 dic) el recuadro coge solo el jarrón: las flores están por encima, y a los lados
+            xa, xb, ya = max(0, int(a[0] - 0.9 * an_)), min(W, int(a[2] + 0.9 * an_) + 1), max(0, int(a[1] - 1.9 * al_)); R[-1]["alta"] = np.clip(im[ya:int(a[3]) + 1, xa:xb] * ga, 0, 255).astype(np.uint8); R[-1]["px_m"] = float(c.fx / zc)
         if q[0] == "planta":                                                  # la maceta es lo de abajo
             z2 = im[int(a[3] - .2 * al_):int(a[3] - .04 * al_), int(cen[0] - .12 * an_):int(cen[0] + .12 * an_) + 1].reshape(-1, 3); R[-1]["maceta"] = [int(x) for x in np.clip(np.median(z2, 0) * ga, 0, 255)] if len(z2) else None
     PL = [q for q in R if q["tipo"] == "planta"]; fu = []
@@ -148,6 +150,34 @@ def juntar(T, minimo=2, claro=0.46):
         t = {}
         for x in r: t[x["tipo"]] = t.get(x["tipo"], 0) + x["voto"]
         k = max(t, key=t.get); m = max((x for x in r if x["tipo"] == k), key=lambda x: x["voto"] * min(1.0, x["lado"] / 60)); f = lambda n: float(np.median([x[n] for x in r if x["tipo"] == k])); out.append(dict(m, tipo=k, u=f("u"), v=f("v"), an=f("an"), al=f("al"), fo=f("fo"), veces=len(r), voto=max(x["voto"] for x in r), fotos=[x["foto"] for x in sorted((x for x in r if x["tipo"] == k), key=lambda x: -x["voto"] * min(1.0, x["lado"] / 120))][:5]))
+    return out
+
+
+def sin_macetas_sueltas(C, suelo):
+    """(24 dic) en el suelo, un jarrón del mismo color que la maceta de la planta de al lado es esa maceta, vista en otra foto: salían dos"""
+    f = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c))); P = [q for q in C if q["tipo"] == "planta" and q["apoyo"] == suelo and q.get("maceta")]
+    return [q for q in C if not (q["tipo"] == "jarron" and q["apoyo"] == suelo and any(math.hypot(p["u"] - q["u"], p["v"] - q["v"]) < 0.35 + 0.35 * p["an"] and np.abs(f(p["maceta"]) - f(q["color"])).max() < 0.05 and 0.6 < (sum(p["maceta"]) + 1) / (sum(q["color"]) + 1) < 1.7 for p in P))]
+
+
+UNICOS = {"microondas", "tostadora", "cafetera", "hervidor", "impresora"}
+
+
+def ramo(q, detectar):
+    """(25 dic) lo que sale del jarrón: cuánto mide de alto (desde donde se apoya) y de ancho → (alto, ancho) en metros"""
+    f, px = q["alta"], q["px_m"]; h, w = f.shape[:2]; D = [d for d in detectar(Image.fromarray(np.ascontiguousarray(f)), ("bouquet of flowers. flowers. dried branches.",)) if d[1] > 0.28]
+    if not D: return 1.9 * q["al"], 1.7 * q["an"]
+    d = max(D, key=lambda d: d[1] * math.sqrt((d[3] - d[2]) * (d[5] - d[4]))); return float(np.clip(d[5] * h / px, 1.25 * q["al"], 3.2 * q["al"])), float(np.clip((d[3] - d[2]) * w / px, q["an"], 4.0 * q["an"]))
+
+
+def sin_repetir(C, S):
+    """(24 dic) el mismo microondas visto desde dos sitios caía en dos encimeras distintas, y la tostadora a un palmo de sí misma: salían dos. De esos aparatos hay uno; de lo demás, la misma cosa en dos muebles si se pisan"""
+    out = []; suelo = [s["de"] == "suelo" for s in S]
+    for q in sorted(C, key=lambda q: (-q["veces"], -q["voto"])):
+        s = S[q["apoyo"]]; c, k = math.cos(s["yaw"]), math.sin(s["yaw"]); q["_m"] = (s["cx"] + c * q["u"] - k * q["v"], s["cy"] + k * q["u"] + c * q["v"], s["z"])
+        p = next((p for p in out if familia(p["tipo"], q["tipo"]) and not suelo[p["apoyo"]] and not suelo[q["apoyo"]] and abs(p["_m"][2] - q["_m"][2]) < 0.15 and (d := math.hypot(p["_m"][0] - q["_m"][0], p["_m"][1] - q["_m"][1])) < (0.8 if p["tipo"] == q["tipo"] and q["tipo"] in UNICOS else 0.4 * (p["an"] + q["an"]) if p["apoyo"] != q["apoyo"] and q["tipo"] != "marco" else 0)), None)
+        if p is None: out.append(q)
+        else: p["veces"] += q["veces"]; p["fotos"] = (p.get("fotos") or [p["foto"]]) + (q.get("fotos") or [q["foto"]])
+    for q in out: q.pop("_m", None)
     return out
 
 
@@ -197,7 +227,7 @@ def poner(t, esc, cams, detectar):
             if me is None: continue
             z, a, e, n_, x = me; p = a + e * x + n_ * (0.05 + 0.07 * q["al"]); d["u"], d["v"] = (float(k_) for k_ in local(S[su], p)); d["mira"] = math.atan2(n_[1], n_[0]) + math.pi / 2; d["fijo"] = True
         bien = [z for z in bien if not (z["apoyo"] == su and z["tipo"] == q["tipo"] and math.hypot(z["u"] - d["u"], z["v"] - d["v"]) < 0.5)] + [d]
-    bien = colocar(bien, S); esc["cosas"] = []
+    bien = colocar(sin_repetir(sin_macetas_sueltas(bien, su), S), S); esc["cosas"] = []
     for n, q in enumerate(bien):
         s = S[q["apoyo"]]; c, k = math.cos(s["yaw"]), math.sin(s["yaw"]); rel = (q["mira"] - s["yaw"]) % (2 * math.pi); yaw = s["yaw"] + round(rel / (math.pi / 2)) * math.pi / 2 if q["tipo"] in ("microondas", "cafetera", "impresora", "monitor", "altavoz", "teclado", "libros", "tostadora") else q["mira"]
         d = dict(tipo=q["tipo"], x=round(s["cx"] + c * q["u"] - k * q["v"], 3), y=round(s["cy"] + k * q["u"] + c * q["v"], 3), z=round(s["z"], 3), an=round(q["an"], 3), al=round(q["al"], 3), fo=round(q["fo"], 3), yaw=round(float(yaw), 3), color=q["color"], de=s["de"], veces=q["veces"], voto=round(q["voto"], 2))
@@ -206,7 +236,8 @@ def poner(t, esc, cams, detectar):
         if q["tipo"] in ("planta", "jarron") and CFG.get("especies", True):    # (24 dic) qué planta es: una yuca, un ficus y una orquídea no se parecen en nada
             try:
                 import plantas
-                r_ = plantas.reconocer(q.get("fotos") or [q["foto"]]) if q["tipo"] == "planta" else plantas.en_jarron(q.get("fotos") or [q["foto"]])
+                r_ = plantas.reconocer(q.get("fotos") or [q["foto"]]) if q["tipo"] == "planta" else plantas.en_jarron([q["alta"]] if q.get("alta") is not None else q.get("fotos") or [q["foto"]])
+                if r_ and q["tipo"] == "jarron" and q.get("alta") is not None: d["an_maceta"], d["al_maceta"] = d["an"], d["al"]; d["al"], d["an"] = (round(v_, 3) for v_ in ramo(q, detectar))
                 if r_:
                     d["especie"], d["recipiente"] = r_["especie"], r_["recipiente"]
                     if q["tipo"] == "jarron": d["tipo"], d["maceta"] = "planta", d["color"]

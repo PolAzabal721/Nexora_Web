@@ -508,7 +508,7 @@ def ejecutar(t):
     for o in ino_:
         b_ = medida_sanitario("inodoro", o["caja"], med["caja"]); o.pop("era_silla")
         if b_ is None or not CFG.get("sanitarios", True) or any(q["tipo"] == "inodoro" and np.hypot(q["caja"]["cx"] - b_["cx"], q["caja"]["cy"] - b_["cy"]) < 0.8 for q in objetos): continue
-        o.update(caja=b_, nombre=NOMBRE_ES["inodoro"]); objetos.append(o)
+        mi_ = rumbo_inodoro(X[np.array(o["idx"], int)]) if o.get("idx") is not None and len(o["idx"]) else None; o.update(caja=b_, nombre=NOMBRE_ES["inodoro"], **(dict(mira=mi_) if mi_ else {})); objetos.append(o)
     np.savez_compressed(t.ruta("objetos_idx.npz"), **{str(o["id"]): np.array(o.pop("idx"), np.int32) for o in objetos})
     if CFG.get("sin_puntos", True) and hay_propio:                           # (23 dic noche) mesas de cristal: se ven en las fotos pero no dejan puntos
         try:
@@ -1111,7 +1111,8 @@ def medida_sanitario(tipo, b, B):
     if not (lim[0] <= larg <= lim[1] and lim[2] <= alto <= lim[3]): return None
     b = dict(b); d = {"x0": b["cx"] - B["x0"], "x1": B["x1"] - b["cx"], "y0": b["cy"] - B["y0"], "y1": B["y1"] - b["cy"]}; l = min(d, key=d.get)
     if tipo == "inodoro":   # fondo 0,68 desde la pared si la tiene detrás; ancho 0,38
-        if d[l] > 0.75: return None
+        if d[l] > 0.75:                                                       # (25 dic) la caja de la casa no es su pared (un baño que se ve con el pasillo): se deja donde está y se arrima a la suya cuando se conozca la planta
+            b.update(sx=0.38, sy=0.68, z0=0.0, z1=float(np.clip(alto, 0.72, 0.9)), suelto=True); return b
         sg = 1 if l.endswith("0") else -1
         if l[0] == "x": b.update(cx=B[l] + sg * 0.345, sx=0.68, sy=0.38)
         else: b.update(cy=B[l] + sg * 0.345, sx=0.38, sy=0.68)
@@ -1121,6 +1122,33 @@ def medida_sanitario(tipo, b, B):
         b.update(yaw=0.0, sx=L_ if sx >= sy else A_, sy=A_ if sx >= sy else L_, z0=0.0, z1=float(np.clip(alto, 0.5, 0.62)))
         for e, k in (("x", "cx"), ("y", "cy")): h = b["s" + e] / 2; b[k] = float(np.clip(b[k], B[e + "0"] + h, max(B[e + "0"] + h, B[e + "1"] - h)))
     return b
+
+
+def rumbo_inodoro(P):
+    """hacia dónde mira: de la cisterna (lo alto) a la taza (lo bajo) → [x, y] unitario, o None si no se ve una de las dos"""
+    a, b = P[(P[:, 2] > 0.52) & (P[:, 2] < 0.95)], P[(P[:, 2] > 0.15) & (P[:, 2] < 0.45)]
+    if min(len(a), len(b)) < 40: return None
+    v = np.median(b[:, :2], 0) - np.median(a[:, :2], 0); n = float(np.hypot(*v)); return [float(v[0] / n), float(v[1] / n)] if n > 0.10 else None
+
+
+def arrimar_inodoros(t, objs, muros):
+    """(25 dic) con la planta de verdad: la cisterna, contra la pared que tiene detrás; el que no tiene ninguna cerca no es un inodoro. muros: [[xa, ya, xb, yb]] en sentido horario → los muebles que quedan"""
+    fuera = []
+    for o in objs:
+        if o["tipo"] != "inodoro" or not (o["caja"].get("suelto") or o.get("mira")): continue
+        b = o["caja"]; c = np.array([b["cx"], b["cy"]]); v = np.array(o["mira"]) if o.get("mira") else None; me = None
+        for xa, ya, xb, yb in muros:
+            a = np.array([xa, ya], float); e = np.array([xb, yb], float) - a; L = float(np.hypot(*e))
+            if L < 0.3: continue
+            e = e / L; n = np.array([e[1], -e[0]]); d, u = float((c - a) @ n), float((c - a) @ e)
+            if not -0.1 < u < L + 0.1 or not -0.15 < d < 0.95: continue
+            k = d + (0.6 * (1 - float(v @ n)) if v is not None else 0.0)       # cerca, y mirando hacia dentro de la habitación
+            if me is None or k < me[0]: me = (k, a, e, n, u, L, d)
+        b.pop("suelto", None)
+        if me is None: fuera.append(o); t.log("inodoro en medio de la nada: fuera"); continue
+        _, a, e, n, u, L, d = me; u = float(np.clip(u, min(0.24, L / 2), max(L - 0.24, L / 2))); p = a + e * u + n * 0.345; b.update(cx=float(p[0]), cy=float(p[1]), sx=0.38, sy=0.68, yaw=float(np.arctan2(e[1], e[0])))
+        o["frente"] = "y0"; t.log(f"inodoro contra su pared, a {d:.2f} m")
+    return [o for o in objs if not any(o is f for f in fuera)]
 
 
 def sanitarios(t, insts, objetos, sub, X, C, med, f_voto, cams):
@@ -1133,8 +1161,8 @@ def sanitarios(t, insts, objetos, sub, X, C, med, f_voto, cams):
         if len(I) < 150: continue
         tp = ins["tipo"]; b = medida_sanitario(tp, obb_xy(X[I]), B)
         if b is None or any(o["tipo"] == tp and np.hypot(o["caja"]["cx"] - b["cx"], o["caja"]["cy"] - b["cy"]) < 0.6 for o in nuevos): continue
-        lum = C[I].astype(float).mean(1); o = dict(id=0, tipo=tp, nombre=NOMBRE_ES[tp], fuentes=["propio"], confianza=round(ins["tipos"][tp] / ins["n"], 2) if tp in ins["tipos"] else 0.4, detecciones=ins["n"], votos_tipo={},
-                 puntos=int(len(I)), caja=b, color=[int(v) for v in np.median(C[I][lum >= np.percentile(lum, 50)], 0)], idx=I.tolist())
+        lum = C[I].astype(float).mean(1); mi_ = rumbo_inodoro(X[I]) if tp == "inodoro" else None; o = dict(id=0, tipo=tp, nombre=NOMBRE_ES[tp], fuentes=["propio"], confianza=round(ins["tipos"][tp] / ins["n"], 2) if tp in ins["tipos"] else 0.4, detecciones=ins["n"], votos_tipo={},
+                 puntos=int(len(I)), caja=b, color=[int(v) for v in np.median(C[I][lum >= np.percentile(lum, 50)], 0)], idx=I.tolist(), **(dict(mira=mi_) if mi_ else {}))
         if tp == "lavabo":
             for q in objetos:
                 if q["tipo"] in ("mueble_bajo", "armario", "mesa", "mesita") and _cubre(b, q["caja"]) > 0.5 and abs(q["caja"]["z1"] - b["z1"]) < 0.35:

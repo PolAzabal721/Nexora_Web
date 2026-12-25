@@ -186,6 +186,15 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **24 dic, 23:15 — suelos de tablas, chimeneas, paredes empujadas por un sofá y macetas dobles.**
+  - **`tablas.py`: el ancho de la tabla de verdad.** El suelo salía con la madera del catálogo más parecida pero con sus tablas, más finas o más anchas. Se endereza el suelo, se mide cada cuánto se repiten las juntas y se pinta a esa medida, con el tono de cada tabla medido y sus juntas
+    en su sitio (44358498: 24,1 cm, casa junta a junta con la foto). Si la medida no destaca, se deja la del catálogo (44358693). Contra 19 maderas de ancho conocido, 16 bien.
+  - **`chimeneas.py` y `modelos_chimeneas.py`: chimenea de obra.** Hueco de verdad en la pared, su fondo, la viga de madera, el ladrillo (con su dibujo si se ve) y la estufa de hierro de dentro. Antes era una caja con la foto pegada.
+  - **Una pared empujada por un sofá mal medido** (`habitacion.tras_la_pared`, `cortar_por_la_pared`): la chaise de 44358498 se había medido de 2,13 m y atravesaba la pared; la pared se apartaba y salía un entrante que no existe (y el radiador, la mitad de largo). Ahora el sofá, la cama, la
+    mesa que atraviesa la pared que se ve por encima y a sus dos lados se corta por ella. Contra Apple: en 48 casas, los siete casos de sofá, cama y mesa mejoran; con armarios empeora (lo de encima es el armario alto), así que a esos no se les toca.
+  - **La maceta salía dos veces** (`cosas.sin_macetas_sueltas`): la planta con su maceta y, al lado, un «jarrón» del mismo color que era la misma maceta desde otra foto.
+  - **Revisor con las cajas levantadas (48 casas, por turnos)**: 71,8 → 75,2 con tres preguntas. Ojo: en las 7 casas que el detector no había visto al aprender no mejora (66,9 → 62,5-64,6) y son muy pocas para decidir. No se enciende hasta tener muchas más de esas. Descartado: solo dentro de la
+    planta, mismo peso por casa, árboles al azar y mezcla de modelos (de −0,7 a 0).
 - **24 dic, 22:45 — lo que enseñó el dibujo entero de 44358498 (foto, antes y ahora enviados a Pol).**
   - **La tapa negra de la isla salía blanca** (`blancos.tapa_contra_frente`, `tapa_oscura`): al pintar de claro un mueble se pintaba también su tapa «gris a la sombra». Ahora se compara la tapa con el frente en las mismas fotos: la blanca a la sombra baila mucho de una foto a
     otra (0,49 a 1,13), la negra sale siempre igual (0,26 a 0,31). Y `cocina.islas` mira los puntos de la nube cuando la tapa apenas se ve desde arriba: la isla de detrás de la mesa ya es isla, con la encimera de la cocina.

@@ -39,7 +39,26 @@ def medir(w, v, X, N, objs=()):
     u0, u1 = 0.0 if u0 < 0.3 else u0, L if u1 > L - 0.3 else u1; return dict(u0=round(u0, 3), u1=round(u1, 3), fondo=round(F, 3), alto=round(zs, 3))
 
 
-def poner(t, esc, X, N):
+QUE = {"radiador": ["a white radiator under a window", "a column radiator", "a panel radiator on the wall"], "murete": ["a low wall under a window with a window sill", "a painted wall below a window"],
+       "mueble": ["a low cabinet under a window", "a sofa", "a chair", "a table with a tablecloth", "a radiator cover"], "cortina": ["a curtain"]}
+
+
+def de_verdad(cams, w, q, notas=None):
+    """(25 dic) un radiador, su cubierta o un mueble debajo de la ventana también son un plano adelantado con su repisa: se endereza ese frente y se mira qué es → probabilidad de que sea un murete, o None si no se ve"""
+    import geometria as g
+    a, e, n, L = _marco(w); la = q["u1"] - q["u0"]; k = max(1, round(la / 1.2)); F = []; o = a + e * q["u0"] + n * q["fondo"]
+    for r in range(k):
+        im, c = g.textura_nitida(cams, np.array([*(o + e * la / k * r), 0.0]), np.array([*e, 0.0]), np.array([0, 0, 1.0]), la / k, q["alto"] + 0.12, normal=np.array([*n, 0.0]), px_m=260, max_cams=6)
+        if c > 0.4: F.append(im)
+    if not F: return None
+    if notas is None:
+        import plantas, verificador
+        from PIL import Image
+        M = verificador._siglip(); notas = lambda L: plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z)) for z in L], QUE)
+    return float(notas(F)["murete"])
+
+
+def poner(t, esc, X, N, cams=None):
     n = 0
     for w in esc["paredes"]:
         w.pop("muretes", None); R = []
@@ -47,6 +66,8 @@ def poner(t, esc, X, N):
         for v in w.get("ventanas") or []:
             r = medir(w, v, X, N, esc["objetos"])
             if not r: continue
+            p = de_verdad(cams, w, r) if cams else None
+            if p is not None and p < 0.4: t.log(f"debajo de la ventana en {w['nombre']} no hay un murete, es otra cosa ({p:.2f}): {r['u1'] - r['u0']:.2f} × {r['alto']:.2f} m"); continue
             q = next((q for q in R if r["u0"] < q["u1"] + 0.3 and r["u1"] > q["u0"] - 0.3 and abs(q["fondo"] - r["fondo"]) < 0.12 and abs(q["alto"] - r["alto"]) < 0.12), None)
             if q: q.update(u0=min(q["u0"], r["u0"]), u1=max(q["u1"], r["u1"]))
             else: R.append(r)

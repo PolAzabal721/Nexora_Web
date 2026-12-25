@@ -142,6 +142,9 @@ def a_juego(objs):
         ok = [np.abs(f(c) - f(m)).max() < 0.30 and 0.45 < (c.sum() + 30) / (m.sum() + 30) < 2.2 for c in A]
         if sum(ok) < 2: continue
         L = [o for o, k in zip(C, ok) if k]; m = np.median([o["color"][:3] for o in L], 0)
+        if len(L) >= 3 and len(L) >= 0.6 * len(C):                            # (25 dic) la única de la que no se vio el asiento salía con el color de su madera: naranja entre siete beis
+            mad = lambda c: c[0] > c[1] > c[2] and c[0] - c[2] > 0.5 * c[0] and 0.2 < (c[1] - c[2]) / max(1.0, c[0] - c[2]) < 0.75
+            if not mad(m): L += [o for o, k in zip(C, ok) if not k and mad(o["color"][:3])]
         for o in L: n += o["color"][:3] != [int(v) for v in m]; o["color"] = [int(v) for v in m]
         for c in ("material", "patas_que", "tapizada", "sin_brazos"):
             V = [o.get(c) for o in L]; v = max(set(V), key=lambda x: (V.count(x), x is not None))

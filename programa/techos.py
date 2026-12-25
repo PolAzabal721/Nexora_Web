@@ -4,6 +4,7 @@ vale si está pegada al techo."""
 import math, os
 import numpy as np
 from PIL import Image
+import techos_bajos
 import verificador as ve
 from cojines import desgirar
 from comun import CFG
@@ -55,7 +56,7 @@ def mirar(c, detectar, H):
     c.libre(); return R
 
 
-def cruzar(L, B, H):
+def cruzar(L, B, H, alto=None):
     """junta las miradas que se cruzan en el mismo punto → [(punto, [miradas])]; las que quedan sueltas, contra el techo"""
     L = list(L); fin = []
     def dist(q, p): v = p - q["c"]; t = max(0.05, float(v @ q["d"])); return float(np.linalg.norm(v - q["d"] * t)), t
@@ -100,6 +101,7 @@ def cruzar(L, B, H):
     for q in sorted(L, key=lambda q: -q["voto"]):                             # una sola mirada: solo pegada al techo, muy clara y con la distancia medida de acuerdo
         if q["voto"] < 0.5 or q["corta"] or q["d"][2] < 0.12: continue
         t = (H - 0.05 - q["c"][2]) / q["d"][2]; p = q["c"] + q["d"] * t
+        if alto is not None and (z_ := alto(p[0], p[1])) < H - 0.05: t = (z_ - 0.05 - q["c"][2]) / q["d"][2]; p = q["c"] + q["d"] * t      # (25 dic) el techo de la cocina suele estar más bajo
         if vale(p) and t < 5 and q["z"] is not None and abs(q["z"] - t) < 0.15 + 0.08 * t and not any(np.linalg.norm(p[:2] - f[0][:2]) < 0.4 for f in fin): fin.append((p, [q]))
     return fin
 
@@ -125,7 +127,9 @@ def poner(t, esc, cams, detectar):
             if len(el) == 3: break
         for i, _ in el: vis.add(i); I.append(i); L += [dict(q, n=len(I) - 1) for q in mirar(cams[i], detectar, H)]
     ya = [o for o in objs if o["tipo"] in ("lampara_techo", "lampara_pie")]; sig = max([o["id"] for o in objs] + [0]) + 1; pu = 0
-    for p, Q in sorted(cruzar(L, B, H), key=lambda q: -sum(x["voto"] for x in q[1])):
+    H0 = H
+    for p, Q in sorted(cruzar(L, B, H, lambda x, y: techos_bajos.alto_en(esc, x, y)), key=lambda q: -sum(x["voto"] for x in q[1])):
+        H = techos_bajos.alto_en(esc, p[0], p[1])                             # el techo que tiene encima
         en = [q for q in Q if not q["corta"]] or Q; T = [float(max(0.3, (p - q["c"]) @ q["d"])) for q in en]; an = float(np.median([q["an"] * t_ for q, t_ in zip(en, T)])); al = float(np.median([max(0.03, (q["al"] * t_ - an * abs(q["d"][2])) / max(0.25, math.sqrt(1 - q["d"][2] ** 2))) for q, t_ in zip(en, T)])); v = max(q["voto"] for q in Q)
         if not 0.06 < an < 1.7 or len(Q) < 2 and v < 0.5 or sum(q["voto"] for q in Q) < 0.75: continue
         if any(math.hypot(o["caja"]["cx"] - p[0], o["caja"]["cy"] - p[1]) < max(0.45, 0.5 * an + 0.25) and (o["tipo"] == "lampara_techo" or p[2] - al / 2 < o["caja"]["z1"] + 0.15) for o in ya): continue
