@@ -138,3 +138,26 @@ def silla_barra(o, ex, ey, z0, z1):
 
 
 SILLAS.update(barra=silla_barra)
+
+
+def silla_tubo(o, ex, ey, z0, z1):
+    """(25 dic) la de colegio, de oficina antigua o apilable: armazón de tubo de hierro (verde, gris, negro o cromado) con el asiento y el respaldo de contrachapado, cada uno en su plancha curvada"""
+    nm = f"obj{o['id']}"; ch = o["color"] if es_madera(o["color"]) else (214, 174, 122); MA = acabado(nm + "_chapa", ch, rough=0.32); c = o.get("color_patas") or (92, 96, 98); TU = metal_silla(o, nm) if o.get("patas_que") in ("metal", "negras") else mat(nm + "_tubo", c, rough=0.42, coat=0.35)
+    w, f = min(0.205, max(0.175, ex - 0.015)), min(0.215, max(0.185, ey)); hs = z0 + 0.45; z1 = min(z0 + 0.88, max(z1, z0 + 0.74)); r = 0.0105; x = w - 0.008; ya = f + 0.055; P = []
+    inc = (ya - (f - 0.045)) / max(0.1, z1 - hs)                              # el respaldo se echa un poco atrás
+    for sx in (-1, 1):                                                        # pata de delante, larguero bajo el asiento y montante del respaldo: el mismo tubo
+        P.append(_tubo(nm + "_tubo", _doblado([(sx * (x + 0.012), -f - 0.012, z0 + 0.004), (sx * x, -f + 0.03, hs - 0.020), (sx * x, f - 0.045, hs - 0.020), (sx * x, ya, z1 - 0.025)], 0.035), r, TU, cerrado=False, seg=14))
+        P.append(_tubo(nm + "_tubo", _doblado([(sx * x, f - 0.10, hs - 0.024), (sx * (x + 0.012), f + 0.075, z0 + 0.004)], 0.01), r, TU, cerrado=False, seg=14))
+        for y in (-f - 0.012, f + 0.075): P.append(cil(nm + "_taco", (sx * (x + 0.012), y, z0), (sx * (x + 0.012), y, z0 + 0.022), 0.0135, mat("goma", (28, 28, 29), rough=0.8), seg=14))
+    for y, z in ((-f + 0.05, hs - 0.024), (f - 0.07, hs - 0.024)): P.append(cil(nm + "_travesano", (-x, y, z), (x, y, z), r * 0.9, TU, seg=12))
+    def asiento(u, v):
+        y = -f + 0.004 + 2 * (f - 0.012) * v; k = abs(u); an = w * (1.02 - 0.05 * v - 0.10 * max(0.0, abs(v - 0.5) - 0.40) * 6 * k ** 6); return Vector((u * an, y, hs + 0.004 - 0.010 * (1 - k ** 2) * math.sin(math.pi * min(1, v * 1.15)) - 0.016 * max(0.0, 0.16 - v) / 0.16 * (1 if v < 0.16 else 0) + 0.010 * max(0.0, v - 0.80) / 0.20))
+    def respaldo(u, v):
+        z = z1 - 0.185 + 0.185 * v; k = abs(u); y = f - 0.045 + inc * (z - hs) + 0.012 - 0.026 * (1 - k ** 2) * -1 - 0.030; an = w * (0.985 - 0.06 * max(0.0, abs(v - 0.5) - 0.36) * 7 * k ** 5); return Vector((u * an, y, z))
+    P += [lamina(nm + "_asiento", asiento, 14, 14, lambda u, v: 0.011, MA, sub=2, fino=0.8), lamina(nm + "_respaldo", respaldo, 14, 10, lambda u, v: 0.010, MA, sub=2, fino=0.8)]
+    for sx in (-1, 1):
+        for z in (z1 - 0.055, z1 - 0.135): P.append(cil(nm + "_remache", (sx * (x - 0.004), f - 0.045 + inc * (z - hs) - 0.026, z), (sx * (x - 0.004), f - 0.045 + inc * (z - hs) + 0.004, z), 0.006, mat("remache", (188, 188, 190), metal=1.0, rough=0.3), seg=12))
+    return P
+
+
+SILLAS.update(tubo=silla_tubo)

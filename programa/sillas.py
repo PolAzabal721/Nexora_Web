@@ -11,7 +11,8 @@ QUE = {
     "tapizada": ["a wooden dining chair with a padded seat and padded back", "a dining chair with a wooden frame and an upholstered seat"],
     "alta": ["a fully upholstered dining chair with a tall straight back and four square wooden legs", "a high-back parsons chair with wooden legs"],
     "patin": ["a cantilever dining chair with a chrome frame", "a leather dining chair on a bent chrome tube base", "a modern high back leather dining chair with a chrome metal foot"],
-    "moderna": ["a modern fabric chair with a curved back and thin metal legs", "a velvet dining chair with black metal legs"], "concha": ["a molded plastic shell chair with wooden legs", "an Eames style plastic chair"],
+    "moderna": ["a modern fabric chair with a curved back and thin metal legs", "a velvet dining chair with black metal legs"], "concha": ["a molded plastic shell chair with wooden legs", "an Eames style plastic chair", "a molded plywood shell chair with thin metal legs", "a leather shell chair with black metal legs"],
+    "tubo": ["a school chair with a metal tube frame and a plywood seat and back", "a stackable chair with metal legs and a wooden seat"],
     "chapa": ["an industrial metal chair", "a Tolix chair"], "oficina": ["an office swivel chair on wheels", "a desk chair with a five-star base and casters"],
     "butaca": ["an upholstered armchair", "a slipper chair or accent chair"], "taburete": ["a backless wooden stool", "a round stool without a backrest"],
     "barra": ["an upholstered bar stool with a backrest on a chrome pedestal", "a swivel bar stool with a round metal base"], "barra_patas": ["a tall bar chair with four legs and a backrest", "a high kitchen counter chair with a footrest"], "mimbre": ["a wicker or rattan chair"]}
@@ -19,6 +20,7 @@ ACOLCHADA = {"lisa": ["a chair with a smooth hard plastic shell"], "capitone": [
 RUEDAS = {"ruedas": ["an office chair with a five-star base on wheels", "a swivel chair with a gas lift and casters"], "patas": ["a chair with four legs in front of a desk", "a folding chair next to a desk", "a dining chair standing at a desk"]}      # al lado de un escritorio cualquier silla parece de oficina: se mira el pie
 ACOLCHADAS = ("butaca", "tapizada", "oficina", "alta", "patin", "moderna", "barra")      # las que van forradas: de piel o de tela
 IGUAL = {"mimbre": "madera"}                                                   # las que no tienen modelo propio se dibujan con el más parecido
+TUBO = {"negras": (["black"], [28, 28, 30]), "grises": (["dark grey", "grey"], [94, 97, 99]), "verdes": (["green"], [44, 92, 68]), "azules": (["blue"], [50, 78, 126]), "rojas": (["red"], [150, 42, 38]), "blancas": (["white"], [232, 231, 228]), "metal": (["chrome", "silver"], [205, 206, 208]), "marrones": (["brown"], [84, 62, 48])}      # el armazón de una silla de colegio
 RARAS = {"chapa": 0.45, "mimbre": 0.7}                                        # hay pocas en las casas: hace falta verlas más claras
 
 
@@ -116,7 +118,7 @@ def poner(t, objs, cams, X):
     except Exception as e: t.log(f"reposapiés y butacas: {e}")
     S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]
     if not S: return
-    R = mirar(t, S, cams, X)
+    R = mirar(t, S, cams, X); FO = {}
     for G in grupos(objs):
         g = [o for o in G if o["id"] in R]
         if not g: continue
@@ -129,8 +131,22 @@ def poner(t, objs, cams, X):
                 if q != k and d[q] > 0.80 and d[k] < 0.05: e = q
             if e in ("barra", "barra_patas"): o["barra"] = "patas" if e == "barra_patas" else "columna"; o["caja"]["z1"] = float(max(o["caja"]["z1"], 0.92)); e = "barra"
             o["estilo"] = IGUAL.get(e, e); o["_silla"] = True; o["_juego"] = G[0]["id"] if e == k and len(G) > 1 else None
+            if e == "tubo": o["_tubo"] = True
             if e == "concha" and o["id"] in R: o["tapizada"] = bool(np.mean([R[p["id"]][1]["capitone"] for p in g]) > 0.6)
         t.log(f"sillas {', '.join(str(o.get('nombre', o['id'])) for o in G)}: {k} ({J[k]:.2f}; cada una: " + " | ".join(", ".join(f"{a} {b:.2f}" for a, b in sorted(D[o['id']].items(), key=lambda z: -z[1])[:3]) for o in g) + ")")
+
+
+def color_del_tubo(t, objs, cams, X):
+    """(25 dic) de qué color es el armazón de las de colegio: un tubo de dos centímetros casi no tiene puntos en la nube, y los que tiene cogen el color del suelo; SigLIP lo dice con una palabra"""
+    import plantas, verificador
+    for o in objs:
+        if o["tipo"] != "silla" or not o.pop("_tubo", None) or o.get("estilo") != "tubo": continue
+        try: F = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=4)]
+        except Exception: F = []
+        if not F: continue
+        d = plantas._notas(verificador._siglip(), F, {k: [f"a school chair with a {c} metal tube frame" for c in v[0]] for k, v in TUBO.items()}); k = max(d, key=d.get)
+        if d[k] < 0.30: continue
+        o["color_patas"] = list(TUBO[k][1]); o["patas_que"] = k if k in ("negras", "blancas", "metal") else None; t.log(f"{o.get('nombre')}: armazón de tubo, {k} ({d[k]:.2f})")
 
 
 def a_juego(objs):

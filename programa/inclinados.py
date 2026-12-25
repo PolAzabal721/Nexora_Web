@@ -6,7 +6,7 @@ from PIL import Image
 from comun import CFG
 
 QUE = {"pupitre": ["an old wooden school desk with a slanted lid", "a small wooden child's desk with a sloping top"], "secreter": ["an antique writing bureau with a slanted drop front above drawers", "a wooden secretary desk with a sloping front"],
-       "mesa": ["a small wooden table with a flat top", "a writing desk with a flat top", "a side table"], "comoda": ["a chest of drawers with a flat top", "a wooden sideboard", "a display cabinet"], "otro": ["a chair", "a sofa", "a cardboard box", "a bookcase", "a kitchen counter"]}
+       "mesa": ["a small wooden table with a flat top", "a writing desk with a flat top", "a side table", "a modern white desk with a drawer", "a desk covered with papers, frames and other things", "a computer desk"], "comoda": ["a chest of drawers with a flat top", "a wooden sideboard", "a display cabinet"], "otro": ["a chair", "a sofa", "a cardboard box", "a bookcase", "a kitchen counter"]}
 
 
 def rampa(X, N, b, gmin=5.0, gmax=68.0, px=0.03, margen=0.10, tol=0.013):

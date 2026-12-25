@@ -101,7 +101,7 @@ def _almohada(n, w, d, h, m, semilla=0):
     return ob
 
 
-def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, semilla=0):
+def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, semilla=0, fijo=()):
     """tela que cae sobre la cama. choque = piezas con las que tropieza; uv(x, y) → coordenadas de la foto (o None)"""
     p_ = 0.035; nx, ny = max(8, int((x1 - x0) / p_)), max(8, int((y1 - y0) / p_)); rnd = random.Random(semilla); vs = []; fs = []
     fx, fy = [rnd.uniform(0, 6.28) for _ in range(4)], [rnd.uniform(0, 6.28) for _ in range(4)]
@@ -121,6 +121,8 @@ def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, s
     c = ob.modifiers.new("tela", "CLOTH"); s = c.settings; s.quality = 7; s.mass = 0.35
     s.tension_stiffness = s.compression_stiffness = 18; s.shear_stiffness = 8; s.bending_stiffness = 1.2; s.air_damping = 2.0
     c.collision_settings.collision_quality = 3; c.collision_settings.distance_min = 0.01; c.collision_settings.use_self_collision = False
+    if fijo:                                                                  # (25 dic) remetida por un lado (hay un brazo): sin sujetarla ahí, lo que cuelga por el otro tiraba de toda la colcha y dejaba el colchón al aire
+        q = [i for i, v in enumerate(vs) if any(abs(v[0] - e) < 0.03 for e in fijo)]; vg = ob.vertex_groups.new(name="remetida"); vg.add(q, 1.0, "REPLACE"); s.vertex_group_mass = "remetida"; s.pin_stiffness = 1.0
     try: _fijar(ob, 70)
     except Exception as e_: print("colcha sin simular", e_)
     for q in topes: bpy.data.objects.remove(q)
@@ -174,7 +176,7 @@ def cama_pro(o, ex, ey, z0, z1):
     if cm: uv = lambda x, y: ((x + W - cm[0]) / cm[2], (y + L - cm[1]) / cm[3])                                          # el trozo limpio, en su sitio y a su tamaño; lo demás, en espejo
     ytop = yc - 0.46 if reales is None else yc - 0.02 if not reales else yc - min(0.62, max(0.42, max((q["u"] + 1) * L for q in reales) + 0.16))   # sin almohadas, la colcha llega arriba
     larga = lambda k: (d.get(k) or {}).get("hasta", 0) > 0.75; q0, q1 = (-W + 0.10 if larga("costado_p") else -W - lado), (W - 0.10 if larga("costado_n") else W + lado)   # con lateral, la colcha se mete por dentro
-    P.append(colcha(nm + "_colcha", q0, q1, yf + 0.012 if ARM and d.get("con_piecero") else yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"]))
+    P.append(colcha(nm + "_colcha", q0, q1, yf + 0.012 if ARM and d.get("con_piecero") else yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"], fijo=tuple(e for e, k in ((q0, "costado_p"), (q1, "costado_n")) if larga(k)) if larga("costado_p") != larga("costado_n") else ()))
     if reales is not None:                                                    # las que hay, donde están; las de delante, de pie y apoyadas en las de atrás
         for j, q in enumerate(reales):
             an = min(0.75, max(0.38, q["w"])); M_ = mat(f"{nm}_almohada_{j}", q["color"], rough=0.92, sheen=0.35, pbr="lino", pbr_tile=0.22, pbr_normal=0.3); de = max(0.0, (q["u"] + 1) * L - 0.36); pie = an < 0.56 and (de > 0 or sum(abs(z["v"] - q["v"]) < 0.3 and z["u"] < q["u"] - 0.05 for z in reales))
@@ -346,6 +348,7 @@ def silla_oficina(o, ex, ey, z0, z1):
     """giratoria de cinco ruedas; (24 dic) con brazos si los lleva, con reposacabezas si es alta, de piel o de tela, y la base negra o de aluminio según se vea"""
     nm = f"obj{o['id']}"; T_ = piel(nm + "_piel", o["color"], brillo=o.get("brillo", 0.4)) if o.get("material") == "piel" else mat(nm + "_tela", o["color"], rough=0.95, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.2, pbr_normal=0.7); cp = o.get("color_patas") or (30, 30, 32)
     NE = mat("plastico_negro", (26, 26, 28), rough=0.45); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); BA = mat("aluminio_silla", (196, 197, 199), metal=1.0, rough=0.32) if sum(cp[:3]) > 330 and max(cp[:3]) - min(cp[:3]) < 40 else NE; hs = z0 + 0.47; z1 = min(z0 + 1.32, max(z1, hs + 0.38))
+    if o.get("patas_que") == "blancas": NE = BA = mat("plastico_blanco", (233, 232, 229), rough=0.4)      # (25 dic) las de niño y las blancas: armazón, base y ruedas blancos
     w = min(max(ex, 0.23), 0.27); P = [cil(nm + "_piston", (0, 0, z0 + 0.09), (0, 0, hs - 0.05), 0.022, CR), cil(nm + "_funda", (0, 0, z0 + 0.08), (0, 0, z0 + 0.24), 0.032, NE)]
     for k in range(5):
         a = 2 * math.pi * k / 5 + 0.3; x, y = 0.30 * math.cos(a), 0.30 * math.sin(a)
@@ -906,8 +909,8 @@ def sofa_recto(o, ex, ey, z0, z1):
     if Q is None: Q = [dict(u=u_, w=0.42, color=cols[1 + i % max(1, len(cols) - 1)] if len(cols) > 1 else cols[0]) for i, u_ in enumerate((-ex + ab + 0.24, ex - ab - 0.24) if L > 1.5 else (0.0,))]
     for k, q in enumerate(Q):
         w = q["w"]; im_ = q.get("img"); m = mat(f"{nm}_cojin_real{k}", q["color"], img=im_, uv=True, rough=0.95, sheen=0.4) if im_ else mat(f"{nm}_cojin_real{k}", q["color"], rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8)
-        x = max(xa + ab + w / 2 - 0.03, min(xb - ab - w / 2 + 0.03, q["u"])); yc = Y(prof_r + 0.05 + 0.05 * (k % 2), prof_r + 0.19 + 0.05 * (k % 2)); g = rnd.uniform(-7, 7); a = almohada(f"{nm}_cojin{k}", w, w, 0.15, m, semilla=o["id"] * 13 + k); inc = rnd.uniform(12, 20)
-        a.rotation_euler = (math.radians(90 - inc * sgn), math.radians(g * 0.4), math.radians(g)); a.location = (x, sum(yc) / 2, za + 0.46 * w); P.append(a)
+        x = max(xa + ab + w / 2 - 0.03, min(xb - ab - w / 2 + 0.03, q["u"])); yc = Y(prof_r + 0.05 + 0.05 * (k % 2), prof_r + 0.19 + 0.05 * (k % 2)); g = rnd.uniform(-7, 7); h_ = q.get("h", w); a = almohada(f"{nm}_cojin{k}", w, h_, 0.15, m, semilla=o["id"] * 13 + k); inc = rnd.uniform(12, 20)
+        a.rotation_euler = (math.radians(90 - inc * sgn), math.radians(g * 0.4), math.radians(g)); a.location = (x, sum(yc) / 2, za + 0.46 * h_); P.append(a)
     MA = acabado(nm + "_patas", d["color_patas"]) if d.get("color_patas") else mat("pata_sofa", (78, 52, 34), rough=0.4, coat=0.2); hp = zb - z0; r = 0.028 if hp > 0.1 else 0.024
     for x in ((-1, 0, 1) if L > 2.1 else (-1, 1)):
         for y in (-1, 1): X_, Y_ = x * (ex - 0.10), y * (ey - 0.10); P.append(torno(f"{nm}_pata", [(0, hp + 0.02), (r, hp + 0.02), (r, hp * 0.86), (r * 0.72, hp * 0.72), (r * 0.95, hp * 0.55), (r * 0.9, hp * 0.32), (r * 0.55, hp * 0.1), (r * 0.62, 0.0), (0, 0.0)], MA, c=(X_, Y_, z0), seg=20) if hp > 0.1 else cil(f"{nm}_pata", (X_, Y_, zb + 0.01), (x * (ex - 0.09), y * (ey - 0.09), z0), 0.022, MA, r1=0.014))
@@ -1035,6 +1038,11 @@ def chimenea_pro(n, q, m_foto):
     return lz + [fo, caja(n + "_cuerpo", u0, u1, -f + 0.002, 0.0, 0.0, zt - 0.05, MA), caja(n + "_repisa", u0 - 0.06, u1 + 0.06, -f - 0.08, 0.0, zt - 0.05, zt, MA, bev=0.008), caja(n + "_moldura", u0 - 0.03, u1 + 0.03, -f - 0.04, 0.0, zt - 0.085, zt - 0.05, MA, bev=0.012)]
 
 
+def umbral(n, u0, u1, y1):
+    """(25 dic) el suelo que sigue por debajo del tabique, hasta la foto de lo que hay al otro lado: el suelo se acababa en la raya de la pared y por ahí asomaba el cielo, una raya azul en el umbral de cada puerta abierta"""
+    c = [int(0.88 * v) for v in (E["suelo"].get("color") or (150, 130, 110))]; return caja(n + "_umbral", u0, u1, -0.004, y1, -0.03, 0.0015, mat("umbral", c, rough=0.55))
+
+
 def ventana_foto(n, u0, u1, z0, z1, img, cerco=None):
     """ventana con su foto real (carpintería y jardín incluidos), algo luminosa, y un cerco con fondo alrededor"""
     m = bpy.data.materials.new(n + "_vista"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); e = nt.nodes.new("ShaderNodeEmission"); t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(img)
@@ -1045,6 +1053,7 @@ def ventana_foto(n, u0, u1, z0, z1, img, cerco=None):
     BL = mat("carpinteria", (238, 237, 233), rough=0.3) if not cerco or sum(cerco) > 690 else acabado(n + "_cerco", cerco); y = 0.10; g = 0.05
     P = [malla(n + "_vista", [(u0, y, z0), (u1, y, z0), (u1, y, z1), (u0, y, z1)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]
     for a, b, c, d in ((u0, u0 + g, z0, z1), (u1 - g, u1, z0, z1), (u0 + g, u1 - g, z1 - g, z1)) + (((u0 + g, u1 - g, z0, z0 + g),) if z0 > 0.1 else ()): P.append(caja(n + "_cerco", a, b, -0.012, y + 0.02, c, d, BL, bev=0.004))
+    if z0 <= 0.1: P.append(umbral(n, u0, u1, y + 0.02))
     return P
 
 
@@ -1060,7 +1069,7 @@ def vano_pro(n, u0, u1, z1, img, m_pared, color=(238, 237, 233), e=0.12):
     m = bpy.data.materials.new(n + "_fondo"); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); o = nt.nodes.new("ShaderNodeOutputMaterial"); em = nt.nodes.new("ShaderNodeEmission"); nt.links.new(em.outputs[0], o.inputs[0]); em.inputs["Strength"].default_value = 1.0
     if img: t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(img); nt.links.new(t.outputs[0], em.inputs[0])
     else: em.inputs[0].default_value = srgb((120, 114, 106)); em.inputs["Strength"].default_value = 0.5
-    x = 0.04; P = [malla(n + "_fondo", [(u0 - x, e + 0.02, 0), (u1 + x, e + 0.02, 0), (u1 + x, e + 0.02, z1 + x), (u0 - x, e + 0.02, z1 + x)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]; puerta = u1 - u0 < 1.35 and z1 < 2.35
+    x = 0.04; P = [umbral(n, u0 - x, u1 + x, e + 0.03), malla(n + "_fondo", [(u0 - x, e + 0.02, 0), (u1 + x, e + 0.02, 0), (u1 + x, e + 0.02, z1 + x), (u0 - x, e + 0.02, z1 + x)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)])]; puerta = u1 - u0 < 1.35 and z1 < 2.35
     M = (mat("carpinteria", color, rough=0.3) if sum(color[:3]) > 690 else acabado(n + "_cerco", color)) if puerta else m_pared; g = 0.03
     for q in ((u0 - g, u0 + 0.0005, 0, z1), (u1 - 0.0005, u1 + g, 0, z1), (u0 - g, u1 + g, z1 - 0.0005, z1 + g)): P.append(caja(n + "_canto", q[0], q[1], 0.0003, e + 0.03, q[2], q[3], M))
     if puerta:

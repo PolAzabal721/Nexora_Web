@@ -663,7 +663,7 @@ def plantilla(o):
                    cil(f"obj{o['id']}_pantalla", (0, 0, z1 - 0.32), (0, 0, z1), r, pt, r1=r * 0.7)]
     elif tipo == "planta" and o.get("especie"):                               # (24 dic) con su porte
         cz = o.get("recipiente", "ceramica"); w_ = max(ex, ey); rm = min(0.28, max(0.05, o["an_maceta"] / 2 if o.get("an_maceta") else 0.30 * 2 * w_ * 0.8)); vd = tuple(col[:3]) if col[1] >= max(col[0], col[2]) - 4 and sum(col[:3]) > 90 else (66, 98, 46)
-        piezas += planta_pro(f"obj{o['id']}", o["especie"], w_, alto, rm, min(0.34 * alto, 1.9 * rm, 0.45), vd, tuple(o.get("maceta") or (226, 222, 214)), random.Random(31 + o["id"]), cz, o.get("flor"))
+        piezas += planta_pro(f"obj{o['id']}", o["especie"], w_, alto, rm, min(0.34 * alto, 1.9 * rm, 0.45), vd, tuple(o.get("maceta") or (226, 222, 214)), random.Random(31 + o["id"]), cz, o.get("flor"), o.get("flor_tipo"))
         for p_ in piezas: p_.location.z += z0
     elif tipo == "planta" and modelo_biblioteca("planta" if alto > 0.45 else "planta_pequena", ex, ey, z0, z1, piezas):
         pass

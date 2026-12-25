@@ -29,3 +29,8 @@ def test_el_papel_se_saca_entero_y_en_su_sitio():
 
 def test_sin_papel_no_hace_nada():
     d = np.full((240, 300, 3), 205, np.uint8) + np.random.default_rng(0).integers(0, 6, (240, 300, 3)).astype(np.uint8); assert pa.buscar({"n": (d, np.ones(d.shape[:2], bool), PX)}, lambda L: np.full(len(L), .02)) is None
+
+
+def test_un_pajaro_del_papel_no_es_un_cuadro():
+    P = pieza(); a = pared(P, 4.2, 2.4, 0, .9); a[70:120, 300:350] = (30, 60, 90); l = np.ones(a.shape[:2], bool); r = pa.buscar({"n": (a, l, PX)}, lambda L: np.full(len(L), .95)); assert r and "n" in r["paredes"]
+    assert pa.es_del_papel(r, "n", 1.0, 1.5, 1.3, 1.8) > .6 and pa.es_del_papel(r, "n", 3.0, 3.5, 1.2, 1.7) < .2

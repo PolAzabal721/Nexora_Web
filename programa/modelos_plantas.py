@@ -73,7 +73,7 @@ def maceta_pro(nm, rm, hm, c, tipo="ceramica"):
     return P + [torno(nm + "_tierra", [(0, hm * 0.885), (rm * 0.5, hm * 0.89), (rm - 0.013, hm * 0.875)], mat("tierra", (62, 46, 34), rough=1.0, bump=0.5), seg=32)]
 
 
-def planta_pro(nm, esp, w, h, rm, hm, verde, maceta, rnd, recipiente="ceramica", flor=None):
+def planta_pro(nm, esp, w, h, rm, hm, verde, maceta, rnd, recipiente="ceramica", flor=None, flor_tipo=None):
     """w: media anchura; h: alto total; rm, hm: radio y alto de la maceta"""
     P = maceta_pro(nm, rm, hm, maceta, recipiente); z0 = hm * 0.86; a = max(0.05, h - hm); H_ = _Mata(); T_ = _Mata(); HO = _verde(nm + "_hoja", verde); TV = _verde(nm + "_tallo", [int(v) for v in np.clip(np.array(verde) * [1.05, 1.0, 0.85], 0, 255)], 0.08, 0.5, 0.05); LE = mat(nm + "_lena", (118, 94, 70), rough=0.9, bump=0.0); au = 2.39996; ex_ = []
     if esp == "yuca":                                                         # uno o varios troncos con su penacho de hojas de espada
@@ -137,6 +137,17 @@ def planta_pro(nm, esp, w, h, rm, hm, verde, maceta, rnd, recipiente="ceramica",
         for i in range(n): t = i / n; H_.hoja((0.003 * math.cos(i * au), 0.003 * math.sin(i * au), z0 + 0.012 + 0.10 * lg * (1 - t)), _dir(i * au, 1.40 - 1.15 * t), lg * (0.42 + 0.62 * t), lg * (0.20 + 0.12 * t), curva=-0.35, perfil=lambda t: min(1.0, 0.55 + 0.9 * t) * (1 - max(0, t - 0.62) / 0.38) ** 0.7, pliegue=0.42, n=6)
     elif esp in ("orquidea", "flores"):
         fl = flor or ((238, 232, 236) if esp == "orquidea" else (226, 150, 160)); FL = _verde(nm + "_petalo", fl, 0.10, 0.55, 0.35); F_ = _Mata(); CE = mat(nm + "_centro", (214, 176, 70), rough=0.8); az0 = rnd.uniform(0, 6.28)
+        def lirio_(p, d, r):                                                  # (25 dic) seis pétalos largos y en punta que se abren hacia atrás, y los estambres
+            d = Vector(d).normalized(); a_ = d.cross(Vector((0.2, 0.1, 0.97))).normalized(); b_ = d.cross(a_)
+            for i in range(6): an = math.pi * i / 3 + 0.2; e_ = a_ * math.cos(an) + b_ * math.sin(an); F_.hoja(p, e_ * 0.62 + d * 0.78, r * (1.0 if i % 2 else 0.94), r * (0.36 if i % 2 else 0.27), curva=1.15, perfil=lambda t: math.sin(math.pi * min(1.0, 0.12 + 0.88 * t ** 0.8)) ** 0.75, pliegue=0.28, n=8, arriba=tuple(d))
+            for i in range(5): an = 2 * math.pi * i / 5; q = Vector(p) + d * 0.50 * r + (a_ * math.cos(an) + b_ * math.sin(an)) * 0.13 * r; T_.tallo([tuple(Vector(p) + d * 0.05 * r), tuple(q)], 0.0009, 0.0007, 4); ex_.append(cil(nm + "_estambre", tuple(q - a_ * 0.05 * r), tuple(q + a_ * 0.05 * r), 0.022 * r, mat(nm + "_polen", (172, 92, 34), rough=0.9), seg=8))
+        def tulipan_(p, d, r):                                                # seis pétalos anchos y cerrados en copa
+            d = Vector(d).normalized(); a_ = d.cross(Vector((0.2, 0.1, 0.97))).normalized(); b_ = d.cross(a_)
+            for i in range(6): an = math.pi * i / 3; e_ = a_ * math.cos(an) + b_ * math.sin(an); F_.hoja(tuple(Vector(p) + e_ * 0.10 * r), e_ * (0.42 if i % 2 else 0.30) + d * 0.92, r * (1.0 if i % 2 else 1.04), r * 0.66, curva=-0.85, perfil=lambda t: math.sin(math.pi * min(1.0, 0.16 + 0.80 * t)) ** 0.6, pliegue=0.55, n=7, arriba=tuple(-e_))
+        def rosa_(p, d, r):                                                   # pétalos apretados por capas
+            d = Vector(d).normalized(); a_ = d.cross(Vector((0.2, 0.1, 0.97))).normalized(); b_ = d.cross(a_)
+            for v_ in range(5):
+                for i in range(5): an = 2 * math.pi * (i + 0.5 * v_) / 5 + 0.3 * v_; e_ = a_ * math.cos(an) + b_ * math.sin(an); el = 0.18 + 0.27 * v_; F_.hoja(tuple(Vector(p) + d * 0.06 * r * v_), e_ * math.cos(el) + d * math.sin(el), r * (1 - 0.13 * v_), r * (0.95 - 0.12 * v_), curva=-0.75 - 0.1 * v_, perfil=OVAL, pliegue=0.45, n=5, arriba=tuple(-e_ if v_ > 1 else d))
         def flor_(p, d, r, petalos=5, vueltas=1):
             d = Vector(d).normalized(); a_ = d.cross(Vector((0.2, 0.1, 0.97))).normalized(); b_ = d.cross(a_)
             for v_ in range(vueltas):
@@ -148,9 +159,14 @@ def planta_pro(nm, esp, w, h, rm, hm, verde, maceta, rnd, recipiente="ceramica",
                 az = az0 + 1.2 + 2.4 * k; R_ = _curvo((0.01 * k, 0, z0), _dir(az, 1.42), 1.28 * a, 1.9, n=20); T_.tallo(R_, 0.0028, 0.0014, 6)
                 for j in range(11, 21): e_ = (R_[j] - R_[j - 1]).normalized().cross(Vector((0, 0, 1))); s_ = 1 if j % 2 else -1; p = R_[j] + (e_ * s_ * 0.6 + Vector((0, 0, -0.35))) * 0.03; flor_(p, e_ * s_ * 0.35 + _dir(az, 0.05), min(0.040, 0.018 + 0.05 * a) * (1.05 - 0.035 * (j - 11)))
         else:
-            n = int(9 + 9 * min(1.0, w / 0.16))
+            n = int(9 + 9 * min(1.0, w / 0.16)); n = max(6, int(0.55 * n)) if flor_tipo == "lirio" else int(0.8 * n) if flor_tipo in ("tulipan", "rosa") else n
             for i in range(n):
-                t = math.sqrt((i + .5) / n); az = i * au; R_ = _curvo((rm * 0.25 * math.cos(az), rm * 0.25 * math.sin(az), hm * 0.25), _dir(az, 1.50 - 0.62 * t), (h - hm * 0.25) * (1.02 - 0.22 * t), 0.35, n=6); T_.tallo(R_, 0.0022, 0.0016, 5); r = min(0.052, 0.024 + 0.10 * w); flor_(R_[-1], (R_[-1] - R_[-2]), r * rnd.uniform(0.85, 1.1), 7, 3)
+                t = math.sqrt((i + .5) / n); az = i * au; R_ = _curvo((rm * 0.25 * math.cos(az), rm * 0.25 * math.sin(az), hm * 0.25), _dir(az, 1.50 - 0.62 * t), (h - hm * 0.25) * (1.02 - 0.22 * t), 0.35, n=6); T_.tallo(R_, 0.0022, 0.0016, 5); r = min(0.052, 0.024 + 0.10 * w); d_ = R_[-1] - R_[-2]
+                if flor_tipo == "lirio": lirio_(R_[-1], d_, min(0.115, 0.055 + 0.20 * w) * rnd.uniform(0.85, 1.1))
+                elif flor_tipo == "tulipan": tulipan_(R_[-1], d_ + Vector((0, 0, 0.5 * d_.length)), min(0.062, 0.035 + 0.10 * w) * rnd.uniform(0.9, 1.1))
+                elif flor_tipo == "rosa": rosa_(R_[-1], d_, min(0.040, 0.020 + 0.08 * w) * rnd.uniform(0.85, 1.1))
+                elif flor_tipo == "margarita": flor_(R_[-1], d_, r * rnd.uniform(0.85, 1.1), 13, 1)
+                else: flor_(R_[-1], d_, r * rnd.uniform(0.85, 1.1), 7, 3)
                 for j in (3, 4): H_.hoja(R_[j], _dir(az + rnd.uniform(-1.5, 1.5), 0.5), 0.06 + 0.10 * w, 0.026, curva=0.6, perfil=OVAL, n=4)
         P.append(F_.malla(nm + "_petalos", FL))
     elif esp == "ramas":                                                      # ramas secas en un jarrón

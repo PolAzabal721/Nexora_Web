@@ -19,7 +19,12 @@ MED["tv"] = ((.95, .09), .35, (1.35, .45), .5)                               # (
 TV = 15
 
 
-def grupo(tipo): return "tv" if tipo == "tele" and CFG.get("revisor_teles", False) else GR.get(tipo)
+def con_teles():
+    """(25 dic) ¿también elige las teles? Si se aprendió con ellas"""
+    q = CFG.get("revisor_teles"); return bool((modelo() or {}).get("teles")) if q is None else bool(q)
+
+
+def grupo(tipo): return "tv" if tipo == "tele" and con_teles() else GR.get(tipo)
 
 
 # ------------------------------------------------------------------ cámaras y cajas (todo a la vez, con numpy)
@@ -367,7 +372,7 @@ def candidatas(V, rec, X, B, objetos, lev=None):
         for e in cajas(V, dets, B, gr): pon(gr, e, "U")
     if CFG.get("revisor_votar", False):
         import votar as vo
-        for gr in (*CLS, *(["tv"] if CFG.get("revisor_teles", False) else [])):
+        for gr in (*CLS, *(["tv"] if con_teles() else [])):
             ya = [bx(o) for o in K if grupo(o["tipo"]) == gr]
             for e in vo.votar(V, dets, B, gr):
                 if not any(vo.repetida(e["b"], q) for q in ya): pon(gr, e, "V")

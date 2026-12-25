@@ -79,7 +79,17 @@ def del_sofa(c, s):
     c, s = np.array(c[:3], float) + 6, np.array(s[:3], float) + 6; return bool(np.abs(c / c.sum() - s / s.sum()).max() < 0.022 and 0.62 < c.sum() / s.sum() < 1.45)
 
 
-DIBUJO = {"liso": ["a plain cushion in one solid color", "a plain velvet cushion", "a smooth leather cushion"], "dibujo": ["a cushion with a printed pattern", "a floral cushion", "a tartan plaid cushion", "a cushion with geometric lines", "an embroidered cushion"]}
+DIBUJO = {"liso": ["a plain cushion in one solid color", "a plain velvet cushion", "a smooth leather cushion"], "dibujo": ["a cushion with a printed pattern", "a floral cushion", "a tartan plaid cushion", "a cushion with geometric lines", "an embroidered cushion", "a striped cushion"],
+          "entero": ["a Union Jack flag cushion", "a cushion with a flag printed on it", "a cushion with a picture of an animal in the middle", "a cushion with big letters written on it"]}
+
+
+def enderezar(im, M, lado=256):
+    """(25 dic) un cojín con una bandera, un animal o una frase: el dibujo es uno solo y va entero, no un trozo repetido. Su silueta, puesta recta → (imagen, alto entre ancho)"""
+    import cv2
+    from scipy import ndimage
+    et, k = ndimage.label(M); M = et == 1 + int(np.argmax(ndimage.sum(M, et, range(1, k + 1)))) if k > 1 else M; c, _ = cv2.findContours(M.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); P = cv2.boxPoints(cv2.minAreaRect(np.concatenate(c))).astype(np.float32)
+    s = P[np.argsort(P[:, 1])]; ar, ab = s[:2][np.argsort(s[:2, 0])], s[2:][np.argsort(s[2:, 0])]; Q = np.array([ar[0], ar[1], ab[1], ab[0]], np.float32)      # arriba izquierda y derecha, abajo derecha e izquierda (un cojín de punta, de esquina a esquina, se queda como esté más cerca)
+    an, al = np.linalg.norm(Q[1] - Q[0]), np.linalg.norm(Q[3] - Q[0]); ij = ndimage.distance_transform_edt(~M, return_distances=False, return_indices=True); z = im[tuple(ij)]; H = cv2.getPerspectiveTransform(Q, np.array([[0, 0], [lado, 0], [lado, lado], [0, lado]], np.float32)); return cv2.warpPerspective(z, H, (lado, lado), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), float(al / max(1.0, an))
 
 
 def tela(q, notas=None, silueta=None):
@@ -99,6 +109,8 @@ def tela(q, notas=None, silueta=None):
     if notas is None:
         import plantas
         ys, xs = np.where(M); z = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; notas = plantas._notas(ve._siglip(), [Image.fromarray(np.ascontiguousarray(z))], DIBUJO)
+    if notas.get("entero", 0) > max(0.45, notas["dibujo"]) and min(x1 - x0, y1 - y0) >= 28:
+        Z, r = enderezar(im, M); A = np.log(Z.astype(np.float32) + 8); L = ndimage.gaussian_filter(A.mean(-1), 60, mode="nearest"); q["alto_ancho"] = r; return col, Image.fromarray(np.clip((np.exp(A - 0.7 * (L - np.median(L))[..., None]) - 8) * q.get("gan", np.ones(3)), 0, 255).astype(np.uint8)), notas["entero"]
     if notas["dibujo"] < 0.6 or min(x1 - x0, y1 - y0) < 40: return col, None, notas["dibujo"]
     n = max(1, int(min(x1 - x0, y1 - y0) / 90)); f0, f1, c0, c1 = (n * v for v in mayor_rectangulo(E[::n, ::n]))
     if min(f1 - f0, c1 - c0) < 0.3 * min(x1 - x0, y1 - y0): return col, None, notas["dibujo"]
@@ -126,6 +138,7 @@ def poner(t, objs, cams, X, detectar):
                     if im_ is not None: d["img"] = f"obj{o['id']}_cojin{k}.jpg"; im_.save(t.ruta("texturas", d["img"]), quality=93)
                 except Exception as e_: t.log(f"cojín: {e_}")
                 q["color"], q["dibujo"] = d["color"], di
+                if q.get("alto_ancho", 1.0) < 0.80: d["h"] = round(float(np.clip(q["alto_ancho"], 0.45, 1.0) * d["w"]), 3)      # apaisado
             if di < 0 and q["lado"] >= 28 and CFG.get("cojin_con_foto", True): d["img"] = f"obj{o['id']}_cojin{k}.jpg"; Image.fromarray(np.ascontiguousarray(q["foto"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", d["img"]), quality=93)
             o["cojines"].append(d)
         t.log(f"{o.get('nombre')}: {len(C)} cojines de verdad " + ", ".join(f"{q['u']:+.2f} m {q['color']} ({q['voto']:.2f}{'; con dibujo' if q.get('dibujo', 0) > 0.6 else ''})" for q in C))

@@ -126,7 +126,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             for m, s in d["factores"].items():
                 if m in bpy.data.materials and _calibrable(bpy.data.materials[m]): _factor(bpy.data.materials[m], s)
             print(f"colores ya comparados con las fotos: {len(d['factores'])} materiales"); return d
-    ca = os.path.join(T, "camaras.json"); fo = os.path.join(T, "fotos")
+    ca = os.path.join(T, "camaras.json"); fo = os.path.join(T, "fotos_luz"); fo = fo if os.path.isdir(fo) else os.path.join(T, "fotos")      # (25 dic) contra las fotos ya sin el naranja de las bombillas, si hizo falta quitarlo
     if not (os.path.exists(ca) and os.path.isdir(fo)): print("sin fotos: no se calibran los colores"); return None
     t0 = time.time(); C = json.load(open(ca, encoding="utf8")); dg = bpy.context.evaluated_depsgraph_get(); mall = {}; NX = 44; cand = [c for c in C[::max(1, len(C) // 90)] if os.path.exists(os.path.join(fo, c["nombre"]))]; vis = []
     for c in cand:                                                            # las fotos que enseñan más superficies distintas

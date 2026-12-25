@@ -207,7 +207,13 @@ def ejecutar(t):
             z_ = np.load(t.ruta("nube.npz")); alturas.corregir(t, objs, z_["xyz"], z_["n"] if "n" in z_.files else None, med["alto"])
         except Exception as e_: t.log(f"alturas: {e_}")
     for o in objs: o["caja_vista"] = dict(o["caja"])                          # (24 dic) dónde se vio: luego las sillas se ordenan alrededor de la mesa y sus fotos ya no caerían en su sitio
-    B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}; RI_ = []
+    B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}; RI_ = []; LUZ_ = None
+    if CFG.get("luz_de_la_casa", True):                                       # (25 dic) un dormitorio de noche salía entero naranja: las fotos se corrigen antes de mirar ningún color
+        try:
+            import luz
+            LUZ_ = luz.poner(t, objs, cams, H)
+        except Exception as e_:
+            import traceback; t.log("luz de la casa: " + traceback.format_exc())
     if CFG.get("planta_real", True):                                         # (24 dic) la forma y el tamaño de verdad; la caja de medidas.json es más grande a propósito (para detectar)
         try:
             import habitacion as hb
@@ -461,6 +467,7 @@ def ejecutar(t):
     except Exception as e_: t.log(f"biblioteca: {e_}")
     esc = dict(biblioteca=os.path.join(biblioteca.CARPETA, "indice.json"), medidas=med, paredes=paredes, suelo=suelo, techo=techo, objetos=objs, puntos=puntos,
                render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-1.0))
+    if LUZ_: esc["luz_fotos"] = LUZ_
     if CFG.get("detalle", True):   # (23 dic) juntas, estilos, camas, ventanas, puertas, cuadros y paredes lisas
         import etapa_detalle
         if RI_: esc["_rincones"] = RI_

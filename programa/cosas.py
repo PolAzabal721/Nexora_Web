@@ -243,6 +243,7 @@ def poner(t, esc, cams, detectar):
                     if q["tipo"] == "jarron": d["tipo"], d["maceta"] = "planta", d["color"]
                     if r_["verde"]: d["color"] = r_["verde"]
                     if r_["flor"]: d["flor"] = r_["flor"]
+                    if r_.get("flor_tipo"): d["flor_tipo"] = r_["flor_tipo"]
                     t.log(f"{q['tipo']} de {100 * d['an']:.0f} × {100 * d['al']:.0f} cm: {r_['especie']} {r_['notas']} en {r_['recipiente']}")
             except Exception as e_: t.log(f"qué planta es: {e_}")
         if q["tipo"] == "papelera" and CFG.get("especies", True):

@@ -1,6 +1,6 @@
 """(24 dic) Qué suelo es y con qué se dibuja. El tipo se decide mirando las fotos enteras donde más suelo se ve (62 casas etiquetadas a mano: 87 % de acierto;
 mirando solo el trozo de suelo, como antes, 21 %). La baldosa se mide por sus juntas, la tabla por su dirección, y la textura sale del catálogo libre, teñida con el color real."""
-import math, numpy as np
+import math, os, numpy as np
 from PIL import Image
 from scipy import ndimage
 import geometria as g
@@ -112,3 +112,104 @@ def _partir(im, li, px, celda, minimo, colores):
         if y0 == 0 and y1 == H: x0, x1 = (x1, W) if x0 == 0 else (0, x0)
         else: y0, y1 = (y1, H) if y0 == 0 else (0, y0)
     g_ = lambda v: round(float(v * celda), 2); return dict(rect=(g_(x0) if x0 else None, g_(x1) if x1 < W else None, g_(y0) if y0 else None, g_(y1) if y1 < H else None), acierto=round(float(ac), 3), salto=None if salto is None else round(salto, 1), distancia=round(d, 1), trozos=k)
+
+
+DE_QUE = {"madera": ["a wooden plank floor", "a herringbone parquet floor", "a laminate wood floor"], "baldosa": ["a tiled floor with grout lines", "a dark slate tile floor", "a stone tile floor", "a black and white tiled floor"], "moqueta": ["a carpeted floor", "a rug on the floor"], "liso": ["a smooth concrete floor", "a speckled vinyl floor"],
+          "otra": ["furniture legs", "a cabinet door", "a white wall", "a sofa", "a blurry photo"]}
+
+
+def cortar(E, celda=0.4, minimo=1.0, pena=0.03):
+    """E: por casilla (la primera fila, la de abajo), cuánto parece del suelo A (más de cero) o del B (menos de cero); cero, no se sabe. La línea recta o la esquina que mejor los separa → dict(rect, acierto, dentro: +1 si A está dentro) o None"""
+    H, W = E.shape; S = np.pad(E.cumsum(0).cumsum(1), ((1, 0), (1, 0))); N = np.pad((E != 0).astype(float).cumsum(0).cumsum(1), ((1, 0), (1, 0))); K = float(np.abs(E).sum()); tot, n = S[H, W], N[H, W]; q = lambda Z, y0, y1, x0, x1: Z[y1, x1] - Z[y0, x1] - Z[y1, x0] + Z[y0, x0]; me = None
+    if K <= 0: return None
+
+    def prueba(y0, y1, x0, x1, p):
+        nonlocal me
+        d = q(N, y0, y1, x0, x1)
+        if d * celda * celda < minimo or (n - d) * celda * celda < minimo: return
+        s = q(S, y0, y1, x0, x1); ac = (K + abs(2 * s - tot)) / (2 * K)
+        if me is None or ac - p > me[0]: me = (ac - p, ac, y0, y1, x0, x1, d, 1 if 2 * s - tot > 0 else -1)
+    for x in range(1, W): prueba(0, H, 0, x, 0)
+    for y in range(1, H): prueba(0, y, 0, W, 0)
+    for x in range(1, W):
+        for y in range(1, H): prueba(0, y, 0, x, pena); prueba(0, y, x, W, pena); prueba(y, H, 0, x, pena); prueba(y, H, x, W, pena)
+    if me is None: return None
+    _, ac, y0, y1, x0, x1, d, sg = me
+    if d > n / 2 and (y0 == 0 and y1 == H or x0 == 0 and x1 == W):            # el más pequeño de los dos
+        sg = -sg
+        if y0 == 0 and y1 == H: x0, x1 = (x1, W) if x0 == 0 else (0, x0)
+        else: y0, y1 = (y1, H) if y0 == 0 else (0, y0)
+    f = lambda v: round(float(v * celda), 2); return dict(rect=(f(x0) if x0 else None, f(x1) if x1 < W else None, f(y0) if y0 else None, f(y1) if y1 < H else None), acierto=round(float(ac), 3), dentro=sg)
+
+
+def de_que_es_cada_trozo(cams, B, li, px, celda=0.4, lado=0.9, fotos=2, notas=None):
+    """(25 dic) de qué es el suelo en cada palmo, mirado en las fotos de cerca: (casillas de abajo arriba y de izquierda a derecha, clases de DE_QUE), nan donde no se ve. Por el color no se sabía: la pizarra bajo la bombilla sale tan parda como la tarima"""
+    n = int(round(celda * px)); h, w = li.shape; H, W = max(1, h // n), max(1, w // n); v = li[h - H * n:, :W * n].reshape(H, n, W, n).mean((1, 3))[::-1]; C = [(j, i) for j in range(H) for i in range(W) if v[j, i] > 0.35]; R = np.full((H, W, len(DE_QUE)), np.nan)
+    if len(C) < 6: return R
+    P = np.array([[B["x0"] + (i + .5) * celda, B["y0"] + (j + .5) * celda, 0.0] for j, i in C]); q = lado / 2; M = [[] for _ in C]
+    for k, c in enumerate(cams[:: max(1, len(cams) // 120)]):
+        ok, u, w_, z = g.visibles(c, P); c._prof = None
+        if not ok.any(): continue
+        d = np.linalg.norm(P - c.C, axis=1); pic = (c.C[2] - P[:, 2]) / np.maximum(0.1, d)      # cómo de desde arriba se ve
+        for a in np.where(ok)[0]:
+            if pic[a] < 0.30 or d[a] > 4.5: continue
+            E = P[a] + np.array([[-q, -q, 0], [q, -q, 0], [q, q, 0], [-q, q, 0]]); x, y, zz = c.proyectar(E)
+            if (zz < 0.2).any(): continue
+            x0, x1, y0, y1 = x.min(), x.max(), y.min(), y.max(); f = max(0, min(x1, c.w) - max(x0, 0)) * max(0, min(y1, c.h) - max(y0, 0)) / max(1.0, (x1 - x0) * (y1 - y0))
+            if f < 0.6 or min(x1 - x0, y1 - y0) < 40: continue
+            M[a].append((f * min(1.0, pic[a] / 0.55) * min(1.0, (x1 - x0) * (y1 - y0) / 160 ** 2) ** 0.5, k, c, (max(0, x0), max(0, y0), min(c.w, x1), min(c.h, y1))))
+    I, D = [], []; ab = {}
+    for a, L in enumerate(M):
+        L.sort(key=lambda s: -s[0]); E = []
+        for s in L:
+            if all(abs(s[1] - e[1]) > 2 for e in E): E.append(s)
+            if len(E) == fotos: break
+        for s in E: ab.setdefault(s[1], (s[2], []))[1].append((a, s[0], s[3]))
+    for c, L in ab.values():
+        im = Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")
+        for a, s, r in L: I.append(im.crop(tuple(int(t) for t in r)).resize((224, 224))); D.append((a, s))
+    if not I: return R
+    if notas is None:
+        import plantas, verificador
+        M_ = verificador._siglip(); notas = lambda L: plantas._por_foto(M_, L, DE_QUE)
+    N = np.asarray(notas(I), float); S, T = np.zeros((len(C), len(DE_QUE))), np.zeros(len(C))
+    for (a, s), p in zip(D, N): S[a] += s * p; T[a] += s
+    for a, (j, i) in enumerate(C):
+        if T[a] > 0: R[j, i] = S[a] / T[a]
+    return R
+
+
+def partir_por_material(R, celda=0.4, acierto=0.86):
+    """de lo que es cada palmo, si hay dos suelos de distinto material y por dónde se parten → dict(rect, acierto, dentro, fuera (qué es cada uno)) o None"""
+    K = ["madera", "duro", "moqueta"]; v = np.isfinite(R[..., 0]) & (np.nan_to_num(R[..., -1]) < 0.6); Z = np.nan_to_num(R[..., :-1]) / np.maximum(1e-6, 1 - np.nan_to_num(R[..., -1:])); Q = np.where(v[..., None], np.stack([Z[..., 0], Z[..., 1] + Z[..., 3], Z[..., 2]], -1), 0.0); me = None      # la pizarra y el cemento se confunden de cerca: los dos son «duro»
+    if v.sum() * celda * celda < 2.0: return None
+    for i, a in enumerate(K):
+        for j in range(i + 1, len(K)):
+            d = Q[..., i] - Q[..., j]; E = np.where(np.maximum(Q[..., i], Q[..., j]) > 0.4, d, 0.0); r = cortar(E, celda)
+            if r is None or r["acierto"] < acierto: continue
+            yy, xx = np.mgrid[0:R.shape[0], 0:R.shape[1]]; x, y = (xx + .5) * celda, (yy + .5) * celda; en = v.copy()
+            for t, A, sg in ((r["rect"][0], x, 1), (r["rect"][1], x, -1), (r["rect"][2], y, 1), (r["rect"][3], y, -1)): en &= True if t is None else sg * (A - t) > 0
+            fu = v & ~en
+            if min(en.sum(), fu.sum()) * celda * celda < 1.0: continue
+            A_, B_ = Q[en].mean(0), Q[fu].mean(0); ka, kb = int(A_.argmax()), int(B_.argmax())
+            if {ka, kb} != {i, j} or A_[ka] < 0.45 or B_[kb] < 0.45 or A_[ka] - A_[kb] < 0.25 or B_[kb] - B_[ka] < 0.25: continue
+            s = r["acierto"] + 0.2 * min(A_[ka] - A_[kb], B_[kb] - B_[ka])
+            if me is None or s > me[0]: me = (s, dict(r, dentro=K[ka], fuera=K[kb], seguro=round(float(min(A_[ka], B_[kb])), 2), trozos=int(v.sum())))
+    return me and me[1]
+
+
+def afinar_linea(im, li, px, rect, margen=0.45, franja=0.28):
+    """la línea entre dos suelos sale de casillas de 40 cm; aquí se lleva a donde de verdad cambia el color, si cambia de golpe cerca de ahí"""
+    h, w = li.shape; r = list(rect); L = _lab(np.asarray(im)[::2, ::2].astype(float)); v = li[::2, ::2]; p = px / 2; hh, ww = v.shape; L = L * [0.45, 1.0, 1.0]
+    for k in range(4):
+        if r[k] is None: continue
+        o = [None if (a is None or i // 2 == k // 2) else a for i, a in enumerate(r)]; x0, x1 = 0 if o[0] is None else int(o[0] * p), ww if o[1] is None else int(o[1] * p); y0, y1 = 0 if o[3] is None else hh - int(o[3] * p), hh if o[2] is None else hh - int(o[2] * p); A, m = L[max(0, y0):y1, max(0, x0):x1], v[max(0, y0):y1, max(0, x0):x1]
+        if k >= 2: A, m = A[::-1].transpose(1, 0, 2), m[::-1].T                # siempre de izquierda a derecha
+        n = m.sum(0); c = np.where(n[:, None] > 0, (A * m[..., None]).sum(0) / np.maximum(n, 1)[:, None], np.nan); f = max(2, int(franja * p)); X = np.arange(max(f, int((r[k] - margen) * p)), min(m.shape[1] - f, int((r[k] + margen) * p)) + 1); D = []
+        for x in X:
+            a, b = c[x - f:x], c[x:x + f]; na, nb = n[x - f:x].sum(), n[x:x + f].sum()
+            D.append(float(np.linalg.norm(np.nanmedian(a, 0) - np.nanmedian(b, 0))) if na > 0.02 * p * p and nb > 0.02 * p * p and np.isfinite(a).any() and np.isfinite(b).any() else 0.0)
+        if len(D) < 3 or max(D) < 6: continue
+        i = int(np.argmax(D)); j = int(np.argmin(np.abs(X - r[k] * p)))
+        if D[i] > 1.15 * D[j]: r[k] = round(float(X[i] / p), 2)
+    return tuple(r)

@@ -350,6 +350,10 @@ def no_puede_ser_escalera(b):
 
 def ejecutar(t):
     _QUITADOS.clear()
+    try:                                                                      # (25 dic) los muebles se buscan en las fotos tal como salieron
+        import luz
+        luz.quitar(t)
+    except Exception as e_: t.log(f"luz: {e_}")
     med = t.leer("medidas.json"); cj = np.load(t.ruta("nube.npz"))
     X, C = cj["xyz"].astype(np.float64), cj["rgb"]
     cj_ = med["caja"]; H = med["alto"]

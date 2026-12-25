@@ -68,12 +68,17 @@ def tapa_oscura(t, cams, o, cajas=()):
     c = np.array(o.get("color_frente") or o["color"], float) * r[0]; c = c.mean() + 0.4 * (c - c.mean()); o["color_tapa"] = [int(v) for v in c]; o["_tapa_oscura"] = True; t.log(f"{o.get('nombre')}: la tapa es oscura de verdad, × {r[0].mean():.2f} su frente en {r[1]} fotos → {o['color_tapa']}"); return True
 
 
+def a_su_tono(t, c0):
+    """¿la tapa lleva el mismo tono (más o menos claro) que el frente, tal como salen los dos en las fotos? Bajo la bombilla, un mueble blanco sale crema por todas partes, también por arriba"""
+    r = np.log(np.maximum(np.array(t, float), 1) / np.maximum(np.array(c0, float), 1)); return float(np.abs(r - r.mean()).max()) < 0.085 and -1.0 < float(r.mean()) < 0.45
+
+
 def _pintar(o, c):
-    c = [int(v) for v in np.clip(c, 0, 244)]
+    c = [int(v) for v in np.clip(c, 0, 244)]; c0 = list(o.get("color_frente") or o.get("color") or c)
     for e in ("color", "color_frente", "color_lados"):
         if o.get(e): o[e] = list(c)
     o["madera"] = False; o.pop("chapa", None); t = o.get("color_tapa")
-    if t and not o.get("_tapa_oscura") and max(t) - min(t) < 0.16 * max(t) and sum(t) > 0.35 * sum(c): o["color_tapa"] = list(c)      # (24 dic) una tapa gris encima de un mueble blanco es blanca: a la sombra y con cosas encima. Si es de madera o negra, se queda
+    if t and not o.get("_tapa_oscura") and sum(t) > 0.35 * sum(c) and (max(t) - min(t) < 0.16 * max(t) or a_su_tono(t, c0)): o["color_tapa"] = list(c)      # (24 dic) una tapa gris encima de un mueble blanco es blanca: a la sombra y con cosas encima. Si es de madera o negra, se queda
     for p in o.get("paneles") or []:
         if p.get("color") and p["tipo"] != "hueco": p["color"] = list(c); p["madera"] = False
 

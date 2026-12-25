@@ -206,7 +206,7 @@ def buscar(W, notas=None, log=lambda m: None):
     if vi: co = sum(z * k for z, k in vi if abs(z - vi[len(vi) // 2][0]) < 0.25) / sum(k for z, k in vi if abs(z - vi[len(vi) // 2][0]) < 0.25)
     abajo = sum(1 for z, seguro in A.values() if z < 0.4 and seguro)
     for n, (z, seguro) in A.items(): out[n]["z0"] = 0.0 if not vi or abajo >= len(vi) else round(co - 0.03, 2)
-    return dict(ancho=an, alto=al, parecido=c, paredes=out, pieza=T, vista=V, fotos=[n for n in C if n not in out and np.mean(S[n]) > 0.45]) if out else None
+    return dict(ancho=an, alto=al, parecido=c, paredes=out, pieza=T, vista=V, planos=D, fotos=[n for n in C if n not in out and np.mean(S[n]) > 0.45]) if out else None
 
 
 def color_de(W, r):
@@ -216,6 +216,14 @@ def color_de(W, r):
         im, li, p = W[n]; m = li.copy(); m[max(0, m.shape[0] - int(q["z0"] * p)):] = False
         if m.sum() > 500: L.append(np.log(im[m][:: max(1, int(m.sum() // 20000))].astype(np.float32) + 8))
     return np.median(np.concatenate(L), 0)
+
+
+def es_del_papel(r, n, u0, u1, z0, z1, px=100):
+    """cuánto casa con el papel ese trozo de la pared: un pájaro del papel, tomado por un cuadro, casa; un cuadro de verdad, no"""
+    q = r["paredes"][n]; Z, T = r["planos"][n], r["pieza"]; h, w = Z.shape[:2]; ny, nx = T.shape[:2]; y = np.arange(max(0, int(h - z1 * px)), min(h, int(h - z0 * px))); x = np.arange(max(0, int(u0 * px)), min(w, int(u1 * px)))
+    if len(y) < 5 or len(x) < 5: return 0.0
+    a = Z[y][:, x]; b = T[((y / px - q["y0"]) % q["alto"] / q["alto"] * ny).astype(int).clip(0, ny - 1)][:, ((x / px - q["x0"]) % q["ancho"] / q["ancho"] * nx).astype(int).clip(0, nx - 1)]; m = np.abs(a).sum(-1) > 0
+    return float((a[m] * b[m]).sum() / math.sqrt(max(1e-9, (a[m] ** 2).sum() * (b[m] ** 2).sum()))) if m.sum() > 25 else 0.0
 
 
 def poner(t, esc, W, cams, nitida=None, pintura=list, notas=None):
@@ -242,4 +250,6 @@ def poner(t, esc, W, cams, nitida=None, pintura=list, notas=None):
         im, li, p = W[w["nombre"]]; lo = li.copy(); lo[:max(0, lo.shape[0] - int((q["z0"] - 0.06) * p))] = False
         if q["z0"] > 0.4 and lo.sum() > 0.15 * p * p: k = (im[lo] // 16).astype(int); k = k[:, 0] * 256 + k[:, 1] * 16 + k[:, 2]; b = np.bincount(k); u = [i for i in b.argsort()[::-1][:12] if b[i] > 0.25 * b.max()]; i = max(u, key=lambda i: (i // 256) + (i // 16 % 16) + i % 16); w["color_liso"] = pintura([int(v) for v in np.median(im[lo][k == i], 0)])      # debajo, pintada: el más claro de los colores que más se repiten
         elif q["z0"] <= 0.4 or not w.get("color_liso"): w["color_liso"] = list(c)
+        fu = [c for c in w.get("cuadros") or [] if es_del_papel(r, w["nombre"], c["u0"], c["u1"], c["z0"], c["z1"]) > 0.35]
+        if fu: w["cuadros"] = [c for c in w["cuadros"] if not any(c is k for k in fu)]; t.log(f"  {w['nombre']}: {len(fu)} cuadro(s) que eran dibujo del papel, fuera")
     t.log(f"papel pintado en {n_} paredes, pieza de {r['ancho']:.2f} × {r['alto']:.2f} m vista al {V.mean():.0%}, color {c}"); return n_

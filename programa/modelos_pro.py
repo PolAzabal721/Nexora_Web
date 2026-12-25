@@ -202,7 +202,7 @@ def sofa_pro(o, ex, ey, z0, z1):
     if "cojines" in o:                                                        # (24 dic) los de las fotos, cada uno en su sitio (y si no hay, ninguno)
         for k, q_ in enumerate(o["cojines"]):
             w = q_["w"]; im_ = q_.get("img"); m = mat(f"{nm}_cojin_real{k}", q_["color"], img=im_, uv=True, rough=0.95, sheen=0.4) if im_ else mat(f"{nm}_cojin_real{k}", q_["color"], rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8)
-            x = max(xa + w / 2 + 0.05, min(xb - w / 2 - 0.05, q_["u"])); yc = Y(prof_r + 0.04 + 0.05 * (k % 2), prof_r + 0.20 + 0.05 * (k % 2)); cj = blando_pro(f"{nm}_cojin{k}", x - w / 2, x + w / 2, yc[0], yc[1], za - 0.01, za + 0.94 * w, m, 0.06, 0.014, 0.45); g = rnd.uniform(-7, 7)
+            x = max(xa + w / 2 + 0.05, min(xb - w / 2 - 0.05, q_["u"])); yc = Y(prof_r + 0.04 + 0.05 * (k % 2), prof_r + 0.20 + 0.05 * (k % 2)); cj = blando_pro(f"{nm}_cojin{k}", x - w / 2, x + w / 2, yc[0], yc[1], za - 0.01, za + 0.94 * q_.get("h", w), m, 0.06, 0.014, 0.45); g = rnd.uniform(-7, 7)
             cj.rotation_mode = "XYZ"; cj.rotation_euler = (math.radians(-rnd.uniform(10, 18) * sgn), math.radians(g * 0.4), math.radians(g)); cj["lado"] = w; P.append(cj)
         return P
     x = xa + 0.30

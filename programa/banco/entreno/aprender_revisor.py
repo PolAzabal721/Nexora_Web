@@ -108,7 +108,10 @@ if __name__ == "__main__":
     val = set(c["video_id"] for f in ("lista_val2.json", "lista_val3.json") for c in json.load(open(os.path.join(PROG, "banco", f))))
     TO, lev = R, all(r.get("L") is not None for r in R.values())              # (24 dic) con las cajas levantadas (BoxerNet); y otro sin ellas, por si no se puede bajar ese modelo
     for le, mir in [(l, m) for l in ((False, True) if lev else (False,)) for m in ((False, True) if hay else (False,))]:
-        R = TO if le or not lev else {v: quedarse(r, [a for a, o in enumerate(r["K"]) if o["de"] != "B"]) for v, r in TO.items()}; P = cruzado(R, mir, lev=le); mejor = max(((np.mean(list(medir(R, P, corte=c, repetir=l, pisado=p).values())), c, l, p) for c in (0.25, 0.3, 0.35, 0.4, 0.45) for l in (0.8, 0.95) for p in (0.2, 0.25, 0.3)))
+        R = TO if le or not lev else {v: quedarse(r, [a for a, o in enumerate(r["K"]) if o["de"] != "B"]) for v, r in TO.items()}; P = cruzado(R, mir, lev=le); CO, PI = (0.25, 0.3, 0.35, 0.4, 0.45), (0.1, 0.15, 0.2, 0.25, 0.3); T = {(c, l, p): float(np.mean(list(medir(R, P, corte=c, repetir=l, pisado=p).values()))) for c in CO for l in (0.8, 0.95) for p in PI}
+        def suave(k):                                                         # (25 dic) la media con sus vecinos: el pico de una rejilla es suerte
+            i, j = CO.index(k[0]), PI.index(k[2]); return np.mean([T[k]] * 2 + [T[CO[a], k[1], PI[b]] for a, b in ((i - 1, j), (i + 1, j), (i, j - 1), (i, j + 1)) if 0 <= a < len(CO) and 0 <= b < len(PI)])
+        k_ = max(T, key=suave); mejor = (T[k_], *k_); print("  mejores:", [(q, round(T[q], 2)) for q in sorted(T, key=T.get, reverse=True)[:4]], "se queda", k_, round(T[k_], 2))
         # se guarda el centro de la zona buena, no el pico: con pocas casas el pico es suerte
         kw = dict(corte=mejor[1], repetir=mejor[2], pisado=mejor[3]); N = medir(R, P, **kw)
         for nom, q in (("casas que no vio el detector", True), ("casas con las que aprendió el detector", False)):
@@ -119,4 +122,5 @@ if __name__ == "__main__":
         if (l, True) in sal: sal[l, True]["sin_mirada"] = sal[l, False]
     m = sal[max(sal)]
     if lev: m["sin_levantar"] = sal[False, hay]; m["levantar_fotos"] = int(np.median([len({q["f"] for q in r["lev"]}) if r.get("lev") else 60 for r in TO.values()]))
+    m["teles"] = any("tv" in r["gr"] for r in TO.values())                    # (25 dic) las teles, elegidas como un mueble más
     if len(sys.argv) > 2: json.dump(m, open(os.path.join(PROG, "revisor_modelo.json"), "w"), separators=(",", ":")); print("guardado revisor_modelo.json", os.path.getsize(os.path.join(PROG, "revisor_modelo.json")) // 1024, "KB")

@@ -44,8 +44,8 @@ class Camara:
 
 
 def camaras(t):
-    cj = t.leer("colmap.json")
-    return [Camara(d, t.ruta("fotos"), cj["dense"]) for d in t.leer("camaras.json")]
+    cj = t.leer("colmap.json"); f = t.ruta("fotos_luz")                       # (25 dic) las fotos sin el naranja de las bombillas, si hizo falta (luz.py)
+    return [Camara(d, f if os.path.isdir(f) else t.ruta("fotos"), cj["dense"]) for d in t.leer("camaras.json")]
 
 
 def visibles(cam, X, margen=0.03, tol=0.06):

@@ -60,7 +60,7 @@ def mirar(c, detectar, B, H):
         if a[1] < 3: alto = max(alto, 0.9)
         if not (q[1] <= ancho <= q[2] and q[3] <= alto <= min(q[4], H)): continue
         z_ = im[int(a[1]):int(a[3]) + 1, int(a[0]):int(a[2]) + 1]; m = z_[int(.04 * al):int((.24 if q[0] == "lampara" else .9) * al) + 1, int(.25 * an):int(.75 * an) + 1].reshape(-1, 3)
-        R.append(dict(tipo=q[0], x=float(p[0]), y=float(p[1]), an=ancho, al=alto, voto=float(s), color=[int(v) for v in np.clip(np.median(m, 0) * ga, 0, 255)] if len(m) else [150, 140, 130], foto=np.clip(z_ * ga, 0, 255).astype(np.uint8), lado=min(an, al), base=base, mira=math.atan2(c.C[1] - p[1], c.C[0] - p[0]) + math.pi / 2,
+        R.append(dict(tipo=q[0], x=float(p[0]), y=float(p[1]), an=ancho, al=alto, voto=float(s), color=[int(v) for v in np.clip(np.median(m, 0) * ga, 0, 255)] if len(m) else [150, 140, 130], foto=np.clip(z_ * ga, 0, 255).astype(np.uint8), lado=min(an, al), base=base, cortada=bool(a[1] < 3), mira=math.atan2(c.C[1] - p[1], c.C[0] - p[0]) + math.pi / 2,
                       maceta=[int(v) for v in np.clip(np.median(z_[int(.8 * al):int(.96 * al) + 1, int(.38 * an):int(.62 * an) + 1].reshape(-1, 3), 0) * ga, 0, 255)] if q[0] == "planta" and base else None))
     c.libre(); return R
 
@@ -75,7 +75,8 @@ def juntar(T):
     out = []
     for r in G_:
         if len(r) < 2 and r[0]["voto"] < (0.55 if r[0]["base"] else 0.7): continue
-        b = [x for x in r if x["base"]] or r; f = lambda n, L=b: float(np.median([x[n] for x in L])); m = max(r, key=lambda x: x["voto"] * min(1.0, x["lado"] / 80)); out.append(dict(m, x=f("x"), y=f("y"), an=f("an", r), al=f("al", r), veces=len(r), voto=max(x["voto"] for x in r), maceta=next((x["maceta"] for x in b if x.get("maceta")), None)))
+        b = [x for x in r if x["base"]] or r; f = lambda n, L=b: float(np.median([x[n] for x in L])); va = lambda x: x["voto"] * min(1.0, x.get("lado", 80) / 80) * (0.6 if x.get("cortada") else 1.0) * (1.0 if x["base"] else 0.85); m = max(r, key=va); en = [x for x in r if not x.get("cortada")]      # (25 dic) el alto, de las fotos donde no la corta el borde: una palmera de metro ochenta salía de metro quince
+        out.append(dict(m, x=f("x"), y=f("y"), an=f("an", r), al=f("al", en) if en else max(x["al"] for x in r), veces=len(r), voto=max(x["voto"] for x in r), fotos=[x["foto"] for x in sorted(r, key=va, reverse=True) if x.get("foto") is not None][:3], maceta=next((x["maceta"] for x in b if x.get("maceta")), None)))
     return out
 
 
@@ -85,6 +86,12 @@ def poner(t, esc, cams, detectar):
     for n, i in enumerate(I): T += [dict(q, n=n) for q in mirar(cams[i], detectar, B, H)]
     I2 = fotos_del_borde(cams, B, tope=int(CFG.get("fotos_lampara_pie", 10)), alturas=((1.15, 1.0, 0.0), (1.5, 1.0, 0.0)), menos=I)      # (24 dic) las lámparas de pie asoman por encima de los muebles: unas fotos más, mirando a su altura
     for n, i in enumerate(I2): T += [dict(q, n=len(I) + n) for q in mirar(cams[i], lambda f, _: detectar(f, TEXTOS[:1]), B, H) if q["tipo"] == "lampara"]
+    if CFG.get("plantas_otra_vez", True):                                     # (25 dic) cada planta, otra vez en las dos fotos donde sale entera: de lejos o cortada no se sabe qué planta es ni cuánto mide
+        import comprobar
+        ya_ = set(I) | set(I2); n_ = len(I) + len(I2)
+        for q in [q for q in juntar(T) if q["tipo"] == "planta"][:4]:
+            for _, i, _r in comprobar.vistas(cams, dict(cx=q["x"], cy=q["y"], sx=min(0.9, q["an"]), sy=min(0.9, q["an"]), yaw=0.0, z0=0.05, z1=min(H - 0.05, max(1.3, q["al"]) + 0.30)), n=3)[:2]:
+                if i not in ya_: ya_.add(i); T += [dict(z, n=n_) for z in mirar(cams[i], lambda f, _: detectar(f, TEXTOS[1:2]), B, H) if z["tipo"] == "planta"]; n_ += 1
     def pisa(q):                                                              # dentro de un mueble que no llega a su altura no está de pie en el suelo: está encima
         for o in objs:
             b = o["caja"]

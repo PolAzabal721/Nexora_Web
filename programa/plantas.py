@@ -41,12 +41,29 @@ def color_hojas(im):
     ma, mi = q.max(1), q.min(1); fl = ((ma - mi) > 70) & ~ve & ((r > v * 1.25) | (a > v * 1.1)) & (ma > 120) | (mi > 205); return c, ([int(x) for x in np.median(q[fl], 0)] if fl.mean() > 0.03 else None)
 
 
+FLOR = {"blancas": (["white", "cream white"], [240, 237, 226]), "amarillas": (["yellow"], [238, 198, 62]), "naranjas": (["orange"], [232, 128, 52]), "rosas": (["pink"], [232, 150, 178]), "rojas": (["red"], [186, 34, 40]), "moradas": (["purple", "lilac"], [142, 98, 168]), "azules": (["blue"], [92, 114, 190])}
+
+
+QUE_FLOR = {"lirio": ["a bouquet of lilies in a vase", "large lily flowers with long petals"], "tulipan": ["tulips in a vase"], "rosa": ["roses in a vase", "a bouquet of peonies or carnations"], "margarita": ["daisies in a vase", "gerberas or sunflowers in a vase"], "mezcla": ["a mixed bouquet of small flowers", "dried flowers in a vase", "a flowering houseplant"]}
+
+
+def color_flor(M, fotos, medido):
+    """(25 dic) de qué color son las flores: unos lirios blancos junto a una cortina dorada salían naranjas. Lo dice SigLIP con una palabra; lo medido solo vale si es de ese color"""
+    d = _notas(M, fotos, {k: [f"a bouquet of {c} flowers" for c in v[0]] for k, v in FLOR.items()}); k = max(d, key=d.get)
+    if d[k] < 0.40: return medido, None
+    c = np.array(FLOR[k][1], float); m = None if medido is None else np.array(medido, float); return [int(v) for v in (c if m is None or np.abs(m / max(1, m.sum()) - c / c.sum()).max() > 0.05 or m.max() < 0.7 * c.max() else 0.5 * c + 0.5 * m)], k
+
+
 def reconocer(fotos):
     """→ dict(especie, voto, recipiente, verde, flor)"""
     import verificador
     M = verificador._siglip(); I_ = [f if isinstance(f, Image.Image) else Image.fromarray(np.ascontiguousarray(f)) for f in fotos][:3]; I_ = [i.convert("RGB") for i in I_ if min(i.size) >= 12]
     if not I_: return None
-    e, r = _notas(M, I_, ESPECIE), _notas(M, I_, RECIPIENTE); k, q = max(e, key=e.get), max(r, key=r.get); c, f = color_hojas(I_[0]); return dict(especie=k, voto=round(e[k], 2), recipiente=q if r[q] > 0.45 else "ceramica", verde=c, flor=f if k in ("orquidea", "flores") else None, notas={a: round(b, 2) for a, b in sorted(e.items(), key=lambda z: -z[1])[:3]})
+    e, r = _notas(M, I_, ESPECIE), _notas(M, I_, RECIPIENTE); k, q = max(e, key=e.get), max(r, key=r.get); c, f = color_hojas(I_[0])
+    ti = None
+    if k in ("orquidea", "flores"): f, _ = color_flor(M, I_, f)
+    if k == "flores": z = _notas(M, I_, QUE_FLOR); ti = max(z, key=z.get); ti = ti if z[ti] > 0.45 else None
+    return dict(flor_tipo=ti, especie=k, voto=round(e[k], 2), recipiente=q if r[q] > 0.45 else "ceramica", verde=c, flor=f if k in ("orquidea", "flores") else None, notas={a: round(b, 2) for a, b in sorted(e.items(), key=lambda z: -z[1])[:3]})
 
 
 JARRON = {"vacio": ["an empty vase", "a decorative ceramic jar", "a bottle"], "flores": ["a vase with a bouquet of flowers", "flowers in a vase"], "ramas": ["a vase with dried branches", "a vase with pampas grass"]}
@@ -99,5 +116,6 @@ def poner(t, esc, cams, X):
         o["especie"], o["recipiente"] = q["especie"], q["recipiente"]; n += 1
         if q["verde"]: o["color"] = q["verde"]
         if q["flor"]: o["flor"] = q["flor"]
+        if q.get("flor_tipo"): o["flor_tipo"] = q["flor_tipo"]
         t.log(f"{o.get('nombre', 'planta')}: {q['especie']} {q['notas']} en {q['recipiente']}, hojas {o['color']}")
     return n
