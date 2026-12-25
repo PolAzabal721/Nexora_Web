@@ -6,6 +6,7 @@ from PIL import Image
 import geometria as g
 import verificador as ve
 from cojines import desgirar
+from comun import CFG
 
 
 def completar(t, objs, X, dentro=None, dist=None):
@@ -65,8 +66,13 @@ def en_plano(c, px, z):
     t = (z - c.C[2]) / d[2]; return c.C + d * t if t > 0 else None
 
 
-def almohadas(o, cams, detectar, zc):
-    """→ lista [dict(u, v, w, voto, color, foto, lado)] (u: de −1 cabecera a 1 pies; v: a lo ancho en metros desde el centro) o None si no se ha podido mirar"""
+QUE_BULTO = {"almohada": ["a pillow on a bed", "two stacked bed pillows", "a white pillow"], "cojin": ["a decorative cushion on a bed", "a colorful throw pillow"], "toalla": ["folded towels on a bed", "a stack of folded towels"], "ropa": ["folded clothes on a bed", "a folded blanket on a bed", "a pile of laundry"], "cama": ["a duvet on a bed", "a mattress", "the foot of a bed"],
+             "otro": ["a stuffed animal", "a bag on a bed", "a book on a bed"]}
+
+
+def almohadas(o, cams, detectar, zc, pts=None, notas=None):
+    """→ lista [dict(u, v, w, voto, color, foto, lado)] (u: de −1 cabecera a 1 pies; v: a lo ancho en metros desde el centro) o None si no se ha podido mirar.
+    (25 dic) pts: los puntos de la cama, para saber dónde está cada una (llevando su centro al plano del colchón, dos almohadas apiladas caían fuera de la cama y se perdían). notas(fotos, preguntas): para no tomar por almohada unas toallas dobladas a los pies, que le daban la vuelta a la cama"""
     I = mejores_vistas(cams, o, zc)
     if not I: return None
     c0, p, q, L, A = ejes(o); b = o["caja"]; T = []; z_ = zc + 0.09
@@ -79,28 +85,41 @@ def almohadas(o, cams, detectar, zc):
             if "pillow" not in et and "cushion" not in et or "bed" in et and "pillow" not in et: continue
             a = (r[0] + u0 * w_, r[1] + (1 - v1) * h_, r[0] + u1 * w_, r[1] + (1 - v0) * h_); P = [en_plano(c, desgirar(px, c.w, c.h, k), z_) for px in (((a[0] + a[2]) / 2, (a[1] + a[3]) / 2), (a[0], (a[1] + a[3]) / 2), (a[2], (a[1] + a[3]) / 2))]
             if any(x is None for x in P): continue
+            alza = None
+            if pts is not None and len(pts) > 200:
+                e0, e1 = desgirar((a[0], a[1]), c.w, c.h, k), desgirar((a[2], a[3]), c.w, c.h, k); lo, hi = np.minimum(e0, e1), np.maximum(e0, e1); me, me2 = (lo + hi) / 2, (hi - lo) * 0.32; ok_, uu, vv, _ = g.visibles(c, pts, margen=0.10); j = np.flatnonzero(ok_ & (np.abs(uu - me[0]) < me2[0]) & (np.abs(vv - me[1]) < me2[1])); al_ = pts[j][pts[j][:, 2] > zc + 0.03]; c._prof = None
+                if len(al_) >= 10: P[0] = np.median(al_, 0); alza = float(np.percentile(al_[:, 2], 85) - zc)
             uc, vc, an = float((P[0][:2] - c0) @ p) / L, float((P[0][:2] - c0) @ q), float(np.hypot(*(P[1][:2] - P[2][:2])))
-            if not 0.22 < an < 1.05 or abs(uc) > 1.12 or abs(vc) > A + 0.15: continue
+            if not 0.22 < an < 1.05 or abs(uc) > (1.12 if alza is not None else 1.3) or abs(vc) > A + 0.15: continue
             if any(max(0, min(a[2], z[2]) - max(a[0], z[0])) * max(0, min(a[3], z[3]) - max(a[1], z[1])) > 0.6 * min((a[2] - a[0]) * (a[3] - a[1]), (z[2] - z[0]) * (z[3] - z[1])) for z, *_ in D): continue
-            D.append((a, s, uc, vc, an))
-        for a, s, uc, vc, an in D:
+            D.append((a, s, uc, vc, an, alza))
+        for a, s, uc, vc, an, alza in D:
             t = im[int(a[1] + 0.22 * (a[3] - a[1])):int(a[3] - 0.22 * (a[3] - a[1])), int(a[0] + 0.22 * (a[2] - a[0])):int(a[2] - 0.22 * (a[2] - a[0]))]
             if min(t.shape[:2]) < 8: continue
-            ga = np.array(getattr(c, "gan", np.ones(3)), float); T.append(dict(u=float(np.clip(uc, -1, 1)), v=float(np.clip(vc, -A + 0.2, A - 0.2)), w=an, voto=float(s), vista=orden, foto=t, lado=min(t.shape[:2]), color=[int(x) for x in np.clip(np.median(t.reshape(-1, 3), 0) * ga, 0, 255)]))
+            ga = np.array(getattr(c, "gan", np.ones(3)), float); q_ = 0.18 * max(a[2] - a[0], a[3] - a[1]); T.append(dict(alza=alza, cerca=Image.fromarray(im[int(max(0, a[1] - q_)):int(a[3] + q_), int(max(0, a[0] - q_)):int(a[2] + q_)].copy()), u=float(np.clip(uc, -1, 1)), v=float(np.clip(vc, -A + 0.2, A - 0.2)), w=an, voto=float(s), vista=orden, foto=t, lado=min(t.shape[:2]), color=[int(x) for x in np.clip(np.median(t.reshape(-1, 3), 0) * ga, 0, 255)]))
     C = []
     for q_ in sorted(T, key=lambda q: -(q["voto"] * (1.0 if q["vista"] == 0 else 0.85))):
         if not any(abs(q_["v"] - z["v"]) < 0.36 and abs(q_["u"] - z["u"]) * L < 0.40 for z in C): C.append(q_)
     d = o["cama"]; viva = lambda c: max(c) - min(c) > 0.4 * max(c); hue = lambda c: math.degrees(math.atan2(math.sqrt(3) * (c[1] - c[2]), 2 * c[0] - c[1] - c[2]))
-    for k in ("color_brazos", "color_base"):                                  # del rojo de los brazos: es el brazo, no una almohada
+    for k in ("color_brazos", "color_base"):                                  # del rojo de los brazos: es el brazo, no una almohada. (25 dic) Solo si no se puede preguntar: con luz de bombilla, la almohada blanca sale del mismo naranja que la madera
         c = d.get(k)
-        if c and viva(c): C = [q_ for q_ in C if not viva(q_["color"]) or abs((hue(q_["color"]) - hue(c) + 180) % 360 - 180) > 22]
-    if len(I) > 1: C = [q_ for q_ in C if q_["voto"] > 0.60 or q_["voto"] > 0.30 and sum(z["vista"] != q_["vista"] and abs(z["v"] - q_["v"]) < 0.35 and abs(z["u"] - q_["u"]) * L < 0.45 for z in T) >= 1]
+        if c and viva(c) and notas is None: C = [q_ for q_ in C if not viva(q_["color"]) or abs((hue(q_["color"]) - hue(c) + 180) % 360 - 180) > 22]
+    igual = lambda q_: [z for z in T if abs(z["v"] - q_["v"]) < 0.35 and abs(z["u"] - q_["u"]) * L < 0.45]
+    if notas is not None and C:                                               # ¿es una almohada o unas toallas? Se miran todas sus fotos
+        E_ = []
+        for q_ in C:
+            n_ = notas([z["cerca"] for z in sorted(igual(q_), key=lambda z: -z["voto"])[:4]], QUE_BULTO); q_["que"] = max(n_, key=n_.get); s_ = n_["almohada"] + n_["cojin"]; q_["es"] = float(s_)
+            if s_ > 0.45 or s_ > 0.30 and (q_["alza"] or 0) > 0.13: E_.append(q_)
+        almohadas.fuera = [q_ for q_ in C if not any(q_ is z for z in E_)]; C = E_
+    if len(I) > 1: C = [q_ for q_ in C if q_["voto"] > 0.60 or q_["voto"] > 0.30 and sum(z["vista"] != q_["vista"] for z in igual(q_)) >= 1 or q_["voto"] > 0.45 and q_.get("es", 0) > 0.5]
     return C
 
 
 def poner(t, o, cams, P, C, detectar):
     """P, C: los puntos de la propia cama (no los de alrededor) y su color. Completa o["cama"]"""
-    d = o["cama"]; zc = d.get("alto_colchon", 0.5); R = almohadas(o, cams, detectar, zc)
+    import plantas
+    d = o["cama"]; zc = d.get("alto_colchon", 0.5); almohadas.fuera = []; R = almohadas(o, cams, detectar, zc, P, (lambda F, Q: plantas._notas(ve._siglip(), F, Q)) if CFG.get("almohada_o_toalla", True) else None)
+    if almohadas.fuera: t.log("cama: lo que parecía una almohada es " + ", ".join(f"{q['que']} ({q['es']:.2f} de almohada, a {q['u']:+.2f})" for q in almohadas.fuera))
     if R is None: t.log("cama: no hay fotos buenas para ver las almohadas"); return
     if R and not (d.get("costado_n") or d.get("costado_p")) and (len(R) > 1 or not d.get("con_cabecero")) and np.mean([q["u"] for q in R]) > 0.25 and sum(q["voto"] for q in R if q["u"] > 0.3) > 1.5 * sum(q["voto"] for q in R if q["u"] < -0.3):      # las almohadas están en la otra punta: la cabecera es esa
         o["frente"] = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}[o["frente"]]; t.log(f"cama: las almohadas están al otro lado; pies hacia {o['frente']}")
@@ -197,3 +216,48 @@ def clase(t, o, cams, X):
         if k == "metal": q = plantas._notas(M, F, FORJA); e = max(q, key=q.get); d["color_armazon"] = list(COLOR_FORJA[e]); d["bolas"] = "laton" if e == "blanca" and q["laton"] > 0.12 else "igual"; t.log(f"  forja {e} ({q[e]:.2f}), {'con' if d['con_piecero'] else 'sin'} piecero ({p['si']:.2f})")
         else: b = d.get("color_cabecero") or d.get("color_base"); d["color_armazon"] = list(b) if b and (b[0] > b[1] > b[2] or min(b) > 170 or max(b) < 80) else [150, 108, 70]
     elif k == "divan" and c[k] > 0.6 and not d.get("alto_cabecero"): d["con_cabecero"] = False
+
+
+def telas_vistas(o, cams, n=4):
+    """trozos de foto llenos de colcha (de media cama hacia los pies, sin las almohadas ni el cuarto de alrededor): con la foto de la cama entera, la pared y la madera también daban su color"""
+    d = o["cama"]; z = d.get("alto_colchon", 0.5) + 0.05; F = []
+    for i in mejores_vistas(cams, o, d.get("alto_colchon", 0.5), n):
+        c = cams[i]; c0, p, q, L, A = ejes(o); Q = np.array([[*(c0 + p * L * u + q * A * v), z] for u in (-0.25, 0.1, 0.45, 0.85) for v in (-0.75, 0.0, 0.75)]); u, v, w = c.proyectar(Q); k = (w > 0.1) & (u > 0) & (v > 0) & (u < c.w) & (v < c.h)
+        if k.sum() < 5: continue
+        r = [max(0, u[k].min()), max(0, v[k].min()), min(c.w, u[k].max()), min(c.h, v[k].max())]
+        if min(r[2] - r[0], r[3] - r[1]) < 40: continue
+        g_ = ve.giro(c); F.append(Image.fromarray(np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB"))[int(r[1]):int(r[3]), int(r[0]):int(r[2])], g_).copy()))
+    return F
+
+
+def ropa(t, o, cams, X, notas=None):
+    """(25 dic) una colcha blanca con la luz de la mesilla sale beige, y a media luz, gris. Si en las fotos se diría que es blanca (o crema, o gris clara), se lleva a ese color: ella, su dibujo y sus almohadas. Una de color se queda con el suyo → por cuánto se multiplica cada canal, o None"""
+    import luz
+    from colores_vistos import lab
+    from cortinas import CLARO
+    d = o.get("cama") or {}; c = d.get("color_colcha")
+    if not c: return None
+    if notas is None:
+        import plantas
+        F = telas_vistas(o, cams)
+        if not F: return None
+        notas = plantas._notas(ve._siglip(), F, {k: [f"a bed with {k} bedding", f"a {k} duvet cover"] for k in luz.LAB})
+    cl = sum(notas.get(k, 0) for k in ("white", "off-white", "light grey")) + 0.7 * notas.get("cream", 0) + 0.4 * notas.get("beige", 0)
+    ot = max(v for k, v in notas.items() if k not in ("white", "off-white", "light grey", "cream", "beige")); s_ = cl / max(1e-6, cl + ot)      # frente al color que más se le parece: las palabras de color se reparten la nota entre muchas
+    if cl < 0.40 or s_ < 0.70: return None
+    notas = {k: v for k, v in notas.items() if k in ("white", "off-white", "light grey", "cream", "beige")}; ab, f = luz.dicho(notas); w = np.array([notas.get(k, 0.0) for k in luz.LAB]) ** 1.5; Ld = float((w * np.array([CLARO.get(k, 60) for k in luz.LAB])).sum() / max(1e-9, w.sum())); m = lab(np.array(c, float)); q = float(np.interp(s_, (0.70, 0.80), (0.4, 0.93))); L = m[0] + q * max(0.0, min(Ld - 5, m[0] + 24) - m[0])
+    k = luz.a_rgb(L, m[1] + q * (ab[0] - m[1]), m[2] + q * (ab[1] - m[2])) / np.maximum(np.array(c, float), 4)
+    if np.abs(np.log(k)).max() > 1.1: return None
+    o["sin_tono"] = True
+    if np.abs(np.log(k)).max() < 0.05: return None
+    g_ = lambda v: [int(x) for x in np.clip(np.array(v, float) * k, 0, 248)]; d["color_colcha"] = g_(c)
+    if d.get("color_almohada"): d["color_almohada"] = g_(d["color_almohada"])
+    for a in d.get("almohadas") or []:
+        if a.get("color"): a["color"] = g_(a["color"])
+    r = (o.get("texturas") or {}).get("colcha")
+    if r and os.path.exists(t.ruta("texturas", r)):
+        T = np.asarray(Image.open(t.ruta("texturas", r)).convert("RGB")).astype(np.float32); fin = np.array(d["color_colcha"], np.float32); l = T.mean(2); s = max(4.0, 0.06 * min(l.shape)); from scipy import ndimage
+        lb = ndimage.gaussian_filter(l, s); l2 = float(np.median(lb)) * (np.maximum(lb, 1) / max(1.0, float(np.median(lb)))) ** 0.30 * (l / np.maximum(lb, 1)); T2 = T * k.astype(np.float32); g2 = T2.mean(2, keepdims=True)      # el claroscuro de la lámpara, casi fuera; las arrugas y el bordado, se quedan
+        li = (l2 / max(1.0, float(np.median(l))))[..., None] * fin; vi = T2 / np.maximum(g2, 1) / (fin / fin.mean()); dib = np.clip((np.abs(np.log(np.maximum(vi, 0.05))).max(2, keepdims=True) - 0.30) / 0.3, 0, 1)      # donde tiene un dibujo de otro color, se respeta
+        Image.fromarray(np.clip(li * (1 - dib) + T2 * dib, 0, 250).astype(np.uint8)).save(t.ruta("texturas", r), quality=92)
+    t.log(f"  ropa de cama clara ({cl:.2f}): {[int(v) for v in c]} → {d['color_colcha']}"); return k

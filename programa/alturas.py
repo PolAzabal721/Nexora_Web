@@ -101,6 +101,7 @@ def corregir(t, objs, X, N, H=2.6, minimo=0.03):
                 lx, ly = _local(b, X); q = (abs(lx) < b["sx"] / 2 - 0.05) & (abs(ly) < b["sy"] / 2 - 0.05) & (X[:, 2] > 0.05) & (X[:, 2] < b["z1"] + 0.02)
                 if q.sum() > 200 and dos_cuerpos(X[q], b, z): o["dos_cuerpos"] = round(z, 2)
             if o.get("dos_cuerpos"): z = b["z1"]
+        if o["tipo"] == "estanteria" and 0.2 < a < 1.05 and z - a > 1.0 and not o.get("balda"): a = 0.0      # (25 dic) una estantería de más de un metro de alto no cuelga: la tapa por abajo el sillón de delante
         if o["tipo"] == "mesa" and z < 0.62 <= b["z1"] < 0.92:                # (25 dic) una mesa de comer de cristal: la nube no ve el tablero, sino las patas y el suelo, y se quedaba de mesita. Solo baja si a esa altura hay de verdad un tablero, y nunca con sus sillas alrededor
             c_, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); cerca = sum(1 for q in objs if q["tipo"] == "silla" and max(abs(c_ * (q["caja"]["cx"] - b["cx"]) + s_ * (q["caja"]["cy"] - b["cy"])) - b["sx"] / 2, abs(-s_ * (q["caja"]["cx"] - b["cx"]) + c_ * (q["caja"]["cy"] - b["cy"])) - b["sy"] / 2) < 0.55)
             if cerca >= 2 or not any(abs(q[0] - z) < 0.04 and q[1] > 0.45 for q in tapas(b, X, N)): z = b["z1"]

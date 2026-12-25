@@ -52,7 +52,7 @@ def fotos(cams, b, margen, n=4):
     import verificador as ve
     F = []
     for _, i, q in vistas(cams, b, n):
-        c = cams[i]; k = ve.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")), k); q = ve.girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]; m = margen * max(q[2] - q[0], q[3] - q[1], 40)
+        c = cams[i]; k = ve.giro(c); im = np.rot90(np.asarray(Image.open(os.path.join(getattr(c, "dir_crudas", None) or c.dir_fotos, c.nombre)).convert("RGB")), k); q = ve.girar_caja(q, c.w, c.h, k); H, W = im.shape[:2]; m = margen * max(q[2] - q[0], q[3] - q[1], 40)
         r = [int(max(0, q[0] - m)), int(max(0, q[1] - m)), int(min(W, q[2] + m)), int(min(H, q[3] + m))]
         if min(r[2] - r[0], r[3] - r[1]) >= 24: F.append(Image.fromarray(im[r[1]:r[3], r[0]:r[2]].copy()))
     return F
@@ -83,7 +83,28 @@ def es_espejo(cams, w, q):
     return plantas._notas(verificador._siglip(), F, ESPEJO)["espejo"] if F else None
 
 
+FORMA_ESPEJO = {"redondo": ["a round mirror on a wall", "a circular mirror with a round frame"], "ovalado": ["an oval mirror on a wall"], "arco": ["an arched mirror with a curved top"], "recto": ["a rectangular mirror on a wall", "a square mirror with straight edges"]}
+
+
+def forma_espejo(cams, w, q):
+    """(25 dic) un espejo redondo con su aro de madera se dibujaba como un cuadro de esquinas → (forma, probabilidad) o None"""
+    import plantas, verificador
+    F = fotos(cams, en_pared(w, q), 0.12, 4)
+    if not F: return None
+    d = plantas._notas(verificador._siglip(), F, FORMA_ESPEJO); r = (q["u1"] - q["u0"]) / max(0.05, q["z1"] - q["z0"]); d["redondo"] *= 1.0 if 0.78 < r < 1.28 else 0.6 if 0.55 < r < 1.6 else 0.1; d["ovalado"] *= 1.0 if not 0.88 < r < 1.14 else 0.4; s = sum(d.values()); k = max(d, key=d.get); return k, d[k] / max(1e-6, s)
+
+
 VENTANA = {"ventana": ["a window", "a window with a view outside", "a glass door", "a window with blinds"], "espejo": ["a mirror hanging on a wall", "a framed mirror reflecting a room"], "cuadro": ["a framed painting", "a poster on a wall"], "tele": ["a television screen"], "otro": ["a kitchen cabinet", "a door", "a plain wall", "a fireplace"]}
+
+
+HUECO = {"ventana": VENTANA["ventana"] + ["a window at night with dark glass"], "puerta": ["a closed door", "a wooden interior door", "an open doorway"], "espejo": VENTANA["espejo"], "cuadro": VENTANA["cuadro"], "otro": ["a kitchen cabinet", "a plain wall", "a fireplace", "a wardrobe"]}
+
+
+def que_hueco(cams, w, q):
+    """(25 dic) ¿ventana, puerta, espejo…? Una ventana alta de noche es un rectángulo oscuro que llega casi al suelo: el detector decía «ventana» y «puerta» a la vez y no se dibujaba ninguna → {clase: probabilidad} o None"""
+    import plantas, verificador
+    F = fotos(cams, en_pared(w, q), 0.10, 4)
+    return plantas._notas(verificador._siglip(), F, HUECO) if F else None
 
 
 def que_ventana(cams, w, q):

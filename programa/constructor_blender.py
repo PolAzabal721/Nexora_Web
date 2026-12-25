@@ -274,7 +274,8 @@ CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventan
 
 
 # ------------------------------------------------------------------ habitación
-med = E["medidas"]; B = med["caja"]; H = med["alto"]
+med = E["medidas"]; B = med["caja"]; H = med["alto"]; TI = E.get("techo_inclinado") if E["render"].get("techo_inclinado", True) else None
+if TI: H = max(TI["alto"], 1.8)                                               # (25 dic) buhardillas y techos a dos aguas (buhardilla.py): las paredes suben hasta lo más alto y el techo inclinado tapa lo que sobra
 X0, X1, Y0, Y1 = B["x0"], B["x1"], B["y0"], B["y1"]
 ACTUAL[0] = coleccion("habitacion")
 
@@ -322,6 +323,9 @@ for p in E["paredes"]:
         eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_); a_ = (p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"])
         if "marco_ancho" in c or c.get("lienzo") or c.get("espejo"):          # (24 dic) lámina y marco por separado
             mm_ = None if not c.get("marco") else mat(f"marco_{p['nombre']}{k}", tuple(c["marco"]), metal=0.8, rough=0.34) if c.get("marco_metal") else acabado(f"marco_{p['nombre']}{k}", c["marco"])
+            if c.get("espejo") and c.get("forma") in ("redondo", "ovalado"):
+                d_ = ((c["u1"] - c["u0"]) + (c["z1"] - c["z0"])) / 2 if c["forma"] == "redondo" else 0; du_, dz_ = ((c["u1"] - c["u0"]) - d_) / 2 if d_ else 0, ((c["z1"] - c["z0"]) - d_) / 2 if d_ else 0
+                en_pared(espejo_curvo(f"cuadro_{p['nombre']}{k}", c["u1"] - c["u0"] - 2 * du_, c["z0"] + dz_, c["z1"] - dz_, mm_ or acabado(f"marco_{p['nombre']}{k}", (150, 104, 62)), an=max(0.018, c.get("marco_ancho", 0.04))), (a_[0] + eu[0] * du_, a_[1] + eu[1] * du_), p["b"]); continue
             en_pared(cuadro_enmarcado(f"cuadro_{p['nombre']}{k}", c["u1"] - c["u0"], c["z0"], c["z1"], m_espejo() if c.get("espejo") else mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.7 if c.get("lienzo") else 0.22, coat=0.0 if c.get("lienzo") else 0.6),
                                       mm_ or (mat("marco_espejo", (176, 170, 158), metal=0.85, rough=0.25) if c.get("espejo") else None), an=c.get("marco_ancho", 0.03), lienzo=bool(c.get("lienzo")) and not c.get("espejo")), a_, p["b"]); continue
         cuadro_pared(f"cuadro_{p['nombre']}{k}", (a_, eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
@@ -393,10 +397,29 @@ for k_, z_ in enumerate(E["suelo"].get("zonas") or [] if CASA else []):       # 
             a_, b_ = a_ if lo_ is None else max(a_, lo_), b_ if hi_ is None else min(b_, hi_)
             if b_ - a_ > 0.05: caja("junquillo", *((v_ - 0.016, v_ + 0.016, a_, b_) if e_ == 0 else (a_, b_, v_ - 0.016, v_ + 0.016)), 0.0, 0.0042, JU_, bev=0.0015)
 mt = mat("m_techo", tuple(E["techo"]["color_liso"]), rough=0.9) if CASA and E["techo"].get("color_liso") else mat("m_techo", img=E["techo"].get("textura"), uv=True, rough=0.9) if E["techo"].get("textura") else mat("m_techo", (236, 235, 232), rough=0.9)
-plano_planta("techo", H, mt, False)
+plano_planta("techo" if not TI else "techo_tapa", H, mt, False)
+if TI:
+    ob_ = malla("techo", [tuple(v) for v in TI["vs"]], [tuple(f) for f in TI["fs"]], [mt]); bm_ = bmesh.new(); bm_.from_mesh(ob_.data); bmesh.ops.remove_doubles(bm_, verts=bm_.verts, dist=2e-4); bm_.normal_update()
+    bmesh.ops.reverse_faces(bm_, faces=[f_ for f_ in bm_.faces if f_.normal.z > 0.05]); bm_.to_mesh(ob_.data); bm_.free()
+
+
 def alto_en(x, y):
-    """(25 dic) a qué altura está el techo encima de ese punto (techos_bajos.py)"""
-    return min([q["z"] for q in E.get("techos_bajos") or [] if q["x0"] <= x <= q["x1"] and q["y0"] <= y <= q["y1"]] + [H])
+    """(25 dic) a qué altura está el techo encima de ese punto (techos_bajos.py y buhardilla.py)"""
+    h_ = H if not TI else TI["alto"]
+    if TI:
+        for f_, k_ in zip(TI["fs"], TI["de"]):
+            q_ = [TI["vs"][i_] for i_ in f_]; xs_, ys_ = [v_[0] for v_ in q_], [v_[1] for v_ in q_]
+            if max(xs_) - min(xs_) > 1e-6 and max(ys_) - min(ys_) > 1e-6 and min(xs_) - 1e-6 <= x <= max(xs_) + 1e-6 and min(ys_) - 1e-6 <= y <= max(ys_) + 1e-6: p_ = TI["planos"][k_]; h_ = (p_["d"] - p_["n"][0] * x - p_["n"][1] * y) / p_["n"][2]; break
+    return min([q["z"] for q in E.get("techos_bajos") or [] if q["x0"] <= x <= q["x1"] and q["y0"] <= y <= q["y1"]] + [h_])
+
+
+def luz_que_cabe(xa, xb, ya, yb):
+    """(25 dic) con el techo inclinado, una luz grande y plana atravesaba las aguas: la más grande que cabe debajo, a dos metros o más si se puede → (parte del tamaño, altura)"""
+    cx_, cy_, mejor = (xa + xb) / 2, (ya + yb) / 2, None
+    for s_ in (0.6, 0.5, 0.4, 0.3, 0.2):
+        z_ = min(alto_en(cx_ + a_ * s_ * (xb - xa) / 2, cy_ + b_ * s_ * (yb - ya) / 2) for a_ in (-1, -0.5, 0, 0.5, 1) for b_ in (-1, -0.5, 0, 0.5, 1)) - 0.03
+        if mejor is None or z_ > mejor[1] + 0.05 and mejor[1] < 2.0: mejor = (s_, z_)
+    return mejor
 
 
 for k_, q_ in enumerate(E.get("techos_bajos") or []):                         # el dintel, la viga o el falso techo: macizo hasta el techo de verdad
@@ -431,9 +454,10 @@ def rectangulos_de_luz(Q, minimo=2.2, maximo=4):
 
 
 for k_, (xa, xb, ya, yb) in enumerate(rectangulos_de_luz(PLANTA)):
-    luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (xb - xa) * 0.6; luz.size_y = (yb - ya) * 0.6
+    sl_, zl_ = luz_que_cabe(xa, xb, ya, yb) if TI else (0.6, None)
+    luz = bpy.data.lights.new("techo", "AREA"); luz.shape = "RECTANGLE"; luz.size = (xb - xa) * sl_; luz.size_y = (yb - ya) * sl_
     luz.energy = 6 * (xb - xa) * (yb - ya); luz.color = (1, 0.985, 0.965) if CASA else (1, 0.96, 0.9)   # (los colores ya vienen de las fotos, con su luz: una luz cálida los teñía dos veces)
-    lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, alto_en((xa + xb) / 2, (ya + yb) / 2) - 0.02); lo.visible_glossy = not CASA      # (24 dic) es la luz que rebota por toda la casa: en una mesa de cristal se veía como un rectángulo blanco en el techo
+    lo = link(bpy.data.objects.new("luz_techo" + (str(k_) if k_ else ""), luz)); lo.location = ((xa + xb) / 2, (ya + yb) / 2, alto_en((xa + xb) / 2, (ya + yb) / 2) - 0.02 if zl_ is None else zl_); lo.visible_glossy = not CASA      # (24 dic) es la luz que rebota por toda la casa: en una mesa de cristal se veía como un rectángulo blanco en el techo
     if CASA:                                                                  # relleno suave a media altura, sin sombras: en una casa la luz rebota por todas partes y debajo de una encimera no está negro
         rl = bpy.data.lights.new("relleno", "POINT"); rl.energy = 1.5 * (xb - xa) * (yb - ya); rl.shadow_soft_size = 0.8; rl.use_shadow = False
         try: rl.cycles.cast_shadow = False
@@ -569,7 +593,7 @@ def plantilla(o):
            "escalera": lambda: escalera_segun(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_segun(o, ex, ey, z0, z1),
            "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
            "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
-    if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35:   # balda colgada: tabla fina, no un bloque
+    if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35 and alto < 0.55:   # balda colgada: tabla fina, no un bloque. (25 dic) Una de metro y medio de alto y 25 cm de ancho es una estantería estrecha, no una balda
         PRO["estanteria"] = lambda: estante_pro(o, ex, ey, z0, z1)
     if CASA:   # (23 dic) modelos_casa.py
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
@@ -737,11 +761,14 @@ def plantilla(o):
 
 
 if CASA: barras_de_cortina(E["objetos"])
+H_ALTO = H
 for o in E["objetos"]:
+    if TI: H = min(H_ALTO, alto_en(o["caja"]["cx"], o["caja"]["cy"]))         # la lámpara cuelga del techo que tiene encima, y la barra de la cortina no se sale por él
     try:
         plantilla(o)
     except Exception as ex_:
         print("FALLO plantilla", o["id"], o["tipo"], ex_)
+H = H_ALTO
 if CASA: poner_cosas()
 
 # ------------------------------------------------------------------ corrección de color mueble a mueble (la calculan las fichas comparando con la foto)
@@ -770,6 +797,24 @@ if _corr:
     for ob in list(COL["muebles"].objects):
         if ob.type == "MESH" and "objeto" in ob and int(ob["objeto"]) in _corr:
             corregir_color(ob, _corr[int(ob["objeto"])])
+
+def caras_planas(objs, grados=50):
+    """(25 dic) lo plano, plano. Al redondear un canto o cerrar un cilindro, el sombreado suave torcía también las caras grandes (10,6° en las esquinas de cada puerta, balda y tablero; 46° en un tablero redondo): los muebles se veían hinchados, con los reflejos curvos, y el cristal de un jarrón salía negro. Cada cara grande recupera su dirección y cada canto queda vivo (o con su redondeo, si lo lleva)"""
+    n = 0; vistas = set()
+    for ob in objs:
+        if ob.type != "MESH": continue
+        tp = [m.type for m in ob.modifiers]; blandos = {"SUBSURF", "CAST", "CLOTH", "DISPLACE", "SMOOTH", "REMESH"}
+        if "BEVEL" in tp and not blandos & set(tp):
+            for m in ob.modifiers:
+                if m.type == "BEVEL": m.harden_normals = True; n += 1
+        elif not blandos & set(tp) and ob.data.name not in vistas and not ob.data.has_custom_normals and len(ob.data.polygons) and any(p.use_smooth for p in ob.data.polygons):
+            vistas.add(ob.data.name); ob.data.set_sharp_from_angle(angle=math.radians(grados)); n += 1
+    return n
+
+
+if E["render"].get("caras_planas", True):
+    try: print("caras planas:", caras_planas(bpy.data.objects))
+    except Exception as e_: print("caras planas:", e_)
 
 # ------------------------------------------------------------------ exportar mallas para la revisión
 os.makedirs(os.path.join(T, "mallas"), exist_ok=True)

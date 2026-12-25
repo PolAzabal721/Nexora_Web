@@ -3,6 +3,7 @@ La nube no sirve con el cristal (la luz lo atraviesa) y por eso una mesa redonda
 import math, os
 import numpy as np
 from PIL import Image
+from comun import CFG
 
 FORMA = {"redonda": ["a round table", "a table with a circular top"], "ovalada": ["an oval table"], "esquinas": ["a rectangular table", "a square table with four corners"]}
 TABLERO = {"cristal": ["a glass table", "a table with a transparent glass top"], "ahumado": ["a table with a dark smoked glass top", "a black glass table"], "madera": ["a wooden table", "a table with a wood grain top"],
@@ -66,4 +67,28 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
             if o.get("estilo") in ("cristal", "redonda"): o.pop("estilo"); o.pop("redonda", None)
             if q in ("redonda", "ovalada") and o.get("estilo") != "escritorio": o["estilo"] = "redonda"
             if m in ("piedra", "mantel") and tb[m] > 0.5: o["tablero_que"] = m
+            elif m == "blanco" and not (o.get("desde_fotos") or o.get("sin_puntos")) and tb[m] > 0.36 and tb[m] > 1.3 * tb["madera"] and CFG.get("mesa_blanca", True): o["tablero_que"] = "blanco"
         t.log(f"{o.get('nombre', o['tipo'])}: {q} ({f2[q]:.2f}), tablero {m} ({tb[m]:.2f}); antes {antes}")
+
+
+def blanquear(c, claro=86.0, q=0.35):
+    """un blanco a media luz o con luz de bombilla, medido gris o tostado → su blanco"""
+    from colores_vistos import lab
+    from luz import a_rgb
+    L, a, b = [float(v) for v in lab(np.array(c, float))]; return [int(v) for v in np.clip(a_rgb(max(L, claro), q * a, q * b), 0, 244)]
+
+
+def rematar(t, objs):
+    """(25 dic) la mesa que en las fotos se diría blanca se dibuja blanca: medida de noche salía gris verdosa y con vetas de madera. Las patas, igual si son del mismo color que el tablero (o si se han visto blancas)"""
+    n = 0
+    for o in objs:
+        if o.get("tablero_que") != "blanco": continue
+        c = list(o.get("color_tablero") or o["color"])[:3]; p = o.get("color_patas")
+        if max(c) - min(c) > 0.55 * max(c): continue                          # un color de verdad (amarillo, rojo): el modelo se ha equivocado
+        o["color_tablero"] = blanquear(c); o["sin_tono"] = True; n += 1
+        if p is None or o.get("patas_que") == "blancas" or max(p[:3]) - min(p[:3]) < 0.22 * max(p[:3]) and sum(p[:3]) > 0.7 * sum(c):
+            o["color_patas"] = blanquear(p[:3] if p else c)
+            if o.get("patas_que") in (None, "madera"): o["patas_que"] = "blancas"      # lacadas, sin veta
+        if "color" in o: o["color"] = list(o["color_tablero"])
+        o["madera"] = False; o.pop("chapa", None); (o.get("texturas") or {}).pop("arriba", None); t.log(f"{o.get('nombre')}: blanca, {[int(v) for v in c]} → {o['color_tablero']}")
+    return n

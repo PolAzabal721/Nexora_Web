@@ -90,6 +90,10 @@ def planta_a_rects(muros):
 
 def alto_en(esc, x, y):
     """a qué altura está el techo en ese punto"""
+    ti = esc.get("techo_inclinado")
+    if ti:
+        import buhardilla
+        z = buhardilla.alto_en(ti, x, y); return float(z) if z is not None else float(esc["medidas"]["alto"])
     return min([float(q["z"]) for q in esc.get("techos_bajos") or [] if q["x0"] <= x <= q["x1"] and q["y0"] <= y <= q["y1"]] + [float(esc["medidas"]["alto"])])
 
 
@@ -117,7 +121,7 @@ def acomodar(t, esc):
     H = float(esc["medidas"]["alto"]); n = 0
     for o in esc["objetos"]:
         b = o["caja"]; z = alto_en(esc, b["cx"], b["cy"])
-        if z > H - 0.05: continue
+        if z > H - 0.05 and not (esc.get("techo_inclinado") and o["tipo"] == "lampara_techo"): continue
         if o["tipo"] == "lampara_techo":
             if b["z1"] > z + 0.005: al = b["z1"] - b["z0"]; b["z1"] = z; b["z0"] = min(b["z0"], z - min(al, 0.07)); n += 1
         elif b["z1"] > z - 0.01: b["z1"] = max(b["z0"] + 0.1, z - 0.01); n += 1

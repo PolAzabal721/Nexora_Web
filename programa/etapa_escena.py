@@ -468,6 +468,11 @@ def ejecutar(t):
     esc = dict(biblioteca=os.path.join(biblioteca.CARPETA, "indice.json"), medidas=med, paredes=paredes, suelo=suelo, techo=techo, objetos=objs, puntos=puntos,
                render=dict(ancho=int(CFG.get("ancho_render", 8192)), muestras=int(CFG.get("muestras_render", 64)), exposicion=-1.0))
     if LUZ_: esc["luz_fotos"] = LUZ_
+    if CFG.get("techo_inclinado", True):                                      # (25 dic) buhardillas y techos a dos aguas: se dibujaban planos
+        try:
+            import buhardilla
+            z_ = np.load(t.ruta("nube.npz")); buhardilla.poner(t, esc, z_["xyz"], z_["n"], z_["rgb"])
+        except Exception as e_: t.log(f"techo inclinado: {e_}")
     if CFG.get("detalle", True):   # (23 dic) juntas, estilos, camas, ventanas, puertas, cuadros y paredes lisas
         import etapa_detalle
         if RI_: esc["_rincones"] = RI_

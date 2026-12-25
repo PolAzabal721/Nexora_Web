@@ -45,7 +45,9 @@ class Camara:
 
 def camaras(t):
     cj = t.leer("colmap.json"); f = t.ruta("fotos_luz")                       # (25 dic) las fotos sin el naranja de las bombillas, si hizo falta (luz.py)
-    return [Camara(d, f if os.path.isdir(f) else t.ruta("fotos"), cj["dense"]) for d in t.leer("camaras.json")]
+    L = [Camara(d, f if os.path.isdir(f) else t.ruta("fotos"), cj["dense"]) for d in t.leer("camaras.json")]
+    for c in L: c.dir_crudas = t.ruta("fotos")                                # las del móvil tal cual: para reconocer qué es algo van mejor (con las corregidas se perdía una ventana de noche y un espejo pasaba por ventana)
+    return L
 
 
 def visibles(cam, X, margen=0.03, tol=0.06):
@@ -76,6 +78,7 @@ def muestrear(img, u, v):
 def textura_plano(cams, origen, eje_u, eje_v, ancho_m, alto_m, px_m=200, max_cams=12, normal=None, solo_frontal=0.25):
     """Textura real de un rectángulo 3D: para cada píxel, mediana de las fotos donde se ve sin tapar.
     origen = esquina inferior izquierda; eje_u, eje_v = vectores unitarios; devuelve imagen uint8 y cobertura 0..1"""
+    global ULTIMA_MASCARA
     W = max(8, int(ancho_m * px_m)); H = max(8, int(alto_m * px_m))
     uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
     X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]
@@ -105,11 +108,10 @@ def textura_plano(cams, origen, eje_u, eje_v, ancho_m, alto_m, px_m=200, max_cam
         col[ok] = muestrear(c.imagen(), u[ok], v[ok])
         pila.append(col); c.libre()
     if not pila:
-        return np.zeros((H, W, 3), np.uint8), 0.0
+        ULTIMA_MASCARA = np.zeros((H, W), bool); return np.zeros((H, W, 3), np.uint8), 0.0
     S = np.stack(pila)
     med = np.nanmedian(S, 0)
     cob = float(np.mean(~np.isnan(med[:, 0])))
-    global ULTIMA_MASCARA
     ULTIMA_MASCARA = (~np.isnan(med[:, 0])).reshape(H, W)   # píxeles vistos de verdad (lo demás es relleno)
     med = rellenar(med.reshape(H, W, 3))
     return np.clip(med, 0, 255).astype(np.uint8), cob
@@ -183,6 +185,7 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
     """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
     centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color.
     (24 dic) En un plano grande (el suelo de un salón, una pared larga) ninguna foto ve ni la octava parte: antes no valía ninguna y el suelo se quedaba sin mirar. Ahí se eligen las fotos que entre todas lo cubren mejor"""
+    global ULTIMA_MASCARA
     W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
     X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []; area = ancho_m * alto_m; grande = area > 7.0; minimo = min(0.12, 0.6 / area); VI = {}
     for c in cams:
@@ -197,7 +200,8 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
             if q.max() <= 0: continue
             VI[id(c)] = q; fr, dist = float((np.abs(D @ normal) / L)[ok].mean()), float(L[ok].mean())
         pun.append([fr ** 1.5 * ok.mean() ** 1.5 / (0.6 + dist), c])
-    if not pun: return np.zeros((H, W, 3), np.uint8), 0.0
+    if not pun:
+        ULTIMA_MASCARA = np.zeros((H, W), bool); return np.zeros((H, W, 3), np.uint8), 0.0      # (25 dic) sin cámaras que la vean no hay nada visto: antes se quedaba la máscara de la superficie anterior
     if grande and len(pun) > 1:                                               # una detrás de otra, la que más mejora lo que ya se ve
         hay = np.zeros(len(Xs)); E = []; max_cams = int(max_cams + min(20, 0.8 * area))
         while len(E) < max_cams:
@@ -210,17 +214,20 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
     pun = sorted(pun, key=lambda x: -x[0])[:max_cams * 3]; nit = [_detalle(c.imagen()) for _, c in pun]; m = np.median(nit) + 1e-6
     for p, n in zip(pun, nit): p[0] *= min(1.6, (n / m)) ** 0.5
     pun.sort(key=lambda x: -x[0]); acc = np.zeros((len(X), 3), np.float32); pes = np.zeros(len(X), np.float32)
+    XX = X.reshape(H, W, 3); AC, PE = acc.reshape(H, W, 3), pes.reshape(H, W); P_ = 16; J, I = np.unique(np.r_[np.arange(0, H, P_), H - 1]), np.unique(np.r_[np.arange(0, W, P_), W - 1])
     for _, c in pun[:max_cams]:
-        ok, u, v, z = visibles(c, X, margen)
-        if tapan and ok.any(): ok[ok] = ~cortado(c.C, X[ok], tapan)           # (solo lo que se ve: con todos los puntos de un suelo grande eran minutos)
-        if ok.mean() < min(0.02, 0.1 / area): c.libre(); continue
-        col = np.zeros((len(X), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()
-        com = ok & (pes > 0.5); quemado = col.min(1) > 243
-        if com.sum() > 200: gan = np.clip((np.median(acc[com] / pes[com, None], 0) + 4) / (np.median(col[com], 0) + 4), 0.7, 1.45); col = np.where(quemado[:, None], col, col * gan)      # (24 dic) lo quemado (el cielo por la ventana) sigue blanco: al igualar los colores salía rosa
-        k = ok.reshape(H, W); borde = np.clip(ndimage.distance_transform_edt(np.pad(k, 1))[1:-1, 1:-1] / 14.0, 0.02, 1).ravel() * ok; w = borde * (1 - np.clip(pes, 0, 1)); acc += col * w[:, None]; pes += w
+        u, v, z = c.proyectar(XX[np.ix_(J, I)].reshape(-1, 3)); q = ((z > 0) & (u > -40) & (v > -40) & (u < c.w + 40) & (v < c.h + 40)).reshape(len(J), len(I))      # (25 dic) una foto ve un trozo de la pared: solo se calcula ese (con todos los puntos eran minutos por habitación)
+        if not q.any(): c.libre(); continue
+        fj, fi = np.flatnonzero(q.any(1)), np.flatnonzero(q.any(0)); s_ = np.s_[max(0, J[fj[0]] - P_):J[fj[-1]] + P_ + 1, max(0, I[fi[0]] - P_):I[fi[-1]] + P_ + 1]; x_ = XX[s_].reshape(-1, 3); fo = XX[s_].shape[:2]
+        ok, u, v, z = visibles(c, x_, margen)
+        if tapan and ok.any(): ok[ok] = ~cortado(c.C, x_[ok], tapan)          # (solo lo que se ve: con todos los puntos de un suelo grande eran minutos)
+        if ok.sum() / len(X) < min(0.02, 0.1 / area): c.libre(); continue
+        acc_, pes_ = AC[s_].reshape(-1, 3), PE[s_].ravel(); col = np.zeros((len(x_), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()
+        com = ok & (pes_ > 0.5); quemado = col.min(1) > 243
+        if com.sum() > 200: gan = np.clip((np.median(acc_[com] / pes_[com, None], 0) + 4) / (np.median(col[com], 0) + 4), 0.7, 1.45); col = np.where(quemado[:, None], col, col * gan)      # (24 dic) lo quemado (el cielo por la ventana) sigue blanco: al igualar los colores salía rosa
+        k = ok.reshape(fo); borde = np.clip(ndimage.distance_transform_edt(np.pad(k, 1))[1:-1, 1:-1] / 14.0, 0.02, 1).ravel() * ok; w = borde * (1 - np.clip(pes_, 0, 1)); AC[s_] += (col * w[:, None]).reshape(*fo, 3); PE[s_] += w.reshape(fo)
     for _, c in pun: c.libre()
     im = np.where(pes[:, None] > 0.02, acc / np.maximum(pes[:, None], 1e-6), np.nan).reshape(H, W, 3); cob = float((pes > 0.02).mean())
-    global ULTIMA_MASCARA
     ULTIMA_MASCARA = (pes > 0.02).reshape(H, W)
     return np.clip(rellenar(im), 0, 255).astype(np.uint8), cob
 

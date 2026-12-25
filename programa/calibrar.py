@@ -92,6 +92,23 @@ def _matiz(x, c):
     return np.clip(d, -q, q)
 
 
+def _lo_suyo(d, ancho=0.14, lejos=0.55):
+    """(25 dic) d: cuánto más clara u oscura es la foto que el dibujo en cada punto de un acabado. Con una manta oscura echada encima, casi todo lo que se ve de un sofá claro es la manta, y el sofá se dibujaba oscuro. Si los puntos
+    dicen dos cosas distintas, vale el montón que menos cambia el color, que ya venía medido (aunque sea el pequeño, si es más de un cuarto) → qué puntos cuentan"""
+    d = np.asarray(d, float); todos = np.ones(len(d), bool)
+    if len(d) < 24: return todos
+    g = np.linspace(-2.2, 2.2, 177); h = np.exp(-0.5 * ((g[:, None] - np.clip(d, -2.1, 2.1)[None]) / ancho) ** 2).sum(1); p = [i for i in range(1, len(g) - 1) if h[i] >= h[i - 1] and h[i] > h[i + 1] and h[i] > 0.12 * h.max()]; C = []
+    for i in p:                                                               # dos picos con apenas un bache entre medias son uno
+        if C:
+            v = C[-1][2] + int(np.argmin(h[C[-1][2]:i + 1]))
+            if h[v] > 0.72 * min(h[C[-1][2]], h[i]): C[-1][2] = i if h[i] > h[C[-1][2]] else C[-1][2]; continue
+            C[-1][1] = g[v]; C.append([g[v], 9.0, i])
+        else: C.append([-9.0, 9.0, i])
+    if len(C) < 2: return todos
+    M = [(d >= a) & (d < b) for a, b, _ in C]; k = max((j for j in range(len(C)) if M[j].mean() > 0.25), key=lambda j: M[j].sum() * math.exp(-(g[C[j][2]] / lejos) ** 2), default=None)
+    return todos if k is None else M[k]
+
+
 def _sin_bombilla(b, luz):
     """(24 dic) b: el color de un acabado (lineal); luz: el tono entero de la luz de las fotos. Un negro o un gris con luz de bombilla sale marrón (sillas negras (31, 24, 18), una cocina antracita (92, 81, 68)). Si quitándole
     esa luz, entera o en parte (algunos colores ya llegan medio corregidos), se queda sin color, es que no lo tenía → por cuánto multiplicarlo; None si tiene color de verdad (la madera, un granate, un beis)"""
@@ -155,7 +172,10 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
     base, gru = {}, {}
     for m in bpy.data.materials:
         if m.users and _calibrable(m): c, k = _color_base(m); base[m.name] = c; gru[m.name] = k
-    gru = _juntar_claves(gru)
+    gru = _juntar_claves(gru); BL_ = {o["id"]: o["tipo"] for o in E["objetos"] if o.get("sin_tono")}      # (25 dic) lo que se ha visto que es blanco (la ropa de la cama, una mesa) no vuelve a coger el amarillo de la lámpara
+    def _es_blanco(m):
+        q = m[3:].split("_")[0] if m.startswith("obj") else ""; tp = BL_.get(int(q)) if q.isdigit() else None
+        return m == "radiador" or tp == "cama" and any(k in m for k in ("_colcha", "_sabana", "_almohada")) or tp is not None and tp != "cama"
     lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); EE = []; tinte = np.ones(3)
     for v in range(vueltas + (1 if prueba else 0)):
         M_, R_, P_, I_ = [], [], [], []
@@ -189,10 +209,17 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         for k, L in G.items():
             q = ap & np.isin(M_, L)
             if q.sum() < 12: continue
-            d_ = r[q] @ lum; ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
+            d_ = r[q] @ lum
+            if E["render"].get("sin_lo_de_encima", True):                     # lo que tiene echado encima no es su color
+                su_ = _lo_suyo(d_)
+                if not su_.all():
+                    print(f"  {L[0]}: {100 * (1 - su_.mean()):.0f} % de sus puntos son de otra cosa ({np.median(d_[~su_]):+.2f}); los suyos, {np.median(d_[su_]):+.2f}"); q = np.flatnonzero(q)[su_]; q = np.isin(np.arange(len(M_)), q); d_ = d_[su_]
+            ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
             l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) or any(m.startswith("encimera") for m in L) and float(np.mean([base[m] for m in L])) < 0.16 else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel y la encimera oscura ya se midieron sin brillos (en la foto reflejan la ventana: aclararlas las dejaba grises); los muebles, con su color medido, tampoco se van lejos
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
-            x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0); s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = s * min(1.0, 3.2 / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
+            x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0)
+            if any(_es_blanco(m) for m in L): cr = cr * 0.12; l_ = float(np.clip(l_, -0.22 - ya_, 0.35 - ya_)); YA[k] = ya_ + l_
+            s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = s * min(1.0, 3.2 / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
             if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f} (baila {ma_:.2f}, {int(q.sum())} puntos); matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda

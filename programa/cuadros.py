@@ -135,3 +135,19 @@ def a_la_luz(paredes, ruta):
             f = ruta(c["textura"]); Image.fromarray(con_luz(np.asarray(Image.open(f).convert("RGB")), g_)).save(f, quality=94); n += 1
             if c.get("marco") and max(c["marco"]) > 60: c["marco"] = [int(v) for v in con_luz(np.array([[c["marco"]]], np.uint8), g_)[0, 0]]
     return n
+
+
+def aro(im, px, m, vista=None):
+    """(25 dic) el aro de un espejo redondo. im: el trozo de pared enderezado, con m metros de margen. Se mira el color por anillos, de fuera adentro: pared, aro y cristal → dict(ancho (m), color, r (m)) o None"""
+    a = im.astype(np.float32); h, w = a.shape[:2]; R = (min(h, w) / 2 - m * px); yy, xx = np.mgrid[0:h, 0:w]; d = np.hypot(xx - w / 2 + 0.5, yy - h / 2 + 0.5)
+    if R < 0.08 * px: return None
+    ok = np.ones((h, w), bool) if vista is None else vista; P = 0.008 * px; L = []
+    for r in np.arange(R + 0.8 * m * px, 0.35 * R, -P):
+        q = ok & (np.abs(d - r) < P / 2 + 0.5); L.append((r, np.median(a[q], 0) if q.sum() > 24 else np.full(3, np.nan)))
+    C = np.array([c for _, c in L]); r = np.array([x for x, _ in L]); n_ = np.isfinite(C).all(1)
+    if n_.sum() < 8: return None
+    fu = np.median(C[n_][:max(2, int(0.35 * m * px / P))], 0); dif = np.abs(C - fu).mean(1); i = next((k for k in range(1, len(r) - 2) if n_[k] and dif[k] > 14 and dif[k + 1] > 14), None)
+    if i is None: return None
+    co = np.median(C[i + 1:i + 3], 0); j = next((k for k in range(i + 2, len(r)) if n_[k] and np.abs(C[k] - co).mean() > 20), None)
+    if j is None: return None
+    an = float((r[i] - r[j]) / px); return dict(ancho=an, color=[int(v) for v in np.median(C[i + 1:max(i + 2, j)], 0)], r=float(r[i] / px + 0.004)) if 0.012 < an < 0.16 else None

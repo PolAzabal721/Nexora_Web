@@ -103,6 +103,47 @@
      "42444474",
      "42899220"
     ],
+    "estado": "mirada y gastada (código c72763d, pasada 51718583863)",
+    "fallos": [
+     "42899220 (dormitorio de noche): paredes, camas y muebles de color calabaza. Causa: nadie corregía la luz de las bombillas. Arreglado con luz.py (25 dic) y afinado por la mañana: foto a foto y punto a punto.",
+     "47332187: la pared a rayas salía lisa. Arreglado con rayas.py: cada cuánto se repiten, su color y hasta qué altura.",
+     "47670150 (ronda 2) y otras: dos suelos distintos salían como uno. Arreglado con suelos.partir_por_material.",
+     "Sillas de colegio (tubo y contrachapado) dibujadas como sillas de comedor. Arreglado con sillas «tubo» y silla_tubo.",
+     "48458452: moqueta gris clara con el tono de la bombilla, lirios de otro color, cortinas a contraluz oscuras y una estantería estrecha que no salía. Arreglado (color_del_suelo, color_flor, cortinas.a_contraluz, estantería estrecha que no se toma por balda).",
+     "Lámpara de mesa flotando: su mesilla no se veía en el vídeo. Arreglado (mesita_de_la_lampara).",
+     "Pupitres inventados en 2 de las 6 casas (fallo mío de la noche). Arreglado: se compara con escritorios modernos; el de verdad saca 0,97 y los inventados 0,51 → 0,26.",
+     "Cojín de la bandera hecho una mancha y cojines de dibujo entero repetidos. Arreglado (cojines «entero» y enderezar).",
+     "Cortinas recogidas con alzapaño dibujadas rectas. Arreglado (cortinas.recogida).",
+     "Sillas de oficina rosas con la base blanca que salían grises con la base cromada. Arreglado (colores_vistos).",
+     "Mesa de comedor de cristal a la altura de una mesita. Arreglado (alturas: no baja).",
+     "Toallas dobladas tomadas por almohadas y cama dibujada al revés; colcha y escritorio blancos dibujados marrones; espejo redondo dibujado cuadrado. Arreglado el 25 dic por la mañana; falta comprobarlo en casas nuevas.",
+     "42444474: sofá claro dibujado oscuro por la manta que tiene encima. Arreglado (calibrar._lo_suyo); falta comprobarlo.",
+     "42447202 (baño): azulejo blanco sin dibujar, váter que falta y una estantería inventada. SIN ARREGLAR.",
+     "SIN ARREGLAR: techo inclinado, sillón mariposa, tabla de planchar y tendedero, impresora, puerta de más junto a un ventanal, barandilla de cristal."
+    ],
+    "medida": {
+     "nota": {
+      "47332187": 100,
+      "42899220": 100,
+      "48458452": 90.9,
+      "42444474": 89.5,
+      "47332522": 85.7,
+      "42447202": 54.4
+     },
+     "que": "nota de Apple de cada casa entera, con el revisor de antes"
+    }
+   },
+   {
+    "ronda": 4,
+    "fecha": "2026-12-25",
+    "casas": [
+     "41048172",
+     "42445884",
+     "48018538",
+     "45662816",
+     "47115379",
+     "45662884"
+    ],
     "estado": "lanzada",
     "fallos": []
    }
@@ -525,6 +566,98 @@
    ],
    "comprobada_en": [],
    "resultado": "Falta: ronda 3"
+  },
+  "luz_de_la_casa": {
+   "hecha_con": [
+    "42899220",
+    "42898212",
+    "47430236",
+    "41159465",
+    "42447202"
+   ],
+   "comprobada_en": [
+    "41069076",
+    "47332187"
+   ],
+   "resultado": "corrige las cinco que tiraban a naranja y no toca las otras dos. Falta: ronda 4"
+  },
+  "paredes_a_rayas": {
+   "hecha_con": [
+    "47332187"
+   ],
+   "comprobada_en": [],
+   "resultado": "rayas de 12 cm hasta 1,92 m, como en las fotos. Falta: ronda 4"
+  },
+  "dos_suelos": {
+   "hecha_con": [
+    "47670150"
+   ],
+   "comprobada_en": [],
+   "resultado": "separa tarima y pizarra (96 % de 144 palmos). Falta: ronda 4"
+  },
+  "caras_planas": {
+   "hecha_con": [],
+   "comprobada_en": [
+    "prueba suelta de muebles"
+   ],
+   "resultado": "las caras grandes, de 10,6° (46° las redondas) torcidas a 0"
+  },
+  "blanco_lo_blanco": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "colcha y mesa blancas aunque se vean con bombilla. Falta: ronda 4"
+  },
+  "almohada_o_toalla": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 4"
+  },
+  "espejo_redondo": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "Falta: ronda 4"
+  },
+  "techo_inclinado": {
+   "hecha_con": [
+    "42899220",
+    "47332187"
+   ],
+   "comprobada_en": [
+    "42447202",
+    "48018361",
+    "44358693",
+    "42898212",
+    "41069076",
+    "47430236",
+    "41159465"
+   ],
+   "resultado": "sale en las dos que lo tienen y no toca las otras siete. Falta: ronda 4"
+  },
+  "aclarar_huecos": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "dos ventanas de noche recuperadas y una puerta que salía como ventana. Falta: ronda 4"
+  },
+  "colcha_por_su_tela": {
+   "hecha_con": [
+    "42899220"
+   ],
+   "comprobada_en": [
+    "47332187",
+    "47430800",
+    "48018361",
+    "48018399",
+    "48018838"
+   ],
+   "resultado": "separa las cuatro blancas de las cuatro que no"
   }
  },
  "examen_quitadas": {

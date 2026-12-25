@@ -35,6 +35,13 @@ def acabado(n, c, rough=0.38, madera=None):
     return mat(n + "_lac", alb(c), rough=rough, coat=0.25)
 
 
+def vidrio_fino(n, color=(236, 244, 242), refleja=1.45, turbio=0.0):
+    """(25 dic) cristal de paredes finas (un jarrón, un vaso): deja pasar lo de detrás y brilla solo por fuera. Con refracción de verdad, entre el cristal de fuera, el de dentro y el agua, el rayo se quedaba sin rebotes y el jarrón salía negro"""
+    if (n, None) in _M: return _M[(n, None)]
+    m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); L = nt.links.new; o = nt.nodes.new("ShaderNodeOutputMaterial"); mx = nt.nodes.new("ShaderNodeMixShader"); fr = nt.nodes.new("ShaderNodeFresnel"); tr = nt.nodes.new("ShaderNodeBsdfTransparent"); gl = nt.nodes.new("ShaderNodeBsdfGlossy"); ge = nt.nodes.new("ShaderNodeNewGeometry"); po = nt.nodes.new("ShaderNodeMath"); no = nt.nodes.new("ShaderNodeMath"); no.operation = "SUBTRACT"; no.inputs[0].default_value = 1.0; po.operation = "MULTIPLY"
+    fr.inputs["IOR"].default_value = refleja; c = srgb(color); tr.inputs[0].default_value = c; gl.inputs["Roughness"].default_value = 0.02 + turbio; L(ge.outputs["Backfacing"], no.inputs[1]); L(fr.outputs[0], po.inputs[0]); L(no.outputs[0], po.inputs[1]); L(po.outputs[0], mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(gl.outputs[0], mx.inputs[2]); L(mx.outputs[0], o.inputs[0]); _M[(n, None)] = m; return m
+
+
 def loft(n, secciones, m, seg=40, exp=2.0, tapa_abajo=True, tapa_arriba=True, sub=0):
     """superficie por secciones: (z, cx, cy, rx, ry[, exponente]); exponente 2 = elipse, 4 o más = rectángulo redondeado"""
     me = bpy.data.meshes.new(n); bm = bmesh.new(); an = []
@@ -676,14 +683,19 @@ def cortina_tela(o, ex, ey, z0, z1, H):
     nm = f"obj{o['id']}"; rnd = random.Random(17 + o["id"]); L = 2 * max(ex, ey); te = (o.get("texturas") or {}).get("tela_cortina"); tm = o.get("tela_m"); m = mat(f"{nm}_tela", o["color"], img=te, uv=True, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.16, pbr_normal=0.4, ext="MIRROR") if te and tm else mat(f"{nm}_tela", o["color"], rough=0.92, sheen=0.5, pbr="lino", pbr_tile=0.16, pbr_normal=0.45)
     uv_ = (lambda a, b: ((a * L - tm[0]) / tm[1], 1 - ((1 - b) * (z1 - z0) - tm[2]) / tm[3])) if te and tm else lambda a, b: (a, b)      # (25 dic) su dibujo, a su tamaño y contado desde arriba
     n = max(2, round(L / 0.095)); an = [rnd.uniform(0.8, 1.2) for _ in range(n)]; an = [v * L / sum(an) for v in an]; pr = [rnd.uniform(0.036, 0.052) for _ in range(n)]; giro = [rnd.uniform(-0.25, 0.25) for _ in range(n)]
-    me = bpy.data.meshes.new(nm); bm = bmesh.new(); R = 14; nz = 26; filas = []
+    re_ = o.get("recogida"); me = bpy.data.meshes.new(nm); bm = bmesh.new(); R = 14; nz = 26 if not re_ else 44; filas = []
+
+    def aparta(x, y, z, s):                                                   # (25 dic) recogida con su alzapaños: a esa altura, junta contra su lado; por encima cae en curva y por debajo se vuelve a abrir
+        st, q, la = re_["z"], re_["ancho"], re_["lado"] * L / 2; suave = lambda t: t * t * (3 - 2 * t)
+        f = 1 - (1 - q) * suave(max(0.0, min(1.0, (1 - s) / (1 - st)))) ** 1.25 if s >= st else q + (min(1.0, max(0.62, 1.6 * q)) - q) * suave(min(1.0, (st - s) / st)) ** 0.8; d = abs(x - la) / L; c = math.exp(-((s - st) / 0.13) ** 2)
+        return la + (x - la) * f, y * (1 + 0.55 * (1 - f)), z - 0.10 * L * d * c * (1 if s >= st else 0.4)
     for k in range(nz + 1):
         s_ = k / nz; z = z0 + (z1 - z0) * s_; f_ = []; u = -L / 2; ab = 1.0 + 0.05 * (1 - s_) ** 2; hondo = 0.62 + 0.38 * min(1.0, (1 - s_) * 5)
         for i in range(n):
             for j in range(R + (i == n - 1)):
                 w = j / R; onda = math.sin(2 * math.pi * w); c = math.sin(math.pi * w)
                 x = u + an[i] * (w + 0.17 * math.sin(4 * math.pi * w) * hondo) + giro[i] * 0.02 * c * (1 - s_) ** 1.5; y = -(pr[i] * onda * hondo + 0.008 * math.sin(3.1 * s_ + i) * c)
-                f_.append(bm.verts.new((x * ab, y, z + (0.004 * math.sin(i * 1.7) if k == 0 else 0))))
+                f_.append(bm.verts.new((x * ab, y, z + (0.004 * math.sin(i * 1.7) if k == 0 else 0)) if not re_ else aparta(x, y, z, s_)))
             u += an[i]
         filas.append(f_)
     uv = bm.loops.layers.uv.new(); nx = len(filas[0]) - 1
@@ -694,6 +706,13 @@ def cortina_tela(o, ex, ey, z0, z1, H):
     bm.to_mesh(me); bm.free(); ob = link(bpy.data.objects.new(nm + "_cortina", me)); me.materials.append(m); so = ob.modifiers.new("g", "SOLIDIFY"); so.thickness = 0.003; su = ob.modifiers.new("s", "SUBSURF"); su.levels = 1; su.render_levels = 1
     for p in me.polygons: p.use_smooth = True
     P = [ob]
+    if re_:                                                                   # la banda de la misma tela, algo más alta por el lado del gancho
+        zt = z0 + (z1 - z0) * re_["z"]; la = re_["lado"] * L / 2; rx, ry = 0.5 * re_["ancho"] * L + 0.012, 0.082; cx = la - re_["lado"] * 0.5 * re_["ancho"] * L; n_ = 40; V_, F_ = [], []; MB = mat(f"{nm}_banda", [int(0.94 * v) for v in o["color"]], rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.16, pbr_normal=0.45)
+        for i in range(n_):
+            a_ = 2 * math.pi * i / n_; x_, y_ = cx + rx * math.cos(a_), ry * math.sin(a_); zc_ = zt - 0.05 * L * 0.5 * re_["ancho"] + 0.055 * (x_ - cx) / rx * re_["lado"]
+            for h_, r_ in ((-0.036, 0.985), (-0.030, 1.02), (0.030, 1.02), (0.036, 0.985)): V_.append((cx + (x_ - cx) * r_, y_ * r_, zc_ + h_))
+        for i in range(n_): F_ += [(4 * i + j, 4 * ((i + 1) % n_) + j, 4 * ((i + 1) % n_) + j + 1, 4 * i + j + 1) for j in range(3)]
+        b_ = malla(nm + "_banda", V_, F_, [MB], suave=True); so = b_.modifiers.new("g", "SOLIDIFY"); so.thickness = 0.004; P.append(b_)
     x0, x1 = o.get("barra") or (-L / 2 - 0.08, L / 2 + 0.08)
     if not o.get("con_galeria") and o.get("barra") is not False: BA = mat("barra_cortina", (92, 90, 88), metal=0.85, rough=0.32); P += [cil(nm + "_barra", (x0, 0, z1 + 0.015), (x1, 0, z1 + 0.015), 0.012, BA)] + [torno(f"{nm}_rem{k}", [(0, -0.022), (0.013, -0.018), (0.022, 0), (0.013, 0.018), (0, 0.022)], BA, c=(x, 0, z1 + 0.015)) for k, x in ((-1, x0 - 0.005), (1, x1 + 0.005))]
     return P
@@ -744,6 +763,19 @@ def cuadro_enmarcado(n, W, z0, z1, m_foto, m_marco=None, an=0.02, uv=(0, 0, 1, 1
     if sum(f.normal.y * f.calc_area() for f in bm.faces) > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
     bm.to_mesh(me); bm.free(); dl = -pf[-1][1] * gr - 0.0005
     P.append(malla(n + "_lamina", [(an - 0.001, dl, z0 + an - 0.001), (W - an + 0.001, dl, z0 + an - 0.001), (W - an + 0.001, dl, z1 - an + 0.001), (an - 0.001, dl, z1 - an + 0.001)], [(0, 1, 2, 3)], [m_foto], uvs=[(u0, v0), (u1, v0), (u1, v1), (u0, v1)])); return P
+
+
+def espejo_curvo(n, W, z0, z1, m_marco, an=0.03):
+    """(25 dic) espejo redondo u ovalado: aro con su canto redondeado y el cristal dentro. Coordenadas de pared: x a lo largo, y negativa hacia dentro"""
+    a, b, cx, cz = W / 2, (z1 - z0) / 2, W / 2, (z0 + z1) / 2; N = 96; an = min(an, 0.4 * min(a, b)); gr = 0.018 + 0.25 * an; PF = ((0.0, 0.0), (0.0, 0.7), (0.12, 0.95), (0.35, 1.0), (0.75, 0.9), (0.94, 0.62), (1.0, 0.45)); vs, fs = [], []
+    for t, h in PF:
+        for k in range(N): g_ = 2 * math.pi * k / N; vs.append((cx + (a - t * an) * math.cos(g_), -h * gr, cz + (b - t * an) * math.sin(g_)))
+    for j in range(len(PF) - 1):
+        for k in range(N): fs.append((j * N + k, j * N + (k + 1) % N, (j + 1) * N + (k + 1) % N, (j + 1) * N + k))
+    q = malla(n + "_aro", vs, fs, [m_marco], suave=True); bm = bmesh.new(); bm.from_mesh(q.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if sum(f.normal.y * f.calc_area() for f in bm.faces) > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    bm.to_mesh(q.data); bm.free(); y = -0.42 * gr; vs = [(cx + (a - 0.97 * an) * math.cos(2 * math.pi * k / N), y, cz + (b - 0.97 * an) * math.sin(2 * math.pi * k / N)) for k in range(N)]
+    return [q, malla(n + "_cristal", vs, [tuple(range(N))], [m_espejo()])]
 
 
 def m_espejo(): return mat("espejo", (232, 236, 236), metal=1.0, rough=0.015)
