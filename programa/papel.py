@@ -57,6 +57,64 @@ def cada_cuanto(Z, M, px, dmin=0.18, dx=1.75, dy=1.45, minimo=0.30):
     return min(a[0], b[0]), a[1] / px, b[1] / px
 
 
+def a_media_caida(Z, M, px, dmin=0.09, dx=0.62, dy=0.62, minimo=0.31):
+    """(25 dic) muchos papeles (el damasco, los de medallones) van a media caída: cada columna de dibujo baja media pieza. En una pared con poco sitio libre las repeticiones rectas casi no se llegan a ver, y las de media pieza sí → (parecido, ancho, alto) de la pieza entera en metros, o None"""
+    from baldosas import periodo
+    from scipy import ndimage
+    w_ = M.astype(np.float32); g_ = lambda q: ndimage.gaussian_filter(q, 0.11 * px); d_ = np.maximum(g_(w_), 1e-3); Z = np.stack([np.where(M, Z[..., k] - g_(Z[..., k] * w_) / d_, 0) for k in range(3)], -1)      # sin lo que quede de la luz, que de cerca siempre casa
+    v = Z[M].std(0) + 1e-6; c = sum(periodo(Z[..., k] / v[k], M, dmin, dx) * v[k] for k in range(3)) / v.sum(); H, W = c.shape; L = lambda y, x: float(c[int(y) % H, int(x) % W]) if abs(y) < H // 2 and abs(x) < W // 2 else -1.0
+    def alto_(y, x, r=1): return max(L(y + a, x + b) for a in range(-r, r + 1) for b in range(-r, r + 1))
+    me = None
+    for y in range(int(dmin * px), int(dy * px) + 1):
+        for x in range(int(dmin * px), int(dx * px) + 1):
+            p = L(y, x)
+            if p < 0.24 or p < alto_(y, x) - 1e-9: continue                   # un pico de verdad
+            if min(L(round(y * f), round(x * f)) for f in (0.4, 0.5, 0.6)) > 0.5 * p: continue      # entre un dibujo y el siguiente tiene que dejar de casar
+            n = [p, alto_(-y, x), alto_(2 * y, 0, 2), alto_(0, 2 * x, 2)]; k = [q for q in n if q > -0.9]      # el otro lado, y la pieza entera de arriba abajo y de lado a lado
+            if len(k) < 3 or min(k) < 0.16: continue
+            m = float(np.mean(k)) - 0.05 * (len(k) < 4) - 0.02 * (y + x) / px
+            if m > minimo and (me is None or m > me[0]): me = (m, 2 * x / px, 2 * y / px)
+    return me
+
+
+def sin_lo_que_se_sale(im, li, px):
+    """de los trozos libres, fuera lo que no es de la pared: una nota pegada, el canto de un marco, un interruptor (se aparta mucho más que el dibujo) → máscara"""
+    from scipy import ndimage
+    li = li.copy()
+    for _ in range(2):
+        if li.sum() < 100: break
+        q = sin_luz(im, li, px, 0.25).mean(-1); md = float(np.median(np.abs(q[li] - np.median(q[li])))); f = ndimage.binary_opening((np.abs(q) > max(0.30, 4.5 * md)) & li, iterations=1)
+        if not f.any() or f.sum() > 0.25 * li.sum(): break
+        li &= ~ndimage.binary_dilation(f, iterations=max(1, int(0.03 * px)))
+    return li
+
+
+def aristas(im, li, px, salta=0.14):
+    """(26 dic) una raya de arriba abajo, más oscura o más clara que lo de sus dos lados, que sale una o dos veces: la esquina del cuerpo de la chimenea, un tubo. No es del papel (y como es lo que más se ve, las repeticiones se encajaban por ella) → máscara de lo que ocupa"""
+    from scipy import ndimage
+    h, w = li.shape; q = np.where(li, sin_luz(im, li, px, 0.25).mean(-1), 0); n = li.sum(0); k = max(1, int(0.01 * px)); s = lambda a: ndimage.uniform_filter1d(a.astype(np.float64), k); p = s(q.sum(0)) / np.maximum(s(n), 1); ok = n > 0.45 * px; p = np.where(ok, p, np.nan); R = np.zeros(w, bool); L = int(0.06 * px)
+    for x in range(L, w - L):
+        if not ok[x]: continue
+        a, b = p[max(0, x - L):x - L // 3], p[x + L // 3 + 1:x + L + 1]
+        if np.isfinite(a).sum() < 2 or np.isfinite(b).sum() < 2: continue
+        a, b = np.nanmedian(a), np.nanmedian(b); R[x] = min(abs(p[x] - a), abs(p[x] - b)) > salta and (p[x] - a) * (p[x] - b) > 0
+    la, c = ndimage.label(ndimage.binary_dilation(R, iterations=max(1, int(0.008 * px)))); return np.broadcast_to(ndimage.binary_dilation(la > 0, iterations=max(1, int(0.012 * px))), (h, w)) if 0 < c <= 2 else np.zeros((h, w), bool)
+
+
+def crecer(im, li, pe, px):
+    """(26 dic) lo libre (li) deja un palmo alrededor de cada cuadro y la caja entera de una lámpara de pie: en una pared con chimenea, espejo y estantería quedaban cuatro retales y el damasco no se encontraba. Desde ahí se crece por donde sigue siendo del color de esa pared, hasta el canto de las cosas.
+    pe: por dónde se puede (lo que se ve, menos lo macizo) → máscara"""
+    from scipy import ndimage
+    if li.sum() < 0.12 * px * px: return li
+    g_ = ndimage.gaussian_filter; f = np.log(np.stack([g_(im[..., k].astype(np.float32), 0.012 * px) for k in range(3)], -1) + 8); m = np.median(f[li], 0); b = np.abs(f - m).max(-1); se = li & (b < float(np.clip(3 * np.median(b[li]), 0.35, 0.70)))      # sin la moldura del techo ni las notas pegadas, que están dentro de lo libre
+    if se.sum() < 0.5 * li.sum(): return li                                   # la pared es de dos colores: mejor no tocar nada
+    for _ in range(2):
+        w = g_(se.astype(np.float32), 0.30 * px); d = f - np.stack([g_(np.where(se, f[..., k], 0), 0.30 * px) for k in range(3)], -1) / np.maximum(w, 1e-4)[..., None]; t = d - d.mean(-1, keepdims=True); ok = pe & (w > 1e-3)
+        for z in (d, t): a, m, b = np.percentile(z[se], (12, 50, 88), axis=0); ok &= ((z > a - (m - a) - 0.03) & (z < b + (b - m) + 0.03)).all(-1)
+        se = se & ok
+    r = max(1, int(0.02 * px)); ok = ndimage.binary_opening(ok, iterations=max(1, int(0.012 * px))); ok = ndimage.binary_closing(np.pad(ok, r + 2), iterations=r)[r + 2:-r - 2, r + 2:-r - 2] & pe; la, _ = ndimage.label(ok); q = np.unique(la[li & ok]); out = np.isin(la, q[q > 0]); out = out & ~aristas(im, out, px); return out if out.sum() > 0.8 * li.sum() else li
+
+
 def fase(T, V, Z, M, ey, ex, fila=None):
     """dónde cae la pieza T (V: qué casillas se conocen) en otra pared → (parecido, y0, x0) en puntos de esa pared. fila: (y0 que se espera, holgura): el papel se cuelga en toda la habitación a la misma altura"""
     ny, nx = V.shape; S, N = doblar(Z, M, ny, nx, ey=ey, ex=ex); F = np.fft.rfft2; t = np.where(V[..., None], T, 0); v = V.astype(np.float32); co = lambda a, b: np.fft.irfft2(F(a).conj() * F(b), (ny, nx))      # co(a, b)[d] = suma de a(x) b(x + d)
@@ -87,6 +145,47 @@ def juntar(P, ny, nx, tope=9):
     import warnings
     with warnings.catch_warnings(): warnings.simplefilter("ignore"); T = np.nanmedian(np.stack(U), 0)
     return np.nan_to_num(T), V > 0
+
+
+def juntar_encajando(P, ny, nx, corre=0.03, metros=1.0, vueltas=3, tope=14):
+    """(25 dic) como juntar, pero encajando cada repetición antes de hacer la mediana: con la pared medida a un par de centímetros (o con un saliente en medio) el dibujo caía cada vez en un sitio y la pieza salía borrosa. Y por los bordes, donde una pieza toca a la siguiente, se funde. metros: el alto de la pieza"""
+    from scipy import ndimage
+    r = max(1, int(round(corre * ny / metros))); o = 2 * r; L = []
+    for Z, M, y0, x0, ey, ex, _ in P:
+        h, w = M.shape; Mf = M.astype(np.float32)
+        for j in range(math.floor(-y0 / ey) - 1, math.ceil((h - y0) / ey) + 1):
+            for i in range(math.floor(-x0 / ex) - 1, math.ceil((w - x0) / ex) + 1):
+                Y, X = np.meshgrid(y0 + (j + (np.arange(-o, ny + o) + .5) / ny) * ey, x0 + (i + (np.arange(-o, nx + o) + .5) / nx) * ex, indexing="ij"); de = (Y > 1) & (X > 1) & (Y < h - 2) & (X < w - 2)
+                if de.mean() < 0.06: continue
+                m = ndimage.map_coordinates(Mf, [Y, X], order=1, cval=0) > 0.95
+                if m.mean() < 0.06: continue
+                q = np.stack([ndimage.map_coordinates(Z[..., k], [Y, X], order=1, cval=0) for k in range(3)], -1).astype(np.float32); q[~m] = 0; L.append((float(m[o:-o, o:-o].mean()), q, m))
+    if not L: return None, None
+    L.sort(key=lambda z: -z[0]); L = L[:60]; c_ = lambda a, d, e=0: a[o + d[0] - e:o + d[0] + ny + e, o + d[1] - e:o + d[1] + nx + e]; T, V = c_(L[0][1], (0, 0)).copy(), c_(L[0][2], (0, 0)).copy(); g = max(0.8, 0.006 * ny / metros); su = lambda a: np.stack([ndimage.gaussian_filter(a[..., k], g) for k in range(3)], -1); S = [su(q) for _, q, _m in L]; paso = max(1, r // 4); Q = []
+
+    def corr(Ts, V, q, m, d):
+        a, b = c_(q, d), c_(m, d) & V; n = b.sum()
+        if n < 0.10 * ny * nx: return -1.0
+        x, y = Ts[b], a[b]; x, y = x - x.mean(0), y - y.mean(0); return float((x * y).sum() / math.sqrt(max(1e-9, float((x * x).sum()) * float((y * y).sum())))) - 0.02 * (abs(d[0]) + abs(d[1])) / max(1, r)
+    for v in range(vueltas):
+        Ts = su(T); K = []
+        for (f, q, m), qs in zip(L, S):
+            D = {(a, b): corr(Ts, V, qs, m, (a, b)) for a in range(-r, r + 1, paso) for b in range(-r, r + 1, paso)}; d = max(D, key=D.get); p = paso
+            while p > 1:
+                p = max(1, p // 2); D = {(a, b): corr(Ts, V, qs, m, (a, b)) for a in range(max(-r, d[0] - p), min(r, d[0] + p) + 1, p) for b in range(max(-r, d[1] - p), min(r, d[1] + p) + 1, p)}; d = max(D, key=D.get)
+            if D[d] > 0.18: K.append((D[d], q, m, d))
+        if not K: break
+        Q = sorted(K, key=lambda z: -z[0])[:tope]; Su, Pe = 0.0, 0.0; CA = []
+        for k_, q, m, d in Q:                                                 # cada una con el mismo tono que las demás y desvaneciéndose hacia donde deja de verse: si no, queda la raya de donde acababa la foto
+            a, b = c_(q, d, r), c_(m, d, r); b0 = c_(m, d) & V; e = (c_(q, d)[b0].mean(0) - T[b0].mean(0)) if b0.any() else 0.0; p = np.clip(ndimage.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] / max(2.0, 0.04 * ny / metros), 0, 1); p = (c_(p, d, r) * max(0.05, k_) ** 2)[..., None]; Su = Su + np.where(b[..., None], a - e, 0) * p; Pe = Pe + p * b[..., None]; CA.append((np.where(b[..., None], a - e, 0), p * b[..., None]))
+        E = np.where(Pe > 1e-6, Su / np.maximum(Pe, 1e-6), np.nan)
+        if v and len(CA) > 4 and CFG.get("papel_sin_lo_suelto", True):        # (26 dic) la esquina del cuerpo de la chimenea o el canto de un marco salen en una repetición y no en las demás: manda la de en medio, y se hace la media solo con las que se le parecen
+            Va, Pa = np.stack([a for a, _ in CA]), np.stack([p for _, p in CA])[..., 0]; o_ = np.argsort(np.where(Pa[..., None] > 0, Va, 9e9), 0); Vo = np.take_along_axis(Va, o_, 0); Po = np.cumsum(np.take_along_axis(np.repeat(Pa[..., None], 3, -1), o_, 0), 0); k_ = (Po >= 0.5 * Po[-1:]).argmax(0); me = np.take_along_axis(Vo, k_[None], 0)[0]
+            de_ = np.stack([ndimage.gaussian_filter(np.abs(z - me).mean(-1) * (p_ > 0), g) for z, p_ in zip(Va, Pa)]); li_ = max(0.04, 1.6 * float(np.median(de_[Pa > 0]))); Pa = Pa * np.exp(-(de_ / li_) ** 2) + 1e-9 * (Pa > 0); E = np.where(Pa.sum(0)[..., None] > 0, (Va * Pa[..., None]).sum(0) / np.maximum(Pa.sum(0)[..., None], 1e-12), np.nan)
+        for eje, n in ((0, ny), (1, nx)):                                     # el principio de la pieza es también lo que viene detrás del final: ahí se funden los dos
+            A = np.moveaxis(E, eje, 0); w = ((np.arange(r) + 0.5) / r).reshape(-1, *([1] * (A.ndim - 1))); a, b = A[r:2 * r], A[r + n:2 * r + n]; f = np.where(np.isnan(a), b, np.where(np.isnan(b), a, w * np.nan_to_num(a) + (1 - w) * np.nan_to_num(b))); A = A.copy(); A[r:2 * r] = f; E = np.moveaxis(A, 0, eje)
+        E = E[r:r + ny, r:r + nx]; V = np.isfinite(E[..., 0]); T = np.nan_to_num(E)
+    return T, V
 
 
 def tapar(T, V):
@@ -149,6 +248,11 @@ def mejor_fase(T, V, Z, M, ey, ex, fila=None):
     [f(ky + a, kx + b) for a, b in ((0, 0), (-0.012, 0), (0.012, 0), (0, -0.02), (0, 0.02))]; return R[mejor(1)]
 
 
+def _dos(P, media):
+    """a media caída, cada casilla se ve también media pieza más abajo y más al lado"""
+    return P + [(Z, M, y0 + ey / 2, x0 + ex / 2, ey, ex, b - 0.01) for Z, M, y0, x0, ey, ex, b in P] if media else P
+
+
 def buscar(W, notas=None, log=lambda m: None):
     """W: {pared: (imagen enderezada, dónde está libre, px)} → None, o dict(ancho, alto, parecido, paredes={pared: (y0, x0, ey, ex) en puntos de su imagen}, pieza y vista en casillas de 1 cm, fotos=[las que llevan papel pero sin pieza])"""
     if notas is None:
@@ -158,9 +262,15 @@ def buscar(W, notas=None, log=lambda m: None):
     from scipy import ndimage
     for n, (im, li, p) in W.items():
         if li.sum() < 0.12 * p * p: continue
-        f = px / p; i2 = np.asarray(Image.fromarray(im).resize((max(4, round(im.shape[1] * f)), max(4, round(im.shape[0] * f))), Image.BOX)); l2 = ndimage.binary_erosion(np.asarray(Image.fromarray(li).resize((i2.shape[1], i2.shape[0]), Image.NEAREST)), iterations=2); T = trozos(i2, l2, px); v = np.asarray(notas([q[0] for q in T]), float) if T else np.zeros(1); S[n] = np.sort(v)[::-1]; VI[n] = [(q[1], q[2], float(p)) for q, p in zip(T, v)]; Z[n] = (i2, l2)
-    C = [n for n in S if S[n][0] > 0.8]
-    if not C: return None
+        f = px / p; i2 = np.asarray(Image.fromarray(im).resize((max(4, round(im.shape[1] * f)), max(4, round(im.shape[0] * f))), Image.BOX)); l2 = ndimage.binary_erosion(np.asarray(Image.fromarray(li).resize((i2.shape[1], i2.shape[0]), Image.NEAREST)), iterations=2); l2 = sin_lo_que_se_sale(i2, l2, px) if CFG.get("papel_media_caida", True) else l2; T = trozos(i2, l2, px); v = np.asarray(notas([q[0] for q in T]), float) if T else np.zeros(1)
+        for la_ in (0.42, 0.33) if CFG.get("papel_media_caida", True) else ():      # (25 dic) entre un espejo, una lámpara y la chimenea no queda medio metro libre
+            if len(T) and v.max() > 0.6: break
+            T_ = trozos(i2, l2, px, lado=la_)
+            if T_: v_ = np.asarray(notas([q[0] for q in T_]), float); T, v = (T_, v_) if v_.max() > v.max() else (T, v)
+        S[n] = np.sort(v)[::-1]; VI[n] = [(q[1], q[2], float(p)) for q, p in zip(T, v)]; Z[n] = (i2, l2)
+    C = [n for n in S if S[n][0] > 0.8]; dudas = [n for n in S if n not in C and len(S[n]) > 1 and S[n][1] > 0.62] if CFG.get("papel_por_ventanas", True) and not C else []      # (26 dic) un damasco oscuro, visto a retales, se queda en 0,76: vale si además se encuentra cada cuánto se repite
+    if not C and not dudas: return None
+    C = C or dudas
     log("papel pintado: " + ", ".join(f"{n} {S[n][0]:.2f}" for n in S if S[n][0] > 0.4)); me = None; D = {n: sin_luz(*Z[n], px) for n in Z}
     def desde(n, z0):                                                         # la pared, solo de z0 para arriba (abajo puede ir pintada, con su raya)
         l = Z[n][1].copy()
@@ -172,8 +282,24 @@ def buscar(W, notas=None, log=lambda m: None):
             if l.sum() < 0.5 * px * px: continue
             r = cada_cuanto(D[n], l, px)
             if r and (me is None or r[0] > me[0][0]): me = (r, n, l)
+            if CFG.get("papel_media_caida", True) and (not r or r[0] < 0.5):
+                r2 = a_media_caida(D[n], l, px)
+                if r2 and (me is None or r2[0] > me[0][0]): me = ((*r2, True), n, l)
+    if CFG.get("papel_por_ventanas", True) and (me is None or me[0][0] < 0.40):      # (26 dic) el cuerpo de la chimenea sale de la pared y en él el dibujo cae en otro sitio: mirada entera no casa consigo misma; a trozos de menos de un metro, sí
+        V_ = []
+        for n in sorted(C, key=lambda n: -Z[n][1].sum())[:3]:
+            for x0 in range(0, max(1, Z[n][1].shape[1] - 60), 12):
+                for z0 in (0.95, 1.2):
+                    l = desde(n, z0); l[:, :x0] = False; l[:, x0 + 80:] = False; l[:int(0.14 * px)] = False; l = sin_lo_que_se_sale(Z[n][0], l, px)      # sin la moldura del techo
+                    if l.sum() < 0.35 * px * px: continue
+                    r2 = a_media_caida(sin_luz(Z[n][0], l, px), l, px); r1 = cada_cuanto(sin_luz(Z[n][0], l, px), l, px); V_ += [((*r2, True), n, l)] if r2 else []; V_ += [(r1, n, l)] if r1 else []
+        ig = lambda a, b: abs(a[1] - b[1]) < 0.05 * b[1] + 0.005 and abs(a[2] - b[2]) < 0.05 * b[2] + 0.005; V_ = [(q[0][0] + 0.02 * min(4, sum(ig(z[0], q[0]) for z in V_) - 1) + 0.06 * (len(q[0]) > 3), q) for q in V_ if sum(ig(z[0], q[0]) for z in V_) >= 3]      # tiene que salir la misma pieza en tres ventanas; si además casa a media caída, mejor así: hay el doble de repeticiones para quitar lo que no es pared
+        if V_:
+            q = max(V_, key=lambda q: q[0])[1]
+            if q[0][0] > 0.38 and (me is None or q[0][0] > me[0][0]): me = q
+    if dudas and (me is None or me[0][0] < 0.38): log("papel pintado: parecía, pero no se ve que nada se repita: no lo es"); return None
     if me is None: log("papel pintado: no se ve cada cuánto se repite: se queda su foto"); return dict(fotos=[n for n in C if np.mean(S[n]) > 0.45])
-    (c, an, al), n0, l0 = me; ey, ex = al * px, an * px; ny, nx = int(round(ey)), int(round(ex)); P = [(D[n0], l0, 0.0, 0.0, ey, ex, 1.0)]; T, V = juntar(P, ny, nx); Q = {n0: (0.0, 0.0, ey, ex)}; N_ = {n0: 1.0}
+    media = len(me[0]) > 3; (c, an, al), n0, l0 = me[0][:3], me[1], me[2]; ey, ex = al * px, an * px; ny, nx = int(round(ey)), int(round(ex)); P = [(D[n0], l0, 0.0, 0.0, ey, ex, 1.0)]; une = (lambda P: juntar_encajando(_dos(P, media), ny, nx, metros=al)) if media else (lambda P: juntar(P, ny, nx)); T, V = une(P); Q = {n0: (0.0, 0.0, ey, ex)}; N_ = {n0: 1.0}
     for v in range(2):                                                        # las demás paredes: si llevan el mismo papel, el dibujo casa en algún sitio; con ellas la pieza sale mejor, y se repite
         P = [(D[n0], l0, 0.0, 0.0, ey, ex, 1.0)]
         for n in Z:
@@ -191,8 +317,8 @@ def buscar(W, notas=None, log=lambda m: None):
             if c_ > (0.10 if S[n][0] > 0.8 else 0.24 if S[n][0] > 0.55 else 0.36 if S[n][0] > 0.35 else 0.46):
                 Q[n] = m[1:]; N_[n] = m[0]
                 if m[0] > 0.42: P.append((D[n], l, *m[1:], m[0]))             # a la pieza, solo las que casan bien: las movidas la emborronan
-        T, V = juntar(P, ny, nx)
-    log(f"papel pintado: la pieza mide {an:.2f} × {al:.2f} m ({c:.2f}) y va en " + ", ".join(f"{n} ({N_[n]:.2f})" for n in Q)); out = {}
+        T, V = une(P)
+    log(f"papel pintado: la pieza mide {an:.2f} × {al:.2f} m ({c:.2f}{', a media caída' if media else ''}) y va en " + ", ".join(f"{n} ({N_[n]:.2f})" for n in Q)); out = {}
     A = {}
     for n, (y0, x0, a, b) in Q.items():                                       # de lado a lado, por lo que se ve de medio cuerpo para arriba; y luego, ahí, desde qué altura
         z_ = 1.1 if Z[n][1].shape[0] > 1.7 * px else 0.0; u0, u1 = de_donde_a_donde(D[n], Z[n][1], T, y0, x0, a, b, px, z_, vistos=VI[n])
@@ -206,7 +332,7 @@ def buscar(W, notas=None, log=lambda m: None):
     if vi: co = sum(z * k for z, k in vi if abs(z - vi[len(vi) // 2][0]) < 0.25) / sum(k for z, k in vi if abs(z - vi[len(vi) // 2][0]) < 0.25)
     abajo = sum(1 for z, seguro in A.values() if z < 0.4 and seguro)
     for n, (z, seguro) in A.items(): out[n]["z0"] = 0.0 if not vi or abajo >= len(vi) else round(co - 0.03, 2)
-    return dict(ancho=an, alto=al, parecido=c, paredes=out, pieza=T, vista=V, planos=D, fotos=[n for n in C if n not in out and np.mean(S[n]) > 0.45]) if out else None
+    return dict(ancho=an, alto=al, parecido=c, media=media, paredes=out, pieza=T, vista=V, planos=D, fotos=[n for n in C if n not in out and np.mean(S[n]) > 0.45]) if out else None
 
 
 def color_de(W, r):
@@ -236,7 +362,7 @@ def poner(t, esc, W, cams, nitida=None, pintura=list, notas=None):
     base = color_de(W, r); pf = 260; ny, nx = int(round(r["alto"] * pf)), int(round(r["ancho"] * pf)); P = []; H = esc["medidas"]["alto"]
     for n in sorted(r["paredes"], key=lambda n: -W[n][1].sum() * r["paredes"][n]["parecido"])[:4] if nitida else []:      # otra vez, de cerca, en las paredes donde mejor se ve
         q = r["paredes"][n]; i_, m_ = nitida(n, pf); li = np.asarray(Image.fromarray(W[n][1]).resize((i_.shape[1], i_.shape[0]), Image.NEAREST)) & m_; li[max(0, li.shape[0] - int(q["z0"] * pf)):] = False; P.append((sin_luz(i_, li, pf), li, q["y0"] * pf, q["x0"] * pf, q["alto"] * pf, q["ancho"] * pf, q["parecido"]))
-    T, V = juntar(P, ny, nx) if P else (None, None)
+    T, V = (juntar_encajando(_dos(P, True), ny, nx, metros=r["alto"]) if r.get("media") else juntar(P, ny, nx)) if P else (None, None)
     if T is None or V.mean() < 0.35: T, V = r["pieza"], r["vista"]
     elif not V.all():                                                         # lo que de cerca no se ve, de la pieza de lejos
         G = np.stack([np.asarray(Image.fromarray(r["pieza"][..., k].astype(np.float32)).resize((nx, ny), Image.BILINEAR)) for k in range(3)], -1); g = np.asarray(Image.fromarray(r["vista"]).resize((nx, ny), Image.NEAREST)); T = np.where(V[..., None], T, G); V = V | g

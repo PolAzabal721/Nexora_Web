@@ -464,17 +464,28 @@ def biblioteca(L, C, tope=6):
     return B, N
 
 
-def al_blanco(L, C, log=None):
-    """el color de verdad de las piezas: si la más clara sale casi blanca en alguna pared, es blanca, y lo que tiene de más en las otras es de la bombilla o de la mampara → C corregido"""
-    k = 0; po = {}
+def color_de_la_loza(t, esc):
+    """el inodoro, el lavabo y la bañera son blancos: su color en la nube dice de qué color es la luz del baño → color o None"""
+    try: z = np.load(t.ruta("nube.npz")); X, C = z["xyz"], z["rgb"].astype(float)
+    except Exception: return None
+    V = []
+    for o in esc["objetos"]:
+        if o["tipo"] not in ("inodoro", "lavabo", "banera", "bide"): continue
+        b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; u, v = np.abs(d @ [c, s]), np.abs(d @ [-s, c]); m = (u < b["sx"] / 2 - 0.02) & (v < b["sy"] / 2 - 0.02) & (X[:, 2] > max(0.12, b["z0"] + 0.05)) & (X[:, 2] < b["z1"] - 0.01)
+        if m.sum() > 150: q = C[m]; l = q.mean(1); k = (l > np.percentile(l, 55)) & (q.max(1) < 248); (V.append(np.median(q[k], 0)) if k.sum() > 50 else None)
+    return np.median(V, 0) if V else None
+
+
+def al_blanco(L, C, log=None, loza=None):
+    """el color de verdad de las piezas: si la más clara sale casi blanca en alguna pared, o del mismo tono que la loza del baño, es blanca, y lo que tiene de más es de la bombilla o de la mampara → C corregido"""
+    po = {}
     for p in L:
-        if not p["cen"] and p["k"] == k and p["quieta"] > 0.9 and p["lejos"] < 2.5 and not p["quemada"]: po.setdefault(p["n"], []).append(p["base"])
-    X = [(float(np.ptp(np.median(v, 0))), np.median(v, 0), n) for n, v in po.items() if len(v) >= 3]
+        if not p["cen"] and p["k"] == 0 and p["quieta"] > 0.9 and p["lejos"] < 2.5 and not p["quemada"]: po.setdefault(p["n"], []).append(p["base"])
+    X = [(float(np.ptp(np.median(v, 0))), np.median(v, 0), f"en {n}: {np.exp(np.median(v, 0)).round().astype(int).tolist()}") for n, v in po.items() if len(v) >= 3]; X = [q for q in X if q[0] <= 0.13]
+    if loza is not None: r = C[0] - np.log(np.maximum(np.asarray(loza, float), 5)); X += [(float(np.ptp(r)), r, f"como la loza, {[int(v) for v in loza]}")] if np.ptp(r) <= 0.10 else []
     if not X: return C
-    sat, m, n = min(X, key=lambda q: q[0])
-    if sat > 0.13: return C
-    d = (m - m.mean()) * 0.6 + math.log(232.0) - C[k]
-    if log: log(f"la pieza clara es blanca (en {n}: {np.exp(m).round().astype(int).tolist()}): las demás, {np.exp(C + d).round().astype(int).tolist()}")
+    sat, m, de = min(X, key=lambda q: q[0]); d = (m - m.mean()) * 0.6 + math.log(232.0) - C[0]
+    if log: log(f"la pieza clara es blanca ({de}): las piezas, {np.exp(C + d).round().astype(int).tolist()}")
     return C + d
 
 
@@ -557,7 +568,7 @@ def poner(t, esc, cams, Q, z1, PX=320):
     DI = dibujos(P, C); t.log(f"azulejo: {len(P)} piezas a la vista, de {len(C)} colores {np.exp(C).round().astype(int).tolist()}, {len(DI)} con dibujo suelto")
     T, ac, modo = reparto(P, CO, len(B), C, t.log)
     if modo == "sin orden" and min(math.sqrt(float(_lejos(C[i] - C[j]))) for i in range(len(C)) for j in range(i)) < 7: C = clases(P, kmax=1); T, ac, modo = reparto(P, CO, len(B), C); t.log("  dos colores que casi son el mismo y van sin orden: son las aguas de la pieza, todas iguales")
-    C2 = al_blanco(P, C, t.log); de = C2 - C; bib, cen = biblioteca(P, C); ju = junta(P, R, PX); k = 0; bib = [[q * np.exp(de[i]) for q in v] for i, v in enumerate(bib)]; cen = [q * np.exp(de[0]) for q in cen]
+    C2 = al_blanco(P, C, t.log, color_de_la_loza(t, esc)); de = C2 - C; bib, cen = biblioteca(P, C); ju = junta(P, R, PX); k = 0; bib = [[q * np.exp(de[i]) for q in v] for i, v in enumerate(bib)]; cen = [q * np.exp(de[0]) for q in cen]
     for i, (n, (w, _)) in enumerate(Q.items()):
         L = WA[n][1] if n in WA else float(np.hypot(*(np.array(w["b"], float) - np.array(w["a"], float))))
         if n not in T: T[n] = _pared_sin_ver(int(L / an) + 3, T); f[n] = -an

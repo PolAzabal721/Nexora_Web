@@ -362,6 +362,24 @@ def seguir_de_lado(P, a, b, es_de_espejo, junto=0.10):
     return a, b, sorted(E)
 
 
+def hasta_el_canto(img, u0, u1, an, tope=0.09):
+    """(26 dic) la puerta con su marco no es todo el mueble: a los lados van las columnas y el vuelo de la tapa. Una mesilla de caoba de 40 cm se quedaba en 28. Si lo que se iba a cortar sigue siendo de su color, sin una raya en medio, es suyo. Solo con muebles oscuros o de color: uno blanco y su pared se confunden.
+    → (u0, u1), como mucho tope metros más por cada lado"""
+    a = np.asarray(img, np.float32); h, w = a.shape[:2]
+    if w < 24 or h < 24: return u0, u1
+    c = np.log(np.median(a[int(0.15 * h):int(0.85 * h)], 0) + 8); c = (c + np.roll(c, 1, 0) + np.roll(c, -1, 0)) / 3; n = max(3, int(0.07 * w)); i0, i1 = int(u0 * w), min(w - 1, int(u1 * w) - 1); lin = lambda q: np.exp(np.median(q, 0)) - 8; r0, r1 = lin(c[i0:i0 + n]), lin(c[max(0, i1 - n):i1]); m = np.maximum(r0, r1)
+    if m.mean() > 125 and m.max() - m.min() < 0.35 * m.max(): return u0, u1
+    p = max(1, int(tope / max(0.05, an) * w)); cr = lambda q: np.array([np.log((q[0] + 6) / (q[1] + 6)), np.log((q[1] + 6) / (q[2] + 6))])
+
+    def va(i, r):                                                             # a la sombra del canto o en una columna torneada es más oscuro, pero del mismo tono; más claro, no
+        q = np.exp(c[i]) - 8; l = float(np.log((q.mean() + 6) / (r.mean() + 6))); return -0.95 < l < 0.32 and float(np.abs(cr(q) - cr(r)).max()) < (0.30 if l > -0.4 else 0.22)
+    j = i0
+    while j > 1 and i0 - j < p and va(j - 1, r0): j -= 1
+    k = i1
+    while k < w - 2 and k - i1 < p and va(k + 1, r1): k += 1
+    return (j / w if i0 - j > 0.015 * w else u0), ((k + 1) / w if k - i1 > 0.015 * w else u1)
+
+
 def de_lado(t, o, cams, fr, H, objs, caja, detectar, margen=1.3):
     """(25 dic) un armario de tres puertas con la de en medio de espejo salía con una: detrás del espejo la nube ve otra habitación, y ahí se cortaba. Se endereza su plano a los dos lados y se sigue de puerta en puerta → True si cambia"""
     import geometria as g

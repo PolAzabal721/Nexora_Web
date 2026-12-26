@@ -74,6 +74,15 @@ def _luce(im, x0, x1, y0, y1):
     return bool(r > 1.18)
 
 
+def color_de_pantalla(foto):
+    """(25 dic) de qué color es la pantalla del aplique: lo del centro de la foto que se aparta de la pared de alrededor. Dos apliques marrones salían crema, porque a lo oscuro no se le hacía caso → (color, cuánta luz respecto a la pared) o None"""
+    a = np.asarray(foto).astype(np.float32); h, w = a.shape[:2]
+    if min(h, w) < 20: return None
+    b = max(2, int(0.07 * min(h, w))); an = np.concatenate([a[:b].reshape(-1, 3), a[:, :b].reshape(-1, 3), a[:, -b:].reshape(-1, 3)]); p = np.median(an, 0); z = a[int(0.24 * h):int(0.62 * h), int(0.30 * w):int(0.70 * w)].reshape(-1, 3); m = np.abs(z - p).max(1) > 24
+    if m.mean() < 0.22: return None
+    c = np.median(z[m], 0); return [int(v) for v in c], float(c.mean() / max(20.0, p.mean()))
+
+
 def juntar(T, radio=0.28):
     """la misma cosa en varias fotos → [grupo]; T ya con su «que»"""
     G = []
@@ -141,6 +150,9 @@ def poner(t, esc, cams, tapas, detectar, ims=None):
         if len(G) < 2 and not (q["mirada"] > 0.85 and q["voto"] > (0.36 if q["que"] in ("aplique", "reloj", "rejilla") else 0.30)): continue
         me = max(G, key=lambda z: z["lado"]); f = lambda k: float(np.median([z[k] for z in G])); o = dict(que=q["que"], u=round(f("u"), 3), z=round(f("z"), 3), an=round(f("an"), 3), al=round(f("al"), 3), color=[int(x) for x in np.median(me["dentro"].reshape(-1, 3), 0)], **(dict(delante=round(f("delante"), 3)) if f("delante") > 0.02 else {})); w = next(w for w in esc["paredes"] if w["nombre"] == q["pared"])
         if q["que"] == "aplique": d = plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z["foto"])) for z in G], LUZ); o["clase"] = max(d, key=d.get); o.update(dict(an=0.09, al=0.18) if o["clase"] == "cilindro" else {}); o["encendido"] = sum(z["luce"] for z in G) * 2 >= len(G)
+        if q["que"] == "aplique" and o["clase"] == "pantalla" and CFG.get("aplique_oscuro", True):
+            K = [k for k in (color_de_pantalla(z["foto"]) for z in G) if k]
+            if K and np.median([k[1] for k in K]) < 0.62: o["color"] = [int(v) for v in np.median([k[0] for k in K], 0)]; o["oscura"] = True; o["encendido"] = False      # más oscura que su pared: es de tela oscura y está apagada
         if q["que"] == "reloj": o["img"] = f"{w['nombre']}_reloj{len(w.get('detalles') or [])}.jpg"; Image.fromarray(np.ascontiguousarray(me["dentro"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", o["img"]), quality=93)
         w.setdefault("detalles", []).append(o); TX.append(f"{q['que']}{' ' + o['clase'] if 'clase' in o else ''} en {w['nombre']} a {o['z']:.2f} m ({len(G)} fotos; {q['voto']:.2f}; {q['mirada']:.2f})")
     for w in esc["paredes"]:                                                  # (24 dic) los que alumbran arriba y abajo, por sus dos manchas de luz

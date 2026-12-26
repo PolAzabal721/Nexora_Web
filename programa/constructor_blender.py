@@ -343,7 +343,10 @@ for p in E["paredes"]:
                 for ob_ in z_: ob_.matrix_world = Matrix.Translation((0, -q["delante"], 0)) @ ob_.matrix_world
             en_pared(z_, p["a"], p["b"])
         except Exception as e_: print("fallo en detalle de pared", q.get("que"), e_)
-    for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_obra(f"chimenea_{p['nombre']}{k}", q, m_) if q.get("hueco") else chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
+    for k, q in enumerate(p.get("adornos") or []):
+        try: en_pared(adorno_pared(f"adorno_{p['nombre']}{k}", q), p["a"], p["b"])
+        except Exception as e_: print("fallo en adorno de pared", e_)
+    for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_obra(f"chimenea_{p['nombre']}{k}", q, m_) if q.get("hueco") else chimenea_mueble(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["mueble"]["foto"], uv=True, rough=0.5)) if q.get("mueble") else chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):
         eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_); a_ = (p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"])
         if "marco_ancho" in c or c.get("lienzo") or c.get("espejo"):          # (24 dic) lámina y marco por separado
@@ -356,7 +359,7 @@ for p in E["paredes"]:
         cuadro_pared(f"cuadro_{p['nombre']}{k}", (a_, eu, (eu[1], -eu[0]), c["u1"] - c["u0"], c["z0"], c["z1"]), (0.03, 0.03, 0.97, 0.97),
                      acabado(f"marco_{p['nombre']}{k}", c.get("marco", (40, 38, 36))), mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.25, coat=0.5))
     for k, q in enumerate(p.get("espejos") or []): en_pared(puertas_espejo(f"espejo_{p['nombre']}{k}", q["u0"], q["u1"], min(H - 0.02, q["z1"]), q.get("hojas", 1)), p["a"], p["b"])
-    if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos + [(q_["u0"], q_["u1"], 0.0, 0.5) for q_ in [p.get("alicatado"), p.get("piedra")] if q_], RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
+    if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos + [(q_["u0"], q_["u1"], 0.0, 0.5) for q_ in [p.get("alicatado"), p.get("piedra")] + [k_.get("mueble") for k_ in p.get("chimeneas") or []] if q_], RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
     for k_, q_ in enumerate(p.get("galerias") or []): en_pared([ob_ for ob_ in galeria_tela(f"galeria_{p['nombre']}_{k_}", q_["u1"] - q_["u0"], q_["z0"], q_["z1"], tuple(q_["color"]))], [p["a"][0] + (p["b"][0] - p["a"][0]) / L_ * q_["u0"], p["a"][1] + (p["b"][1] - p["a"][1]) / L_ * q_["u0"]], p["b"])
     for k_, q_ in enumerate(p.get("paneles") or []): en_pared([caja(f"panel_{p['nombre']}_{k_}", q_["u0"], q_["u1"], -0.012, 0, q_["z0"], q_["z1"], mat(f"panel_{p['nombre']}_{k_}", tuple(q_["color"]), rough=0.12, coat=0.6), bev=0.002)], p["a"], p["b"])
     if not p.get("pieza"):                                                    # (24 dic) molduras a media pared, de colgar cuadros y escayola del techo (molduras.py)
@@ -371,7 +374,7 @@ SUELO_PBR = {"espiga": ("espiga", 1.6, 0.35), "tarima": ("laminado", 1.5, 0.4), 
 if CASA and E["suelo"].get("material") and not E["suelo"].get("pieza"):   # (24 dic) la textura del catálogo que más se parece, con el color medido
     q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); girar_mapa(ms, -E["suelo"].get("giro", 0)); con_aguas(ms, E["suelo"].get("aguas"))   # (giro: hacia dónde van las tablas, en grados desde x)
 elif CASA and E["suelo"].get("pieza"):   # la baldosa real, repetida
-    q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=0.28, coat=0.2); girar_mapa(ms, q_.get("giro", 0))
+    q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=q_.get("mate", 0.28), coat=0.2 if q_.get("mate", 0.28) < 0.36 else 0.0); girar_mapa(ms, q_.get("giro", 0))
 elif CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
     k_, t_, r_ = SUELO_PBR[E["suelo"]["tipo"]]; ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.15 if r_ < 0.45 else 0.0, pbr=k_, pbr_color=True, pbr_tile=t_, pbr_normal=0.6)
 elif E["suelo"].get("color_biblioteca") and "laminado" in BIB:
@@ -405,7 +408,7 @@ plano_planta("suelo", 0.0, ms, True)
 for k_, z_ in enumerate(E["suelo"].get("zonas") or [] if CASA else []):       # (24 dic) el otro suelo de la planta (la cocina con baldosa), encima del primero, con su junquillo en la línea
     m2, r_ = None, z_["rect"]
     if z_.get("material") and not z_.get("pieza"): BIB["suelo_cat2"] = z_["material"]; ro_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(z_["tipo"], 0.45); m2 = mat("m_suelo2", color=z_["color"], rough=ro_, coat=0.12 if ro_ < 0.4 else 0.0, sheen=0.3 if ro_ == 1.0 else 0.0, pbr="suelo_cat2", pbr_color=True, pbr_tile=z_["material"]["m"], pbr_normal=0.9 if ro_ == 1.0 else 0.5); girar_mapa(m2, -z_.get("giro", 0)); con_aguas(m2, z_.get("aguas"))
-    elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=0.28, coat=0.2)
+    elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=z_["pieza"].get("mate", 0.28), coat=0.2 if z_["pieza"].get("mate", 0.28) < 0.36 else 0.0)
     if m2 is None: continue
     Q_ = list(PLANTA)
     for i_, v_ in enumerate(r_):
@@ -867,18 +870,7 @@ for ob in COL["muebles"].objects:
     d["v"] += vs; d["f"] += [(a + base, b + base, c + base) for a, b, c in tr]
     e.to_mesh_clear()
 json.dump({str(k): v for k, v in por.items()}, open(os.path.join(T, "mallas", "mallas.json"), "w"))
-def revelar(e):
-    """(25 dic) que cada color salga tal como se ha medido. El revelado neutro (Khronos) quita a todo hasta 0,04 de luz: lo oscuro salía más oscuro y mucho más vivo (el roble naranja, la caoba granate). Aquí, tal cual hasta 0,7 y por encima se va cerrando poco a poco, como en la foto de un móvil"""
-    vs = sc.view_settings
-    try:
-        vs.view_transform = "Standard"; vs.look = "None"; vs.exposure = e; vs.use_curve_mapping = True; cm = vs.curve_mapping; cm.use_clip = False; cm.extend = "EXTRAPOLATED"; k = 2.0 ** e; f = lambda x: x if x <= 0.7 else 1 - 0.09 / (x - 0.4); X = (0.0, 0.7, 0.76, 0.83, 0.92, 1.02, 1.15, 1.35, 1.6, 2.0, 2.6, 3.5, 5.0, 8.0, 16.0)
-        for c in cm.curves[:3]:                                               # (en las tres de color: la común solo cuenta hasta 1)
-            while len(c.points) > 2: c.points.remove(c.points[1])
-            c.points[0].location, c.points[1].location = (0.0, 0.0), (X[-1] / k, f(X[-1]) / k)
-            for x in X[1:-1]: c.points.new(x / k, f(x) / k)
-            for q in c.points: q.handle_type = "VECTOR"
-        cm.update()
-    except Exception as e_: print("revelado:", e_); vs.use_curve_mapping = False; vs.view_transform = "Khronos PBR Neutral"; vs.exposure = e
+exec(open(os.path.join(AQUI_PROG, "revelado.py"), encoding="utf8").read())
 
 
 def exposicion_auto(objetivo=0.30):

@@ -342,6 +342,10 @@ def poner(t, esc, cams, detectar):
             if me is None: continue
             z, a, e, n_, x = me; p = a + e * x + n_ * (0.05 + 0.07 * q["al"]); d["u"], d["v"] = (float(k_) for k_ in local(S[su], p)); d["mira"] = math.atan2(n_[1], n_[0]) + math.pi / 2; d["fijo"] = True
         bien = [z for z in bien if not (z["apoyo"] == su and z["tipo"] == q["tipo"] and math.hypot(z["u"] - d["u"], z["v"] - d["v"]) < 0.5)] + [d]
+    if CFG.get("cosas_del_hogar", True) and any(w.get("chimeneas") for w in esc["paredes"]):      # (26 dic) el panel de azulejos y el cestillo de la lumbre son de la chimenea
+        import chimeneas
+        mu_ = lambda q, s: (s["cx"] + math.cos(s["yaw"]) * q["u"] - math.sin(s["yaw"]) * q["v"], s["cy"] + math.sin(s["yaw"]) * q["u"] + math.cos(s["yaw"]) * q["v"]); fu = [q for q in bien if (q["apoyo"] == su or str(S[q["apoyo"]]["de"]).startswith("losa_")) and chimeneas.del_hogar(esc["paredes"], *mu_(q, S[q["apoyo"]]), q)]
+        if fu: t.log("son de la chimenea, no cosas sueltas: " + ", ".join(f"{q['tipo']} de {100 * q['an']:.0f} × {100 * q['al']:.0f} cm" for q in fu)); bien = [q for q in bien if not any(q is z for z in fu)]
     bien = colocar(sin_repetir(sin_macetas_sueltas(bien, su), S), S); esc["cosas"] = []
     if any(s.get("repisa") for s in S):
         try: nv = repisas.ahondar(esc, S, bien); nb = repisas.borrar_de_la_foto(t, esc, S, bien) if nv else 0; t.log(f"repisas: {sum(bool(S[q['apoyo']].get('repisa')) for q in bien)} cosas; {nv} ventanas con lo suyo, {nb} fotos limpias") if nv or nb else None

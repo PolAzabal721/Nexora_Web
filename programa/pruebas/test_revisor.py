@@ -73,6 +73,8 @@ def test_unir_mesas():
     O = [m(1, 1.57, -.5, 1.62, 1.04), m(2, .31, -.4, 2.25, 1.0), m(3, 0, 3, 1, .6)]; assert rv.unir_mesas(T(), O) == 1 and len(O) == 2 and abs(max(o["caja"]["sx"] for o in O) - 3.195) < .01
     O = [m(1, 0, 0, 1.6, .8), m(2, 1.4, .9, .8, 1.6)]; assert rv.unir_mesas(T(), O) == 0      # en ele: son dos
     O = [m(1, 0, 0, 1.6, .8), m(2, 0, .8, 1.6, .8, z1=.45)]; assert rv.unir_mesas(T(), O) == 0      # una baja y una alta
+    O = [dict(m(1, 0, 0, 2.0, .96), levantado=22, levantado_acuerdo=.74), dict(m(2, 1.28, 0, .40, 1.0), levantado=8, levantado_acuerdo=.78)]; assert rv.unir_mesas(T(), O) == 0      # la de despacho y la consola de al lado, vistas enteras cada una por su cuenta
+    O[1]["levantado"] = 2; assert rv.unir_mesas(T(), O) == 1
 
 
 def test_lo_aprendido_se_guarda_igual():

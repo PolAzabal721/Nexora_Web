@@ -115,6 +115,24 @@ def fuerza(a, px):
     b = b[k:-k, k:-k] if min(b.shape) > 4 * k else b; return float(np.percentile(b, 88) - np.percentile(b, 12)) / 2.35
 
 
+def fuerza_dentro(trozos, px, an, al):
+    """(25 dic) lo mismo dentro de cada baldosa: en un trozo de medio metro caen sus juntas, y un gres liso con la junta oscura parecía mármol muy veteado. Se mira por ventanas de media baldosa y valen las más tranquilas, que son las que no pisan ninguna junta → fuerza o None"""
+    la = int(max(0.09, 0.55 * min(an, al, 0.40)) * px); F = []
+    for z in trozos:
+        h, w = np.asarray(z).shape[:2]; p = max(1, la // 4); f = [fuerza(z[y:y + la, x:x + la], px) for y in range(0, h - la + 1, p) for x in range(0, w - la + 1, p)]
+        if len(f) >= 4: F.append(float(np.percentile(f, 20)))
+    return float(np.median(F)) if F else None
+
+
+def rebaja_en_baldosa(trozos, px, an, al, mat):
+    """→ por cuánto hay que rebajar el dibujo de la muestra (de 0,15 a 1) para que cada baldosa se vea tan lisa o tan veteada como en las fotos, o None si no se puede saber"""
+    f = fuerza_dentro(trozos, px, an, al)
+    if f is None: return None
+    try: k = max(128, int(400 * float(mat.get("m", 1.0)))); I = np.asarray(Image.open(mat["color"]).convert("RGB").resize((k, k), Image.BOX)); la = int(max(0.09, 0.55 * min(an, al, 0.40)) * 400); r = np.random.default_rng(0); m = float(np.median([fuerza(I[y:y + la, x:x + la], 400) for y, x in zip(r.integers(0, max(1, k - la), 24), r.integers(0, max(1, k - la), 24))]))
+    except Exception: return None
+    return float(np.clip(1.15 * f / max(m, 1e-3), 0.15, 1.0)) if m > 0.004 else 1.0
+
+
 def contraste(trozos, px, mat):
     """→ por cuánto hay que rebajar el dibujo de la muestra para que se marque lo mismo que en la foto (de 0,3 a 1)"""
     try: im = Image.open(mat["color"]).convert("RGB"); k = max(128, int(400 * float(mat.get("m", 1.0)))); m = fuerza(np.asarray(im.resize((k, k), Image.BOX)), 400)

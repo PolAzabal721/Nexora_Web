@@ -2,6 +2,7 @@
 (moqueta, vinilo moteado, terrazo, encimera jaspeada…) que casa por los cuatro lados. Método: «image quilting» (Efros y Freeman, 2001).
 Solo sirve para materiales sin dibujo ordenado; las tablas y las baldosas tienen su propio camino (biblioteca y baldosas.py)."""
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
 
@@ -75,6 +76,16 @@ def suelo_libre(X, B, vista, px, alto=1.2):
     z = X[:, 2]; en = ndimage.binary_dilation(rej((z > 0.12) & (z < alto), 0.05) > 2, iterations=1); hay = ndimage.binary_closing(np.pad(rej(np.abs(z) < 0.04, 0.1) >= 2, 2), iterations=2)[2:-2, 2:-2]
     y, x = (h - 1 - np.arange(h)) / px, np.arange(w) / px; a = lambda G, c: G[np.clip((y / c).astype(int), 0, G.shape[0] - 1)][:, np.clip((x / c).astype(int), 0, G.shape[1] - 1)]
     return vista & a(hay, 0.1) & ~a(en, 0.05)
+
+
+def al_sol(im, li, px, halo=0.12, paso=0.02):
+    """(25 dic) lo que el sol de la ventana quema en el suelo, con su halo: una tarima marrón con un tercio al sol salía de color miel, porque el blanco del sol era «lo que más se repite». → máscara, o None si no hay sol, si es que el suelo entero es así de claro o si apenas queda nada a la sombra"""
+    h, w = li.shape; k = max(1, int(paso * px)); f = lambda a: np.asarray(Image.fromarray(a).resize((max(1, w // k), max(1, h // k)), Image.BOX), np.float32); a = f(np.asarray(im, np.uint8)); m = f((li * 255).astype(np.uint8)) > 127
+    s2 = np.sort(a, 2); q = ndimage.binary_opening((s2[..., 1] >= 236) & (s2[..., 2] >= 250), iterations=1); la, n = ndimage.label(q | (ndimage.binary_dilation(q, iterations=2) & (s2[..., 2] >= 250) & (s2[..., 1] >= 200)))
+    if not n or not m.any(): return None
+    ta = ndimage.sum(np.ones_like(la), la, np.arange(1, n + 1)); q = np.isin(la, 1 + np.where(ta * paso * paso > 0.02)[0]); s = ndimage.binary_dilation(q, iterations=max(1, int(round(halo / paso)))); re = m & ~s; L = a.mean(2)
+    if (q & m).sum() < 0.02 * m.sum() or re.sum() * paso * paso < 0.15 or re.sum() < 0.12 * m.sum() or np.median(L[re]) > 0.80 * np.median(L[q]): return None
+    return np.asarray(Image.fromarray((s * 255).astype(np.uint8)).resize((w, h), Image.NEAREST)) > 127
 
 
 def como_la_nube(im, X, C, B, px, c=0.1):

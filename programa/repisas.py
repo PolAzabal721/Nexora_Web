@@ -3,6 +3,7 @@ Ahora son un sitio más donde puede haber cosas (cosas.py): la repisa se hace ta
 import math, os
 import numpy as np
 from PIL import Image
+from comun import CFG
 
 
 def marco(w):
@@ -20,8 +21,10 @@ def apoyos(esc):
         for k, q in enumerate(w.get("muretes") or []): f = float(q["fondo"]) + 0.10; c = a + e * (q["u0"] + q["u1"]) / 2 + n * (f / 2 - 0.07); S.append(dict(cx=float(c[0]), cy=float(c[1]), sx=float(q["u1"] - q["u0"]), sy=f, yaw=y, z=float(q["alto"]) + 0.004, de=f"murete_{w['nombre']}_{k}", repisa=("murete", w["nombre"], k)))
         for k, q in enumerate(w.get("chimeneas") or []):
             v = q.get("viga")
+            lo = q.get("losa")
+            if lo and CFG.get("cosas_en_la_losa", True): c = a + e * (q["u0"] + q["u1"]) / 2 + n * float(lo["fondo"]) / 2; S.append(dict(cx=float(c[0]), cy=float(c[1]), sx=float(q["u1"] - q["u0"]) + 0.08, sy=float(lo["fondo"]) + 0.04, yaw=y, z=float(lo["alto"]), de=f"losa_{w['nombre']}_{k}", repisa=("losa", w["nombre"], k)))      # (26 dic) el jarrón, el farol y las pinzas de delante del hogar: en el suelo, tan pequeños, no se creían
             if q.get("hueco") and not v: continue
-            u0, u1, z, f = (v["u0"], v["u1"], v["z1"], 0.115) if q.get("hueco") else (q["u0"] - 0.06, q["u1"] + 0.06, q["z1"], 0.24); c = a + e * (u0 + u1) / 2 + n * f / 2; S.append(dict(cx=float(c[0]), cy=float(c[1]), sx=float(u1 - u0), sy=float(f), yaw=y, z=float(z), de=f"chimenea_{w['nombre']}_{k}", repisa=("chimenea", w["nombre"], k)))
+            mu = q.get("mueble"); u0, u1, z, f = (v["u0"], v["u1"], v["z1"], 0.115) if q.get("hueco") else (mu["u0"] - 0.05, mu["u1"] + 0.05, mu["z1"], mu["saca"]) if mu else (q["u0"] - 0.06, q["u1"] + 0.06, q["z1"], 0.24); c = a + e * (u0 + u1) / 2 + n * f / 2; S.append(dict(cx=float(c[0]), cy=float(c[1]), sx=float(u1 - u0), sy=float(f), yaw=y, z=float(z), de=f"chimenea_{w['nombre']}_{k}", repisa=("chimenea", w["nombre"], k)))
     return S
 
 

@@ -201,6 +201,7 @@ def sobre_su_mueble(t, esc, o, X):
     if W > 0.46: return                                                       # un mueble de más de noventa: la loza no lo tapa
     z = borde_de(X, dict(m["caja"], sx=m["caja"]["sx"] + 0.06, sy=m["caja"]["sy"] + 0.06), max(0.70, m["caja"]["z1"] - 0.03), 0.99); zt = float(np.clip(z if z is not None else max(m["caja"]["z1"] + 0.04, min(b["z1"], 0.88)), 0.74, 0.98)); re = o["forma_lavabo"] == "recto"
     w, f = W + 0.012, max(F + 0.008, 0.0 if re else min(0.23, F + 0.06)); c = c0 + ey * (F - f); o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=2 * w, sy=2 * f, yaw=float(math.atan2(ex[1], ex[0])), z0=zt - 0.15, z1=zt); o["frente"] = "y0"; al = 0.045 if re else 0.105; o["alto_loza"] = al
+    m["sin_tapa"] = True                                                      # (25 dic) la tapa del mueble asomaba, de madera, dentro del seno
     m["caja"]["z1"] = float(min(m["caja"]["z1"], zt - al + 0.012)) if m["caja"]["z1"] > zt - al else float(zt - al + 0.004); t.log(f"  la loza tapa el mueble: {2 * w:.2f} × {2 * f:.2f} m, con el borde a {zt:.2f} m" + ("" if z is not None else " (supuesto)"))
 
 

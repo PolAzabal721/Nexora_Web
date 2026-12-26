@@ -2,22 +2,37 @@
 En 17 casas con rodapié blanco, a la vista, acierta más que lo que había en once, igual en cinco y peor en una (vista en cuatro fotos: ahora se piden doce)."""
 import numpy as np
 import pared_blanco as pb
+from comun import CFG
 
 
-def medir(esc, cams, tope=110, claro=140):
-    """→ dict(color, fotos, tramos, dispersion, blanco) o None. Se compara por tramos de 40 cm de pared: el rodapié con el suelo que tiene delante, de 10 a 31 cm. Con el blanco casi a oscuras no vale: la cámara oscurece las sombras de más"""
-    ro = esc.get("rodapie") or {}; al = float(ro.get("alto") or 0.08); B, F, D = [], [], {}
+def _en(P, rect):
+    """qué puntos caen en ese rectángulo (None: sin límite por ese lado)"""
+    x0, x1, y0, y1 = [(-1e9 if i % 2 == 0 else 1e9) if v is None else float(v) for i, v in enumerate(rect)]; return (P[:, 0] > x0) & (P[:, 0] < x1) & (P[:, 1] > y0) & (P[:, 1] < y1)
+
+
+def de_madera_o_oscuro(c):
+    from etapa_detalle import es_de_madera
+    return min(c) < 185 or es_de_madera(c)
+
+
+def medir(esc, cams, tope=110, claro=140, zona=None, fuera=()):
+    """→ dict(color, fotos, tramos, dispersion, blanco, con) o None. Se compara por tramos de 40 cm de pared: el rodapié con el suelo que tiene delante, de 10 a 31 cm. Con el blanco casi a oscuras no vale: la cámara oscurece las sombras de más.
+    (25 dic) Con un rodapié de madera o de barro, la vara de medir es la pared, justo encima, si es clara y ya se sabe su color. zona, fuera: solo el suelo de ese rectángulo, o el que no cae en esos"""
+    ro = esc.get("rodapie") or {}; al = float(ro.get("alto") or 0.08); B, F, D = [], [], {}; pared = bool(ro.get("color")) and de_madera_o_oscuro(ro["color"])
     for i, w in enumerate(esc["paredes"]):
-        a, e, n, L = pb._marco(w); D[i] = np.full(3, pb.BLANCO)
-        if not ro.get("color"):                                               # sin rodapié a la vista: con la propia pared, si es blanca
-            if min(w.get("color_liso") or [0]) < 200: continue
-            D[i] = pb.lineal(w["color_liso"])
+        a, e, n, L = pb._marco(w); D[i] = np.full(3, pb.BLANCO); cl = w.get("color_liso") or [0]
+        if pared or not ro.get("color"):                                      # sin rodapié blanco a la vista: con la propia pared, si es clara
+            if min(cl) < (150 if pared else 200) or w.get("papel") or w.get("alicatado") or w.get("piedra"): continue
+            D[i] = pb.lineal(cl)
         for u in np.arange(0.06, L - 0.05, 0.05):
-            if any(q["u0"] - 0.06 < u < q["u1"] + 0.06 and float(q.get("z0", 0)) < 0.2 for k in ("puertas", "vanos", "ventanas", "chimeneas") for q in w.get(k) or []): continue
-            for z in np.linspace(0.02, max(0.03, al - 0.015), 4): B.append((*(a + e * u + n * 0.013), z, i, u))
+            if any(q["u0"] - 0.06 < u < q["u1"] + 0.06 and float(q.get("z0", 0)) < (0.45 if pared else 0.2) for k in ("puertas", "vanos", "ventanas", "chimeneas") for q in w.get(k) or []): continue
+            for z in (np.linspace(al + 0.05, al + 0.26, 5) if pared else np.linspace(0.02, max(0.03, al - 0.015), 4)): B.append((*(a + e * u + n * (0.002 if pared else 0.013)), z, i, u))
             for d in (0.10, 0.17, 0.24, 0.31): F.append((*(a + e * u + n * d), 0.0, i, u))
     if len(B) < 40: return None
-    B, F = np.array(B), np.array(F); V = []
+    B, F = np.array(B), np.array(F); m = np.ones(len(F), bool) if zona is None else _en(F, zona)
+    for q in fuera: m &= ~_en(F, q)
+    F = F[m]; V = []
+    if len(F) < 40: return None
     for c in cams[:: max(1, len(cams) // tope)]:
         b = pb._leer(c, B[:, :3], 0.03); f = pb._leer(c, F[:, :3], 0.04) if b is not None else None; c.libre()
         if f is None: continue
@@ -26,24 +41,34 @@ def medir(esc, cams, tope=110, claro=140):
             x, y = b[0][kb == k], f[0][kf == k]
             if len(x) < 8 or len(y) < 10: continue
             l = x.sum(1); x = np.median(x[l >= np.percentile(l, 50)], 0); y = np.median(y, 0)
-            if max(x) > 250 or max(x) < claro or (max(x) - min(x)) / max(x) > 0.45 or min(y) < 4: continue
+            if max(x) > 250 or max(x) < (90 if pared else claro) or (max(x) - min(x)) / max(x) > 0.45 or min(y) < 4: continue
             V.append((pb.lineal(y) / np.maximum(1e-4, pb.lineal(x)) * D[int(k // 1000)], x, c.nombre, k))
     if len({v[2] for v in V}) < 4: return None
     Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); K = {}
     for q, v in zip(Q, V): K.setdefault(v[3], []).append(q)
     T = np.array([np.median(q, 0) for q in K.values()]); m = np.median(T, 0)      # cada tramo cuenta una vez: uno visto en cuarenta fotos no manda sobre los demás
-    return dict(color=[int(round(x)) for x in pb.srgb(np.minimum(np.exp(m), 0.86))], fotos=len({v[2] for v in V}), tramos=len(K), dispersion=round(float(np.median(np.abs(T - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)])
+    return dict(color=[int(round(x)) for x in pb.srgb(np.minimum(np.exp(m), 0.86))], fotos=len({v[2] for v in V}), tramos=len(K), dispersion=round(float(np.median(np.abs(T - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)], con="la pared" if pared else "el rodapié blanco" if ro.get("color") else "la pared blanca")
 
 
-def aplicar(t, esc, cams, cuanto=0.65):
-    """→ el color nuevo, o None si no se toca"""
-    from etapa_detalle import es_de_madera, pintar_suelo
-    S = esc.get("suelo") or {}; ro = (esc.get("rodapie") or {}).get("color")
-    if not S.get("color") or S.get("zonas") or (S.get("pieza") or {}).get("img") or ro and (min(ro) < 185 or es_de_madera(ro)): return None      # con dibujo sacado de la foto, o sin blanco con que comparar
-    r = medir(esc, cams)
-    if r is None or r["fotos"] < 12 or r["tramos"] < 5 or r["dispersion"] > 0.75: return None
-    a, b = (np.log(np.maximum(1e-3, pb.lineal(x))) for x in (S["color"], r["color"])); n = [int(round(v)) for v in pb.srgb(np.exp(a + cuanto * (b - a)))]; k = np.array(n, float) / np.maximum(3, np.array(S["color"], float))
-    if float(np.abs(np.log(k)).max()) < 0.05: return None
-    t.log(f"suelo {[int(v) for v in S['color']]} → {n}, comparado con el rodapié blanco: {r['color']} ({r['fotos']} fotos, {r['tramos']} tramos, ± {r['dispersion']}, blanco {r['blanco']})"); S["color"] = n
-    if S.get("baldosa"): S["baldosa"]["junta"] = [int(v) for v in np.clip(np.array(S["baldosa"]["junta"], float) * k, 0, 248)]; pintar_suelo(t, S)
-    return n
+def cuanto_fiarse(d):
+    """d: cuánto se apartan (en logaritmo) lo que había y lo medido. De cerca, a medias; si están muy lejos, el malo es el de antes: manda lo medido"""
+    return 0.65 + 0.25 * float(np.clip((d - 0.25) / 0.40, 0, 1))
+
+
+def aplicar(t, esc, cams):
+    """→ el color nuevo (el último, si hay dos suelos), o None si no se toca"""
+    from etapa_detalle import pintar_suelo
+    S0 = esc.get("suelo") or {}; Z = S0.get("zonas") or []; R = None; antes = CFG.get("suelo_con_pared", True); ro = (esc.get("rodapie") or {}).get("color"); M = []
+    for i, S in enumerate([S0] + Z):
+        if not S.get("color") or (S.get("pieza") or {}).get("img") and not (antes and S.get("baldosa")) or not antes and (Z or ro and de_madera_o_oscuro(ro)): M.append(None); continue      # con dibujo sacado de la foto
+        M.append(medir(esc, cams, zona=S.get("rect") if i else None, fuera=[] if i else [q["rect"] for q in Z if q.get("rect")]))
+    if len(M) == 2 and all(M) and antes and min(r["fotos"] for r in M) >= 5 and min(r["tramos"] for r in M) >= 4 and S0.get("tipo") == Z[0].get("tipo") and bool(S0.get("baldosa")) == bool(Z[0].get("baldosa")):      # dos trozos del mismo suelo, uno al sol y otro bajo los focos de la cocina, parecían dos suelos
+        d = float(np.abs(np.log(np.maximum(5, M[0]["color"])) - np.log(np.maximum(5, M[1]["color"]))).max())
+        if d < 0.12: t.log(f"los dos suelos, comparados con su pared, son el mismo: {M[0]['color']} y {M[1]['color']}"); S0.pop("zonas"); Z = []; M = M[:1]
+    for i, (S, r) in enumerate(zip([S0] + Z, M)):
+        if r is None or r["fotos"] < 12 or r["tramos"] < 5 or r["dispersion"] > (0.60 if r["con"] == "la pared" else 0.75): continue
+        a, b = (np.log(np.maximum(1e-3, pb.lineal(x))) for x in (S["color"], r["color"])); f = cuanto_fiarse(float(np.abs(np.log(np.maximum(5, S["color"])) - np.log(np.maximum(5, r["color"]))).max())) if antes else 0.65; n = [int(round(v)) for v in pb.srgb(np.exp(a + f * (b - a)))]; k = np.array(n, float) / np.maximum(3, np.array(S["color"], float))
+        if float(np.abs(np.log(k)).max()) < 0.05: continue
+        t.log(f"suelo{' de la otra zona' if i else ''} {[int(v) for v in S['color']]} → {n}, comparado con {r['con']}: {r['color']} ({r['fotos']} fotos, {r['tramos']} tramos, ± {r['dispersion']}, blanco {r['blanco']})"); S["color"] = n; R = n
+        if S.get("baldosa"): S["baldosa"]["junta"] = [int(v) for v in np.clip(np.array(S["baldosa"]["junta"], float) * k, 0, 248)]; pintar_suelo(t, S, "2" if i else "")
+    return R

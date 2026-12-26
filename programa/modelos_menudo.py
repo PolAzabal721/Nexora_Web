@@ -330,3 +330,18 @@ def cosa_completa(k, d):
     P = cosa(k, d)
     if d["tipo"] == "cesta" and (d.get("lena") or d.get("ropa")): P = list(P) + relleno_cesta(f"cosa{k}", d["an"] / 2, d["al"], d["fo"] / 2, d)
     return P
+
+
+def adorno_pared(n, q):
+    """(25 dic) lo que cuelga de la pared y no es un rectángulo, recortado por su silueta: dos láminas muy juntas (el canto se ve al mirarlo de lado) a un dedo de la pared"""
+    k = "m_" + n; u0, u1, z0, z1 = q["u0"], q["u1"], q["z0"], q["z1"]
+    if q.get("silueta"):                                                      # (26 dic) recortado de verdad, con su grueso: con láminas transparentes la pared de detrás se quedaba sin luz
+        cu = bpy.data.curves.new(n, "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"; gr = float(q.get("grueso", 0.012)); cu.extrude = gr / 2
+        for r in q["silueta"]:
+            sp = cu.splines.new("POLY"); sp.points.add(len(r["p"]) - 1); sp.use_cyclic_u = True
+            for pt, (a, b) in zip(sp.points, r["p"]): pt.co = (u0 + a * (u1 - u0), z0 + b * (z1 - z0), 0.0, 1.0)
+        ob = bpy.data.objects.new(n + "_c", cu); bpy.context.scene.collection.objects.link(ob); me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get())); V = [(v.co.x, -0.008 - gr / 2 - v.co.z, v.co.y) for v in me.vertices]; F = [tuple(p.vertices) for p in me.polygons]
+        bpy.data.objects.remove(ob); bpy.data.curves.remove(cu); bpy.data.meshes.remove(me)
+        if F: return [malla(n, V, F, [mat(k, img=q["img"], uv=True, rough=0.75)], uvs=[((V[i][0] - u0) / (u1 - u0), (V[i][2] - z0) / (z1 - z0)) for f in F for i in f])]
+    m = bpy.data.materials.new(k); m.use_nodes = True; nt = m.node_tree; b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED"); i = nt.nodes.new("ShaderNodeTexImage"); i.image = bpy.data.images.load(os.path.join(TEX, q["img"]), check_existing=True); i.extension = "CLIP"; nt.links.new(i.outputs["Color"], b.inputs["Base Color"]); nt.links.new(i.outputs["Alpha"], b.inputs["Alpha"]); b.inputs["Roughness"].default_value = 0.75
+    return [malla(f"{n}_{j}", [(u0, y, z0), (u1, y, z0), (u1, y, z1), (u0, y, z1)], [(0, 1, 2, 3)], [m], uvs=[(0, 0), (1, 0), (1, 1), (0, 1)]) for j, y in enumerate((-0.022, -0.018, -0.014, -0.010))]

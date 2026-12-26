@@ -246,6 +246,29 @@ def de_que_es_la_encimera(E, paredes, cams, X):
     return plantas._notas(verificador._siglip(), F[:8], TAPA) if F else None
 
 
+TONO_TAPA = {"negra": ["a shiny black granite kitchen worktop", "a polished black stone countertop"], "gris": ["a grey stone kitchen worktop", "a grey laminate kitchen worktop"], "blanca": ["a white kitchen worktop", "a white quartz countertop"], "beige": ["a beige speckled kitchen worktop", "a cream marble countertop"],
+             "madera": ["a wooden kitchen worktop", "a butcher block countertop"], "color": ["a green kitchen worktop", "a blue kitchen worktop"]}
+
+
+def tono_de_tapa(cams, X, cajas, n=4):
+    """(25 dic) de qué tono es lo de arriba de esos muebles, mirando las fotos enteras: el granito negro pulido refleja los muebles y las bombillas, y medido punto a punto salía verdoso, gris o marrón. cajas: [caja] → {tono: probabilidad} o None"""
+    import plantas, verificador
+    F = []
+    for b in cajas[:3]: F += [f[0] for f in verificador.recortes(cams, dict(caja=dict(b, z0=b["z1"] - 0.05, z1=b["z1"] + 0.03)), X, n=n)]
+    return plantas._notas(verificador._siglip(), F[:9], TONO_TAPA) if F else None
+
+
+def caja_de_encimera(e, w):
+    a, b = np.array(w["a"], float), np.array(w["b"], float); eu = (b - a) / max(1e-6, float(np.hypot(*(b - a)))); n = np.array([eu[1], -eu[0]]); c = a + eu * (e["u0"] + e["u1"]) / 2 + n * e["prof"] / 2; return dict(cx=float(c[0]), cy=float(c[1]), sx=float(e["u1"] - e["u0"]), sy=float(e["prof"]), yaw=float(math.atan2(eu[1], eu[0])), z0=e["z"] - 0.05, z1=float(e["z"]))
+
+
+def color_de_negra(L):
+    """el color de una piedra negra pulida: lo que menos refleja de lo que se ve (los reflejos solo suman luz), casi sin tono. L: [(n, 3)] puntos vistos"""
+    q = np.concatenate(L).astype(float) if L else np.zeros((0, 3))
+    if len(q) < 200: return [30, 29, 30]
+    l = q.mean(1); c = np.median(q[l <= np.percentile(l, 18)], 0); m = float(np.clip(c.mean(), 20, 46)); c = m + 0.35 * (c - c.mean()); return [int(v) for v in np.clip(c, 12, 60)]
+
+
 def frente_de_cocina(F, px=360, ancho=0.9):
     """lo que hay entre la encimera y los muebles altos, ¿azulejo o liso? F: [(imagen enderezada, dónde se ve)] → {clase: probabilidad} o None"""
     import plantas, verificador
@@ -446,6 +469,13 @@ def encimeras(t, esc, cams, cajas=None):
             k_ = max(tq, key=tq.get); t.log(f"  encimera {k_} ({', '.join(f'{a} {b:.2f}' for a, b in tq.items())})")
             for e in E_: e["que"] = k_ if tq[k_] > 0.45 else None
             if k_ == "liso" and tq[k_] > 0.6: [e.pop("material", None) for e in E_]      # sin vetas ni manchas
+    if E_ and X_ is not None and CFG.get("encimera_negra", True):             # (25 dic) la de granito negro
+        try:
+            W_ = {w["nombre"]: w for w in esc["paredes"]}; to_ = tono_de_tapa(cams, X_, [caja_de_encimera(e, W_[e["pared"]]) for e in sorted(E_, key=lambda e: e["u0"] - e["u1"])])
+            if to_:
+                t.log("  tono de la encimera: " + ", ".join(f"{a} {b:.2f}" for a, b in sorted(to_.items(), key=lambda q: -q[1])[:3]))
+                if to_["negra"] > 0.55 and max(E_[0]["color"]) < 175: c_ = color_de_negra(TOPE); [(e.update(color=list(c_), negra=True, que="piedra"), e.pop("material", None)) for e in E_]; t.log(f"  encimera negra y pulida: {c_}")
+        except Exception as e__: t.log(f"  tono de la encimera: {type(e__).__name__} {e__}")
     az = rejillas(AZU, 360) if AZU else None                                  # (24 dic) el mismo azulejo en todas las paredes: se mide con todas a la vez
     for e in E_: e["_z1"] = e.pop("_z1", e["z"] + 0.5)
     fd_ = frente_de_cocina(AZU) if AZU and CFG.get("frente_mirado", True) else None
@@ -502,8 +532,11 @@ def islas(t, esc, cams, X, N, tapa, C=None):
             k_ = m & (np.abs(X[:, 2] - z_) < 0.02); q = [int(v) for v in np.median(np.asarray(C)[k_].astype(float), 0)] if k_.sum() > 300 else None
         if q is None: continue
         r = (sum(q) + 30) / (cz.sum() + 30); igual = np.abs(f(q) - f(cz)).max() < 0.05 and 0.5 < r < 2.0 or max(max(q), cz.max()) < 90
+        if not igual and any(e.get("negra") for e in E):                      # pulida y negra, refleja la madera de los muebles: se mira la foto entera
+            to_ = tono_de_tapa(cams, X, [dict(b, z1=z_)])
+            if to_: igual = to_["negra"] > 0.45 and to_["negra"] > to_["madera"]; t.log(f"  {o.get('nombre')}: de arriba parece {max(to_, key=to_.get)} (negra {to_['negra']:.2f}, madera {to_['madera']:.2f})")
         t.log(f"{o.get('nombre')}: a la altura de la encimera ({z_:.2f} m), tablero {[int(v) for v in q]}" + (": es de la cocina (isla o barra)" if igual else f"; no es como la encimera {[int(v) for v in cz]}"))
-        if igual: o["isla"] = dict(color=[int(v) for v in cz], material=next((e["material"] for e in E if e.get("material")), None)); b["z1"] = z_; o.pop("color_tapa", None)
+        if igual: o["isla"] = dict(color=[int(v) for v in cz], material=next((e["material"] for e in E if e.get("material")), None), que=E[0].get("que"), negra=any(e.get("negra") for e in E)); b["z1"] = z_; o.pop("color_tapa", None)
 
 
 TIRADOR = {"sin": ["modern handleless kitchen cabinets", "kitchen cabinet doors without any handles"], "barra": ["kitchen cabinets with metal bar handles", "kitchen drawers with long steel handles"], "pomo": ["kitchen cabinets with round knobs"], "arco": ["kitchen cabinets with bow handles", "kitchen cabinets with cup handles"]}

@@ -46,7 +46,7 @@ def main(vid, fold, salida, modelo, blender):
         from comun import CFG, Trabajo
         import desde_arkit, etapa_medidas, etapa_objetos, etapa_escena, escala_real, evaluar, geometria as g
         CFG.update(modelo_propio=modelo, cache_por_habitacion=True, revisor=True, blender=blender, **({"gdino_lado": int(os.environ["GDINO_LADO"])} if os.environ.get("GDINO_LADO") else {})); tid = f"arkit-{vid}"; hitos("bajada"); desde_arkit.main(H, tid); t = Trabajo(tid)
-        etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hitos("muebles"); i = evaluar.ejecutar(tid, H); inf.update(nota=i.get("nota"), faltan=i.get("faltan"), sobran=i.get("sobran")); escala_real.corregir(t); [shutil.copy(t.ruta(f), os.path.join(D, f.replace("objetos.json", "objetos_det.json"))) for f in ("objetos.json", "estorbos.json", "medidas.json", "objetos_idx.npz", "nube.npz") if os.path.exists(t.ruta(f))]; os.path.isdir(t.ruta("recortes")) and shutil.copytree(t.ruta("recortes"), os.path.join(D, "recortes")); etapa_escena.ejecutar(t); hitos("escena")
+        etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hitos("muebles"); i = evaluar.ejecutar(tid, H); inf.update(nota=i.get("nota"), faltan=i.get("faltan"), sobran=i.get("sobran")); escala_real.corregir(t); [shutil.copy(t.ruta(f), os.path.join(D, f.replace("objetos.json", "objetos_det.json"))) for f in ("objetos.json", "estorbos.json", "medidas.json", "objetos_idx.npz", "nube.npz", "candidatos.json") if os.path.exists(t.ruta(f))]; os.path.isdir(t.ruta("recortes")) and shutil.copytree(t.ruta("recortes"), os.path.join(D, "recortes")); etapa_escena.ejecutar(t); hitos("escena")
         try:                                                                  # (24 dic) contra las medidas de Apple: ¿está?, ¿mira hacia donde mira?, ¿mide lo que mide?, ¿atraviesa algo?
             import repaso
             inf["repaso"] = repaso.ejecutar(t, H); print("REPASO", {k: v for k, v in inf["repaso"].items() if k not in ("fichas", "de_mas")}, flush=True)
@@ -70,7 +70,10 @@ def main(vid, fold, salida, modelo, blender):
             X.save(os.path.join(D, "donde.jpg"), quality=85)
         except Exception: traceback.print_exc()
         for f in ("proceso.log", "objetos.json", "escena.json"): shutil.copy(t.ruta(f), D)
-    except Exception as e_: traceback.print_exc(); inf["error"] = traceback.format_exc()[-3000:]
+    except Exception as e_:
+        traceback.print_exc(); inf["error"] = traceback.format_exc()[-3000:]
+        try: [shutil.copy(t.ruta(f), D) for f in ("proceso.log", "escena.json") if os.path.exists(t.ruta(f))]      # (26 dic) y si se cae, hasta dónde llegó
+        except Exception: pass
     inf["minutos"] = round((time.time() - t0) / 60, 1); json.dump(inf, open(os.path.join(D, "informe.json"), "w"), ensure_ascii=False, indent=1, default=str); shutil.rmtree(os.path.join(D, "escena"), ignore_errors=True)
     f = os.path.join(D, "..", vid + ".zip"); zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED).close()
     with zipfile.ZipFile(f, "w", zipfile.ZIP_DEFLATED) as z:

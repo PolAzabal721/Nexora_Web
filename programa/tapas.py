@@ -219,3 +219,32 @@ def fotos(t, esc, cams, X=None):
         if r["img"] is None: t.log(f"{o.get('nombre')}: tapa lisa (dibujo {r['dibujo']:.3f})"); continue
         nm = f"tapa_{o['id']}.jpg"; Image.fromarray(r["img"]).save(t.ruta("texturas", nm), quality=93); o["tapa_foto"] = dict(img=nm, ancho=round(r["ancho"], 4), alto=round(r["alto"], 4)); o["color_tablero"] = r["color"]; n += 1; t.log(f"{o.get('nombre')}: su tapa de verdad, con su dibujo ({r['dibujo']:.3f}), color {r['color']}")
     return n
+
+
+def chillon(c):
+    """(26 dic) un color que no es de madera ni de tela sufrida: lima, turquesa, fucsia. Encima de un mueble oscuro son notas adhesivas o un juguete, no la tapa"""
+    r, g_, b = [float(v) for v in c[:3]]; m, n = max(r, g_, b), min(r, g_, b)
+    if m < 110 or (m - n) < 0.5 * m: return False
+    return not (r >= g_ >= b and 0.18 < (r - g_) / max(1.0, r - b) < 0.72)
+
+
+def madera_en_la_nube(o, X, C, cel=0.08):
+    """(25 dic) ¿se ve madera en la tapa, por los puntos que están justo a su altura? Encima hay papeles, un portátil, un mantelito; la madera asoma entre ellos → (color, en qué parte de la tapa con puntos se ve) o None si casi no hay puntos.
+    Madera: rojo > verde > azul, con bastante diferencia, y del naranja al amarillo tostado"""
+    b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; u, v = d @ [c, s], d @ [-s, c]; m = (np.abs(u) < b["sx"] / 2 - 0.03) & (np.abs(v) < b["sy"] / 2 - 0.03) & (np.abs(X[:, 2] - b["z1"]) < 0.035)
+    if m.sum() < 250: return None
+    z = X[m, 2]; h = np.histogram(z, np.arange(b["z1"] - 0.035, b["z1"] + 0.036, 0.005)); k = float(h[1][int(np.argmax(np.convolve(h[0], [1, 1, 1], "same")))] + 0.0025); q = np.abs(z - k) < 0.013; Q, U, V = C[m][q].astype(float), u[m][q], v[m][q]      # el plano de verdad: lo de encima sobresale
+    if len(Q) < 200: return None
+    r, g_, a = Q.T; di = np.maximum(1.0, r - a); w = (r > g_) & (g_ > a) & (di > 0.24 * r) & ((r - g_) / di > 0.18) & ((r - g_) / di < 0.68) & (r > 40); ce = ((U + b["sx"] / 2) / cel).astype(int) * 1000 + ((V + b["sy"] / 2) / cel).astype(int)
+    t, i = np.unique(ce, return_inverse=True); n = np.bincount(i); nw = np.bincount(i, w.astype(float)); parte = float(((nw >= 2) & (nw > 0.4 * n)).sum() / max(1, len(t)))
+    if w.sum() < 100: return [0, 0, 0], round(parte, 2)
+    l = Q[w].mean(1); f = (l > np.percentile(l, 25)) & (l < np.percentile(l, 85)); return [int(x) for x in np.median(Q[w][f], 0)], round(parte, 2)
+
+
+def color_de_madera(o, X, C, madera, era_cristal=False):
+    """el color de la tapa si se le ve la madera y lo que hay apuntado no lo es: la mesa de despacho llena de papeles salía blanca, y las que brillan tanto que parecían de cristal se quedaban con el color del cristal (una de pino, blanca; una de caoba, verdosa) → color o None"""
+    r = madera_en_la_nube(o, X, C)
+    if r is None or max(r[0]) < 30: return None
+    a = [float(v) for v in (o.get("color_tablero") or o["color"])[:3]]; sat = (max(a) - min(a)) / max(1.0, max(a)); su = (r[0][0] - r[0][2]) / r[0][0]
+    if era_cristal: return r[0] if r[1] >= 0.12 and su > 0.30 else None
+    return r[0] if madera > 0.35 and r[1] >= 0.22 and sat < 0.22 and max(a) > 120 else None

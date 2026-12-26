@@ -10,6 +10,7 @@ def puf(o, ex, ey, z0, z1):
 
 def reposapies(o, ex, ey, z0, z1):
     """escabel: cojín tapizado sobre un bastidor de madera con cuatro patas"""
+    if o.get("macizo"): return puf(o, ex, ey, z0, z1)                         # (25 dic) tapizado hasta abajo
     nm = f"obj{o['id']}"; H = max(0.24, z1); g_ = min(0.11, 0.32 * H); T_ = tejido(o, nm, o["color"]); MA = acabado(nm + "_patas", o.get("color_patas") or (178, 134, 86), madera=True); zb = H - g_
     if o.get("redonda"):                                                      # (25 dic) redondo: el cojín torneado, más gordo, sobre un aro, y cuatro patas abiertas
         R = (ex + ey) / 2; g_ = min(0.20, 0.52 * H); zb = H - g_; q = torno(nm + "_asiento", [(0, 0), (R - 0.018, 0), (R - 0.004, 0.012), (R, 0.035), (R, g_ - 0.050), (R - 0.006, g_ - 0.026), (R - 0.026, g_ - 0.009), (R * 0.72, g_ - 0.002), (R * 0.4, g_ + 0.004), (0, g_ + 0.006)], T_, c=(0, 0, zb), seg=96); q.scale = (ex / R, ey / R, 1)

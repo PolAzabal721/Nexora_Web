@@ -5,6 +5,7 @@ import math, numpy as np
 from PIL import Image
 from scipy import ndimage
 from alfombras import _lab
+from comun import CFG
 
 
 def _linea(G, F, lado, busca, tramo, n=48):
@@ -151,3 +152,54 @@ def aro(im, px, m, vista=None):
     co = np.median(C[i + 1:i + 3], 0); j = next((k for k in range(i + 2, len(r)) if n_[k] and np.abs(C[k] - co).mean() > 20), None)
     if j is None: return None
     an = float((r[i] - r[j]) / px); return dict(ancho=an, color=[int(v) for v in np.median(C[i + 1:max(i + 2, j)], 0)], r=float(r[i] / px + 0.004)) if 0.012 < an < 0.16 else None
+
+
+def cantos(im, vista, px, m, tope=0.16, dz=0.009):
+    """a cada lado del recuadro (im lo coge con m metros de margen), las rayas rectas que recorren el lado entero → {lado: [(d, fuerza, color de fuera, color de dentro)]}, d en metros desde el recuadro, hacia fuera"""
+    a = np.asarray(im).astype(np.float32); h, w = vista.shape; M = int(m * px); H, W = h - 2 * M, w - 2 * M; R = {}; n = max(2, int(dz * px))
+    for lado in ("iz", "de", "ar", "ab"):
+        ve = lado in ("iz", "de"); q, v = (a, vista) if ve else (a.transpose(1, 0, 2), vista.T); L, N = (H, W) if ve else (W, H); e = M if lado in ("iz", "ar") else M + N; s = -1 if lado in ("iz", "ar") else 1; f0, f1 = M + int(0.14 * L), M + int(0.86 * L); D = np.arange(-int(min(tope * px, 0.36 * N)), M - n - 1); G = []
+        for d in D:
+            x1, x0 = e + s * (d + n), e + s * (d - n)                         # fuera y dentro de la raya
+            if not (0 <= x1 < q.shape[1] and 0 <= x0 < q.shape[1]): G.append((0.0, 0.0)); continue
+            b = v[f0:f1, x0] & v[f0:f1, x1]
+            if b.mean() < 0.40: G.append((0.0, 0.0)); continue
+            z = q[f0:f1, x0][b] - q[f0:f1, x1][b]; md = np.median(z, 0); k = int(np.abs(md).argmax()); G.append((float(abs(md[k])), float((np.sign(z[:, k]) == np.sign(md[k])).mean())))
+        E = np.array([g_ * max(0.0, (c - 0.5) / 0.5) for g_, c in G]); C = []
+        for i in range(2, len(E) - 2):
+            if E[i] > 9 and G[i][1] > 0.74 and E[i] >= E[max(0, i - n):i + n + 1].max():
+                d = D[i]; cl = lambda x: np.median(q[f0:f1, x][v[f0:f1, x]], 0) if 0 <= x < q.shape[1] and v[f0:f1, x].any() else np.full(3, np.nan); C.append((d / px, float(E[i]), cl(e + s * (d + n + 1)), cl(e + s * (d - n - 1))))
+        R[lado] = C
+    return R
+
+
+def marco_por_fuera(im, vista, px, m, ancho=(0.014, 0.18), minimo=4.5):
+    """(25 dic) a diez de dieciséis espejos no se les encontraba el marco: el recuadro cogía a veces el cristal, a veces el marco entero, y a veces iba corrido. Se buscan a cada lado las dos rayas rectas (la de fuera y la del cristal) y el ancho en el que coinciden los lados
+    → dict(du0, du1, dz0, dz1, ancho, color, nota): lo que hay que mover cada lado para que el recuadro coja el marco entero; o None"""
+    C = cantos(im, vista, px, m); me = None
+    if sum(bool(c) for c in C.values()) < 2: return None
+    An = sorted({round(a[0] - b[0], 3) for c in C.values() for a in c for b in c if ancho[0] <= a[0] - b[0] <= ancho[1]}); dif = lambda x, y: float(np.abs(np.log(np.asarray(x) + 15) - np.log(np.asarray(y) + 15)).max())
+    for W in An:
+        P = {}; n = 0.0
+        for lado, c in C.items():
+            K = [(min(a[1], 60) ** 0.5 + min(b[1], 60) ** 0.5 - 60 * abs(a[0] - b[0] - W) - 9 * abs(a[0] if a[0] > 0 else 0.6 * a[0]), a, b) for a in c for b in c if abs(a[0] - b[0] - W) < max(0.009, 0.16 * W)]
+            if K: k = max(K, key=lambda q: q[0]); P[lado] = k; n += max(0.0, k[0]) / 6.0
+        if len(P) < 2: continue
+        F = {l: np.nanmedian(np.array([k[1][3], k[2][2]]), 0) for l, k in P.items()}; F = {l: f for l, f in F.items() if np.isfinite(f).all()}
+        if len(F) < 2: continue
+        f = np.median(np.array(list(F.values())), 0); B = [l for l in F if dif(F[l], f) < 0.55]
+        if len(B) < 2: continue
+        n = sum(max(0.0, P[l][0]) / 6.0 for l in B) - 0.8 * float(np.mean([dif(F[l], f) for l in B])); op = {"iz": "de", "de": "iz", "ar": "ab", "ab": "ar"}; n += 0.3 * any(op[l] in B for l in B)
+        u_, co_ = [], []
+        for l in B:                                                           # entre las dos rayas tiene que haber una sola cosa (madera, dorado), no media pared ni medio reflejo
+            q, v = (np.asarray(im), vista) if l in ("iz", "de") else (np.asarray(im).transpose(1, 0, 2), vista.T); M, h, w = int(m * px), *v.shape; e, s_ = (M, -1) if l in ("iz", "ar") else (w - M, 1); x = sorted((e + s_ * P[l][1][0] * px, e + s_ * P[l][2][0] * px)); f0, f1 = M + int(0.14 * (h - 2 * M)), M + int(0.86 * (h - 2 * M)); x0, x1 = int(x[0] + 2), int(x[1] - 1)
+            if x1 <= x0: continue
+            z, k_ = np.log(q[f0:f1, max(0, x0):x1].astype(np.float32) + 15), v[f0:f1, max(0, x0):x1]
+            if k_.sum() > 30: z = z[k_]; co_.append(np.exp(np.median(z, 0)) - 15); u_.append(float(np.median(np.abs(z - np.median(z, 0)).max(1))))
+        if co_ and sum(np.isfinite(P[l][1][2]).all() and dif(P[l][1][2], np.median(np.array(co_), 0)) > 0.22 for l in B) < 2: continue      # del color de la pared: es la pared, no un marco
+        n += 11 * W - 7 * max(0.0, (max(u_) if u_ else 0.3) - 0.10)
+        if CFG.get("_ver_marcos"): print(f"     {W:.3f} nota {n:.2f} lados {sorted(B)} parejo {np.round(u_, 2).tolist()}")
+        if me is None or n > me[0]: me = (n, W, P, B, np.median(np.array(co_), 0) if co_ else f)
+    if me is None or me[0] < minimo or len(me[3]) < 3: return None
+    n, W, P, B, f = me; fu = [P[l][1][0] for l in B]; d = lambda l: float(P[l][1][0] if l in B else np.clip(np.median(fu), -0.02, 0.2))
+    return dict(du0=-d("iz"), du1=d("de"), dz1=d("ar"), dz0=-d("ab"), ancho=round(float(W), 3), color=[int(x) for x in f], nota=round(float(n), 2), lados=sorted(B))

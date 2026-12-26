@@ -85,6 +85,10 @@ def a_contraluz(im, r, medido, notas=None):
         import plantas, verificador
         notas = plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im))], {k: [f"a {k} curtain", f"{k} curtains next to a window"] for k in CLARO})
     c = np.maximum(np.array(r["color"], float), 3); m = np.maximum(np.array(medido, float), 3); w = np.array([notas[k] for k in CLARO]) ** 1.5; Lt = float((w * np.array(list(CLARO.values()), float)).sum() / max(1e-9, w.sum())); k = max(1.0, min(1.9, m.mean() / c.mean()))
+    if CFG.get("cortina_oscura", True) and k > 1.0:                           # (25 dic) unas ciruela oscuras se aclaraban casi al doble porque lo medido en su sitio era la pared: si no es del mismo tono, no es ella; y nunca más claras de lo que se dice que son
+        x, y = np.log(c + 6), np.log(m + 6); d = float(np.abs((x - x.mean()) - (y - y.mean())).max()); k = k ** float(np.clip((0.17 - d) / 0.08, 0, 1))
+        while k > 1.02 and float(lab(np.clip(c * k, 0, 255))[0]) > Lt + 4: k *= 0.95
+        k = max(1.0, k)
     L = float(lab(np.clip(c * k, 0, 255))[0]); Y = lambda l: ((l + 16) / 116) ** 3; k *= float(np.clip((Y(Lt - 6) / Y(L)) ** (0.6 / 2.2), 1.0, 1.6)) if Lt - 6 > L else 1.0; k = min(k, 243 / c.max())
     if k < 1.04: r["color"] = sin_azul(r["color"], notas) if r.get("foto") is None else r["color"]; return 1.0
     r["color"] = [int(v) for v in np.clip(c * k, 0, 246)]; r["color"] = sin_azul(r["color"], notas) if r.get("foto") is None else r["color"]
@@ -115,3 +119,19 @@ def misma_tela(t, N):
         k = (o.get("_tela") or {}).get("clase")
         if o is m or k in ("rayas", "estampada") or k != "visillo" and np.abs(_tono(o["color"]) - _tono(q["color"])).max() < 0.28: o.setdefault("texturas", {})["tela_cortina"] = f; o["tela_m"] = [round(float(v), 3) for v in (u0, an, al - z0 - h, h)]; o["color"] = list(q["color"]); o["opaca"] = True; o["tela_clase"] = q["clase"]; n += 1      # [desde la izquierda, ancho, desde arriba, alto] del trozo de muestra
     t.log(f"cortinas con dibujo ({q['clase']}): {n}, con un trozo de {an:.2f} × {h:.2f} m"); return n
+
+
+def unir_en_escalon(N, hueco=0.24, fondo=0.34, tope=1.5):
+    """(25 dic) una cortina que cae delante del escalón de un mirador se veía a trozos, uno en cada pared, y salían dos tiras con un hueco entre medias: es una sola, colgada delante. N: cortinas (objetos) → las que resultan de juntar, ya puestas en N"""
+    U = []; f = lambda o: (np.array([math.cos(o["caja"]["yaw"]), math.sin(o["caja"]["yaw"])]), np.array([o["caja"]["cx"], o["caja"]["cy"]]))
+    while True:
+        par = None
+        for i, a in enumerate(N):
+            for b in N[i + 1:]:
+                (ea, pa), (eb, pb) = f(a), f(b)
+                if float(ea @ eb) < 0.97: continue
+                n = np.array([ea[1], -ea[0]]); d = pb - pa; du, dn = float(d @ ea), float(d @ n); g_ = abs(du) - (a["caja"]["sx"] + b["caja"]["sx"]) / 2; an = g_ + a["caja"]["sx"] + b["caja"]["sx"]      # n: hacia la habitación
+                if 0.06 < abs(dn) < fondo and -0.15 < g_ < hueco and an < tope and min(a["caja"]["sx"], b["caja"]["sx"]) < 0.36 and abs(a["caja"]["z1"] - b["caja"]["z1"]) < 0.5: par = (a, b, ea, pa, du, dn); break
+            if par: break
+        if not par: return U
+        a, b, e, pa, du, dn = par; de = b if dn > 0 else a; n = np.array([e[1], -e[0]]); q = pa + n * max(0.0, dn); u0, u1 = min(-a["caja"]["sx"] / 2, du - b["caja"]["sx"] / 2), max(a["caja"]["sx"] / 2, du + b["caja"]["sx"] / 2); c = q + e * (u0 + u1) / 2; gr = a if a["caja"]["sx"] >= b["caja"]["sx"] else b; o = dict(gr); o["caja"] = dict(gr["caja"], cx=float(c[0]), cy=float(c[1]), sx=float(u1 - u0), z0=min(a["caja"]["z0"], b["caja"]["z0"]), z1=max(a["caja"]["z1"], b["caja"]["z1"])); o.pop("recogida", None); o["_junta"] = True; N[:] = [x for x in N if x is not a and x is not b] + [o]; U.append(o)

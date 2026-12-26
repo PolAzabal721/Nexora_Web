@@ -510,6 +510,7 @@ def unir_mesas(t, objs, hueco=0.12, lleno=0.75, dz=0.10):
                 if abs(a["caja"]["z1"] - b["caja"]["z1"]) > dz: continue
                 A, B = _aabb(a["caja"]), _aabb(b["caja"]); gx, gy = max(A[0], B[0]) - min(A[1], B[1]), max(A[2], B[2]) - min(A[3], B[3])
                 if max(gx, gy) > hueco: continue
+                if CFG.get("mesas_de_verdad_dos", True) and all((o.get("levantado") or 0) >= 6 and (o.get("levantado_acuerdo") or 0) >= 0.7 for o in (a, b)) and max(0, -gx) * max(0, -gy) < 0.25 * min((A[1] - A[0]) * (A[3] - A[2]), (B[1] - B[0]) * (B[3] - B[2])): continue      # (25 dic) la mesa de despacho y la consola de cristal de al lado: cada una se ve entera, por su cuenta, en seis fotos o más. De una partida, unas fotos ven la mitad y otras la mesa entera
                 U = (min(A[0], B[0]), max(A[1], B[1]), min(A[2], B[2]), max(A[3], B[3])); w, h = U[1] - U[0], U[3] - U[2]; f = ((A[1] - A[0]) * (A[3] - A[2]) + (B[1] - B[0]) * (B[3] - B[2]) - max(0, -gx) * max(0, -gy)) / (w * h)
                 if f >= lleno and max(w, h) < 4.2 and min(w, h) < 1.6 and (me is None or f > me[0]): me = (f, a, b, U)
         if me is None: return n
@@ -567,7 +568,10 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     if m is None: t.log("revisor: falta revisor_modelo.json"); return objetos
     paso = max(1, round(len(todas) / int(m.get("fotos", 90)))); r = q if guardar and paso == 1 else datos(paso, bool(m.get("mirada"))); K = r["K"]   # tantas fotos como cuando aprendió
     if not K: return objetos
-    pr = nota_de(m, r); S = elegir(r, pr, **m["elegir"]); quedan = {id(K[a]["obj"]): a for a in S if K[a]["de"] == "P"}; out = []; fuera = []; nuevos = 0
+    pr = nota_de(m, r); S = elegir(r, pr, **m["elegir"])
+    try: t.escribir("candidatos.json", [dict(gr=str(r["gr"][a]), de=K[a]["de"], p=round(float(pr[a]), 3), si=bool(a in S), nombre=(K[a].get("obj") or {}).get("nombre"), **{k: round(float(K[a][k]), 2) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}) for a in np.argsort(-pr)[:160]])      # (26 dic) lo que se miró y con cuánta seguridad, elegido o no: para saber por qué falta un mueble
+    except Exception as e_: t.log(f"candidatos sin apuntar: {e_}")
+    quedan = {id(K[a]["obj"]): a for a in S if K[a]["de"] == "P"}; out = []; fuera = []; nuevos = 0
     pareja = lambda a: max((b for b in range(len(K)) if K[b]["de"] != K[a]["de"] and r["gr"][b] == r["gr"][a] and r["I"][a, b] > 0.25), key=lambda b: r["G"][b].sum(), default=None)
     for o in objetos:
         if grupo(o["tipo"]) is None: out.append(o); continue                  # (25 dic) las teles, si también las elige él, pasan por aquí: se quedaban siempre la del detector y la suya, una encima de otra

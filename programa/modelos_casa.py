@@ -285,13 +285,15 @@ def frentes_pro(o, ex, ey, z0, z1):
     else:                                                                  # zócalo metido 4 cm
         zb = z0 + min(0.07, H_ * 0.1); P.append(caja(nm + "_zocalo", -W + 0.01, W - 0.01, -F + 0.045, F, z0, zb, CUE))
     if o.get("isla"): et = 0.038
+    if o.get("sin_tapa"): et = 0.0                                          # (25 dic) debajo de un lavabo de una pieza: el cuerpo llega hasta la loza
     zt = z1 - et; yb = F; yd = -F + g_                                      # yd: cara delantera del cuerpo
     if o.get("isla"):                                                       # (24 dic) isla o barra: el mismo tablero que la encimera, con su vuelo
         e_ = o["isla"]; c_ = e_["color"]
-        if e_.get("material"): BIB["encimera_cat"] = e_["material"]; MI = mat("encimera_cat", alb(c_), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e_["material"]["m"], pbr_normal=0.15)
+        if e_.get("negra"): MI = piedra_negra(c_)
+        elif e_.get("material"): BIB["encimera_cat"] = e_["material"]; MI = mat("encimera_cat", alb(c_), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e_["material"]["m"], pbr_normal=0.15)
         else: MI = acabado(nm + "_tablero", c_, rough=0.3) if es_madera(c_) and e_.get("que") in (None, "madera") else mat("encimera_isla", alb(c_), rough=0.22, coat=0.35, bump=0.03)
         P.append(caja(nm + "_tablero_isla", -W - 0.018, W + 0.018, -F - 0.022, F + 0.018, zt, z1, MI, bev=0.004))
-    elif not o.get("bajo_encimera"): P.append(caja(nm + "_tapa", -WT, WT, -F - (0.0 if colgado else max(0.006, 0.8 * VU)), yb, zt, z1, TAP, bev=0.0025))
+    elif not o.get("bajo_encimera") and not o.get("sin_tapa"): P.append(caja(nm + "_tapa", -WT, WT, -F - (0.0 if colgado else max(0.006, 0.8 * VU)), yb, zt, z1, TAP, bev=0.0025))
     e = 0.018
     for sx in (-1, 1): P.append(caja(nm + "_lateral", *sorted((sx * W, sx * (W - e))), yd, yb, zb, zt, CUE, bev=0.0015))
     P += [caja(nm + "_fondo", -W + e, W - e, yb - 0.012, yb, zb, zt, CUE), caja(nm + "_base", -W + e, W - e, yd, yb - 0.012, zb, zb + e, CUE)]
@@ -1172,11 +1174,25 @@ def vano_pro(n, u0, u1, z1, img, m_pared, color=(238, 237, 233), e=0.12, natural
     return P
 
 
+def piedra_negra(c):
+    """(25 dic) granito negro pulido: oscuro, casi un espejo de lado, con motas finas más claras"""
+    if "encimera_negra" in _M_CASA: return _M_CASA["encimera_negra"]
+    m = mat("encimera_negra", alb(c), rough=0.07, coat=0.6); nt = m.node_tree; b = next(q for q in nt.nodes if q.type == "BSDF_PRINCIPLED"); b.inputs["Coat Roughness"].default_value = 0.04; b.inputs["Specular IOR Level"].default_value = 0.6
+    tc = nt.nodes.new("ShaderNodeTexCoord"); vo = nt.nodes.new("ShaderNodeTexVoronoi"); vo.inputs["Scale"].default_value = 420.0; nt.links.new(tc.outputs["Object"], vo.inputs["Vector"])
+    sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(vo.outputs["Color"], sp.inputs[0]); ra = nt.nodes.new("ShaderNodeMapRange"); ra.inputs["From Min"].default_value = 0.80; ra.inputs["From Max"].default_value = 0.98; nt.links.new(sp.outputs[0], ra.inputs["Value"])
+    mx = nt.nodes.new("ShaderNodeMix"); mx.data_type = "RGBA"; q = b.inputs["Base Color"].default_value; mx.inputs[6].default_value = tuple(q); mx.inputs[7].default_value = (*[min(1.0, v * 3.0 + 0.012) for v in q[:3]], 1.0); nt.links.new(ra.outputs[0], mx.inputs[0]); nt.links.new(mx.outputs[2], b.inputs["Base Color"])
+    _M_CASA["encimera_negra"] = m; return m
+
+
+_M_CASA = {}
+
+
 def encimera_pro(n, e, L):
     """tablero corrido con el hueco del fregadero y un copete bajo; marco de pared: x a lo largo, −y hacia la habitación"""
     c = e["color"]; g_ = 0.038; z = e["z"]; u0, u1, D = e["u0"], e["u1"], e["prof"] + 0.012
     m = acabado(n + "_tablero", c, rough=0.3) if es_madera(c) and not e.get("material") and e.get("que") in (None, "madera") else mat(n + "_tablero", alb(c), rough=0.22, coat=0.35, bump=0.03); P = []; x = u0
-    if e.get("material"): BIB["encimera_cat"] = e["material"]; m = mat("encimera_cat", alb(c), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e["material"]["m"], pbr_normal=0.15)
+    if e.get("negra"): m = piedra_negra(c)
+    elif e.get("material"): BIB["encimera_cat"] = e["material"]; m = mat("encimera_cat", alb(c), rough=0.3, coat=0.25, pbr="encimera_cat", pbr_color=True, pbr_tile=e["material"]["m"], pbr_normal=0.15)
     for q in e.get("placas", []):                                            # la placa: cristal negro, con su foto si se vio
         if str(q.get("clase", "")).startswith("gas"): P += placa_gas(f"{n}_placa{q['u0']:.2f}", q, z); continue      # (24 dic) de gas: con sus parrillas y mandos
         PL = mat(f"{n}_placa{q['u0']:.2f}", img=q["img"], uv=True, rough=0.10, coat=0.8) if q.get("img") else mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); NG = mat("cristal_negro", (12, 12, 14), rough=0.06, coat=1.0); P.append(caja(n + "_placa", q["u0"], q["u1"], -q["d1"], -q["d0"], z, z + 0.006, NG, bev=0.002)); zz = z + 0.0065

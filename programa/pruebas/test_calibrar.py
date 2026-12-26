@@ -40,3 +40,25 @@ def test_el_escalon_del_rodapie():
     p = np.ones(50) + r.normal(0, 0.008, 50); assert blancos.escalon(p) is None
     p[:10] -= 0.4; h, d = blancos.escalon(p); assert abs(h - 0.10) < 0.012 and d < -0.3                 # de madera oscura
     p = np.ones(50); p[:3] -= 0.12; p[3:13] += 0.06; h, d = blancos.escalon(p); assert abs(h - 0.13) < 0.012 and d > 0      # la sombra de abajo no engaña
+
+
+def _suelta(nombre):
+    s = open(RUTA, encoding="utf8").read(); i = s.index(f"def {nombre}("); j = s.index("\n\n\n", i); d = dict(np=np, math=math); exec(s[i:j], d); return d[nombre]
+
+
+def test_un_ciruela_no_es_un_negro_con_bombilla():
+    f = _suelta("_sin_bombilla"); lin = lambda c: ((np.array(c) / 255 + .055) / 1.055) ** 2.4; luz = np.array([1.20, 0.98, 0.76])
+    a, b = lin((80, 67, 65)), lin((31, 24, 18)); q = f(a, luz); n = a if q is None else a * q; assert n[0] / n[1] > 1.22 and f(b, luz) is not None      # un sofá ciruela oscuro acababa gris; un negro bajo la bombilla sí vuelve a ser negro
+
+
+def test_mitad_al_sol_y_mitad_a_la_sombra_vale_lo_de_en_medio():
+    f = _suelta("_lo_suyo"); r = np.random.default_rng(0); d = np.concatenate([r.normal(0.32, 0.12, 100), r.normal(-1.24, 0.12, 96)]); assert f(d).all()
+    d = np.concatenate([r.normal(-0.05, 0.10, 200), r.normal(-2.1, 0.10, 80)]); assert 0.6 < f(d).mean() < 0.8      # una manta oscura encima de un sofá claro: vale el sofá
+
+
+def test_un_suelo_que_brilla_vale_por_lo_que_menos_brilla():
+    f = _suelta("_sin_reflejo"); r = np.random.default_rng(1); d = np.concatenate([r.normal(-0.4, 0.05, 130), r.uniform(-0.1, 0.8, 170)]); x = f(np.stack([d, d, d], -1), d); assert -0.45 < x[0] < -0.25 and np.median(d) > -0.2
+
+
+def test_lo_blanco_se_queda_blanco():
+    s = open(RUTA, encoding="utf8").read(); assert re.search(r"BLANCO_MIN = -0\.1\d", s) and "m.startswith(BLANCOS)" in s and all(k in s[s.index("BLANCOS = ("):][:140] for k in ("carpinteria", "rodapie", "loza"))

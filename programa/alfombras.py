@@ -3,6 +3,7 @@ el rectángulo que más alfombra coge y menos suelo, contando como «no se sabe�
 import math, numpy as np
 from PIL import Image
 from scipy import ndimage
+from comun import CFG
 
 
 def _lab(z):
@@ -92,12 +93,58 @@ CLASES = {"peluda": ["a thick shaggy rug with long pile", "a fluffy shag carpet 
           "persa": ["a persian oriental rug", "a traditional rug with a medallion and borders"], "yute": ["a jute rug", "a woven sisal or seagrass rug"], "oveja": ["a sheepskin rug", "a white faux fur sheepskin on the floor"]}
 
 
+DE_ARRIBA = {"dibujo": ["a patterned rug seen from above", "a rug with stripes seen from above", "a colourful kilim rug seen from above", "a rug with curved lines"], "persa": ["a persian oriental rug seen from above"], "lisa": ["a plain rug of a single colour seen from above", "a plain carpet texture"], "peluda": ["a plain shaggy rug seen from above"],
+             "oveja": ["a white sheepskin fur seen from above"], "suelo": ["a wooden floor seen from above", "a tiled floor", "a stone floor tile"], "plastico": ["a transparent plastic mat on a wooden floor"], "cosas": ["chair legs on a plain rug", "furniture on a plain carpet"]}
+
+
+def de_arriba(t, o):
+    """(25 dic) qué parece la alfombra ya enderezada, que siempre es ella: en las fotos sueltas, la mesa de encima la tapa (un kilim con el sol dando a medias salía liso y beis; una losa de pizarra y un parqué, alfombras) → (notas, su dibujo para teñir el pelo o None, contraste) o None"""
+    import plantas, verificador
+    f = (o.get("texturas") or {}).get("arriba")
+    if not f: return None
+    I = np.asarray(Image.open(t.ruta("texturas", f)).convert("RGB")); h, w = I.shape[:2]; m = int(0.08 * min(h, w)); A = Image.fromarray(np.ascontiguousarray(I[m:h - m, m:w - m])); return (plantas._notas(verificador._siglip(), [A, A.rotate(90, expand=True)], DE_ARRIBA), *dibujo_de_pelo(I, w / max(0.1, o["caja"]["sx"])))
+
+
+def segun_arriba(k, d, contraste):
+    """k: la clase por las fotos sueltas (o None); d: notas de la foto enderezada → la clase buena, o "suelo" si no es una alfombra"""
+    pd, liso = d["dibujo"] + d["persa"], d["lisa"] + d["peluda"] + d["oveja"]; de = "persa" if d["persa"] > d["dibujo"] else "dibujo"
+    if d["suelo"] > 0.70 and pd < 0.10 and liso < 0.22: return "suelo"
+    if k is None: return de if pd > 0.5 and contraste > 0.42 else max(("lisa", "peluda", "oveja"), key=d.get)
+    if k in ("lisa", "oveja", "yute") and pd > 0.60 and contraste > 0.42: return de
+    if k == "peluda" and (pd > 0.60 and contraste > 0.42 or pd > 0.35 and contraste > 0.85): return "peluda con dibujo"      # (26 dic) con rayas blancas sobre marrón, el pelo tira de la nota (0,56) pero el contraste no engaña (1,14; las de un solo color, con patas encima y todo, no juntan las dos cosas)
+    return "dibujo" if k == "oveja" and liso + pd < 0.30 else k
+
+
 def clase(t, o, cams, X):
     """(24 dic) de qué es la alfombra, mirándola en sus fotos: de pelo largo, de pelo corto, con dibujo, persa, de yute o de piel de oveja → o["clase"], y si es de un solo color no se le pega la foto (llevaba pintados los reflejos y las sombras)"""
     import plantas, verificador
-    b = o["caja"]; F = [f[0] for f in verificador.recortes(cams, dict(caja=dict(b, z0=0.0, z1=0.03)), X, n=4)]
-    if not F: return None
-    return _con(t, o, plantas._notas(verificador._siglip(), F, CLASES))
+    b = o["caja"]; F = [f[0] for f in verificador.recortes(cams, dict(caja=dict(b, z0=0.0, z1=0.03)), X, n=4)]; f0, z1 = (o.get("texturas") or {}).get("arriba"), b["z1"]; r = de_arriba(t, o) if CFG.get("alfombra_de_arriba", True) else None
+    if not F and not r: return None
+    k = _con(t, o, plantas._notas(verificador._siglip(), F, CLASES)) if F else None
+    if not r: return k
+    d, dib, c = r; n = segun_arriba(k, d, c)
+    if n == k: return k
+    t.log(f"{o.get('nombre', 'alfombra')}: enderezada parece {n} y no {k} (" + ", ".join(f"{a_} {x:.2f}" for a_, x in sorted(d.items(), key=lambda q: -q[1])[:3]) + f"; contraste {c:.2f})")
+    if n == "suelo": o["_es_suelo"] = True; return n
+    if n == "peluda con dibujo":
+        if dib is not None: n_ = f"obj{o['id']}_pelo.jpg"; Image.fromarray(np.ascontiguousarray(dib)).save(t.ruta("texturas", n_), quality=94); o.setdefault("texturas", {})["arriba"] = n_
+        return n
+    o["clase"] = n
+    if n in ("dibujo", "persa"): o.setdefault("texturas", {})["arriba"] = f0; o["caja"]["z1"] = z1
+    elif n == "peluda": o["caja"]["z1"] = 0.035
+    return n
+
+
+def dibujo_de_pelo(I, px, borde=0.035, minimo=0.42):
+    """(25 dic) el dibujo de una alfombra de pelo (rayas blancas sobre marrón), para teñir cada mechón de su color: la foto sin sus luces ni las sombras entre los pelos, y sin el borde, que a veces es ya el suelo → (imagen, contraste) o (None, contraste) si es de un solo color"""
+    a = np.asarray(I).astype(np.float32); h, w = a.shape[:2]; n = max(2, int(borde * px))
+    if min(h, w) < 8 * n: return None, 0.0
+    s2 = max(2, int(0.02 * px)); L_ = []
+    for v in (a, a[::-1], a.transpose(1, 0, 2), a[:, ::-1].transpose(1, 0, 2)):      # si la medida se pasó un dedo, el canto es ya del suelo o del hogar de la chimenea: se nota porque cambia de golpe a todo lo largo
+        q = ndimage.uniform_filter1d(v[:int(0.12 * px) + s2], max(1, s2 // 2), axis=0); d = [float(np.median(np.abs(q[i] - q[i + s2]).mean(-1))) for i in range(int(0.09 * px))]; m = [i for i in range(len(d)) if d[i] > 15]; L_.append(max(n, m[-1] + s2) if m else n)
+    a = np.pad(a[L_[0]:h - L_[1], L_[2]:w - L_[3]], ((L_[0], L_[1]), (L_[2], L_[3]), (0, 0)), mode="edge"); f = lambda s: np.stack([ndimage.gaussian_filter(a[..., k], s * px, mode="nearest") for k in range(3)], -1)
+    b = f(0.018); l = np.log(b @ np.array([.3, .59, .11], np.float32) + 8); l = l - ndimage.gaussian_filter(l, 0.60 * px, mode="nearest"); c = float(np.percentile(l, 96) - np.percentile(l, 8)); t_ = np.log((b[..., 0] + 12) / (b[..., 2] + 12)); c = max(c, 1.3 * float(np.percentile(t_, 96) - np.percentile(t_, 8)))
+    return (np.clip(f(0.006), 0, 255).astype(np.uint8) if c > minimo else None), round(c, 2)
 
 
 def _con(t, o, d):
@@ -119,6 +166,82 @@ def buena(q, px, area):
     return 0.35 < min(an, al) and 0.5 < max(an, al) < 4.6 and an * al < 0.72 * area and q["dentro"] > 0.45 and q["visto"] > 0.2 and (sum(b > 0.55 for b in B) >= 2 or sum(b > 0.8 for b in B) == 1 and q["dentro"] > 0.8 and q["contraste"] > 18)
 
 
+def _casa(A, M, B, N, minimo):
+    """A, B: (h, w, c); M, N: dónde se ven. Para cada desplazamiento de B sobre A, cuánto casan donde se ven las dos (correlación con máscara, por Fourier; Padfield 2012) → (mapa de −1 a 1, mapa de cuánto se solapan)"""
+    h, w = M.shape; S = (2 * h, 2 * w); F = lambda x: np.fft.rfft2(x, S); I = lambda x: np.fft.irfft2(x, S); m, n = M.astype(float), N.astype(float); Fm, Fn = F(m), np.conj(F(n)); so = np.maximum(I(Fm * Fn), 1e-6); T = 0.0
+    for k in range(A.shape[2]):
+        a, b = A[..., k] * m, B[..., k] * n; Fa, Fb = F(a), np.conj(F(b)); sa, sb = I(Fa * Fn), I(Fm * Fb); va, vb = I(F(a * a) * Fn) - sa * sa / so, I(Fm * np.conj(F(b * b))) - sb * sb / so; T = T + (I(Fa * Fb) - sa * sb / so) / np.sqrt(np.maximum(va, 1e-3) * np.maximum(vb, 1e-3) + 1e-3)
+    T = np.where(so > minimo * h * w, T / A.shape[2], -1.0); return np.clip(T, -1, 1), so / (h * w)
+
+
+def _corr(a, b, m):
+    """cuánto casan dos trozos donde dice m (−1 a 1), a la vez en claro/oscuro y en color"""
+    x, y = a[m], b[m]; x, y = x - x.mean(0), y - y.mean(0); return float((x * y).sum() / max(1e-3, math.sqrt(float((x * x).sum()) * float((y * y).sum()))))
+
+
+def _cenefa(h, w, g_, dy, dx, ancho=0.26, margen=0.07):
+    """la cenefa del borde no se copia en medio de la alfombra (en una persa salía una segunda cenefa cruzada) → dónde vale lo que se trae con ese giro y ese desplazamiento"""
+    y, x = np.ogrid[:h, :w]; y0, x0 = y - dy, x - dx; y0, x0 = (y0 if g_[0] > 0 else h - 1 - y0), (x0 if g_[1] > 0 else w - 1 - x0); m = min(h, w); d = lambda a, b: np.minimum(np.minimum(a, h - 1 - a), np.minimum(b, w - 1 - b)) / m
+    de, da = d(y0, x0), d(y, x); return ~((de < ancho) & (da > de + margen))
+
+
+def completar_dibujo(ti, ok, px, veces=10, minimo=0.38, solape=0.10):
+    """(25 dic) lo que no se ve de una alfombra con dibujo (debajo de un sillón, o quemado por el sol) se copia de otro trozo de la misma alfombra: girado, en espejo o corrido (un kilim repite sus paneles; una persa es simétrica respecto a su centro).
+    Tiene que casar con la alfombra entera y también, de cerca, con lo que rodea al hueco → (imagen, lo que ya está puesto)"""
+    h, w = ok.shape; k = max(1, int(round(0.012 * px))); ti = np.asarray(ti).copy(); ok = ok.copy(); H, W = h // k, w // k
+    if min(H, W) < 12: return ti, ok
+    re = lambda x: x[:H * k, :W * k].reshape(H, k, W, k, -1).mean((1, 3)); lab = lambda x: np.stack([x @ [.3, .59, .11], 0.8 * (x[..., 0] - x[..., 1]), 0.8 * (x[..., 1] - x[..., 2])], -1); G = ((1, 1), (-1, -1), (-1, 1), (1, -1)); vi = ok.copy(); r = max(2, int(0.06 * px / k)); an = max(2, int(round(0.09 * px / k)))
+    for _ in range(veces):
+        falta = ~ok
+        if falta.mean() < 0.01: break
+        a0 = re(ti.astype(np.float32)); a0 = np.stack([ndimage.gaussian_filter(a0[..., c], 0.8) for c in range(3)], -1); A = lab(a0); en = re(ok[..., None].astype(np.float32))[..., 0] > 0.9; M = re(vi[..., None].astype(np.float32))[..., 0] > 0.9; fa = ~en; me = None; Ff = np.fft.rfft2(fa.astype(float), (2 * H, 2 * W))
+        if M.mean() < 0.2: break
+        for g_ in G:
+            B, N = A[::g_[0], ::g_[1]], M[::g_[0], ::g_[1]]; T, so = _casa(A, M, B, N, solape); ga = np.clip(np.fft.irfft2(Ff * np.conj(np.fft.rfft2(N.astype(float), (2 * H, 2 * W))), (2 * H, 2 * W)) / max(1, fa.sum()), 0, 1); T = T.copy()
+            if g_ == (1, 1): T[:r, :r] = T[-r:, :r] = T[:r, -r:] = T[-r:, -r:] = -1      # (correrse un dedo siempre casa)
+            P = np.where((T > (0.10 if g_ != (1, 1) else minimo)) & (ga > 0.04), T * ga ** 0.35, -1.0); C = []; Q = P.copy()
+            for _c in range(7):
+                y, x = divmod(int(Q.argmax()), 2 * W)
+                if Q[y, x] <= 0: break
+                C.append((y - 2 * H if y >= H else y, x - 2 * W if x >= W else x)); yy, xx = np.ogrid[:2 * H, :2 * W]; Q[(np.minimum(np.abs(yy - y), 2 * H - np.abs(yy - y)) <= 2) & (np.minimum(np.abs(xx - x), 2 * W - np.abs(xx - x)) <= 2)] = -1
+            if g_ != (1, 1): D_ = [(a, b) for a in range(-3, 4) for b in range(-3, 4)]; C.append(max(D_, key=lambda q: T[q[0], q[1]]))      # respecto a su centro (con un par de dedos de error al medirla)
+            for dy, dx in C:
+                y0, y1, x0, x1 = max(0, dy), H + min(0, dy), max(0, dx), W + min(0, dx); B2, N2 = np.zeros_like(A), np.zeros((H, W), bool); B2[y0:y1, x0:x1] = B[y0 - dy:y1 - dy, x0 - dx:x1 - dx]; N2[y0:y1, x0:x1] = N[y0 - dy:y1 - dy, x0 - dx:x1 - dx]; p = fa & N2 & _cenefa(H, W, g_, dy, dx)
+                if p.sum() < 0.03 * H * W and p.sum() < 0.5 * fa.sum(): continue
+                ce = ndimage.binary_dilation(p, iterations=an) & en & N2; g2 = p.sum() / max(1, fa.sum())
+                if ce.sum() < 0.25 * an * math.sqrt(p.sum()): continue
+                c = _corr(A, B2, ce); t_ = float(T[dy, dx]); centro = g_ != (1, 1) and max(abs(dy), abs(dx)) <= 3; n = c * 0.7 + 0.3 * t_ + (0.12 if centro else 0.0)
+                if n > minimo and c > 0.32 and (me is None or n * g2 ** 0.25 > me[0]): me = (n * g2 ** 0.25, g_, dy, dx, round(c, 2), round(t_, 2))
+        if me is None:
+            if vi is ok or (vi == ok).all(): break
+            vi = ok.copy(); continue                                          # ya no hay más de lo visto: se tira de lo que ya se ha puesto
+        _, g_, dy, dx, *_r = me; Z, V = ti[::g_[0], ::g_[1]], vi[::g_[0], ::g_[1]]; dy_ = dy * k - (h - H * k if g_[0] < 0 else 0); dx_ = dx * k - (w - W * k if g_[1] < 0 else 0); yy, xx = np.mgrid[0:h, 0:w]; ys, xs = yy - dy_, xx - dx_; de = (ys >= 0) & (ys < h) & (xs >= 0) & (xs < w); q = np.zeros((h, w), bool); q[de] = V[ys[de], xs[de]]; p = falta & ndimage.binary_erosion(q, iterations=2) & _cenefa(h, w, g_, dy_, dx_)
+        if p.mean() < 0.004: break
+        if CFG.get("_ver_alfombra"): print("   copia", me[1:], round(float(p.mean()), 3))
+        ti[p] = Z[ys[p], xs[p]]; ok = ok | p
+    return ti, ok
+
+
+def por_reflejo(ti, ok, px, paso=0.08):
+    """lo que aún falta, de fuera adentro, con el reflejo de lo que tiene al lado (copiar el último punto visto dejaba franjas)"""
+    ti, ok = np.asarray(ti).copy(), ok.copy(); h, w = ok.shape
+    for _ in range(40):
+        if ok.all(): break
+        d, ij = ndimage.distance_transform_edt(~ok, return_indices=True); p = ~ok & (d <= paso * px); y, x = np.where(p); y2, x2 = 2 * ij[0][p] - y, 2 * ij[1][p] - x; de = (y2 >= 0) & (y2 < h) & (x2 >= 0) & (x2 < w); b = np.zeros(len(y), bool); b[de] = ok[y2[de], x2[de]]; y2, x2 = np.where(b, y2, ij[0][p]), np.where(b, x2, ij[1][p]); ti[y, x] = ti[y2, x2]; ok = ok | p
+    return ti
+
+
+def manchas(m, px, radio=0.045):
+    """(26 dic) de lo que no casa con la nube (m, a cuadros de diez centímetros), solo las manchas de verdad: un cuadro suelto en mitad del dibujo es una raya blanca donde la nube tiene una marrón"""
+    r = max(2, int(round(radio * px * 1.3))); d = ndimage.distance_transform_edt(np.pad(m, r, mode="edge")) > r; return ndimage.distance_transform_edt(~d)[r:-r, r:-r] <= r + 0.015 * px if d.any() else np.zeros(m.shape, bool)
+
+
+def quemado(ti, ok, px):
+    """(25 dic) lo que el sol deja en blanco no es el color de la alfombra: cuenta como no visto, salvo que sea blanca de verdad → máscara"""
+    m = ti.min(2); q = ndimage.binary_opening(m > 236, iterations=max(1, int(0.01 * px))); q = q | (ndimage.binary_dilation(q, iterations=max(2, int(0.045 * px))) & (m > 205)); q = ndimage.binary_dilation(q, iterations=max(1, int(0.01 * px)))
+    re = ok & ~q; return q if 0.02 < (q & ok).sum() / max(1, ok.sum()) and re.mean() > 0.25 and np.median(ti[re].min(1)) < 200 else np.zeros(ok.shape, bool)
+
+
 def rellenar(ti, ok, px):
     """la foto de la alfombra (ti) con lo que no se ve (~ok) completado: si es lisa o moteada, tejiendo más de lo mismo; si lleva dibujo, con su lado simétrico; y si no, con lo de al lado → (imagen, qué se ha hecho)"""
     import materiales as ma
@@ -131,12 +254,14 @@ def rellenar(ti, ok, px):
     if lisa and T:
         G, c = ma.de_fotos(T, px, lado=1.0, minimo=0.03)
         if G is not None: return np.tile(G, (h // G.shape[0] + 1, w // G.shape[1] + 1, 1))[:h, :w], "lisa"
+    if CFG.get("alfombra_se_repite", True): ti, ok = completar_dibujo(ti, ok, px)
     falta = ~ok
     for z, m in ((ti[::-1, ::-1], ok[::-1, ::-1]), (ti[::-1], ok[::-1]), (ti[:, ::-1], ok[:, ::-1])):          # ¿es simétrica?
         co = ok & m
         if co.mean() < 0.12: continue
         a, b = ndimage.gaussian_filter(ti.astype(np.float32).mean(2), 0.02 * px)[co], ndimage.gaussian_filter(z.astype(np.float32).mean(2), 0.02 * px)[co]
         if a.std() > 6 and np.corrcoef(a, b)[0, 1] > 0.6: p = falta & m; ti[p] = z[p]; falta &= ~m
-    if falta.any() and falta.mean() < 0.8:
+    if falta.any() and falta.mean() < 0.8 and CFG.get("alfombra_se_repite", True): ti = por_reflejo(ti, ~falta, px)
+    elif falta.any() and falta.mean() < 0.8:
         ij = ndimage.distance_transform_edt(falta, return_distances=False, return_indices=True); ti[falta] = ti[tuple(ij)][falta]; ti[falta] = ndimage.uniform_filter(ti.astype(np.float32), (9, 9, 0))[falta].astype(np.uint8)
     return ti, "con dibujo"

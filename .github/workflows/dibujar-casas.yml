@@ -16,6 +16,11 @@ jobs:
       casas: ${{ steps.l.outputs.casas }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Que todo compile con este Python                                  # (25 dic) una línea que solo entendía el 3.12 tiró una ronda entera a los cuarenta minutos
+        run: python3 -m compileall -q programa/*.py programa/banco programa/pruebas
       - id: l
         run: |
           python3 - >> "$GITHUB_OUTPUT" <<'PY'

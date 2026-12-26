@@ -239,6 +239,23 @@ def molduras(t, esc, cams):
 DE_PARED = {"aplique": ["a wall lamp mounted on a wall", "a wall sconce light", "a picture light above a painting"], "techo": ["a lamp hanging from the ceiling", "a chandelier hanging from the ceiling", "a ceiling light fixture"]}
 
 
+def donde_tocan(miradas, paredes, H):
+    """(25 dic) un aplique visto en tres fotos casi iguales salía flotando a setenta centímetros de su pared, como una araña de brazos: su sitio es donde esas miradas tocan la primera pared → (pared, u, z) o None"""
+    import detalles_pared as dp
+    P = []
+    for c, d in miradas or []:
+        c, d = np.array(c, float), np.array(d, float); me = None
+        for w in paredes:
+            a, e, m, L = dp._marco(w); k = float(d[:2] @ m)
+            if k > -1e-3: continue                                            # la pared se mira desde dentro
+            t_ = float((a - c[:2]) @ m) / k; q = c + d * t_; u = float((q[:2] - a) @ e)
+            if t_ > 0.3 and -0.02 < u < L + 0.02 and (me is None or t_ < me[0]): me = (t_, w, u, float(q[2]))
+        if me and 1.1 < me[3] < H - 0.15: P.append(me)
+    if len(P) < 2: return None
+    n = max({q[1]["nombre"] for q in P}, key=lambda k: sum(q[1]["nombre"] == k for q in P)); Q = [q for q in P if q[1]["nombre"] == n]; u, z = float(np.median([q[2] for q in Q])), float(np.median([q[3] for q in Q])); Q = [q for q in Q if abs(q[2] - u) < 0.35 and abs(q[3] - z) < 0.35]
+    return (Q[0][1], u, z) if len(Q) >= 2 and len(Q) > 0.5 * len(miradas) else None
+
+
 def lamparas_de_pared(t, esc, cams):
     """(24 dic) el detector llama igual a todas las lámparas altas: la que está pegada a la pared a media altura es un aplique y se dibujaba colgando del techo por un hilo"""
     import plantas, verificador, detalles_pared as dp
@@ -252,12 +269,19 @@ def lamparas_de_pared(t, esc, cams):
             if -0.05 < u < L + 0.05: C.append((d, u, w))
         if not C: continue
         d, u, w = min(C, key=lambda q: q[0])
-        if d > (0.15 if b["z1"] > H - 0.18 and (b["z0"] + b["z1"]) / 2 > H - 0.5 else 0.42): continue      # si llega al techo, solo si está pegada a la pared (la mancha de luz del aplique sube hasta arriba)
-        F = fotos(cams, b, 0.5, 4)
+        lejos, mi_ = None, o.pop("_miradas", None)
+        if d > 0.42 and b["z1"] < H - 0.2 and CFG.get("aplique_por_miradas", True): lejos = donde_tocan(mi_, esc["paredes"], H)
+        if lejos is None and d > (0.15 if b["z1"] > H - 0.18 and (b["z0"] + b["z1"]) / 2 > H - 0.5 else 0.42): continue      # si llega al techo, solo si está pegada a la pared (la mancha de luz del aplique sube hasta arriba)
+        ru_ = t.ruta("recortes", "obj%02d.jpg" % o["id"]); F = [Image.open(ru_).convert("RGB")] if lejos is not None and os.path.exists(ru_) else fotos(cams, b, 0.5, 4)      # (mal situada, en su sitio no se ve nada: vale la foto donde se encontró)
         if not F: continue
+        if lejos is not None: q_ = np.asarray(F[0]).astype(float); h_, w_ = q_.shape[:2]; q_ = q_[int(0.30 * h_):int(0.62 * h_), int(0.32 * w_):int(0.68 * w_)].reshape(-1, 3); o["color"] = [int(v_) for v_ in np.median(q_[q_.mean(1) <= np.percentile(q_.mean(1), 60)], 0)] if len(q_) > 50 else o.get("color")      # la pantalla: lo del centro, sin la pared
         r = plantas._notas(verificador._siglip(), F, DE_PARED)
-        if r["aplique"] < 0.55: continue
+        if r["aplique"] < (0.55 if lejos is None else 0.75): continue
+        if lejos is not None: w, u, z_ = lejos; d = 0.0; b = dict(b, z0=z_ - (b["z1"] - b["z0"]) / 2, z1=z_ + (b["z1"] - b["z0"]) / 2)
         esc["objetos"][:] = [q for q in esc["objetos"] if q is not o]; n += 1; z = float(np.clip((b["z0"] + b["z1"]) / 2, 1.3, H - 0.3)); ya = next((q for q in w.get("detalles") or [] if q["que"] == "aplique" and abs(q["u"] - u) < 0.45), None); k = plantas._notas(verificador._siglip(), F, dp.LUZ); k = max(k, key=k.get)
-        if not ya: w.setdefault("detalles", []).append(dict(que="aplique", u=round(u, 3), z=round(z, 3), an=round(float(np.clip(max(b["sx"], b["sy"]), 0.10, 0.36)), 3), al=round(float(np.clip(b["z1"] - b["z0"], 0.12, 0.36)), 3), color=list(o.get("color") or (232, 220, 196)), clase=k, encendido=True))
+        os_ = [q_ for q_ in (dp.color_de_pantalla(f_) for f_ in F) if q_] if k == "pantalla" and CFG.get("aplique_oscuro", True) else []; os_ = [int(v_) for v_ in np.median([q_[0] for q_ in os_], 0)] if os_ and np.median([q_[1] for q_ in os_]) < 0.62 else None
+        if not ya: w.setdefault("detalles", []).append(dict(que="aplique", u=round(u, 3), z=round(z, 3), an=round(float(np.clip(max(b["sx"], b["sy"]), 0.10, 0.36)), 3), al=round(float(np.clip(b["z1"] - b["z0"], 0.12, 0.36)), 3), color=list(o.get("color") or (232, 220, 196)), clase=k, encendido=True, **(dict(oscura=True) if os_ else {}))); w["detalles"][-1].update(dict(color=os_, encendido=False) if os_ else {})
         t.log(f"{o.get('nombre')}: está en la pared ({r['aplique']:.2f}), a {d:.2f} m: aplique {k} en {w['nombre']} a {z:.2f} m" + (" (ya estaba)" if ya else ""))
+    L = [d for w in esc["paredes"] for d in w.get("detalles") or [] if d["que"] == "aplique" and d.get("clase") == "pantalla"]; os_ = [d for d in L if d.get("oscura")]
+    if os_ and len(os_) < len(L) and len(L) <= 6: [d.update(color=list(os_[0]["color"]), oscura=True, encendido=False) for d in L if not d.get("oscura")]      # van a pares: si a una se le vio la tela oscura, la otra también lo es
     return n

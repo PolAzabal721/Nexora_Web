@@ -93,6 +93,28 @@ def es_butaca(b, n):
     return min(b["sx"], b["sy"]) >= 0.60 and b["z1"] > 0.65 and max(b["sx"], b["sy"]) < 1.25 and n.get("butaca", 0) > 0.6
 
 
+MACIZO = {"si": ["an upholstered cube ottoman with fabric down to the floor and very short feet", "a square pouf covered in fabric on all sides"], "no": ["a footstool with a cushion on tall wooden legs", "a stool with legs and empty space underneath"]}
+
+
+def hasta_abajo(b, X, sectores=24):
+    """(25 dic) ¿la tela de un puf llega casi al suelo? Qué parte de su contorno tiene puntos por debajo de media altura (con patas, solo las cuatro esquinas) → de 0 a 1, o None si apenas se ve"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; u, v, z = (d[:, 0] * c + d[:, 1] * s) / (b["sx"] / 2), (-d[:, 0] * s + d[:, 1] * c) / (b["sy"] / 2), X[:, 2]; r = np.maximum(np.abs(u), np.abs(v)); q = (r > 0.80) & (r < 1.18); al = b["z1"]
+    if (q & (z > 0.55 * al) & (z < al + 0.03)).sum() < 60: return None
+    f = lambda m: len(np.unique(((np.arctan2(v[m], u[m]) + math.pi) / (2 * math.pi) * sectores).astype(int) % sectores)); a = f(q & (z > 0.55 * al) & (z < al + 0.03)); return f(q & (z > 0.05) & (z < 0.45 * al)) / max(1, a)
+
+
+def pufs_dobles(t, objs):
+    """(25 dic) el mismo puf, visto una vez como silla baja y otra como mesita: se queda el que mejor se vio → cuántos sobraban"""
+    P = [o for o in objs if o["tipo"] == "silla" and o.get("estilo") in ("reposapies", "taburete") or o["tipo"] == "mesita" and o.get("estilo") == "puf"]; fu = []
+    for i, a in enumerate(P):
+        for b in P[i + 1:]:
+            if any(q is a or q is b for q in fu): continue
+            A, B = a["caja"], b["caja"]; d = math.hypot(A["cx"] - B["cx"], A["cy"] - B["cy"])
+            if d < 0.5 * min(min(A["sx"], A["sy"]), min(B["sx"], B["sy"])) and abs(A["z1"] - B["z1"]) < 0.16: q = min((a, b), key=lambda o: (o["caja"]["z1"] - o["caja"]["z0"] > 0.1, o.get("detecciones", 0), o["caja"]["sx"] * o["caja"]["sy"])); fu.append(q); t.log(f"{q.get('nombre')}: es el mismo puf que {(b if q is a else a).get('nombre')}, sobra")
+    if fu: objs[:] = [o for o in objs if not any(o is q for q in fu)]
+    return len(fu)
+
+
 def bajas_y_anchas(t, objs, cams, X):
     """(24 dic) el detector llama silla a todo lo que tiene asiento: el reposapiés se dibujaba con respaldo y la mecedora, como una silla de comedor. Con lo que mide y lo que se ve, cada uno lo suyo"""
     import plantas, verificador
@@ -113,6 +135,10 @@ def bajas_y_anchas(t, objs, cams, X):
                     r_ = plantas._notas(verificador._siglip(), F, REDONDO)["si"]
                     if r_ > 0.6: o["redonda"] = True
                     t.log(f"{o.get('nombre')}: {'redondo' if r_ > 0.6 else 'cuadrado'} ({r_:.2f})")
+                if k == "reposapies" and CFG.get("puf_macizo", True):         # (25 dic) uno tapizado hasta abajo salía como un cojín sobre cuatro palos
+                    m_, h_ = plantas._notas(verificador._siglip(), F, MACIZO)["si"], hasta_abajo(b, X)
+                    if h_ is not None and h_ > 0.6 and m_ > 0.35 or m_ > 0.65 and (h_ is None or h_ > 0.35): o["macizo"] = True
+                    t.log(f"{o.get('nombre')}: {'tapizado hasta abajo' if o.get('macizo') else 'con patas'} ({m_:.2f}; por abajo se le ve un {100 * (h_ or 0):.0f} % del contorno)")
                 o["estilo"] = k; o["_baja"] = True; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); n += 1; t.log(f"{o.get('nombre')}: sin respaldo, {k} ({', '.join(f'{a} {v:.2f}' for a, v in q.items())})")
         elif es_butaca(b, q):
             o["tipo"] = "sillon"; o["respaldo"] = 1; o["respaldo_por"] = "silla"; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); o.pop("estilo", None); n += 1; t.log(f"{o.get('nombre')}: mide {b['sx']:.2f} × {b['sy']:.2f} m y es una butaca ({q['butaca']:.2f})")

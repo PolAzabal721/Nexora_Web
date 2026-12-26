@@ -11,10 +11,10 @@ class T:
 
 
 def _con(r):
-    a = sb.medir; sb.medir = lambda esc, cams: r; return a
+    a = sb.medir; sb.medir = lambda esc, cams, **k: r; return a
 
 
-BIEN = dict(color=[188, 169, 157], fotos=44, tramos=13, dispersion=0.24, blanco=[169, 146, 113])
+BIEN = dict(color=[188, 169, 157], fotos=44, tramos=13, dispersion=0.24, blanco=[169, 146, 113], con="el rodapié blanco")
 
 
 def test_la_moqueta_naranja_vuelve_a_beis():
@@ -25,11 +25,42 @@ def test_la_moqueta_naranja_vuelve_a_beis():
 
 def test_sin_rodapie_blanco_o_visto_en_pocas_fotos_no_se_toca():
     a = _con(BIEN)
-    try: assert sb.aplicar(T(), dict(suelo=dict(color=[177, 133, 94]), rodapie=dict(color=[135, 101, 60])), []) is None and sb.aplicar(T(), dict(suelo=dict(color=[177, 133, 94], pieza=dict(img="x.png")), rodapie=dict(color=[227, 224, 219])), []) is None
+    try: assert sb.aplicar(T(), dict(suelo=dict(color=[177, 133, 94], pieza=dict(img="x.png")), rodapie=dict(color=[227, 224, 219])), []) is None
     finally: sb.medir = a
     a = _con(dict(BIEN, fotos=4))
     try: assert sb.aplicar(T(), dict(suelo=dict(color=[177, 133, 94]), rodapie=dict(color=[227, 224, 219])), []) is None
     finally: sb.medir = a
+
+
+def test_dos_trozos_del_mismo_suelo():
+    import etapa_detalle as ed
+    a = sb.medir; p = ed.pintar_suelo; ed.pintar_suelo = lambda *q: None; f = lambda: dict(suelo=dict(tipo="pieza", color=[197, 193, 187], baldosa=dict(junta=[160] * 3), zonas=[dict(tipo="pieza", color=[237, 222, 173], baldosa=dict(junta=[200] * 3), rect=[1.7, None, None, None])]), rodapie=dict(color=[122, 85, 62]))
+    try:
+        sb.medir = lambda esc, cams, zona=None, fuera=(): dict(BIEN, con="la pared", color=[143, 138, 127] if zona else [139, 132, 132], fotos=7 if zona else 35); E = f(); n = sb.aplicar(T(), E, []); assert "zonas" not in E["suelo"] and n and n[0] < 165      # al sol y bajo los focos, pero es la misma pizarra
+        sb.medir = lambda esc, cams, zona=None, fuera=(): dict(BIEN, con="la pared", color=[90, 80, 70] if zona else [170, 160, 150]); E = f(); sb.aplicar(T(), E, []); assert E["suelo"]["zonas"][0]["color"][0] < 130 < E["suelo"]["color"][0]      # dos de verdad: cada uno el suyo
+    finally: sb.medir = a; ed.pintar_suelo = p
+
+
+class Cam:
+    """desde lo alto, mirando al rincón: las paredes, crema; el suelo, gris; el rodapié, de madera. Todo a media luz"""
+    def __init__(s, x): s.C = np.array([x, -2.0, 1.5]); s.nombre = str(x); s.w, s.h = 640, 480
+    def proyectar(s, P): d = np.asarray(P, float) - s.C; z = d[:, 1] * 0.86 - d[:, 2] * 0.5; y = -(d[:, 2] * 0.86 + d[:, 1] * 0.5); return 320 + 420 * d[:, 0] / z, 240 + 420 * y / z, z
+    def rayos(s): u, v = np.meshgrid(np.arange(640) + 0.5, np.arange(480) + 0.5); x, y = (u - 320) / 420, (v - 240) / 420; return np.stack([x, 0.86 - 0.5 * y, -0.5 - 0.86 * y], -1)
+    def _ve(s):
+        r = s.rayos(); tw = (0 - s.C[1]) / np.maximum(1e-6, r[..., 1]); zw = s.C[2] + r[..., 2] * tw; ts = np.where(r[..., 2] < 0, -s.C[2] / np.minimum(-1e-6, r[..., 2]), 1e9); sue = ts < tw; im = np.where(sue[..., None], 0.75 * np.array([140, 135, 128.0]), np.where((zw < 0.1)[..., None], (90, 60, 35), 0.75 * np.array([222, 214, 196.0]))); return im.astype(np.uint8), np.where(sue, ts, tw).astype(np.float32)
+    def imagen(s): return s._ve()[0]
+    def profundidad(s): return s._ve()[1]
+    def libre(s): pass
+
+
+def test_con_rodapie_de_madera_se_compara_con_la_pared():
+    C = [Cam(x) for x in np.linspace(-0.8, 0.8, 14)]; E = dict(suelo=dict(tipo="pieza", color=[197, 193, 187], pieza=dict(img="b.png"), baldosa=dict(junta=[164, 161, 156])), rodapie=dict(color=[122, 85, 62], alto=0.1), paredes=[dict(nombre="pared_n", a=[-2.5, 0.0], b=[2.5, 0.0], color_liso=[222, 214, 196])])
+    r = sb.medir(E, C); assert r and r["con"] == "la pared" and max(abs(x - y) for x, y in zip(r["color"], (140, 135, 128))) < 10, r
+    import etapa_detalle as ed
+    p = ed.pintar_suelo; ed.pintar_suelo = lambda *a: None
+    try: n = sb.aplicar(T(), E, C); assert n and 150 < n[0] < 172
+    finally: ed.pintar_suelo = p
+    assert sb.medir(dict(E, paredes=[dict(E["paredes"][0], color_liso=[90, 60, 50])]), C) is None      # una pared oscura no sirve de vara
 
 
 def test_las_juntas_suben_o_bajan_con_la_baldosa():

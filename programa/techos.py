@@ -142,5 +142,6 @@ def poner(t, esc, cams, detectar):
         z1 = H if z1 > H - 0.16 else z1; z0 = float(min(z0, H - 0.07)); f = max(en, key=lambda q: q["area"] * q["voto"])["foto"]; o = dict(id=sig, tipo="lampara_techo", nombre="lámpara de techo", confianza=round(v, 2), detecciones=len(Q), puntos=0, desde_fotos=True, cuelga=round(H - z0, 2), color=[240, 236, 228], caja=dict(cx=float(p[0]), cy=float(p[1]), sx=an, sy=an, yaw=0.0, z0=z0, z1=float(min(H, z1))))
         if an < 0.17 and z1 >= H - 0.02: o["estilo"] = "empotrado"
         else: os.makedirs(t.ruta("recortes"), exist_ok=True); Image.fromarray(np.ascontiguousarray(f)).save(t.ruta("recortes", "obj%02d.jpg" % sig), quality=93)
+        o["_miradas"] = [([float(v_) for v_ in q["c"]], [float(v_) for v_ in q["d"]]) for q in Q]      # desde dónde y hacia dónde se vio: si resulta ser un aplique, su sitio es donde esas miradas tocan la pared
         objs.append(o); ya.append(o); sig += 1; pu += 1; t.log(f"lámpara del techo: {100 * an:.0f} cm de ancho, cuelga {100 * (H - z0):.0f} cm, vista en {len(Q)} fotos ({max(Q, key=lambda q: q['voto'])['et']} {v:.2f})")
     t.log(f"lámparas del techo: {pu} nuevas ({len(I)} fotos, {len(L)} miradas)")

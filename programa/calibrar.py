@@ -106,7 +106,12 @@ def _lo_suyo(d, ancho=0.14, lejos=0.55):
         else: C.append([-9.0, 9.0, i])
     if len(C) < 2: return todos
     M = [(d >= a) & (d < b) for a, b, _ in C]; k = max((j for j in range(len(C)) if M[j].mean() > 0.25), key=lambda j: M[j].sum() * math.exp(-(g[C[j][2]] / lejos) ** 2), default=None)
-    return todos if k is None else M[k]
+    return todos if k is None or M[k].mean() < 0.62 and max(M[j].mean() for j in range(len(M)) if j != k) > 0.36 else M[k]      # (26 dic) mitad y mitad no es algo echado encima, es el sol o la sombra: vale lo de en medio de todo
+
+
+def _sin_reflejo(r, d, p=35):
+    """(26 dic) de un suelo duro, lo que se ve es su color más lo que refleja (la ventana, la pared clara), y eso solo suma: vale lo del tercio más oscuro de los puntos, no lo de en medio"""
+    t = np.percentile(d, p); q = np.abs(d - t) <= np.percentile(np.abs(d - t), 40); return np.median(r[q], 0)
 
 
 def _sin_bombilla(b, luz):
@@ -115,6 +120,7 @@ def _sin_bombilla(b, luz):
     if luz[0] / luz[2] < 1.15: return None
     lum = np.array([0.2126, 0.7152, 0.0722]); b = np.maximum(np.asarray(b, float), 1e-4); W = b / luz ** np.linspace(0, 1.05, 22)[:, None]; W = W * (b @ lum) / (W @ lum)[:, None]; v = 255 * np.where(W > 0.0031308, 1.055 * np.clip(W, 0, 1) ** (1 / 2.4) - 0.055, 12.92 * W); d, m = v.max(1) - v.min(1), v.max(1); c = d / np.maximum(m, 1); i = int(np.argmin(c))
     q = float(np.clip((d[i] - 9) / 8, 0, 1)) if m[i] < 75 else float(np.clip((c[i] - 0.065) / 0.06, 0, 1))      # 0: era gris o negro; 1: tiene su color
+    if c[0] > 0.10: q = max(q, float(np.clip((c[i] / c[0] - 0.35) / 0.20, 0, 1)))      # (26 dic) si al quitar la luz aún le queda la mitad del tono, el tono es suyo: un sofá ciruela (rojo, con el verde y el azul iguales) no lo hace ninguna bombilla, que tira a naranja
     return None if q >= 1 or i == 0 else ((b @ lum) * (0.8 * (1 - q)) + b * (1 - 0.8 * (1 - q))) / b          # se le deja una quinta parte del calor: del todo gris se ve frío
 
 
@@ -130,6 +136,8 @@ SUELO_MIN = -0.25                                                             # 
 PARED_MIN = -0.14                                                             # lo mismo con la pintura de las paredes: el azulejo, un panel o un mueble sin dibujar delante la volvían parda
 MUEBLE_MIN, MUEBLE_MAX = -0.70, 0.60                                          # un mueble, con su color ya medido, tampoco se va lejos
 BRILLO = 0.02                                                                 # lo que refleja cualquier superficie aunque sea negra: en la piel oscura es media claridad, y bajar solo el color no bastaba
+BLANCOS = ("carpinteria", "rodapie", "loza", "perfil_blanco", "plastico_blanco", "blanco_campana")
+BLANCO_MIN = -0.12                                                            # (26 dic) la carpintería blanca, el rodapié y el radiador son blancos: que en la foto estén a contraluz o a la sombra del zócalo no los hace grises (salían a la mitad en casi todas las casas)
 BLANCO = ("carpinteria", "rodapie", "m_techo")                                # lo que en una casa casi siempre es blanco: dice de qué color es la luz de las fotos
 
 
@@ -214,8 +222,10 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
                 su_ = _lo_suyo(d_)
                 if not su_.all():
                     print(f"  {L[0]}: {100 * (1 - su_.mean()):.0f} % de sus puntos son de otra cosa ({np.median(d_[~su_]):+.2f}); los suyos, {np.median(d_[su_]):+.2f}"); q = np.flatnonzero(q)[su_]; q = np.isin(np.arange(len(M_)), q); d_ = d_[su_]
-            ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = np.median(r[q], 0) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
+            SU_ = any(m.startswith("m_suelo") for m in L) and E["suelo"].get("tipo") not in ("moqueta", None) and E["render"].get("suelo_sin_reflejo", True)
+            ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = (np.median(r[q], 0) if not SU_ else _sin_reflejo(r[q], d_)) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
             l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) or any(m.startswith("encimera") for m in L) and float(np.mean([base[m] for m in L])) < 0.16 else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel y la encimera oscura ya se midieron sin brillos (en la foto reflejan la ventana: aclararlas las dejaba grises); los muebles, con su color medido, tampoco se van lejos
+            if E["render"].get("blanco_es_blanco", True) and any(m.startswith(BLANCOS) or m.endswith(("_esmalte", "_loza")) for m in L) and float(np.mean([base[m] for m in L])) > 0.45: l_ = max(l_, BLANCO_MIN - ya_)
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
             x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0)
             if any(_es_blanco(m) for m in L): cr = cr * 0.12; l_ = float(np.clip(l_, -0.22 - ya_, 0.35 - ya_)); YA[k] = ya_ + l_

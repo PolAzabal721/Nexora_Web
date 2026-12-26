@@ -38,6 +38,32 @@ def decidir(o, f, tb, esq=None):
     return q, m, f
 
 
+DE_VERDAD = {"mesa": ["a table with four legs", "a dining table", "a console table with legs", "a coffee table", "a desk"], "estanteria": ["a low open bookcase with shelves", "an open shelving unit with things on the shelves", "a bookshelf"], "mueble": ["a sideboard with doors", "a chest of drawers", "a kitchen cabinet with a worktop"]}
+
+
+def es_mueble(z1, n):
+    """una «mesa» que en sus fotos es un aparador, un mueble de la tele o una estantería baja (de 80 muebles mirados, cambian tres, y los tres con razón: los escritorios y las mesitas con cajón se quedan en 0,6 o menos)"""
+    return 0.45 < z1 < 1.5 and n["estanteria"] + n["mueble"] > 0.70
+
+
+def son_muebles(t, objs, cams, X, notas=None):
+    """(25 dic) el detector llama mesa a cualquier cosa con tapa: una estantería baja con libros se dibujaba como una consola de cuatro patas, y el mueble de la tele, como una mesa → cuántas eran muebles"""
+    import verificador
+    n = 0
+    for o in objs:
+        if o["tipo"] not in ("mesa", "mesita") or o["caja"]["z0"] > 0.3 or not 0.45 < o["caja"]["z1"] < 1.5 or o.get("paneles") or o.get("estilo") in ("escritorio", "cristal", "tv_cristal"): continue
+        if notas is None:
+            import plantas
+            F = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=4)]
+            if not F: continue
+            d = plantas._notas(verificador._siglip(), F, DE_VERDAD)
+        else: d = notas(o)
+        if not es_mueble(o["caja"]["z1"], d): continue
+        t.log(f"{o.get('nombre')}: no es una mesa, es {'una estantería baja' if d['estanteria'] > d['mueble'] else 'un mueble'} ({', '.join(f'{k} {v:.2f}' for k, v in d.items())})"); o["tipo"] = "mueble_bajo"; o["era_mesa"] = True; o["caja"]["z0"] = 0.0; n += 1
+        for k in ("estilo", "forma", "color_tablero", "color_patas", "tablero_que", "patas"): o.pop(k, None)
+    return n
+
+
 def con_tele(o, objs):
     """¿tiene una tele encima? Entonces es un mueble de la tele, no una mesita"""
     b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"])
@@ -70,6 +96,7 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
             v_, n_ = tapa_vista(o, X)
             if v_ > 0.66 and n_ > 300: t.log(f"{o.get('nombre', o['tipo'])}: parecía de cristal ({tb['cristal'] + tb['ahumado']:.2f}), pero se le ve la tapa entera ({v_:.2f}, {n_} puntos): brilla, no es cristal"); tb = {k_: x * (0.05 if k_ in CRISTAL else 1.0) for k_, x in tb.items()}; k_ = sum(tb.values()); tb = {a: x / k_ for a, x in tb.items()}; o["brilla"] = True
         q, m, f2 = decidir(o, f, tb, esquinas(o, P) if P is not None else None); antes = o.get("estilo")
+        o["_madera"] = round(float(tb["madera"]), 2); o["_era_cristal"] = m not in CRISTAL and (antes in ("cristal", "tv_cristal") or bool(o.get("brilla")))
         if m in CRISTAL and con_tele(o, objs): o["estilo"] = "tv_cristal"; o["vidrio"] = m; o.pop("redonda", None)
         elif m in CRISTAL: o["estilo"] = "cristal"; o["redonda"] = q in ("redonda", "ovalada"); o["vidrio"] = m
         else:

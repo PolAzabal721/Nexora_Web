@@ -56,6 +56,85 @@ def mirar(t, q, crop, im, vista, px, pared, X, a, eu, nor, detectar, notas=None)
     c = np.percentile(z[m], 62, axis=0) if m.sum() > 400 else np.array([110, 84, 66.0]); q["ladrillo"] = bool(d["ladrillo"] > 0.5); c = np.clip(c * max(1.0, 104 / max(30.0, c.mean())), 0, 225); q["color_dentro"] = [int(x) for x in c]; t.log(f"  por dentro, {'ladrillo' if q['ladrillo'] else 'liso'} ({d['ladrillo']:.2f}) {q['color_dentro']}"); return k
 
 
+MUEBLE = {"madera": ["a varnished dark wood fireplace surround", "an oak fireplace mantelpiece"], "pintada": ["a white painted fireplace surround", "a cream painted wooden mantelpiece"], "marmol": ["a marble fireplace surround"], "piedra": ["a carved stone fireplace surround"], "ladrillo": ["a brick fireplace surround", "a fireplace in a brick chimney breast"]}
+MENSULA = {"si": ["a fireplace mantelpiece with carved scroll corbels under the shelf"], "no": ["a plain fireplace mantelpiece with straight legs", "a simple fireplace surround with panelled legs"]}
+
+
+def desigual(im, px, f, h):
+    """f, h: (nota, u0, u1, z0, z1) del mueble y del hogar → cuánto cambia el material del mueble entre lo que toca al hogar y lo de fuera, en jambas y dintel (en logaritmos): si cambia mucho, el hogar es más grande y lleva alrededor su losa de piedra o sus azulejos"""
+    H = im.shape[0]; D = []
+    def color(a0, a1, b0, b1):
+        z = im[max(0, int(H - b1 * px)):max(1, int(H - b0 * px)), max(0, int(a0 * px)):max(1, int(a1 * px))].reshape(-1, 3).astype(float); return np.log(np.median(z, 0) + 12) if len(z) > 60 else None
+    for a, b, tumbada in ((f[1] + 0.02, h[1] - 0.01, False), (h[2] + 0.01, f[2] - 0.02, False), (h[4] + 0.02, f[4] - 0.07, True)):
+        if b - a < 0.08: continue
+        m = (a + b) / 2; T = [(h[1] + 0.03, h[2] - 0.03, *k) if tumbada else (*k, 0.2, h[4] - 0.03) for k in ((a, m), (m, b))]; c = [color(*k) for k in T]
+        if c[0] is not None and c[1] is not None: D.append(float(np.abs(c[0] - c[1]).max()))
+    return max(D) if D else 0.0
+
+
+def recuadros(D, u0, an, alto, q, im=None, px=1.0):
+    """(25 dic) D: lo que señala el detector en un recorte de la pared que empieza en u0 y mide an × alto, (etiqueta, nota, a0, a1, b0, b1); q: la chimenea encontrada. Casi todas son un mueble (jambas, dintel y repisa) con el hogar dentro, y según la foto se señalaba uno u otro
+    → (mueble, hogar, por dónde empieza la repisa o None), cada uno (u0, u1, z0, z1), o None"""
+    C = [(s, u0 + a * an, u0 + b * an, c * alto, d * alto) for _, s, a, b, c, d in D]; G = []; ar = lambda b: max(0.0, b[1] - b[0]) * max(0.0, b[3] - b[2]); en = lambda a, b: ar((max(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), min(a[3], b[3])))
+    for c in sorted(C, reverse=True):
+        g = next((g for g in G if en(g[0][1:], c[1:]) / max(1e-6, ar(g[0][1:]) + ar(c[1:]) - en(g[0][1:], c[1:])) > 0.86), None)
+        if g is not None: g.append(c)
+        else: G.append([c])
+    M = [(sum(x[0] for x in g), *np.average(np.array([x[1:] for x in g]), 0, weights=[x[0] for x in g])) for g in G]
+    F = [m for m in M if m[0] > 0.55 and 0.85 < m[2] - m[1] < 2.6 and 0.8 < m[4] < 1.8 and m[3] < 0.16 and m[1] < q["u0"] + 0.18 and m[2] > q["u1"] - 0.18]
+    R = lambda f: [m for m in M if m[2] - m[1] > 0.7 * (f[2] - f[1]) and abs(m[4] - f[4]) < 0.05 and 0.03 < m[4] - m[3] < 0.26]; me = None
+    for f in F:                                                               # cada mueble posible con cada hogar posible: vale más si acaba donde se vio la repisa o donde ya se había señalado la chimenea (con los candelabros de encima parecía más alta)
+        W = f[2] - f[1]; p_ = 0.4 * bool(R(f)) + 0.5 * (abs(f[4] - q["z1"]) < 0.06)
+        for m in M:
+            if m is f or not (m[0] > 0.5 and m[1] > f[1] + 0.03 and m[2] < f[2] - 0.015 and max(m[1] - f[1], f[2] - m[2]) > 0.06 and 0.34 * W < m[2] - m[1] < 0.93 * W and 0.10 < f[4] - m[4] < 0.75 and m[4] > 0.45 and m[3] < 0.4): continue
+            n = f[0] + m[0] + p_ - (1.2 * max(0.0, desigual(im, px, f, m) - 0.25) if im is not None else 0.0)
+            if me is None or n > me[0]: me = (n, f, m)
+    if me is None: return None
+    _, f, h = me; r = R(f); return tuple(float(v) for v in f[1:]), tuple(float(v) for v in h[1:]), float(max(r, key=lambda m: m[0])[3]) if r else None
+
+
+def mueble(t, q, im, vista, px, pared, liso, X, a, eu, nor, detectar, notas=None):
+    """(25 dic) el mueble de la chimenea, con su relieve: q["mueble"] = dict(u0, u1, z1, h0, h1, hz, repisa, vuelo, saca, que, color, color_repisa, mensula). im, vista, px: la pared entera enderezada; pared: su color en la foto; liso: el que lleva puesto (o None)"""
+    h, w = vista.shape; L, H = w / px, h / px; u0, u1, z1 = max(0.0, q["u0"] - 0.7), min(L, q["u1"] + 0.7), min(H, q["z1"] + 0.7); c = np.ascontiguousarray(im[int(h - z1 * px):h, int(u0 * px):int(u1 * px)])
+    if min(c.shape[:2]) < 60: return None
+    r = recuadros(detectar(Image.fromarray(c), ("fireplace mantel.", "fireplace surround.", "fireplace insert.", "fireplace. fireplace mantel. mantelpiece.", "cast iron fireplace insert.")), u0, u1 - u0, z1, q, im, px)
+    if not r: t.log("  chimenea: no se distingue el mueble del hogar"); return None
+    f, g_, rz = r; I = lambda a0, a1, b0, b1: (slice(max(0, int(h - b1 * px)), max(1, int(h - b0 * px))), slice(max(0, int(a0 * px)), max(1, int(a1 * px)))); al = f[3] - g_[3]; col = []
+    for a0, a1, b0, b1 in ((f[0] + 0.02, g_[0] - 0.02, 0.18, g_[3] - 0.03), (g_[1] + 0.02, f[1] - 0.02, 0.18, g_[3] - 0.03), (g_[0], g_[1], g_[3] + 0.04, f[3] - 0.08)):      # las jambas y el dintel
+        if a1 - a0 < 0.02 or b1 - b0 < 0.02: continue
+        z, v = im[I(a0, a1, b0, b1)], vista[I(a0, a1, b0, b1)]
+        if v.sum() > 60: z = z[v].astype(float); l = z.mean(1); col.append((np.median(z[l >= np.percentile(l, 30)], 0), v.sum()))
+    if not col: return None
+    C = np.average(np.array([c_ for c_, _ in col]), 0, weights=[n for _, n in col]); z, v = im[I(f[0] + 0.05, f[1] - 0.05, f[3] - 0.055, f[3] - 0.012)], vista[I(f[0] + 0.05, f[1] - 0.05, f[3] - 0.055, f[3] - 0.012)]; R = np.median(z[v], 0) if v.sum() > 80 else C
+    if notas is None:
+        import verificador, plantas
+        M = verificador._siglip(); notas = lambda D, I_: plantas._notas(M, [Image.fromarray(np.ascontiguousarray(I_))], D)
+    fo = im[I(max(0, f[0] - 0.05), min(L, f[1] + 0.05), 0, min(H, f[3] + 0.08))]; p = notas(MUEBLE, fo); que = max(p, key=p.get); me = notas(MENSULA, fo)["si"]; su = (C.max() - C.min()) / max(1.0, C.max())
+    if que in ("pintada", "marmol", "piedra") and C.mean() < 90 or que == "pintada" and su > 0.55: que = "madera" if su > 0.22 else "piedra"
+    if que == "madera" and C.mean() > 185 and su < 0.28: que = "pintada"
+    d, u = (X[:, :2] - a) @ nor, (X[:, :2] - a) @ eu; z = X[:, 2]; ja = ((u > f[0] + 0.02) & (u < g_[0] - 0.02) | (u > g_[1] + 0.02) & (u < f[1] - 0.02)) & (z > 0.2) & (z < g_[3]) | (u > g_[0]) & (u < g_[1]) & (z > g_[3] + 0.05) & (z < f[3] - 0.09); ja &= (d > -0.05) & (d < 0.5)
+    vu = float(np.clip(np.median(d[ja]), 0.03, 0.34)) if ja.sum() > 60 else 0.09; re = (u > f[0]) & (u < f[1]) & (np.abs(z - f[3] + 0.02) < 0.045) & (d > 0.02) & (d < 0.55); sa = float(np.clip(np.percentile(d[re], 90), vu + 0.03, vu + 0.17)) if re.sum() > 50 else vu + 0.08
+    def luz(x):                                                               # con la luz de su pared: lo que cambia el color de esa pared entre la foto y lo que lleva puesto
+        x = np.asarray(x, float); k = np.clip(np.asarray(liso, float) / np.maximum(np.asarray(pared, float), 20), 0.7, 1.6) if liso is not None and min(pared) > 60 else np.full(3, 1.0); return np.clip(x * k, 4, 246)
+    C, R = luz(C), luz(R)
+    if que == "pintada": m = C.max(); C = C * (max(m, 226) / m); C = C.mean() + (C - C.mean()) * 0.75; C[1] = max(C[1], C[2] + 0.55 * (C[0] - C[2])); C = np.array([236.0, 232.0, 224.0]) if (C.max() - C.min()) / C.max() < 0.08 else C
+    if que not in ("ladrillo", "piedra") or np.abs(R - C).mean() < 26: R = C   # (la de obra lleva una viga o una losa de otro color; en las demás es un brillo)
+    q["mueble"] = dict(u0=round(f[0], 3), u1=round(f[1], 3), z1=round(f[3], 3), h0=round(g_[0], 3), h1=round(g_[1], 3), hz=round(g_[3], 3), repisa=round(float(np.clip(f[3] - rz, 0.03, 0.11)) if rz else 0.045, 3), vuelo=round(vu, 3), saca=round(sa, 3), que=que, color=[int(x) for x in C], color_repisa=[int(x) for x in R], mensula=bool(me > 0.5 and al > 0.2))
+    t.log(f"  chimenea: mueble de {f[1] - f[0]:.2f} × {f[3]:.2f} m, {que} ({p[que]:.2f}) {q['mueble']['color']}" + (f", repisa {q['mueble']['color_repisa']}" if R is not C else "") + f", sale {100 * vu:.0f} cm y la repisa {100 * sa:.0f}{', con ménsulas' if q['mueble']['mensula'] else ''} ({me:.2f}); hogar de {g_[1] - g_[0]:.2f} × {g_[3]:.2f} m"); return q["mueble"]
+
+
+def del_hogar(paredes, x, y, q):
+    """(26 dic) ¿es una parte de la chimenea y no una cosa? El panel de azulejos de un lado del hogar salía como un cuadro de pie apoyado delante, y el cestillo de hierro de la lumbre, como una caja negra. q: dict(tipo, an, al)"""
+    for w in paredes:
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; e = e / max(1e-6, float(np.hypot(*e))); p = np.array([x, y], float) - a; u, d = float(p @ e), abs(float(p @ np.array([e[1], -e[0]])))
+        for c in w.get("chimeneas") or []:
+            m = c.get("mueble") or {}; h0, h1 = float(m.get("h0", c["u0"])), float(m.get("h1", c["u1"])); fo = float((c.get("losa") or {}).get("fondo", 0.35))
+            if d > fo + 0.12: continue
+            if q["tipo"] in ("marco", "monitor", "tableta", "bandeja") and q["al"] > 0.35 and h0 - 0.12 < u < h1 + 0.12: return True
+            if q["tipo"] == "caja" and q["an"] > 0.26 and abs(u - (h0 + h1) / 2) < 0.32 * (h1 - h0): return True
+    return False
+
+
 def dibujar_ladrillo(color, junta=(176, 168, 156), px=900, filas=8, semilla=0):
     """un trozo de pared de ladrillo a soga que casa por los cuatro lados → (imagen, ancho, alto en metros)"""
     r = np.random.default_rng(semilla); L, A, J = 0.215, 0.065, 0.010; n = 3; W, H = int(n * (L + J) * px), int(filas * (A + J) * px); T = np.zeros((H, W, 3), np.float32) + np.asarray(junta, float) * 0.72; T *= (1 + ndimage.gaussian_filter(r.normal(0, 1, (H, W)), 1.2, mode="wrap") * 0.10)[..., None]

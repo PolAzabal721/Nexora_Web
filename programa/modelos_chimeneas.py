@@ -40,3 +40,52 @@ def chimenea_obra(n, q, m_pared):
         for p in S: p.matrix_world = M @ p.matrix_world
         P += S
     return P
+
+
+# (25 dic) LA CHIMENEA CON MUEBLE: jambas con su zócalo y su recuadro (o sus ménsulas), dintel, molduras y repisa; el hogar, algo metido, con su foto. Antes era la foto entera pegada en un cajón
+def _perfil_x(n, x0, x1, P, m, bev=0.0):
+    """un perfil (y, z) alargado de x0 a x1"""
+    k = len(P); ob = malla(n, [(x0, y, z) for y, z in P] + [(x1, y, z) for y, z in P], [tuple(range(k))[::-1], tuple(range(k, 2 * k))] + [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], [m], suave=False); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+    if bev: b = ob.modifiers.new("b", "BEVEL"); b.width = bev; b.segments = 2; b.limit_method = "ANGLE"
+    return ob
+
+
+def _mensula(n, x0, x1, f, z0, z1, sale, m):
+    """una voluta debajo de la repisa: sale arriba y se recoge abajo, con su rollo"""
+    H = z1 - z0; P = [(-f + 0.001, z1), (-f - sale, z1)] + [(-f - sale * (0.90 - 0.10 * math.sin(math.pi * t) - 0.62 * t ** 1.4 + 0.16 * math.sin(math.pi * min(1.0, t * 1.3)) ** 2), z1 - H * (0.06 + 0.80 * t)) for t in [i / 14 for i in range(15)]] + [(-f - sale * 0.20, z0 + 0.05 * H), (-f + 0.001, z0)]; P = [(min(-f + 0.001, y), z) for y, z in P]
+    r = min(0.030, 0.42 * sale); e = [_perfil_x(n, x0, x1, P, m, 0.003), cil(n + "_rollo", (x0 - 0.003, -f - sale + r * 0.9, z1 - 0.012 - r), (x1 + 0.003, -f - sale + r * 0.9, z1 - 0.012 - r), r, m, seg=32), cil(n + "_rollo", (x0 - 0.002, -f - 0.30 * sale, z0 + 0.16 * H), (x1 + 0.002, -f - 0.30 * sale, z0 + 0.16 * H), r * 0.62, m, seg=28)]
+    return e + [caja(n + "_nervio", x0 + (x1 - x0) * k - 0.004, x0 + (x1 - x0) * k + 0.004, -f - 0.62 * sale, -f, z0 + 0.22 * H, z1 - 0.03, m, bev=0.002) for k in (0.33, 0.67)]
+
+
+def material_de_chimenea(n, M, color):
+    q = M["que"]
+    if q == "madera": return acabado(n, color, madera=True)
+    if q == "ladrillo" and M.get("ladrillo_img"): return mat(n + "_ladrillo", img=M["ladrillo_img"]["img"], tile=(M["ladrillo_img"]["ancho"], M["ladrillo_img"]["alto"]), rough=0.92, bump=0.55)
+    if q in ("piedra", "marmol"): return mat(n + "_" + q, tuple(color), rough=0.32 if q == "marmol" else 0.8, coat=0.3 if q == "marmol" else 0.0, bump=0.01 if q == "marmol" else 0.12)
+    return acabado(n, color) if not es_madera(color) else mat(n + "_pintura", tuple(color), rough=0.42)
+
+
+def chimenea_mueble(n, q, m_foto):
+    M = q["mueble"]; U0, U1, ZT, u0, u1, zi = (M[k] for k in ("u0", "u1", "z1", "h0", "h1", "hz")); f, s = M["vuelo"], M["saca"]; CU = material_de_chimenea(n + "_mueble", M, M["color"]); RE = CU if M["color_repisa"] == M["color"] else acabado(n + "_repisa", M["color_repisa"], madera=es_madera(M["color_repisa"])); er = M["repisa"]; zs = ZT - er; NE = mat("hogar_chimenea", (22, 21, 21), rough=0.35, coat=0.3); obra = M["que"] in ("ladrillo", "piedra"); P = []
+    lo = q.get("losa"); al = lo["alto"] if lo else 0.0
+    if lo: P.append(caja(n + "_losa", U0 - 0.03, U1 + 0.03, -max(f + 0.12, lo["fondo"]), 0.0, 0.0, al, mat(n + "_losa_m", tuple(lo["color"]), rough=0.35, coat=0.25), bev=0.004))
+    gr = min(0.014, 0.3 * f) if not obra else 0.0; cu = -f + gr; ho = -f + gr + min(0.03, 0.35 * f)      # el recuadro de las jambas va en relieve delante del cuerpo; el hogar, algo metido
+    for lado, (a, b) in enumerate(((U0, u0), (u1, U1))):
+        an = b - a
+        if an < 0.012: continue
+        P.append(caja(n + "_jamba", a, b, cu, 0.0, al, zi, CU, bev=0.002))
+        if obra: continue
+        zc = min(0.16, 0.16 * zi) + al; P.append(caja(n + "_zocalo", a - (0.006 if lado == 0 else 0.0), b + (0.006 if lado else 0.0), -f - 0.010, cu, al, zc, CU, bev=0.004))
+        if an > 0.085: P += marco_con_huecos(n + "_recuadro", a, b, zc, zi, -f, cu, [(a + 0.26 * an, b - 0.26 * an, zc + 0.045, zi - 0.045)], CU) + [caja(n + "_panel", a + 0.26 * an + 0.012, b - 0.26 * an - 0.012, cu - 0.55 * gr, cu + 0.001, zc + 0.060, zi - 0.060, CU, bev=0.003)]
+        else: P.append(caja(n + "_frente", a, b, -f, cu, zc, zi, CU, bev=0.003))
+    P.append(caja(n + "_dintel", U0, U1, cu, 0.0, zi, zs, CU, bev=0.002)); m1 = min(0.030, 0.25 * (zs - zi))
+    if not obra:
+        P.append(caja(n + "_friso", U0, U1, -f, cu, zi, zs, CU, bev=0.003)); dm = max(0.012, 0.45 * (s - f))
+        if zs - zi > 0.13:                                                    # un filete alrededor del hogar y, si no hay ménsulas, una moldura debajo de la repisa
+            P.append(caja(n + "_filete", u0 - 0.012, u1 + 0.012, -f - 0.007, -f, zi + 0.004, zi + 0.022, CU, bev=0.003))
+        P += [caja(n + "_moldura", U0 - 0.35 * dm, U1 + 0.35 * dm, -f - 0.45 * dm, 0.0, zs - 1.9 * m1, zs - m1, CU, bev=0.004), caja(n + "_moldura", U0 - 0.7 * dm, U1 + 0.7 * dm, -f - dm, 0.0, zs - m1, zs, CU, bev=0.006)]
+        if M.get("mensula"):
+            for a, b in ((U0, u0), (u1, U1)):
+                c, w_ = (a + b) / 2, float(np.clip(0.58 * (b - a), 0.05, 0.12)); P += _mensula(n + "_mensula", c - w_ / 2, c + w_ / 2, f, max(zi - 0.10, zs - 0.30), zs - m1, max(0.045, 0.82 * (s - f)), CU)
+    v = 0.035 if obra else 0.028 + 0.5 * (s - f); P.append(caja(n + "_repisa", U0 - v, U1 + v, -s, 0.0, zs, ZT, RE, bev=min(0.010, 0.3 * er)))
+    P.append(malla(n + "_foto", [(u0, ho, al), (u1, ho, al), (u1, ho, zi), (u0, ho, zi)], [(0, 1, 2, 3)], [m_foto], uvs=[(0, min(0.2, al / zi)), (1, min(0.2, al / zi)), (1, 1), (0, 1)])); return P
