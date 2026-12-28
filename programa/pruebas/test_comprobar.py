@@ -48,3 +48,21 @@ def test_un_radiador_detras_de_la_cama_se_mira_por_lo_que_asoma():
     b = dict(cx=0.0, cy=0.05, sx=1.2, sy=0.1, yaw=0.0, z0=0.1, z1=0.75); entero = cp.vistas([_Camara(1.0)], b); assert len(entero) == 1; r = entero[0][2]; mitad = (r[1] + r[3]) / 2 / 480
     v = cp.vistas([_Camara(mitad)], b); assert len(v) == 1 and v[0][2][3] < 480 * mitad + 12 and v[0][2][1] < r[1] + 12 and v[0][0] < entero[0][0]      # solo el trozo de arriba, y con menos nota que si se viera entero
     assert not cp.vistas([_Camara(r[1] / 480 + 0.02)], b)                       # si no asoma casi nada, no vale
+
+
+def test_el_marco_que_pasaba_por_lamparita(monkeypatch):
+    class T:
+        def log(self, m): pass
+    b = dict(cx=0, cy=0, sx=0.2, sy=0.2, yaw=0, z0=0.9, z1=1.2); O = [dict(id=1, tipo="lampara_pie", nombre="lámpara de mesa", caja=b), dict(id=2, tipo="lampara_pie", nombre="lámpara de pie", caja=b), dict(id=3, tipo="alfombra", nombre="alfombra", caja=b)]
+    n = {1: (0.20, 4, "a picture frame standing on a shelf"), 2: (0.56, 4, "a plain wall"), 3: (0.0, 4, "a bare wooden floor")}; k = iter((1, 2)); monkeypatch.setattr(cp, "nota", lambda cams, c, q, n_=4: n[next(k)])
+    assert cp.objetos(T(), O, None, solo=("lampara_pie",)) == 1 and [o["id"] for o in O] == [2, 3] and "comprobado" not in O[1]      # la alfombra se mira luego, con su medida buena
+
+
+def test_la_moqueta_no_es_una_alfombra():
+    for p, n, suelo, fuera in ((0.40, 1, "moqueta", True), (0.31, 3, "pieza", True), (0.34, 1, "pieza", False), (0.67, 4, "moqueta", False), (0.73, 4, "vinilo", False)): assert cp.no_esta(p, 9 if suelo == "moqueta" else n, cp.minimo("alfombra", n, suelo)) == fuera, (p, n, suelo)
+
+
+def test_en_un_bano_la_cortina_tiene_que_verse_mejor():
+    """(26 dic) unas toallas colgadas salían como dos cortinas grises hasta el suelo (0,51 en una foto)"""
+    import comprobar
+    assert comprobar.minimo("cortina", 1, None, True) == 0.65 and comprobar.minimo("cortina", 1) < 0.5 and comprobar.minimo("alfombra", 3) == 0.45

@@ -200,10 +200,7 @@ def sofa_pro(o, ex, ey, z0, z1):
         P.append(blando_pro(f"{nm}_brazo", a0, a1, y0, y1, z0 + 0.05, za + 0.14, TELA, 0.07, 0.004))
     # cojines apoyados en el respaldo, con los colores de los cojines reales
     if "cojines" in o:                                                        # (24 dic) los de las fotos, cada uno en su sitio (y si no hay, ninguno)
-        for k, q_ in enumerate(o["cojines"]):
-            w = q_["w"]; im_ = q_.get("img"); m = mat(f"{nm}_cojin_real{k}", q_["color"], img=im_, uv=True, rough=0.95, sheen=0.4) if im_ else mat(f"{nm}_cojin_real{k}", q_["color"], rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8)
-            x = max(xa + w / 2 + 0.05, min(xb - w / 2 - 0.05, q_["u"])); yc = Y(prof_r + 0.04 + 0.05 * (k % 2), prof_r + 0.20 + 0.05 * (k % 2)); cj = blando_pro(f"{nm}_cojin{k}", x - w / 2, x + w / 2, yc[0], yc[1], za - 0.01, za + 0.94 * q_.get("h", w), m, 0.06, 0.014, 0.45); g = rnd.uniform(-7, 7)
-            cj.rotation_mode = "XYZ"; cj.rotation_euler = (math.radians(-rnd.uniform(10, 18) * sgn), math.radians(g * 0.4), math.radians(g)); cj["lado"] = w; P.append(cj)
+        P += cojines_apoyados(nm, o, o["cojines"], xa, xb, Y, prof_r + 0.12, za, sgn, rnd, (10, 18), -0.05)
         return P
     x = xa + 0.30
     k = 0
@@ -309,7 +306,7 @@ def lampara_techo_pro(o, ex, ey, z0, z1, H):
         P.append(torno(f"{nm}_disco{i}", [(0, 0), (0.045, 0), (0.045, 0.012), (0, 0.012)], NI, c=(x, 0, zb)))
         P.append(torno(f"{nm}_led{i}", [(0, 0), (0.04, 0), (0.04, 0.002), (0, 0.002)], LED, c=(x, 0, zb - 0.002)))
         # cada foco es su propia luz (capa "luces una a una")
-        ld = bpy.data.lights.new(f"{nm}_foco{i}", "SPOT"); ld.energy = 25; ld.spot_size = math.radians(120); ld.spot_blend = 0.8
+        ld = bpy.data.lights.new(f"{nm}_foco{i}", "SPOT"); ld.energy = 0 if globals().get("APAGADA", [False])[0] else 25; ld.spot_size = math.radians(120); ld.spot_blend = 0.8
         ld.shadow_soft_size = 0.04; ld.color = (1.0, 0.93, 0.82)
         lo_ = link(bpy.data.objects.new(f"{nm}_foco{i}", ld)); lo_.location = (x, 0, zb - 0.01); P.append(lo_)
     return P

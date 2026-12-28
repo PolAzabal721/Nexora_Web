@@ -119,9 +119,24 @@ def clase_por_rayas(k, r):
     return k, None
 
 
+def delante_de_su_pared(o, paredes):
+    """(26 dic) medido unos centímetros por detrás del plano de su pared, el radiador quedaba dentro del muro y no se veía (tres de treinta y cuatro) → cuánto se ha movido"""
+    c, L, A, an, ho = ejes(o["caja"]); me = None
+    for w in paredes:
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; la = float(np.hypot(*e))
+        if la < 0.3: continue
+        e = e / la; n = np.array([e[1], -e[0]]); d, u = float((c - a) @ n), float((c - a) @ e)
+        if abs(float(e @ L)) > 0.95 and -0.25 < d < 0.3 and -0.1 < u < la + 0.1 and (me is None or abs(d) < abs(me[0])): me = (d, n)
+    if me is None or me[0] >= ho / 2: return 0.0
+    k = ho / 2 + 0.008 - me[0]; o["caja"]["cx"], o["caja"]["cy"] = float(c[0] + me[1][0] * k), float(c[1] + me[1][1] * k); return k
+
+
 def poner(t, esc, cams, X, detectar):
     for o in esc["objetos"]:
         if o["tipo"] != "radiador": continue
+        if CFG.get("radiador_delante", True):
+            k_ = delante_de_su_pared(o, esc["paredes"])
+            if k_ > 0.03: t.log(f"{o.get('nombre')}: estaba metido en la pared, {100 * k_:.0f} cm hacia fuera")
         b = o["caja"]; c = np.array([b["cx"], b["cy"]]); al = np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]) if b["sx"] >= b["sy"] else np.array([-math.sin(b["yaw"]), math.cos(b["yaw"])]); me = None
         for w in esc["paredes"]:
             a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"], float) - a))); eu = (np.array(w["b"], float) - a) / max(L, 1e-6); nor = np.array([eu[1], -eu[0]]); d, u = float((c - a) @ nor), float((c - a) @ eu)

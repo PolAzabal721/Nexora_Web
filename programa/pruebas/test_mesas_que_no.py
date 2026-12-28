@@ -11,7 +11,8 @@ class T:
 
 def test_una_estanteria_no_es_una_mesa():
     o = dict(id=1, nombre="mesa", tipo="mesa", color=[60, 40, 30], color_tablero=[210, 230, 80], caja=dict(cx=0, cy=0, sx=0.88, sy=0.37, yaw=0, z0=0.04, z1=0.89)); O = [o]
-    assert mesas.son_muebles(T(), O, None, None, notas=lambda o: dict(mesa=0.13, estanteria=0.76, mueble=0.11)) == 1 and o["tipo"] == "mueble_bajo" and "color_tablero" not in o
+    assert mesas.son_muebles(T(), O, None, None, notas=lambda o: dict(mesa=0.13, estanteria=0.76, mueble=0.11)) == 1 and o["tipo"] == "estanteria" and "color_tablero" not in o
+    a = dict(id=2, nombre="mesa", tipo="mesa", color=[60, 40, 30], caja=dict(cx=0, cy=0, sx=1.4, sy=0.42, yaw=0, z0=0.04, z1=0.8)); assert mesas.son_muebles(T(), [a], None, None, notas=lambda o: dict(mesa=0.1, estanteria=0.2, mueble=0.7)) == 1 and a["tipo"] == "mueble_bajo"      # un aparador
     e = dict(o, tipo="mesa"); assert mesas.son_muebles(T(), [e], None, None, notas=lambda o: dict(mesa=0.39, estanteria=0.05, mueble=0.56)) == 0 and e["tipo"] == "mesa"      # un escritorio con su cajón
     assert not mesas.es_mueble(0.40, dict(mesa=0.0, estanteria=0.9, mueble=0.1))      # muy baja: mesa de centro
 

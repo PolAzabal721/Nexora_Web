@@ -4,6 +4,7 @@ import math
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+from comun import CFG
 
 TIPO = {"estufa": ["a wood burning stove standing inside a fireplace opening", "a black iron wood stove with a glass door"], "marco": ["a fireplace with a mantelpiece surround", "a cast iron fireplace with an arched decorative insert", "a marble fireplace surround"],
         "hueco": ["an open brick fireplace with logs", "an empty brick fireplace opening in a wall"]}
@@ -56,7 +57,10 @@ def mirar(t, q, crop, im, vista, px, pared, X, a, eu, nor, detectar, notas=None)
     c = np.percentile(z[m], 62, axis=0) if m.sum() > 400 else np.array([110, 84, 66.0]); q["ladrillo"] = bool(d["ladrillo"] > 0.5); c = np.clip(c * max(1.0, 104 / max(30.0, c.mean())), 0, 225); q["color_dentro"] = [int(x) for x in c]; t.log(f"  por dentro, {'ladrillo' if q['ladrillo'] else 'liso'} ({d['ladrillo']:.2f}) {q['color_dentro']}"); return k
 
 
-MUEBLE = {"madera": ["a varnished dark wood fireplace surround", "an oak fireplace mantelpiece"], "pintada": ["a white painted fireplace surround", "a cream painted wooden mantelpiece"], "marmol": ["a marble fireplace surround"], "piedra": ["a carved stone fireplace surround"], "ladrillo": ["a brick fireplace surround", "a fireplace in a brick chimney breast"]}
+MUEBLE = {"madera": ["a varnished dark wood fireplace surround", "an oak fireplace mantelpiece"], "pintada": ["a white painted fireplace surround", "a cream painted wooden mantelpiece"], "marmol": ["a marble fireplace surround"], "piedra": ["a carved stone fireplace surround"], "ladrillo": ["a brick fireplace surround", "a fireplace in a brick chimney breast"],
+          "hierro": ["a black cast iron victorian fireplace", "a cast iron fireplace surround with an arched opening and a grate"]}      # (26 dic) una de hierro negro se dibujaba como un mueble de madera marrón
+ARCO = {"si": ["a fireplace with an arched opening", "a cast iron fireplace with a rounded arch insert"], "no": ["a fireplace with a square opening", "a fireplace with a rectangular opening"]}
+LOSA = {"azulejos": ["a fireplace hearth covered with small square tiles", "a tiled floor in front of a fireplace"], "lisa": ["a plain stone slab in front of a fireplace", "a fireplace hearth made of one piece of slate"], "suelo": ["a wooden floor in front of a fireplace"]}
 MENSULA = {"si": ["a fireplace mantelpiece with carved scroll corbels under the shelf"], "no": ["a plain fireplace mantelpiece with straight legs", "a simple fireplace surround with panelled legs"]}
 
 
@@ -110,6 +114,12 @@ def mueble(t, q, im, vista, px, pared, liso, X, a, eu, nor, detectar, notas=None
         import verificador, plantas
         M = verificador._siglip(); notas = lambda D, I_: plantas._notas(M, [Image.fromarray(np.ascontiguousarray(I_))], D)
     fo = im[I(max(0, f[0] - 0.05), min(L, f[1] + 0.05), 0, min(H, f[3] + 0.08))]; p = notas(MUEBLE, fo); que = max(p, key=p.get); me = notas(MENSULA, fo)["si"]; su = (C.max() - C.min()) / max(1.0, C.max())
+    arco = None
+    if CFG.get("chimenea_hierro", True):
+        n_ = {k: v for k, v in p.items() if k != "hierro"}; ot = max(n_, key=n_.get); ar_ = notas(ARCO, im[I(max(0, f[0] - 0.02), min(L, f[1] + 0.02), 0, min(H, f[3] + 0.02))])["si"]; C2 = de_hierro(im, vista, I, f, g_, pared)
+        if que == "hierro" and not (C2 is not None and (ar_ > 0.5 or p["hierro"] > 0.6)) or que != "hierro" and C2 is not None and ar_ > 0.75 and p["hierro"] > 0.25: que = ot if que == "hierro" else "hierro"      # oscura de verdad (la pintada de blanco sigue siendo un mueble) y con la boca en arco
+        if que == "hierro": arco = bool(ar_ > 0.5); C = R = C2; su = (C.max() - C.min()) / max(1.0, C.max())
+        t.log(f"  chimenea: de hierro {p['hierro']:.2f}, boca en arco {ar_:.2f}" + (f", lo oscuro {[int(v) for v in C2]}" if C2 is not None else ", no es oscura"))
     if que in ("pintada", "marmol", "piedra") and C.mean() < 90 or que == "pintada" and su > 0.55: que = "madera" if su > 0.22 else "piedra"
     if que == "madera" and C.mean() > 185 and su < 0.28: que = "pintada"
     d, u = (X[:, :2] - a) @ nor, (X[:, :2] - a) @ eu; z = X[:, 2]; ja = ((u > f[0] + 0.02) & (u < g_[0] - 0.02) | (u > g_[1] + 0.02) & (u < f[1] - 0.02)) & (z > 0.2) & (z < g_[3]) | (u > g_[0]) & (u < g_[1]) & (z > g_[3] + 0.05) & (z < f[3] - 0.09); ja &= (d > -0.05) & (d < 0.5)
@@ -118,9 +128,38 @@ def mueble(t, q, im, vista, px, pared, liso, X, a, eu, nor, detectar, notas=None
         x = np.asarray(x, float); k = np.clip(np.asarray(liso, float) / np.maximum(np.asarray(pared, float), 20), 0.7, 1.6) if liso is not None and min(pared) > 60 else np.full(3, 1.0); return np.clip(x * k, 4, 246)
     C, R = luz(C), luz(R)
     if que == "pintada": m = C.max(); C = C * (max(m, 226) / m); C = C.mean() + (C - C.mean()) * 0.75; C[1] = max(C[1], C[2] + 0.55 * (C[0] - C[2])); C = np.array([236.0, 232.0, 224.0]) if (C.max() - C.min()) / C.max() < 0.08 else C
+    if que == "hierro": C = np.clip(C * min(1.0, 58.0 / max(1.0, C.mean())), 20, 80)      # lo que se ve más claro es el brillo de la ventana
     if que not in ("ladrillo", "piedra") or np.abs(R - C).mean() < 26: R = C   # (la de obra lleva una viga o una losa de otro color; en las demás es un brillo)
     q["mueble"] = dict(u0=round(f[0], 3), u1=round(f[1], 3), z1=round(f[3], 3), h0=round(g_[0], 3), h1=round(g_[1], 3), hz=round(g_[3], 3), repisa=round(float(np.clip(f[3] - rz, 0.03, 0.11)) if rz else 0.045, 3), vuelo=round(vu, 3), saca=round(sa, 3), que=que, color=[int(x) for x in C], color_repisa=[int(x) for x in R], mensula=bool(me > 0.5 and al > 0.2))
+    if arco is not None: q["mueble"].update(arco=arco, mensula=False)
     t.log(f"  chimenea: mueble de {f[1] - f[0]:.2f} × {f[3]:.2f} m, {que} ({p[que]:.2f}) {q['mueble']['color']}" + (f", repisa {q['mueble']['color_repisa']}" if R is not C else "") + f", sale {100 * vu:.0f} cm y la repisa {100 * sa:.0f}{', con ménsulas' if q['mueble']['mensula'] else ''} ({me:.2f}); hogar de {g_[1] - g_[0]:.2f} × {g_[3]:.2f} m"); return q["mueble"]
+
+
+def de_hierro(im, vista, I, f, g_, pared):
+    """el color de lo oscuro del mueble (jambas y dintel), si de verdad casi todo lo es: el recuadro puede coger un trozo de pared a los lados → [r, g, b] o None"""
+    Z = [(f[0] + 0.02, g_[0] + 0.03, 0.12, f[3] - 0.03), (g_[1] - 0.03, f[1] - 0.02, 0.12, f[3] - 0.03), (g_[0], g_[1], g_[3], f[3] - 0.03)]; z = [im[I(*k)][vista[I(*k)]] for k in Z if k[1] - k[0] > 0.02 and k[3] - k[2] > 0.02]; z = np.concatenate(z).astype(float) if z else np.zeros((0, 3))
+    if len(z) < 200: return None
+    l = z.mean(1); pa = max(60.0, float(np.mean(pared))); o = l < 0.50 * pa; cl = l > 0.75 * pa; return np.median(z[o], 0) if o.mean() > 0.40 and o.sum() > 1.2 * cl.sum() else None
+
+
+def losa(t, q, cams, a, eu, nor, notas=None):
+    """(26 dic) ¿la losa de delante del fuego es de azulejos? Con su medida, sacada de cómo se repite la junta → q["losa"]["baldosas"] y ["junta"]"""
+    import geometria as g, azulejo_fotos
+    lo, px, W = q["losa"], 420, q["u1"] - q["u0"] + 0.06; F = lo["fondo"]; ej = np.array([*eu, 0.0]), np.array([*(-nor), 0.0]); P = []; im = None
+    for k in (0, 1, 2):                                                       # fotos distintas: lo que se repite en todas es la junta
+        C_ = cams[k::3] if len(cams) > 30 else cams; z, v = g.textura_nitida(C_, np.array([*(a + eu * (q["u0"] - 0.03) + nor * F), lo["alto"]]), *ej, W, F - 0.12, normal=np.array([0, 0, 1.0]), px_m=px, max_cams=2)
+        if v > 0.35: P.append((z, g.ULTIMA_MASCARA.copy())); im = z if im is None else im
+        if len(cams) <= 30: break
+    if not P: return
+    if notas is None:
+        import verificador, plantas
+        M = verificador._siglip(); notas = lambda D: plantas._notas(M, [Image.fromarray(np.ascontiguousarray(z)) for z, _ in P], D)
+    n = notas(LOSA); C_ = [azulejo_fotos.se_repite([p_], px, 0.05, min(0.32, 0.8 * (F - 0.12))) for p_ in P]; C_ = [(x, y, s) for x, y, s in C_ if x and y and abs(x - y) < 0.25 * max(x, y) and s > 0.09]      # cada foto por su cuenta: sumadas, salía la mitad de la pieza
+    x, y, s = (float(np.median([c[k] for c in C_])) for k in range(3)) if C_ else (None, None, 0.0); t.log(f"  losa: azulejos {n['azulejos']:.2f}, lisa {n['lisa']:.2f}; " + (f"la junta se repite cada {x:.3f} × {y:.3f} m ({s:.2f}, {len(C_)} fotos)" if C_ else "sin juntas que se repitan"))
+    if not (n["azulejos"] >= 0.5 or C_ and n["azulejos"] > 0.12 and (len(C_) > 1 or s > 0.15)): return
+    b = (x + y) / 2 if C_ else 0.15; lo["baldosas"] = round(float(np.clip(b, 0.07, 0.32)), 3); z, m = P[0]; l = z.mean(2); d = l - ndimage.median_filter(l, int(0.03 * px) | 1); cl = m & (d > np.percentile(d[m], 97)); os_ = m & (d < np.percentile(d[m], 3))
+    jc, jo = (np.median(z[k], 0) if k.sum() > 30 else None for k in (cl, os_)); ba = np.median(z[m], 0); j = max((v for v in (jc, jo) if v is not None), key=lambda v: abs(v.mean() - ba.mean()), default=None)
+    if j is not None: lo["junta"] = [int(v) for v in np.clip(j, 20, 235)]
 
 
 def del_hogar(paredes, x, y, q):

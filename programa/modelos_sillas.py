@@ -179,3 +179,51 @@ def respaldo_de_pie(nm, w, ly, hs, alto, MA):
         for i in range(m): a = 4 * i; fs += [(a + r, a + (r + 1) % 4, a + 4 + (r + 1) % 4, a + 4 + r) for r in range(4)]
         ob = malla(nm + "_tablilla", vs, fs, [MA], suave=False); bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.0025; bv.segments = 2; P.append(ob)
     return P
+
+
+def asiento_de_enea(n, w, f, z, m, paso=0.0075, alto=0.0030):
+    """(26 dic) la trama en sobre: cada cordón sale de su larguero hacia dentro y dobla en la diagonal; se ven cuatro triángulos con los cordones cruzados"""
+    N = max(24, int(2 * max(w, f) / paso * 3)); nx, ny = max(24, int(N * w / max(w, f))), max(24, int(N * f / max(w, f))); vs, fs = [], []
+    for j in range(ny + 1):
+        for i in range(nx + 1):
+            u, v = 2 * i / nx - 1, 2 * j / ny - 1; x, y = u * w, v * f; c = x if abs(v) > abs(u) else y; b = max(abs(u), abs(v)); d = min(1.0, (1 - b) * min(w, f) / 0.014); vs.append((x, y, z + 0.006 - 0.010 * (1 - d) ** 2 - 0.006 * (1 - b) + alto * abs(math.sin(math.pi * c / paso)) - 0.003 * math.exp(-((abs(u) - abs(v)) / 0.035) ** 2)))
+    for j in range(ny):
+        for i in range(nx): a = j * (nx + 1) + i; fs.append((a, a + 1, a + nx + 2, a + nx + 1))
+    P = [malla(n + "_trama", vs, fs, [m], suave=True)]
+    for sx, sy, L in ((0, 1, w), (0, -1, w), (1, 0, f), (-1, 0, f)):          # y por los lados, los mismos cordones enrollados en el larguero
+        k = int(2 * L / paso); vs, fs = [], []
+        for i in range(3 * k + 1):
+            t_ = -L + 2 * L * i / (3 * k); r = alto * abs(math.sin(math.pi * t_ / paso))
+            for h in (0.004, -0.008, -0.020, -0.032): e = 0.004 * (1 - ((h + 0.014) / 0.018) ** 2) + r; vs.append((t_, sy * (f + e), z + h) if sy else (sx * (w + e), t_, z + h))
+        for i in range(3 * k):
+            for q in range(3): a = 4 * i + q; fs.append((a, a + 1, a + 5, a + 4) if (sy > 0 or sx < 0) else (a, a + 4, a + 5, a + 1))
+        P.append(malla(n + "_canto", vs, fs, [m], suave=True))
+    return P
+
+
+def taburete_segun(o, ex, ey, z0, z1):
+    """(26 dic) el taburete que es: de enea o tapizado, cuadrado o redondo, con sus patas de su color; el de madera redondo, el de siempre"""
+    q = o.get("asiento")
+    if q not in ("enea", "acolchado") and (o.get("redonda") or q is None): return taburete_pro(o, ex, ey, z0, z1)
+    nm = f"obj{o['id']}"; cp = o.get("patas_vistas") or o.get("color_patas") or o["color"]; MA = acabado(nm + "_patas", cp, madera=True if max(cp[:3]) < 90 or es_madera(cp) else None); w, f = min(0.26, max(0.13, ex)), min(0.26, max(0.13, ey)); al = z1 - z0; P = []; r = 0.0165 if al < 0.5 else 0.018; ab = 0.0 if al < 0.5 else 0.05
+    if o.get("redonda"):                                                      # redondo y tapizado: el cojín, su aro de madera y las cuatro patas abiertas
+        R = min(0.22, max(0.14, (ex + ey) / 2)); TE = tejido(o, nm, o["color"]); P = [torno(nm + "_cojin", [(0.001, 0.052), (R * 0.55, 0.050), (R * 0.88, 0.040), (R, 0.020), (R * 0.985, 0.002), (R * 0.94, -0.004), (0.001, -0.004)], TE, c=(0, 0, z1 - 0.052), seg=64), torno(nm + "_aro", [(R * 0.93, 0), (R * 0.93, -0.030), (R * 0.80, -0.030), (R * 0.80, 0)], MA, c=(0, 0, z1 - 0.055), seg=64)]
+        for k in range(4):
+            a = math.pi / 4 + k * math.pi / 2; c, s = math.cos(a), math.sin(a); P.append(cil(nm + "_pata", (c * R * 0.74, s * R * 0.74, z1 - 0.06), (c * R * 1.05, s * R * 1.05, z0), r, MA, r1=0.8 * r, seg=20)); b = a + math.pi / 2; h = z0 + al * (0.30 if k % 2 else 0.42); g = R * (1.05 - 0.31 * (h - z0) / al); P.append(cil(nm + "_trav", (c * g, s * g, h), (math.cos(b) * g, math.sin(b) * g, h), 0.010, MA, seg=14))
+        return P
+    zs = z1 - (0.012 if q == "enea" else 0.050)
+    for sx in (-1, 1):                                                        # patas en las esquinas; en el de enea asoman, con la punta redondeada
+        for sy in (-1, 1):
+            x, y = sx * (w - r), sy * (f - r); P.append(cil(nm + "_pata", (x, y, z1 - 0.010 if q == "enea" else zs), (x + sx * ab, y + sy * ab, z0), r, MA, r1=0.82 * r if ab else 0.92 * r, seg=24))
+            if q == "enea": P.append(esferas(nm + "_punta", [(x, y, z1 - 0.010, 1.0)], r, MA, seg=16))
+    for sx, sy in ((0, -1), (0, 1), (-1, 0), (1, 0)):                         # dos travesaños por lado, a distinta altura
+        for h in ((0.30, 0.58) if al > 0.30 else (0.36,)):
+            h += 0.05 * abs(sx); z = z0 + h * al; e = ab * (1 - h); P.append(cil(nm + "_trav", (-(w - r) - e, sy * (f - r + e), z), ((w - r) + e, sy * (f - r + e), z), 0.0085, MA, seg=14) if sy else cil(nm + "_trav", (sx * (w - r + e), -(f - r) - e, z), (sx * (w - r + e), (f - r) + e, z), 0.0085, MA, seg=14))
+    if q == "enea": P += asiento_de_enea(nm, w - 0.4 * r, f - 0.4 * r, zs, mat(nm + "_enea", o["color"], rough=0.85))
+    else:
+        P += [caja(nm + "_faldon", -(w - r), w - r, -(f - r), f - r, zs - 0.045, zs, MA, bev=0.003)]; TE = tejido(o, nm, o["color"]) if q == "acolchado" else None
+        P += cojin_cosido(nm + "_asiento", -w, w, -f, f, zs, z1 - 0.012, TE, 0.030, 0.014, 0.006, None, 0.0015, o["id"]) if TE else [caja(nm + "_asiento", -w - 0.006, w + 0.006, -f - 0.006, f + 0.006, zs, z1, MA, bev=0.006)]
+    return P
+
+
+SILLAS.update(taburete=taburete_segun)

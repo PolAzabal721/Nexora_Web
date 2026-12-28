@@ -66,7 +66,9 @@ def mirar(im, vista, px, notas=None, silueta=None, visto=None):
             if r_: out["recogida"] = r_
         except Exception: pass
     if k in ("rayas", "estampada"):
-        n = max(1, int(.012 * px)); f0, f1, c0, c1 = mayor_rectangulo(ndimage.binary_erosion(ndimage.binary_closing(M, iterations=2), iterations=2)[::n, ::n]); f0, f1, c0, c1 = f0 * n, f1 * n, c0 * n, c1 * n
+        ra_ = M & (np.abs(ndimage.median_filter(A, (5, 5, 1)) - np.median(A[M], 0)).max(-1) > 1.0)      # (26 dic) el brillo de la ventana y la pared que asoman por el canto no son tela: salían repetidos por toda la cortina
+        M2 = M & ~ndimage.binary_dilation(ra_, iterations=2) if CFG.get("tela_sin_raros", True) and 0 < ra_.sum() < 0.2 * M.sum() else M
+        n = max(1, int(.012 * px)); f0, f1, c0, c1 = mayor_rectangulo(ndimage.binary_erosion(ndimage.binary_closing(M2, iterations=2 if M2 is M else 1), iterations=2)[::n, ::n]); f0, f1, c0, c1 = f0 * n, f1 * n, c0 * n, c1 * n
         if c1 - c0 < .10 * px or f1 - f0 < .35 * px: out["clase"] = "lisa"; return out
         T = A[f0:f1, c0:c1]
         if k == "rayas": T = np.repeat(np.median(T, 1, keepdims=True), max(8, int(.05 * px)), 1)      # las rayas, rectas: en los pliegues van dobladas
@@ -135,3 +137,45 @@ def unir_en_escalon(N, hueco=0.24, fondo=0.34, tope=1.5):
             if par: break
         if not par: return U
         a, b, e, pa, du, dn = par; de = b if dn > 0 else a; n = np.array([e[1], -e[0]]); q = pa + n * max(0.0, dn); u0, u1 = min(-a["caja"]["sx"] / 2, du - b["caja"]["sx"] / 2), max(a["caja"]["sx"] / 2, du + b["caja"]["sx"] / 2); c = q + e * (u0 + u1) / 2; gr = a if a["caja"]["sx"] >= b["caja"]["sx"] else b; o = dict(gr); o["caja"] = dict(gr["caja"], cx=float(c[0]), cy=float(c[1]), sx=float(u1 - u0), z0=min(a["caja"]["z0"], b["caja"]["z0"]), z1=max(a["caja"]["z1"], b["caja"]["z1"])); o.pop("recogida", None); o["_junta"] = True; N[:] = [x for x in N if x is not a and x is not b] + [o]; U.append(o)
+
+
+def abierta(im, vista, px, q, ventanas=()):
+    """(26 dic) el recuadro «cortina» suele coger las dos hojas y la ventana de en medio: salía una sola cortina cerrada de dos metros tapando la ventana. im: la pared enderezada; q: su recuadro (metros). Se mira, columna a columna, dónde sigue habiendo tela en la mitad de abajo
+    → dict(hojas=[(u0, u1), (u0, u1)], z=hasta dónde sube lo que se ve entre las dos) o None si va cerrada (o no se distingue de la pared)"""
+    from scipy import ndimage
+    h = im.shape[0]; x0, x1 = max(0, int(q["u0"] * px)), min(im.shape[1], int(q["u1"] * px)); al = q["z1"] - q["z0"]; an = (x1 - x0) / px; F = lambda z: int(np.clip(h - z * px, 0, h))
+    if an < 0.75 or al < 1.1: return None
+    Z, V = im[F(q["z1"]):F(q["z0"]), x0:x1].astype(np.float32), vista[F(q["z1"]):F(q["z0"]), x0:x1]; n, w = V.shape; b = max(3, int(0.16 * an * px)); lab = np.log(Z + 10); lu = lab.mean(2); cr = lab - lu[..., None]; ab = slice(int(0.42 * n), int(0.88 * n)); L = []
+    for s in (slice(int(0.02 * px), b), slice(w - b, w - int(0.02 * px))):      # la tela es lo de los dos extremos, y es la misma
+        m = V[ab, s]
+        if m.mean() < 0.4: return None
+        L.append((np.median(cr[ab, s][m], 0), float(np.median(lu[ab, s][m])), float(np.percentile(lu[ab, s][m], 92))))
+    if np.abs(L[0][0] - L[1][0]).max() > 0.22 or abs(L[0][1] - L[1][1]) > 0.9: return None
+    c, l, tope = (L[0][0] + L[1][0]) / 2, (L[0][1] + L[1][1]) / 2, max(L[0][2], L[1][2]); T = (np.abs(cr - c).max(2) < 0.20) & (lu < max(l + 0.55, tope + 0.18)) & (lu > l - 1.4); T = ndimage.median_filter(T.astype(np.uint8), 5).astype(bool); f = np.array([T[ab, x][V[ab, x]].mean() if V[ab, x].mean() > 0.25 else np.nan for x in range(w)])
+    if np.isnan(f).mean() > 0.4: return None
+    f = np.interp(np.arange(w), np.flatnonzero(~np.isnan(f)), f[~np.isnan(f)]); f = ndimage.uniform_filter1d(f, max(3, int(0.04 * px))); o = ndimage.binary_closing(np.pad(f < 0.42, 3), iterations=max(1, int(0.03 * px)))[3:-3]; E, k = ndimage.label(o)
+    if not k: return None
+    R = [(int(z[0].start), int(z[0].stop)) for z in ndimage.find_objects(E)]; a, d = max(R, key=lambda r: r[1] - r[0])
+    if (d - a) / px < max(0.30, 0.22 * an) or a / px < 0.09 or (w - d) / px < 0.09 or f[:a].mean() < 0.55 or f[d:].mean() < 0.55: return None
+    me = V[ab, a:d]; claro = float(np.median(lu[ab, a:d][me])) - l if me.any() else 0.0; ven = any(min(v["u1"], q["u0"] + d / px) - max(v["u0"], q["u0"] + a / px) > 0.5 * (d - a) / px for v in ventanas or ())
+    if claro < (0.18 if ven else 0.45): return None                            # entre las dos se ve la ventana (o la pared clara de debajo)
+    r = ~T[:, a + (d - a) // 5:d - (d - a) // 5]; r = np.array([r[y][V[y, a + (d - a) // 5:d - (d - a) // 5]].mean() if V[y, a + (d - a) // 5:d - (d - a) // 5].any() else np.nan for y in range(n)]); r = np.where(np.isnan(r), 1.0, r); y = int(0.55 * n)
+    while y > 0 and np.mean(r[max(0, y - int(0.06 * px)):y]) > 0.5: y -= 1
+    return dict(hojas=[(float(q["u0"]), round(float(q["u0"] + a / px), 3)), (round(float(q["u0"] + d / px), 3), float(q["u1"]))], z=round(float(q["z1"] - y / px), 3), claro=round(claro, 2))
+
+
+def galeria(im, vista, px, q, hojas):
+    """(26 dic) la galería (la tabla forrada que tapa el riel) se distingue porque ahí la tela no hace pliegues: de lado a lado, la claridad casi no cambia; debajo, cambia tres o cuatro veces más. Tiene que pasar a la misma altura en las dos hojas → (abajo, arriba) en metros, o None"""
+    from scipy import ndimage
+    h = im.shape[0]; F = lambda z: int(np.clip(h - z * px, 0, h)); Lu = np.log(im.astype(np.float32).mean(2) + 8); r0, r1 = F(q["z1"] - 0.03), F(q["z1"] - 1.15); Z = []
+    for a, b in hojas:
+        z = Lu[r0:r1, int((a + 0.03) * px):int((b - 0.03) * px)]; v = vista[r0:r1, int((a + 0.03) * px):int((b - 0.03) * px)]
+        if z.shape[1] < 0.12 * px or v.mean() < 0.5: return None
+        p = np.abs(np.diff(ndimage.uniform_filter1d(z, max(3, int(0.06 * px)), axis=0), axis=1)); p = ndimage.uniform_filter1d(np.median(p, 1) * 0.5 + p.mean(1) * 0.5, max(3, int(0.03 * px))); ab = float(np.median(p[int(0.62 * len(p)):]))
+        if ab < 0.02: return None                                              # una tela lisa y sin pliegues: no se puede saber
+        o = p < 0.5 * ab; k = int(0.06 * px)                                   # (arriba del todo puede asomar la pared)
+        if o[k:k + int(0.08 * px)].mean() < 0.8: return None
+        i = k
+        while i < len(o) and o[i:i + max(2, int(0.02 * px))].any(): i += 1
+        Z.append(q["z1"] - 0.03 - i / px)
+    return (round(float(np.mean(Z)), 3), round(float(q["z1"]), 3)) if abs(Z[0] - Z[1]) < 0.09 and 0.12 < q["z1"] - np.mean(Z) < 0.75 else None

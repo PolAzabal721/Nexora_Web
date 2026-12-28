@@ -61,3 +61,18 @@ def _solido(nm, per, y0, y1, zb, m, bev=0.0, grueso=None):
     ob = malla(nm, V, F, [m]); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
     if bev: b = ob.modifiers.new("b", "BEVEL"); b.width = bev; b.segments = 2; b.limit_method = "ANGLE"
     return ob
+
+
+def piecero_visto(nm, W, L, zc, d):
+    """(26 dic) la tabla o los barrotes de los pies, a su altura (pieceros.py) → piezas"""
+    q = d["piecero_visto"]; k = q["tipo"]; c = q["color"]; h = max(zc + 0.08, q["alto"]); y0, y1 = -L - 0.062, -L - 0.004; x0, x1 = -W - 0.045, W + 0.045
+    if k == "metal": return _barrotes(nm + "_pie", W + 0.01, -L - 0.03, 0.0, h, 0.03, mat(nm + "_forja", c, rough=0.36, coat=0.3), None)
+    if k == "tapizado": m = mat(nm + "_pie_tela", c, rough=0.88, sheen=0.5, pbr="tela_cojin", pbr_tile=0.25, pbr_normal=0.55); return [blando_pro(nm + "_piecero", x0, x1, y0 - 0.02, y1, 0.05, h, m, 0.028, 0.002)]
+    m = acabado(nm + "_cabec", c); g_ = 0.072; P = [caja(nm + "_poste", a, a + g_, y0, y1, 0.0, h - 0.024, m, bev=0.005) for a in (x0, x1 - g_)] + [caja(nm + "_copete", x0 - 0.018, x1 + 0.018, y0 - 0.016, y1 + 0.012, h - 0.026, h, m, bev=0.006), caja(nm + "_larguero", x0 + g_ - 0.002, x1 - g_ + 0.002, y0 + 0.012, y1 - 0.012, h - 0.088, h - 0.025, m, bev=0.003), caja(nm + "_bajo", x0 + g_ - 0.002, x1 - g_ + 0.002, y0 + 0.012, y1 - 0.012, 0.16, 0.30, m, bev=0.003)]
+    if k == "madera":
+        n = 2 if W > 0.55 else 1; an = (x1 - x0 - 2 * g_) / n; P.append(caja(nm + "_tablero", x0 + g_, x1 - g_, y0 + 0.022, y1 - 0.022, 0.29, h - 0.086, m))
+        for i in range(n): P.append(anillos(nm + "_plafon", (x0 + g_ + i * an + 0.045, x0 + g_ + (i + 1) * an - 0.045, 0.33, h - 0.125), [(0.0, y0 + 0.0225), (0.006, y0 + 0.014), (0.016, y0 + 0.021), (0.040, y0 + 0.0215)], m)) if h - 0.125 - 0.33 > 0.08 else None
+        return P
+    p = max(0.07, min(0.16, q.get("paso") or 0.10)); n = max(4, round((x1 - x0 - 2 * g_) / p) - 1); l_ = 0.36 * p
+    for i in range(n): x = x0 + g_ + (x1 - x0 - 2 * g_) * (i + 1) / (n + 1); P.append(caja(nm + "_barrote", x - l_ / 2, x + l_ / 2, y0 + 0.018, y1 - 0.018, 0.29, h - 0.086, m, bev=0.002))
+    return P

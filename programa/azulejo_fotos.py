@@ -66,6 +66,26 @@ def decidir(E, H, paso=PASO):
     return dict(u0=a / nu, u1=b / nu, z1=k / nz, si=si, no=no)
 
 
+def comprobar(t, esc, cams, mirar=None):
+    """(26 dic) lo que encuentra alicatado.py (una cuadrícula que se repite), mirado también en las fotos sueltas: en una cocina, los listones del radiador y el canto de los armarios casaban con ella, y una pared pintada de naranja salía de azulejo.
+    Donde los palmos que se ven son casi todos pintura, fuera → los nombres de las que se quitan"""
+    H = float(esc["medidas"]["alto"]); W = [w for w in esc["paredes"] if w.get("alicatado") and not w["alicatado"].get("por_fotos")]; fuera = []; dice = []
+    if not W: return fuera
+    if mirar is None:
+        import plantas, verificador
+        K = list(PARCHE); R = recortes(cams, W, H, tope=180); P = plantas._por_foto(verificador._siglip(), [r[2] for r in R], PARCHE) if R else np.zeros((0, 4)); R = [(nm, i, float(p[K.index("azulejo")]), float(p[K.index("pintura")])) for (nm, i, _), p in zip(R, P)]
+    else: R = mirar(W, H)
+    bano = any(o["tipo"] in ("inodoro", "banera", "ducha") or o["tipo"] == "lavabo" and o.get("estilo") != "fregadero" for o in esc.get("objetos") or [])
+    for w in W:
+        q = w["alicatado"]; L = _pared(w)[3]; nu, nz, _ = celdas(w, H); si = no = 0
+        for nm, i, a, b in R:
+            u, z = (i % nu + 0.5) * L / nu, (i // nu + 0.5) * H / nz
+            if nm == w["nombre"] and q["u0"] - 0.05 < u < q["u1"] + 0.05 and z < q["z1"]: si += a > 0.5; no += b > 0.5
+        dice.append(f"{w['nombre']} {si} sí y {no} pintura")
+        if no >= 3 and no > 1.5 * si or not bano and si < 2: fuera.append(w["nombre"]); w.pop("alicatado")
+    t.log("azulejo comprobado palmo a palmo: " + ", ".join(dice) + (f"; fuera {', '.join(fuera)}" if fuera else "")); return fuera
+
+
 def se_repite(P, px, dmin=0.07, dmax=0.62):
     """P: [(trozo de pared enderezado, dónde hay azulejo)] de fotos distintas → (ancho, alto) de la pieza en metros; None en lo que no se ve claro. Se suma lo que cada trozo se parece a sí mismo desplazado: da igual que no casen entre ellos"""
     import alicatado
@@ -82,7 +102,7 @@ def se_repite(P, px, dmin=0.07, dmax=0.62):
         f = np.where(np.isfinite(f), f, 0); f = ndimage.gaussian_filter1d(f, 0.004 * px); N = []
         for p in np.arange(dmin, dmax * 0.97, 0.002):
             K = [k for k in range(1, 7) if k * p < dmax]; pi = [max(f[max(0, int((k * p - 0.004) * px)):int((k * p + 0.004) * px) + 2]) for k in K]; va = [f[min(len(f) - 1, int((k - 0.5) * p * px))] for k in K] + [f[min(len(f) - 1, int((k - q) * p * px))] for k in K for q in (1 / 3, 2 / 3)]; N.append((float(np.mean(pi) - np.mean(va)) * min(1.0, 0.6 + 0.2 * len(K)), float(p)))
-        m = max(N); out.append((next(q for q in N if q[0] >= 0.88 * m[0]), m))      # de los múltiplos, la pieza más pequeña
+        m = max(N); out.append((next((q for q in N if q[0] >= 0.88 * m[0]), m), m))      # de los múltiplos, la pieza más pequeña
     r = [round(b[1], 3) if a[0] > 0.035 else None for (a, b) in ((o[0], o[0]) for o in out)]; return r[0], r[1], float(min(o[0][0] for o in out))
 
 
@@ -96,9 +116,9 @@ def pieza_lisa(color, junta, an, al, res=420, semilla=0):
 def poner(t, esc, cams, M=None, PX=250):
     """si alicatado.py no ha encontrado nada, y la casa tiene pinta de tener azulejo: lo apunta en w["alicatado"] como él → nº de paredes"""
     import plantas, verificador
-    W = esc["paredes"]; H = float(esc["medidas"]["alto"])
+    W = esc["paredes"]; H = float(esc["medidas"]["alto"])                    # (26 dic) el fregadero también es un «lavabo»: una cocina pasaba por baño, y con el canto de sus armarios salían juntas de azulejo en una pared pintada
     if any(w.get("alicatado") for w in W) or not cams: return 0
-    bano = any(o["tipo"] in ("inodoro", "banera", "lavabo", "ducha") for o in esc["objetos"]); M = M or verificador._siglip()
+    bano = any(o["tipo"] in ("inodoro", "banera", "ducha") or o["tipo"] == "lavabo" and o.get("estilo") != "fregadero" for o in esc["objetos"]); M = M or verificador._siglip()
     I = [Image.open(os.path.join(getattr(c, "dir_crudas", None) or c.dir_fotos, c.nombre)).convert("RGB") for c in cams[:: max(1, len(cams) // 24)]]; I = [Image.fromarray(np.rot90(np.asarray(i), verificador.giro(c)).copy()) for i, c in zip(I, cams[:: max(1, len(cams) // 24)])]; s = np.sort(plantas._por_foto(M, I, FOTO)[:, 0])[::-1]
     if float(s[:3].mean()) < (0.45 if bano else 0.70): return 0
     R = recortes(cams, W, H)

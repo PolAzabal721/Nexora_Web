@@ -3,7 +3,7 @@
 # medidas en la nube de puntos y texturas reales), exporta las mallas para la revisión y hace los renders 360.
 import bpy, bmesh, json, math, os, sys, random
 import numpy as np
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, noise
 
 args = sys.argv[sys.argv.index("--") + 1:]
 T = args[0]; MODO = args[1] if len(args) > 1 else "todo"
@@ -65,8 +65,12 @@ except Exception:
     pass
 
 
+APAGADA = [False]
+
+
 def mat(n, color=(200, 200, 200), rough=0.5, metal=0.0, img=None, uv=False, tile=(1, 1), bump=0.0, sheen=0.0, emit=0.0, alpha=1.0, transm=0.0, coat=0.0, tint=None, ext="EXTEND",
         pbr=None, pbr_color=False, pbr_tile=1.0, pbr_normal=1.0):
+    if emit and APAGADA[0]: n, emit = n + "_apagada", 0.0                     # (26 dic) la lámpara que en las fotos está apagada no brilla
     k = (n, img)
     if k in _M: return _M[k]
     gris = 0.0
@@ -268,6 +272,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_alfombras.py"), encoding="utf8").read
 exec(open(os.path.join(AQUI_PROG, "modelos_mesas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_tapas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aparatos.py"), encoding="utf8").read())      # (24 dic) cafeteras, tostadora, microondas, altavoz, impresora
+exec(open(os.path.join(AQUI_PROG, "modelos_espejos.py"), encoding="utf8").read())      # (26 dic) los espejos con su forma
 exec(open(os.path.join(AQUI_PROG, "modelos_chimeneas.py"), encoding="utf8").read())      # (24 dic) la chimenea de obra, con su viga y su estufa
 exec(open(os.path.join(AQUI_PROG, "modelos_sillones.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_inclinados.py"), encoding="utf8").read())      # (25 dic) el pupitre y el secreter
@@ -319,7 +324,7 @@ for p in E["paredes"]:
     elif p.get("color_liso") and CASA:   # pared lisa: pintura limpia con el color medido (la foto proyectada salía a parches)
         m_ = con_aguas(mat("m_" + p["nombre"], tuple(p["color_liso"]), rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35), p.get("aguas"))
     else: m_ = mat("m_" + p["nombre"], img=p["textura"], uv=True, rough=0.85, pbr="pintura", pbr_tile=1.2, pbr_normal=0.35)
-    huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("vanos", []) if CASA else [])] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("chimeneas", []) if CASA else []) if q.get("hueco")]
+    huecos = [(v["u0"], v["u1"], v["z0"], v["z1"]) for v in vent] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in puer] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("vanos", []) if CASA else [])] + [(q["u0"], q["u1"], 0.0, q["z1"]) for q in (p.get("chimeneas", []) if CASA else []) if q.get("hueco")] + [hueco_del_arco(q) for q in (p.get("chimeneas", []) if CASA else []) if de_hierro_en_arco(q)]
     pared_con_huecos(p["nombre"], p["a"], p["b"], H, huecos, m_)
     if not CASA: continue
     if p.get("alicatado"): en_pared(alicatado_pro(p["nombre"], p["alicatado"], huecos), p["a"], p["b"])
@@ -330,9 +335,9 @@ for p in E["paredes"]:
         lv = bpy.data.lights.new("ventana", "AREA"); lv.shape = "RECTANGLE"; lv.size = v["u1"] - v["u0"]; lv.size_y = v["z1"] - v["z0"]; zv_, dv_ = luz_de_ventana(v, p.get("estores") or []); lv.size_y = zv_[1] - zv_[0]; lv.energy = 45 * min(1.0, max(0.45, med.get("area", 16) / 16)) * lv.size * lv.size_y * dv_; lv.color = (1.0, 0.98, 0.95)
         ov = link(bpy.data.objects.new("luz_ventana", lv)); ov.location = ((v["u0"] + v["u1"]) / 2, -0.17, (zv_[0] + zv_[1]) / 2); ov.rotation_euler = (-math.pi / 2, 0, 0); ov.visible_camera = False; ov.visible_glossy = not v.get("foto"); en_pared([ov], p["a"], p["b"])      # (24 dic) lo que se refleja en un cristal es la ventana con su foto, no un cartel blanco delante
     for k, q in enumerate(puer): en_pared(puerta_pro(f"puerta_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], q.get("color", (235, 233, 228)), q.get("estilo"), q.get("manilla"), q.get("cristales"), q.get("plafones"), os.path.join(TEX, q["foto"]) if q.get("foto") else None, q.get("cerco")), p["a"], p["b"])
-    for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, tuple(q["cerco"]) if q.get("cerco") else next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233)), natural=bool(p.get("piedra"))), p["a"], p["b"])
+    for k, q in enumerate(p.get("vanos", [])): en_pared(vano_pro(f"paso_{p['nombre']}{k}", q["u0"], q["u1"], q["z1"], os.path.join(TEX, q["foto"]) if q.get("foto") else None, m_, tuple(q["cerco"]) if q.get("cerco") else next((tuple(z["color"]) for w_ in E["paredes"] for z in w_.get("puertas", []) if z.get("color")), (238, 237, 233)), natural=bool(p.get("piedra")) or bool(q.get("sin_cerco")), detras=q.get("detras")), p["a"], p["b"])
     for k, q in enumerate(q for q in E.get("encimeras", []) if q["pared"] == p["nombre"]):
-        en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_), p["a"], p["b"])
+        en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_, huecos), p["a"], p["b"])
         if q.get("azulejo"): en_pared(azulejo_pro(f"azulejo_{p['nombre']}{k}", q, q["azulejo"]["img"], huecos), p["a"], p["b"])
         elif q.get("frente_liso") and max(abs(x - y) for x, y in zip(q["frente_liso"]["color"], p.get("color_liso") or (0, 0, 0))) > 22: en_pared(azulejo_pro(f"frente_{p['nombre']}{k}", q, None, huecos), p["a"], p["b"])      # (24 dic) panel liso de otro color que la pared
     for k, q in enumerate(p.get("muretes") or []): en_pared(murete_pro(f"murete_{p['nombre']}{k}", q, m_, RODAPIE, E.get("rodapie", {}).get("alto", 0.08) if E.get("rodapie", {}).get("poner", True) else 0), p["a"], p["b"])
@@ -346,11 +351,12 @@ for p in E["paredes"]:
     for k, q in enumerate(p.get("adornos") or []):
         try: en_pared(adorno_pared(f"adorno_{p['nombre']}{k}", q), p["a"], p["b"])
         except Exception as e_: print("fallo en adorno de pared", e_)
-    for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_obra(f"chimenea_{p['nombre']}{k}", q, m_) if q.get("hueco") else chimenea_mueble(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["mueble"]["foto"], uv=True, rough=0.5)) if q.get("mueble") else chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
+    for k, q in enumerate(p.get("chimeneas", [])): en_pared(chimenea_obra(f"chimenea_{p['nombre']}{k}", q, m_) if q.get("hueco") else chimenea_hierro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["mueble"]["foto"], uv=True, rough=0.5)) if de_hierro_en_arco(q) else chimenea_mueble(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["mueble"]["foto"], uv=True, rough=0.5)) if q.get("mueble") else chimenea_pro(f"chimenea_{p['nombre']}{k}", q, mat(f"hogar_{p['nombre']}{k}", img=q["textura"], uv=True, rough=0.5)), p["a"], p["b"])
     for k, c in enumerate(p.get("cuadros", [])):
         eu = ((p["b"][0] - p["a"][0]) / L_, (p["b"][1] - p["a"][1]) / L_); a_ = (p["a"][0] + eu[0] * c["u0"], p["a"][1] + eu[1] * c["u0"])
         if "marco_ancho" in c or c.get("lienzo") or c.get("espejo"):          # (24 dic) lámina y marco por separado
             mm_ = None if not c.get("marco") else mat(f"marco_{p['nombre']}{k}", tuple(c["marco"]), metal=0.8, rough=0.34) if c.get("marco_metal") else acabado(f"marco_{p['nombre']}{k}", c["marco"])
+            if c.get("espejo") and c.get("contorno"): en_pared(espejo_de_contorno(f"cuadro_{p['nombre']}{k}", c, mm_ or acabado(f"marco_{p['nombre']}{k}", (150, 104, 62))), p["a"], p["b"]); continue
             if c.get("espejo") and c.get("forma") in ("redondo", "ovalado"):
                 d_ = ((c["u1"] - c["u0"]) + (c["z1"] - c["z0"])) / 2 if c["forma"] == "redondo" else 0; du_, dz_ = ((c["u1"] - c["u0"]) - d_) / 2 if d_ else 0, ((c["z1"] - c["z0"]) - d_) / 2 if d_ else 0
                 en_pared(espejo_curvo(f"cuadro_{p['nombre']}{k}", c["u1"] - c["u0"] - 2 * du_, c["z0"] + dz_, c["z1"] - dz_, mm_ or acabado(f"marco_{p['nombre']}{k}", (150, 104, 62)), an=max(0.018, c.get("marco_ancho", 0.04))), (a_[0] + eu[0] * du_, a_[1] + eu[1] * du_), p["b"]); continue
@@ -360,7 +366,7 @@ for p in E["paredes"]:
                      acabado(f"marco_{p['nombre']}{k}", c.get("marco", (40, 38, 36))), mat(f"lam_{p['nombre']}{k}", img=c["textura"], uv=True, rough=0.25, coat=0.5))
     for k, q in enumerate(p.get("espejos") or []): en_pared(puertas_espejo(f"espejo_{p['nombre']}{k}", q["u0"], q["u1"], min(H - 0.02, q["z1"]), q.get("hojas", 1)), p["a"], p["b"])
     if E.get("rodapie", {}).get("poner", True): en_pared(rodapie(f"rodapie_{p['nombre']}", L_, huecos + [(q_["u0"], q_["u1"], 0.0, 0.5) for q_ in [p.get("alicatado"), p.get("piedra")] + [k_.get("mueble") for k_ in p.get("chimeneas") or []] if q_], RODAPIE, h=E.get("rodapie", {}).get("alto", 0.08)), p["a"], p["b"])
-    for k_, q_ in enumerate(p.get("galerias") or []): en_pared([ob_ for ob_ in galeria_tela(f"galeria_{p['nombre']}_{k_}", q_["u1"] - q_["u0"], q_["z0"], q_["z1"], tuple(q_["color"]))], [p["a"][0] + (p["b"][0] - p["a"][0]) / L_ * q_["u0"], p["a"][1] + (p["b"][1] - p["a"][1]) / L_ * q_["u0"]], p["b"])
+    for k_, q_ in enumerate(p.get("galerias") or []): en_pared([ob_ for ob_ in galeria_tela(f"galeria_{p['nombre']}_{k_}", q_["u1"] - q_["u0"], q_["z0"], q_["z1"], tuple(q_["color"]), tela=q_.get("tela"))], [p["a"][0] + (p["b"][0] - p["a"][0]) / L_ * q_["u0"], p["a"][1] + (p["b"][1] - p["a"][1]) / L_ * q_["u0"]], p["b"])
     for k_, q_ in enumerate(p.get("paneles") or []): en_pared([caja(f"panel_{p['nombre']}_{k_}", q_["u0"], q_["u1"], -0.012, 0, q_["z0"], q_["z1"], mat(f"panel_{p['nombre']}_{k_}", tuple(q_["color"]), rough=0.12, coat=0.6), bev=0.002)], p["a"], p["b"])
     if not p.get("pieza"):                                                    # (24 dic) molduras a media pared, de colgar cuadros y escayola del techo (molduras.py)
         for k_, q_ in enumerate(E.get("molduras") or []):
@@ -804,13 +810,33 @@ def plantilla(o):
 if CASA: barras_de_cortina(E["objetos"])
 H_ALTO = H
 for o in E["objetos"]:
+    if o.get("en_encimera"): continue                                         # (26 dic) la placa de cocinar la dibuja la encimera
     if TI: H = min(H_ALTO, alto_en(o["caja"]["cx"], o["caja"]["cy"]))         # la lámpara cuelga del techo que tiene encima, y la barra de la cortina no se sale por él
+    APAGADA[0] = o.get("encendida") is False
     try:
         plantilla(o)
     except Exception as ex_:
         print("FALLO plantilla", o["id"], o["tipo"], ex_)
+APAGADA[0] = False
 H = H_ALTO
+
+
+def piezas_sueltas():
+    """(26 dic) una pieza que un modelo crea y no devuelve se queda sin colocar, en el centro de la casa: el cuerpo de un horno tapaba media habitación. La que está lejos de su mueble, fuera"""
+    import re
+    bpy.context.view_layer.update(); K = {o["id"]: o for o in E["objetos"]}; fuera = []
+    for ob in [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith("obj")]:
+        m = re.match(r"obj(\d+)_", ob.name); o = K.get(int(m[1])) if m else None
+        if o is None: continue
+        b = o["caja"]; P = [ob.matrix_world @ Vector(c) for c in ob.bound_box]; d = math.hypot(sum(p.x for p in P) / 8 - b["cx"], sum(p.y for p in P) / 8 - b["cy"])
+        if d > math.hypot(b["sx"], b["sy"]) / 2 + 0.9: fuera.append(ob.name); bpy.data.objects.remove(ob, do_unlink=True)
+    if fuera: print("FALLO piezas sin colocar, fuera:", ", ".join(fuera[:12]))
+
+
+piezas_sueltas()
 if CASA: poner_cosas()
+for k_, q_ in enumerate(E.get("luces_mueble") or []) if CASA else ():             # (26 dic) los focos de debajo de los armarios de la cocina
+    foco_bajo_mueble(f"foco_mueble{k_}", q_)
 
 # ------------------------------------------------------------------ corrección de color mueble a mueble (la calculan las fichas comparando con la foto)
 def corregir_color(ob, corr):

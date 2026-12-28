@@ -255,7 +255,7 @@ def ejecutar(t):
     if CFG.get("comprobar", True):                                            # (24 dic) escaleras, lámparas, radiadores y cortinas que las fotos dicen que no están
         try:
             import comprobar
-            comprobar.objetos(t, objs, cams)
+            comprobar.objetos(t, objs, cams, menos=("lampara_pie",))          # (las lámparas de pie aún no tienen su medida buena)
         except Exception as e_: t.log(f"comprobar: {e_}")
     if CFG.get("cama_entera", True) and any(o["tipo"] == "cama" for o in objs):
         try:
@@ -296,7 +296,8 @@ def ejecutar(t):
         if o["tipo"] == "tele" and not o.get("desde_fotos") and CFG.get("refinar_tele", True):
             if (o.get("tele_levantada") or not refinar_tele(t, o, paredes, H)) and CFG.get("limpiar_tele", True): limpiar_tele_pared(t, o, paredes, H)
     if not any(o["tipo"] == "tele" for o in objs):
-        teles = buscar_teles(t, objs, paredes, H)
+        try: teles = buscar_teles(t, objs, paredes, H)
+        except Exception as e_: teles = []; t.log(f"teles en la pared: {type(e_).__name__} {e_}")      # (una casa no se queda sin dibujar por esto)
         for tv in teles:
             tv["id"] = max([o["id"] for o in objs] + [-1]) + 1; objs.append(tv)
             t.mensaje(f"Tele encontrada encima del mueble: {tv['caja']['sx']:.2f} m de ancho")
@@ -520,8 +521,9 @@ def buscar_teles(t, objs, paredes, H, px_m=220):
         lab, n = ndimage.label(osc)
         if n == 0: continue
         k = np.argmax(ndimage.sum(osc, lab, range(1, n + 1))) + 1
-        mk = ndimage.binary_fill_holes(ndimage.binary_closing(lab == k, iterations=8))
+        mk = ndimage.binary_fill_holes(ndimage.binary_closing(np.pad(lab == k, 10), iterations=8))[10:-10, 10:-10]      # (26 dic) con su margen: pegada al borde de la foto se quedaba en nada, y sin un solo píxel se caía la casa entera (44796311)
         ys, xs = np.where(mk)
+        if len(xs) < 50: continue
         x0_, x1_ = np.percentile(xs, 0.5), np.percentile(xs, 99.5); y0_, y1_ = np.percentile(ys, 0.5), np.percentile(ys, 99.5)
         ancho = (x1_ - x0_) / px_m; alto = (y1_ - y0_) / px_m
         lleno = mk.sum() / max(1, (x1_ - x0_) * (y1_ - y0_))

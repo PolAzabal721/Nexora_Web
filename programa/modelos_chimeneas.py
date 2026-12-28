@@ -61,6 +61,7 @@ def material_de_chimenea(n, M, color):
     q = M["que"]
     if q == "madera": return acabado(n, color, madera=True)
     if q == "ladrillo" and M.get("ladrillo_img"): return mat(n + "_ladrillo", img=M["ladrillo_img"]["img"], tile=(M["ladrillo_img"]["ancho"], M["ladrillo_img"]["alto"]), rough=0.92, bump=0.55)
+    if q == "hierro": return mat(n + "_hierro", tuple(color), rough=0.40, coat=0.18, bump=0.10)
     if q in ("piedra", "marmol"): return mat(n + "_" + q, tuple(color), rough=0.32 if q == "marmol" else 0.8, coat=0.3 if q == "marmol" else 0.0, bump=0.01 if q == "marmol" else 0.12)
     return acabado(n, color) if not es_madera(color) else mat(n + "_pintura", tuple(color), rough=0.42)
 
@@ -68,7 +69,7 @@ def material_de_chimenea(n, M, color):
 def chimenea_mueble(n, q, m_foto):
     M = q["mueble"]; U0, U1, ZT, u0, u1, zi = (M[k] for k in ("u0", "u1", "z1", "h0", "h1", "hz")); f, s = M["vuelo"], M["saca"]; CU = material_de_chimenea(n + "_mueble", M, M["color"]); RE = CU if M["color_repisa"] == M["color"] else acabado(n + "_repisa", M["color_repisa"], madera=es_madera(M["color_repisa"])); er = M["repisa"]; zs = ZT - er; NE = mat("hogar_chimenea", (22, 21, 21), rough=0.35, coat=0.3); obra = M["que"] in ("ladrillo", "piedra"); P = []
     lo = q.get("losa"); al = lo["alto"] if lo else 0.0
-    if lo: P.append(caja(n + "_losa", U0 - 0.03, U1 + 0.03, -max(f + 0.12, lo["fondo"]), 0.0, 0.0, al, mat(n + "_losa_m", tuple(lo["color"]), rough=0.35, coat=0.25), bev=0.004))
+    P += losa_de(n, lo, U0 - 0.03, U1 + 0.03, f)
     gr = min(0.014, 0.3 * f) if not obra else 0.0; cu = -f + gr; ho = -f + gr + min(0.03, 0.35 * f)      # el recuadro de las jambas va en relieve delante del cuerpo; el hogar, algo metido
     for lado, (a, b) in enumerate(((U0, u0), (u1, U1))):
         an = b - a
@@ -89,3 +90,59 @@ def chimenea_mueble(n, q, m_foto):
                 c, w_ = (a + b) / 2, float(np.clip(0.58 * (b - a), 0.05, 0.12)); P += _mensula(n + "_mensula", c - w_ / 2, c + w_ / 2, f, max(zi - 0.10, zs - 0.30), zs - m1, max(0.045, 0.82 * (s - f)), CU)
     v = 0.035 if obra else 0.028 + 0.5 * (s - f); P.append(caja(n + "_repisa", U0 - v, U1 + v, -s, 0.0, zs, ZT, RE, bev=min(0.010, 0.3 * er)))
     P.append(malla(n + "_foto", [(u0, ho, al), (u1, ho, al), (u1, ho, zi), (u0, ho, zi)], [(0, 1, 2, 3)], [m_foto], uvs=[(0, min(0.2, al / zi)), (1, min(0.2, al / zi)), (1, 1), (0, 1)])); return P
+
+
+# (26 dic) LA DE HIERRO COLADO, con la boca en arco: la de cualquier casa victoriana. Se dibujaba como un mueble de madera marrón con un recuadro negro
+def boca_en_arco(M):
+    """dónde está el arco dentro del frente → (centro, medio ancho, medio alto de la parte curva, a qué altura empieza la curva)"""
+    xc = (M["h0"] + M["h1"]) / 2; R = min((M["h1"] - M["h0"]) / 2, (M["u1"] - M["u0"]) / 2 - 0.155); zi = min(M["hz"], M["z1"] - 0.17); rz = min(R, max(0.10, zi - 0.34)); return xc, R, rz, zi - rz
+
+
+def de_hierro_en_arco(q): return bool(not q.get("hueco") and (q.get("mueble") or {}).get("que") == "hierro" and q["mueble"].get("arco") and q["mueble"].get("foto") and q["mueble"]["h1"] - q["mueble"]["h0"] > 0.3 and q["mueble"]["hz"] > 0.45)
+
+
+def hueco_del_arco(q):
+    """el trozo de pared que se abre detrás: la lumbre se mete en el muro"""
+    xc, R, rz, zc = boca_en_arco(q["mueble"]); return (xc - R + 0.006, xc + R - 0.006, 0.0, zc + rz - 0.006)
+
+
+def _arco(xc, R, rz, zc, z0, y, k=1.0, menos=0.0, n=28):
+    """el borde de la boca: sube recto, da la vuelta y baja; encogido k veces y «menos» metros"""
+    a, b = R * k - menos, rz * k - menos; return [(xc - a, y, z0), (xc - a, y, z0 + 0.5 * (zc - z0))] + [(xc - a * math.cos(math.pi * i / n), y, zc + b * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(xc + a, y, z0 + 0.5 * (zc - z0)), (xc + a, y, z0)]
+
+
+def chimenea_hierro(n, q, m_foto):
+    M = q["mueble"]; U0, U1, ZT = M["u0"], M["u1"], M["z1"]; f = float(min(0.20, max(0.085, M["vuelo"]))); s = max(M["saca"], f + 0.075); lo = q.get("losa"); al = lo["alto"] if lo else 0.0; HI = mat(n + "_hierro", tuple(M["color"]), rough=0.40, coat=0.18, bump=0.10); NE = mat("hogar_chimenea", (22, 21, 21), rough=0.35, coat=0.3); P = losa_de(n, lo, U0 - 0.05, U1 + 0.05, f)
+    vu = 0.065 if U1 - U0 > 0.95 else 0.045; b0, b1 = U0 + vu, U1 - vu; er = min(0.030, M["repisa"]); zs = ZT - er; wp = 0.085; xc, R, rz, zc = boca_en_arco(M); yp = -f + 0.014; zb = al + 0.115; zf = min(zs - 0.075, zc + rz + 0.045)
+    P += [caja(n + "_repisa", U0, U1, -s, 0.0, zs, ZT, HI, bev=0.007), _perfil_x(n + "_cornisa", b0 - 0.030, b1 + 0.030, [(0.0, zs), (-s + 0.018, zs), (-s + 0.022, zs - 0.008), (-f - 0.040, zs - 0.018), (-f - 0.022, zs - 0.034), (-f - 0.016, zs - 0.046), (0.0, zs - 0.046)], HI, 0.002), caja(n + "_friso", b0, b1, -f, 0.0, zf, zs - 0.045, HI, bev=0.003), caja(n + "_filete", b0 - 0.006, b1 + 0.006, -f - 0.010, 0.0, zf - 0.006, zf + 0.012, HI, bev=0.004)]
+    for a, b in ((b0, b0 + wp), (b1 - wp, b1)):
+        P += [caja(n + "_pilastra", a, b, -f, 0.0, zb - 0.002, zf, HI, bev=0.004), caja(n + "_basa", a - 0.010, b + 0.010, -f - 0.014, 0.0, al, zb, HI, bev=0.006), caja(n + "_basa", a - 0.005, b + 0.005, -f - 0.008, 0.0, zb - 0.001, zb + 0.018, HI, bev=0.006), caja(n + "_capitel", a - 0.006, b + 0.006, -f - 0.010, 0.0, zf - 0.060, zf - 0.044, HI, bev=0.004), caja(n + "_capitel", a - 0.010, b + 0.010, -f - 0.016, 0.0, zf - 0.024, zf, HI, bev=0.004)]
+        P += [caja(n + "_estria", a + wp * k - 0.0055, a + wp * k + 0.0055, -f - 0.005, -f + 0.001, zb + 0.050, zf - 0.090, HI, bev=0.0025) for k in (0.26, 0.5, 0.74)]
+    x0, x1, z1 = b0 + wp - 0.002, b1 - wp + 0.002, zf + 0.002; A = _arco(xc, R, rz, zc, al, yp); F = []                              # el frente de una pieza, con su boca
+    for x, y, z in A:
+        if z <= zc + 1e-6: F.append((x0 if x < xc else x1, y, z)); continue
+        dx, dz = (x - xc) / R, (z - zc) / rz; k = min((x1 - xc) / max(1e-6, abs(dx)) if dx else 9e9, (z1 - zc) / max(1e-6, dz)); k = min(k, ((xc - x0) / abs(dx)) if dx < 0 else 9e9); F.append((xc + dx * k, y, zc + dz * k))
+    m = len(A); P.append(malla(n + "_frente", A + F + [(x0, yp, z1), (x1, yp, z1)], [(i, i + 1, m + i + 1, m + i) for i in range(m - 1)] + _esquinas(F, m, x0, x1, z1), [HI]))
+    P += [_tubo(n + "_cordon", _arco(xc, R, rz, zc, al, yp - 0.004, menos=-0.006), 0.011, HI, cerrado=False, seg=12), _tubo(n + "_cordon", _arco(xc, R, rz, zc, al, yp + 0.002, menos=0.018), 0.007, HI, cerrado=False, seg=10)]
+    k1, y1 = 0.74, yp + 0.13; B, C = _arco(xc, R, rz, zc, al, yp + 0.002), _arco(xc, R, rz, zc, al, y1, k=k1); P.append(malla(n + "_abocinado", B + C, [(i, m + i, m + i + 1, i + 1) for i in range(m - 1)], [HI], suave=True)); P.append(_tubo(n + "_cordon", C, 0.008, HI, cerrado=False, seg=10)); a, b = R * k1, rz * k1
+    D = [(x, y1 + 0.02, z) for x, _, z in C]; u = lambda x: min(1.0, max(0.0, (x - M["h0"]) / (M["h1"] - M["h0"]))); v = lambda z: min(1.0, max(0.0, z / M["hz"])); P.append(malla(n + "_fondo", D, [tuple(range(m))], [m_foto], uvs=[(u(x), v(z)) for x, _, z in D]))
+    P.append(caja(n + "_suelo", xc - R + 0.002, xc + R - 0.002, yp + 0.001, y1 + 0.024, max(0.0, al - 0.02), max(0.004, al), NE))
+    zg = al + 0.055; P.append(caja(n + "_cenicero", xc - a + 0.004, xc + a - 0.004, yp + 0.045, y1 + 0.018, al, zg, HI, bev=0.004))      # la lumbre: su cajón de la ceniza y las barras, que salen hacia fuera
+    for i in range(4):
+        z = zg + 0.030 + 0.042 * i; ab = 0.058 - 0.004 * abs(i - 1); P.append(_tubo(n + "_barra", [(xc - (a + 0.012) * math.cos(math.pi * j / 18), yp + 0.055 - (ab + 0.028) * math.sin(math.pi * j / 18), z) for j in range(19)], 0.0065, NE, cerrado=False, seg=10))
+    P += [cil(n + "_montante", (xc + d * a, yp + 0.055 - 0.086 * math.sqrt(max(0.0, 1 - (d * a / (a + 0.012)) ** 2)) + 0.004, zg + 0.012), (xc + d * a, yp + 0.055 - 0.086 * math.sqrt(max(0.0, 1 - (d * a / (a + 0.012)) ** 2)) + 0.004, zg + 0.172), 0.0055, NE, seg=10) for d in (-0.5, 0.0, 0.5)]; return P
+
+
+def _esquinas(F, m, x0, x1, z1):
+    """los dos triángulos de arriba del frente, donde los rayos cambian de lado a techo"""
+    k = 2 * m; i = next((j for j in range(len(F) - 1) if abs(F[j][0] - x0) < 1e-6 and abs(F[j + 1][2] - z1) < 1e-6 and abs(F[j + 1][0] - x0) > 1e-6), None); d = next((j for j in range(len(F) - 1) if abs(F[j][2] - z1) < 1e-6 and abs(F[j + 1][0] - x1) < 1e-6 and abs(F[j][0] - x1) > 1e-6), None)
+    return ([(m + i, m + i + 1, k)] if i is not None else []) + ([(m + d, m + d + 1, k + 1)] if d is not None else [])
+
+
+def losa_de(n, lo, u0, u1, f):
+    """la losa de delante del fuego: de una pieza o de azulejos con su junta"""
+    if not lo: return []
+    al, F = lo["alto"], max(f + 0.12, lo["fondo"]); b = lo.get("baldosas")
+    if not b: return [caja(n + "_losa", u0, u1, -F, 0.0, 0.0, al, mat(n + "_losa_m", tuple(lo["color"]), rough=0.35, coat=0.25), bev=0.004)]
+    c = lo["color"]; j = 0.0022; nx, ny = max(2, round((u1 - u0 - 0.03) / b)), max(1, round((F - 0.03) / b)); dx, dy = (u1 - u0 - 0.03) / nx, (F - 0.03) / ny; r = random.Random(3); MA = [mat(f"{n}_azulejo{i}", tuple(min(255, max(0, v * k)) for v in c), rough=0.22, coat=0.4) for i, k in enumerate((0.90, 1.0, 1.10))]; JU = mat(n + "_junta", tuple(lo.get("junta") or [min(235, 0.55 * v + 85) for v in c]), rough=0.9)
+    return [caja(n + "_losa", u0, u1, -F, 0.0, 0.0, al - 0.0012, JU, bev=0.003)] + [caja(n + "_azulejo", u0 + 0.015 + i * dx + j, u0 + 0.015 + (i + 1) * dx - j, -F + 0.015 + k * dy + j, -F + 0.015 + (k + 1) * dy - j, max(0.0, al - 0.010), al, r.choice(MA), bev=0.0012) for i in range(nx) for k in range(ny)]

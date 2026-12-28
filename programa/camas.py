@@ -117,6 +117,16 @@ def almohadas(o, cams, detectar, zc, pts=None, notas=None):
     return C
 
 
+def con_dibujo(foto, blanca=False):
+    """(26 dic) ¿la funda de la almohada lleva dibujo? foto: su trozo de en medio → el trozo sin la sombra grande de los pliegues, listo para repetirse en espejo, o None si es lisa. Dos almohadas de flores rojas y amarillas salían de un naranja liso"""
+    from scipy import ndimage
+    a = np.asarray(foto).astype(np.float32); h, w = a.shape[:2]
+    if min(h, w) < 26 or blanca: return None
+    l = np.log(a + 10); g_ = l.mean(2); cr = ndimage.median_filter(l - g_[..., None], (3, 3, 1)); L = g_ - ndimage.gaussian_filter(g_, 0.22 * min(h, w)); viva = float(np.sqrt(cr.reshape(-1, 3).var(0).sum())); claro = float(np.std(ndimage.median_filter(L, 3)))
+    if viva < 0.15 and claro < 0.17: return None
+    b = ndimage.gaussian_filter(g_, 0.35 * min(h, w)); z = np.exp(l - 0.7 * (b - np.median(b))[..., None]) - 10; return np.clip(z, 0, 250).astype(np.uint8)
+
+
 def poner(t, o, cams, P, C, detectar):
     """P, C: los puntos de la propia cama (no los de alrededor) y su color. Completa o["cama"]"""
     import plantas
@@ -130,7 +140,11 @@ def poner(t, o, cams, P, C, detectar):
         if a: d["costado_p"] = a
         if b: d["costado_n"] = b
     c0, p, q_, L, A = ejes(o); lista = [q for q in R if q["u"] < 0.2]
-    d["almohadas"] = [dict(v=round(q["v"], 3), u=round(q["u"], 3), w=round(float(np.clip(q["w"], 0.38, 0.75)), 3), color=[238, 235, 228] if q.get("blanca") else q["color"], **(dict(blanca=True) if q.get("blanca") else {})) for q in sorted(lista, key=lambda q: (q["u"], q["v"]))][:6]
+    lista = sorted(lista, key=lambda q: (q["u"], q["v"]))[:6]; d["almohadas"] = [dict(v=round(q["v"], 3), u=round(q["u"], 3), w=round(float(np.clip(q["w"], 0.38, 0.75)), 3), color=[238, 235, 228] if q.get("blanca") else q["color"], **(dict(blanca=True) if q.get("blanca") else {})) for q in lista]
+    if CFG.get("almohada_con_dibujo", True):
+        for j, (q, z) in enumerate(zip(lista, d["almohadas"])):
+            im = con_dibujo(q["foto"], q.get("blanca"))
+            if im is not None: z["img"] = f"obj{o['id']}_almohada{j}.jpg"; os.makedirs(t.ruta("texturas"), exist_ok=True); k = max(1.0, 220 / min(im.shape[:2])); Image.fromarray(im).resize((int(im.shape[1] * k), int(im.shape[0] * k)), Image.LANCZOS).save(t.ruta("texturas", z["img"]), quality=93)
     if len(P) > 200:                                                          # cabecero y piecero: con los puntos de la cama, y a todo lo ancho
         u, v = ((P[:, :2] - c0) @ p) / L, (P[:, :2] - c0) @ q_
         for nm, k in (("cabecero", u < -0.86), ("piecero", u > 0.86)):
@@ -230,6 +244,22 @@ def telas_vistas(o, cams, n=4):
         if min(r[2] - r[0], r[3] - r[1]) < 40: continue
         g_ = ve.giro(c); F.append(Image.fromarray(np.rot90(np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB"))[int(r[1]):int(r[3]), int(r[0]):int(r[2])], g_).copy()))
     return F
+
+
+def tono_de_la_colcha(o, cams=None, F=None):
+    """(26 dic) una colcha de color vivo sin un trozo limpio que fotografiar se quedaba con el color de la nube, que tira a naranja: una carmesí salía bermellón. Se le da el tono con el que se ve de frente en las fotos, con su misma claridad → el color nuevo, o None"""
+    d = o.get("cama") or {}; c = np.maximum(np.array(d.get("color_colcha") or (0, 0, 0), float), 4)
+    if c.max() - c.min() < 0.35 * c.max(): return None                        # las claras y las grises, en ropa()
+    F = telas_vistas(o, cams) if F is None else F; T, lc = [], np.log(c / c.mean())
+    for f in F:
+        a = np.maximum(np.asarray(f).reshape(-1, 3).astype(float), 4); m = (a.max(1) < 246) & (a.mean(1) > 14); a = a[m]
+        if len(a) < 400: continue
+        k = np.abs(np.log(a / a.mean(1, keepdims=True)) - lc).max(1) < 0.55
+        if k.mean() > 0.45: z = np.median(a[k], 0); T.append(np.log(z / z.mean()))
+    if len(T) < 2: return None
+    T = np.array(T); n = np.exp(np.median(T, 0))
+    if np.abs(T - np.median(T, 0)).max(1).min() > 0.12 or np.median(np.abs(T - np.median(T, 0)).max(1)) > 0.22: return None      # las fotos no se ponen de acuerdo
+    P = np.array([0.30, 0.59, 0.11]); n = n * float(c @ P) / float(n @ P); return None if np.abs(np.log(n / c)).max() < 0.06 else [int(v) for v in np.clip(n, 0, 246)]
 
 
 def ropa(t, o, cams, X, notas=None):

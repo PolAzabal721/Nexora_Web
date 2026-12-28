@@ -87,3 +87,9 @@ def test_la_loza_tapa_su_mueble():
     import banos
     m = dict(id=2, tipo="mueble_bajo", frente="y0", caja=dict(cx=1.0, cy=2.0, sx=.45, sy=.31, yaw=0, z0=0, z1=.75)); o = dict(id=5, tipo="lavabo", mueble=2, sobre=True, forma_lavabo="redondo", frente="y0", caja=dict(cx=1, cy=1.9, sx=.4, sy=.3, yaw=0, z0=.65, z1=.96)); r = np.random.default_rng(0); X = np.c_[r.uniform(.78, 1.22, 900), r.uniform(1.75, 2.15, 900), 0.86 + r.normal(0, .004, 900)]
     banos.sobre_su_mueble(_T(), dict(objetos=[m, o]), o, X); b = o["caja"]; assert b["sx"] > .45 and b["sy"] > .31 and abs(b["z1"] - .86) < .015 and m["caja"]["z1"] < b["z1"] - 0.08 and abs(b["cy"] + b["sy"] / 2 - (2.0 + .155)) < 1e-6      # pegada a la pared por detrás, y con la barriga por delante
+
+
+def test_el_mueble_del_lavabo_llega_al_suelo():
+    """(26 dic) solo se midió la parte de arriba del mueble: salía como una tabla dentro del seno"""
+    m = dict(id=3, tipo="mueble_bajo", frente="y0", caja=dict(cx=0.6, cy=1.77, sx=0.6, sy=0.46, yaw=0.0, z0=0.62, z1=0.84)); o = dict(id=4, tipo="lavabo", mueble=3, forma_lavabo="recto", caja=dict(cx=0.6, cy=1.77, sx=0.58, sy=0.44, yaw=0.0, z0=0.75, z1=0.88)); t = T(); banos.sobre_su_mueble(t, dict(objetos=[m, o]), o, np.zeros((0, 3))); assert m["caja"]["z0"] == 0.0 and m["sin_tapa"] and o["caja"]["z1"] > m["caja"]["z1"]
+    m["caja"].update(z0=0.30, z1=0.84); banos.sobre_su_mueble(t, dict(objetos=[m, o]), o, np.zeros((0, 3))); assert m["caja"]["z0"] == 0.30      # uno colgado de verdad se queda colgado

@@ -59,7 +59,7 @@ def son_muebles(t, objs, cams, X, notas=None):
             d = plantas._notas(verificador._siglip(), F, DE_VERDAD)
         else: d = notas(o)
         if not es_mueble(o["caja"]["z1"], d): continue
-        t.log(f"{o.get('nombre')}: no es una mesa, es {'una estantería baja' if d['estanteria'] > d['mueble'] else 'un mueble'} ({', '.join(f'{k} {v:.2f}' for k, v in d.items())})"); o["tipo"] = "mueble_bajo"; o["era_mesa"] = True; o["caja"]["z0"] = 0.0; n += 1
+        t.log(f"{o.get('nombre')}: no es una mesa, es {'una estantería baja' if d['estanteria'] > d['mueble'] else 'un mueble'} ({', '.join(f'{k} {v:.2f}' for k, v in d.items())})"); o["tipo"] = "estanteria" if d["estanteria"] > max(0.6, d["mueble"]) and CFG.get("estanteria_baja", True) else "mueble_bajo"; o["era_mesa"] = True; o["caja"]["z0"] = 0.0; n += 1      # (26 dic) abierta, con sus baldas: como mueble bajo salía con dos cajones que no tiene
         for k in ("estilo", "forma", "color_tablero", "color_patas", "tablero_que", "patas"): o.pop(k, None)
     return n
 

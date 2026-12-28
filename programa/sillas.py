@@ -115,6 +115,9 @@ def pufs_dobles(t, objs):
     return len(fu)
 
 
+ASIENTO_TABURETE = {"madera": ["a wooden stool with a solid wooden seat", "a plain wooden stool"], "enea": ["a stool with a woven rush seat", "a footstool with a woven cane or cord seat"], "acolchado": ["a stool with a padded upholstered seat", "a stool with a leather or vinyl cushion seat"]}
+
+
 def bajas_y_anchas(t, objs, cams, X):
     """(24 dic) el detector llama silla a todo lo que tiene asiento: el reposapiés se dibujaba con respaldo y la mecedora, como una silla de comedor. Con lo que mide y lo que se ve, cada uno lo suyo"""
     import plantas, verificador
@@ -139,10 +142,28 @@ def bajas_y_anchas(t, objs, cams, X):
                     m_, h_ = plantas._notas(verificador._siglip(), F, MACIZO)["si"], hasta_abajo(b, X)
                     if h_ is not None and h_ > 0.6 and m_ > 0.35 or m_ > 0.65 and (h_ is None or h_ > 0.35): o["macizo"] = True
                     t.log(f"{o.get('nombre')}: {'tapizado hasta abajo' if o.get('macizo') else 'con patas'} ({m_:.2f}; por abajo se le ve un {100 * (h_ or 0):.0f} % del contorno)")
+                if k == "taburete" and CFG.get("asiento_de_taburete", True):      # (26 dic) uno de enea con las patas oscuras y otro tapizado salían como el mismo banquito redondo de madera clara
+                    q_ = plantas._notas(verificador._siglip(), F, ASIENTO_TABURETE); o["asiento"] = max(q_, key=q_.get); import patas_cerca; pa_ = patas_cerca.mirar(dict(o, caja=b), X, cams)
+                    if pa_: o["patas_vistas"] = pa_["pata"]
+                    t.log(f"{o.get('nombre')}: asiento de {o['asiento']} ({q_[o['asiento']]:.2f})" + (f", patas {pa_['pata']}" if pa_ else ""))
                 o["estilo"] = k; o["_baja"] = True; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); n += 1; t.log(f"{o.get('nombre')}: sin respaldo, {k} ({', '.join(f'{a} {v:.2f}' for a, v in q.items())})")
         elif es_butaca(b, q):
             o["tipo"] = "sillon"; o["respaldo"] = 1; o["respaldo_por"] = "silla"; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); o.pop("estilo", None); n += 1; t.log(f"{o.get('nombre')}: mide {b['sx']:.2f} × {b['sy']:.2f} m y es una butaca ({q['butaca']:.2f})")
     return n
+
+
+PIE = {"columna": ["a round metal base of a bar stool on the floor", "a bar stool on a single central chrome pole", "a swivel stool with a disc shaped base"], "patas": ["the four legs of a bar stool", "a tall chair with four thin legs", "a stool with four straight legs"]}
+
+
+def pie_del_taburete(objs, cams, X):
+    """(26 dic) ¿sobre una columna con su base redonda o sobre cuatro patas? Entre las doce clases de silla ganaba la de cuatro patas (0,59 a 0,24) con la columna cromada a la vista; preguntando solo eso, y mirando también la mitad de abajo, 0,91-0,98 en los de columna y 0,00-0,02 en el de madera → "columna", "patas" o None, y cuánto"""
+    import plantas, verificador
+    N = []
+    for o in objs:
+        b = o["caja"]; I = [f[0] for q in (o, dict(o, caja=dict(b, z0=0.0, z1=0.55 * b["z1"], sx=max(0.5, b["sx"]), sy=max(0.5, b["sy"])))) for f in verificador.recortes(cams, q, X, n=4)]
+        if I: N += list(plantas._por_foto(verificador._siglip(), I, PIE)[:, 0])
+    if len(N) < 2: return None, 0.0
+    m = float(np.mean(N)); return ("columna", m) if m > 0.65 else ("patas", 1 - m) if m < 0.35 else (None, m)
 
 
 def poner(t, objs, cams, X):
@@ -157,12 +178,15 @@ def poner(t, objs, cams, X):
         if not g: continue
         D = {o["id"]: por_medidas(o, R[o["id"]][0]) for o in g}; J = juntar([D[o["id"]] for o in g]); k = max(J, key=J.get)
         if J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else "tapizada"      # sin nada claro, la de siempre
+        PI_ = (None, 0.0)
+        if k in ("barra", "barra_patas") and CFG.get("pie_del_taburete", True):
+            PI_ = pie_del_taburete(g, cams, X); t.log(f"taburetes de barra: {PI_[0] or 'sin saber el pie'} ({PI_[1]:.2f})")
         for o in G:
             d = D.get(o["id"]); e = k
             if d and len(g) > 1:                                              # una distinta de las demás solo si se ve clarísimo
                 q = max(d, key=d.get)
                 if q != k and d[q] > 0.80 and d[k] < 0.05: e = q
-            if e in ("barra", "barra_patas"): o["barra"] = "patas" if e == "barra_patas" else "columna"; o["caja"]["z1"] = float(max(o["caja"]["z1"], 0.92)); e = "barra"
+            if e in ("barra", "barra_patas"): o["barra"] = PI_[0] or ("patas" if e == "barra_patas" else "columna"); o["caja"]["z1"] = float(max(o["caja"]["z1"], 0.92)); e = "barra"
             o["estilo"] = IGUAL.get(e, e); o["_silla"] = True; o["_juego"] = G[0]["id"] if e == k and len(G) > 1 else None
             if e == "tubo": o["_tubo"] = True
             if e == "concha" and o["id"] in R: o["tapizada"] = bool(np.mean([R[p["id"]][1]["capitone"] for p in g]) > 0.6)
@@ -259,6 +283,42 @@ def pintura_con_luz(c, L):
     c = np.array(c, float); d = c / np.asarray(L, float) ** 0.15; d *= (c @ [0.3, 0.59, 0.11]) / (d @ [0.3, 0.59, 0.11]); d *= min(1.08, 246 / d.max())
     if (d.max() - d.min()) / d.max() < 0.035: d[:] = d.mean()
     return [int(v) for v in np.clip(d, 0, 248)]
+
+
+PINTADA = {k: [f"a wooden chair painted {k}", f"a {k} painted chair"] for k in ("white", "cream", "light grey", "grey", "black", "navy blue", "red", "yellow", "pink", "mint green", "sage green", "pale blue", "duck egg blue", "olive green")}; PINTADA["madera"] = ["an unpainted wooden chair", "a natural oak chair"]
+PASTEL = ("mint green", "sage green", "pale blue", "duck egg blue")
+
+
+def pastel(objs, cams, X, notas=None, recortes=None):
+    """(26 dic) unas sillas pintadas de verde menta salían blancas: la nube mezcla la pintura con la madera y el suelo de alrededor, y al aclararlas con la casa se les iba el poco color que les quedaba. Se pregunta por todas las del juego a la vez y el tono sale de los puntos de las fotos que son de ese color
+    → {cuántas sillas llevan ese tono: …}; a cada una le pone o["_pastel"] = (a, b) de Lab"""
+    from colores_vistos import lab, DE_MADERA
+    J = {}
+    for o in objs:
+        if o["tipo"] == "silla" and o.get("_pin_crudo") and o.get("estilo") in DE_MADERA + ("tapizada",): J.setdefault(tuple(o["color_patas"]), []).append(o)
+    if not J: return {}
+    if recortes is None:
+        import verificador
+        recortes = lambda o: [r[0] for r in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=3)]
+    if notas is None:
+        import plantas, verificador as ve
+        M = ve._siglip(); notas = lambda F: plantas._notas(M, F, PINTADA)
+    R = {}
+    for c, L in J.items():
+        F = [f for o in L[:6] for f in recortes(o)]
+        if not F: continue
+        d = notas(F); p, cl = sum(d.get(k, 0) for k in PASTEL), sum(d.get(k, 0) for k in ("white", "cream", "light grey")); Q = np.concatenate([np.asarray(f.convert("RGB").resize((96, 96), Image.BOX)).reshape(-1, 3) for f in F]).astype(np.float32); l = lab(Q); C, H = np.hypot(l[:, 1], l[:, 2]), np.degrees(np.arctan2(l[:, 2], l[:, 1])) % 360; m = (C > 4) & (C < 40) & (l[:, 0] > 50) & (H > 115) & (H < 285)
+        if p < 0.40 or p < 1.5 * cl or m.mean() < 0.03: continue
+        ab = np.median(l[m][:, 1:], 0); R[len(L)] = (round(p, 2), [int(v) for v in np.median(Q[m], 0)])
+        for o in L: o["_pastel"] = (float(ab[0]), float(ab[1]))
+    return R
+
+
+def con_tono(c, ab):
+    """el color c, igual de claro, con el tono ab de Lab"""
+    import cv2
+    from colores_vistos import lab
+    L = float(lab(np.array(c, float))[0]); q = cv2.cvtColor(np.array([[[min(L, 93.0), ab[0], ab[1]]]], np.float32), cv2.COLOR_LAB2RGB)[0, 0]; return [int(v) for v in np.clip(q * 255, 0, 248)]
 
 
 def asiento_aparte(objs, X, C):

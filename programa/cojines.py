@@ -83,13 +83,48 @@ DIBUJO = {"liso": ["a plain cushion in one solid color", "a plain velvet cushion
           "entero": ["a Union Jack flag cushion", "a cushion with a flag printed on it", "a cushion with a picture of an animal in the middle", "a cushion with big letters written on it"]}
 
 
-def enderezar(im, M, lado=256):
-    """(25 dic) un cojín con una bandera, un animal o una frase: el dibujo es uno solo y va entero, no un trozo repetido. Su silueta, puesta recta → (imagen, alto entre ancho)"""
+def al_sofa(c, k, X, ex, ad, c0, r):
+    """(26 dic) de un punto del recorte r (x0, y0, x1, y1) de la foto puesta derecha a (u, z) en el plano del cojín: la homografía, o None"""
+    import cv2
+    x0, y0, x1, y1 = r; E = [al_plano(c, desgirar(q, c.w, c.h, k), np.asarray(X, float)[:2], ad) for q in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+    if any(q is None for q in E): return None
+    return cv2.getPerspectiveTransform(np.array([[0, 0], [x1 - x0, 0], [x1 - x0, y1 - y0], [0, y1 - y0]], np.float32), np.array([[float((q[:2] - c0) @ ex), float(q[2])] for q in E], np.float32))
+
+
+def postura(Q, H):
+    """(26 dic) lo que mide de verdad y cuánto está ladeado, por sus cuatro puntas: el recuadro de uno puesto de pico es una vez y media el cojín → (ancho, alto, giro en grados) o None"""
+    P = np.c_[np.asarray(Q, float), np.ones(4)] @ np.asarray(H, float).T
+    if np.abs(P[:, 2]).min() < 1e-6: return None
+    P = P[:, :2] / P[:, 2:]; a, b = (P[1] - P[0] + P[2] - P[3]) / 2, (P[0] - P[3] + P[1] - P[2]) / 2; a = a if a[0] >= 0 else -a; an, al, g_ = float(np.hypot(*a)), float(np.hypot(*b)), math.degrees(math.atan2(a[1], a[0]))
+    if al > 1.25 * an and abs(g_) > 30: an, al, g_ = al, an, g_ - 90 * np.sign(g_)      # uno riñonero, de pico: lo largo es su ancho
+    return (an, al, float(g_)) if 0.24 < an < 0.75 and 0.18 < al < 0.75 and abs(g_) <= 50 else None
+
+
+def esquinas(M):
+    """las cuatro puntas de la silueta (arriba izquierda y derecha, abajo derecha e izquierda) y qué parte de lo que encierran es cojín. Con el rectángulo que la envuelve, uno visto un poco de lado metía el sofá en la foto"""
     import cv2
     from scipy import ndimage
-    et, k = ndimage.label(M); M = et == 1 + int(np.argmax(ndimage.sum(M, et, range(1, k + 1)))) if k > 1 else M; c, _ = cv2.findContours(M.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); P = cv2.boxPoints(cv2.minAreaRect(np.concatenate(c))).astype(np.float32)
-    s = P[np.argsort(P[:, 1])]; ar, ab = s[:2][np.argsort(s[:2, 0])], s[2:][np.argsort(s[2:, 0])]; Q = np.array([ar[0], ar[1], ab[1], ab[0]], np.float32)      # arriba izquierda y derecha, abajo derecha e izquierda (un cojín de punta, de esquina a esquina, se queda como esté más cerca)
-    an, al = np.linalg.norm(Q[1] - Q[0]), np.linalg.norm(Q[3] - Q[0]); ij = ndimage.distance_transform_edt(~M, return_distances=False, return_indices=True); z = im[tuple(ij)]; H = cv2.getPerspectiveTransform(Q, np.array([[0, 0], [lado, 0], [lado, lado], [0, lado]], np.float32)); return cv2.warpPerspective(z, H, (lado, lado), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), float(al / max(1.0, an))
+    et, k = ndimage.label(M); M = et == 1 + int(np.argmax(ndimage.sum(M, et, range(1, k + 1)))) if k > 1 else M; c, _ = cv2.findContours(ndimage.binary_fill_holes(M).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); P = np.concatenate(c)[:, 0].astype(np.float32)
+    (cx, cy), (a, b), g_ = cv2.minAreaRect(P); r = math.radians(g_); u, v = np.array([math.cos(r), math.sin(r)]), np.array([-math.sin(r), math.cos(r)]); d = P - [cx, cy]; X, Y = d @ u / max(1.0, a), d @ v / max(1.0, b); Q = np.array([P[int(np.argmax(sx * X + sy * Y))] for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))], np.float32)
+    s = Q[np.argsort(Q[:, 1])]; ar, ab = s[:2][np.argsort(s[:2, 0])], s[2:][np.argsort(s[2:, 0])]; Q = np.array([ar[0], ar[1], ab[1], ab[0]], np.float32); return Q, float(M.sum() / max(1.0, abs(cv2.contourArea(Q)))), M
+
+
+def enderezar(im, M, lado=256, dentro=0.045):
+    """(25 dic) un cojín con una bandera, un animal o una frase: el dibujo es uno solo y va entero, no un trozo repetido. Su silueta, puesta recta por sus cuatro puntas → (imagen, alto entre ancho)"""
+    import cv2
+    from scipy import ndimage
+    Q, _, M = esquinas(M); an, al = (np.linalg.norm(Q[1] - Q[0]) + np.linalg.norm(Q[2] - Q[3])) / 2, (np.linalg.norm(Q[3] - Q[0]) + np.linalg.norm(Q[2] - Q[1])) / 2; ij = ndimage.distance_transform_edt(~M, return_distances=False, return_indices=True); z = im[tuple(ij)]; Q = Q + (Q.mean(0) - Q) * 2 * dentro      # un pelo hacia dentro: entre punta y punta el canto se mete
+    H = cv2.getPerspectiveTransform(Q.astype(np.float32), np.array([[0, 0], [lado, 0], [lado, lado], [0, lado]], np.float32)); return cv2.warpPerspective(z, H, (lado, lado), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), float(al / max(1.0, an))
+
+
+def se_ve_entero(M, caja, minimo=0.84):
+    """¿es la silueta de un cojín entero, sin otro que lo tape? De una pieza, llena lo que encierran sus cuatro puntas, no es una tira y no toca el borde de la foto"""
+    from scipy import ndimage
+    et, k = ndimage.label(M)
+    if not k or M.sum() < 100: return False
+    t = ndimage.sum(M, et, range(1, k + 1)); Q, lleno, _ = esquinas(M); a, b = np.linalg.norm(Q[1] - Q[0]), np.linalg.norm(Q[3] - Q[0]); c, d = np.linalg.norm(Q[2] - Q[3]), np.linalg.norm(Q[2] - Q[1]); h, w = M.shape; x0, y0, x1, y1 = caja; ys, xs = np.where(M)
+    if xs.max() - xs.min() < 0.84 * (x1 - x0) or ys.max() - ys.min() < 0.84 * (y1 - y0): return False      # el recuadro es más grande que lo que asoma: algo lo tapa
+    return bool(t.max() > 0.9 * t.sum() and minimo < lleno < 1.30 and min(a, b, c, d) > 0.40 * max(a, b, c, d) and 0.62 < a / max(1, c) < 1.6 and 0.62 < b / max(1, d) < 1.6 and min(x0, y0, w - x1, h - y1) >= 1)
 
 
 def tela(q, notas=None, silueta=None):
@@ -105,12 +140,15 @@ def tela(q, notas=None, silueta=None):
     except Exception: M = np.zeros((h, w), bool)
     C = np.zeros((h, w), bool); C[int(max(0, y0)):int(y1) + 1, int(max(0, x0)):int(x1) + 1] = True; M = M & C; a = (x1 - x0) * (y1 - y0)
     if M.sum() < 0.25 * a or M.sum() < 150: M = np.zeros((h, w), bool); dx, dy = 0.24 * (x1 - x0), 0.24 * (y1 - y0); M[int(y0 + dy):int(y1 - dy) + 1, int(x0 + dx):int(x1 - dx) + 1] = True
+    en_ = CFG.get("cojin_de_frente", True) and se_ve_entero(M, (x0, y0, x1, y1))
+    if en_: Q_ = esquinas(M)[0]; q["alto_ancho"] = float((np.linalg.norm(Q_[3] - Q_[0]) + np.linalg.norm(Q_[2] - Q_[1])) / max(1.0, np.linalg.norm(Q_[1] - Q_[0]) + np.linalg.norm(Q_[2] - Q_[3])))      # (26 dic) uno riñonero no es cuadrado, sea liso o con dibujo
+    if en_ and q.get("plano") is not None: q["postura"] = postura(Q_, q["plano"])
     E = ndimage.binary_erosion(M, iterations=max(1, int(0.03 * min(x1 - x0, y1 - y0)))); E = E if E.sum() > 100 else M; P = im[E].astype(float); s = P.sum(1); P = P[(s >= np.percentile(s, 25)) & (s <= np.percentile(s, 88))]; col = [int(v) for v in np.clip(np.median(P, 0) * q.get("gan", np.ones(3)), 0, 255)]
     if notas is None:
         import plantas
         ys, xs = np.where(M); z = im[ys.min():ys.max() + 1, xs.min():xs.max() + 1]; notas = plantas._notas(ve._siglip(), [Image.fromarray(np.ascontiguousarray(z))], DIBUJO)
-    if notas.get("entero", 0) > max(0.45, notas["dibujo"]) and min(x1 - x0, y1 - y0) >= 28:
-        Z, r = enderezar(im, M); A = np.log(Z.astype(np.float32) + 8); L = ndimage.gaussian_filter(A.mean(-1), 60, mode="nearest"); q["alto_ancho"] = r; return col, Image.fromarray(np.clip((np.exp(A - 0.7 * (L - np.median(L))[..., None]) - 8) * q.get("gan", np.ones(3)), 0, 255).astype(np.uint8)), notas["entero"]
+    if notas.get("entero", 0) > max(0.45, notas["dibujo"]) and min(x1 - x0, y1 - y0) >= 28 and se_ve_entero(M, (x0, y0, x1, y1)) or en_ and notas["dibujo"] >= 0.6 and min(x1 - x0, y1 - y0) >= 44:      # (26 dic) con dibujo y a la vista entero: tal cual es, puesto recto. Un trozo repetido en espejo hacía de un damasco una mancha
+        Z, r = enderezar(im, M); A = np.log(Z.astype(np.float32) + 8); L = ndimage.gaussian_filter(A.mean(-1), 60, mode="nearest"); q["alto_ancho"] = r; return col, Image.fromarray(np.clip((np.exp(A - 0.7 * (L - np.median(L))[..., None]) - 8) * q.get("gan", np.ones(3)), 0, 255).astype(np.uint8)), max(notas.get("entero", 0), notas["dibujo"])
     if notas["dibujo"] < 0.6 or min(x1 - x0, y1 - y0) < 40: return col, None, notas["dibujo"]
     n = max(1, int(min(x1 - x0, y1 - y0) / 90)); f0, f1, c0, c1 = (n * v for v in mayor_rectangulo(E[::n, ::n]))
     if min(f1 - f0, c1 - c0) < 0.3 * min(x1 - x0, y1 - y0): return col, None, notas["dibujo"]
@@ -145,13 +183,18 @@ def seguidos(t, o, cams, grupos=None):
         if not 0.20 < an < 0.85: continue
         k = ve.giro(c); im = np.rot90(c.imagen(), k); H, W = im.shape[:2]; a = q["a"]; m_ = 0.18 * max(q["an"], q["al"]); q_ = [int(max(0, a[0] - m_)), int(max(0, a[1] - m_)), int(min(W, a[2] + m_)), int(min(H, a[3] + m_))]; gan = np.array(getattr(c, "gan", np.ones(3)), float); z_ = np.ascontiguousarray(im[int(a[1] + 0.2 * q["al"]):int(a[3] - 0.2 * q["al"]) + 1, int(a[0] + 0.2 * q["an"]):int(a[2] - 0.2 * q["an"]) + 1]); en = np.ascontiguousarray(im[q_[1]:q_[3], q_[0]:q_[2]]); c.libre()
         if min(z_.shape[:2]) < 6: continue
-        C.append(dict(entero=en, caja=(a[0] - q_[0], a[1] - q_[1], a[2] - q_[0], a[3] - q_[1]), gan=gan, u=float(np.clip(u, -L + 0.12, L - 0.12)), z=z, w=float(np.clip(0.95 * an, 0.30, 0.62)), voto=float(G["voto"]), vista=0, color=[int(v_) for v_ in np.clip(np.median(z_.reshape(-1, 3), 0) * gan, 0, 255)], foto=z_, lado=min(z_.shape[:2]), veces=int(G["veces"])))
+        C.append(dict(entero=en, caja=(a[0] - q_[0], a[1] - q_[1], a[2] - q_[0], a[3] - q_[1]), gan=gan, u=float(np.clip(u, -L + 0.12, L - 0.12)), z=z, w=float(np.clip(0.95 * an, 0.30, 0.62)), voto=float(G["voto"]), vista=0, color=[int(v_) for v_ in np.clip(np.median(z_.reshape(-1, 3), 0) * gan, 0, 255)], foto=z_, lado=min(z_.shape[:2]), veces=int(G["veces"]), fondo=f, plano=al_sofa(c, k, G["X"], ex, ad, c0, q_) if CFG.get("cojin_ladeado", True) else None))
     b_ = []
     for q in sorted(C, key=lambda q: -q["voto"] * min(8, q["veces"])):
         if del_sofa(q["color"], (o.get("colores") or [o["color"]])[0]) and (q["w"] > 0.50 or q["voto"] < 0.80) or q["w"] > 0.56 and q["voto"] < 0.75: continue      # del color del sofá, o tan ancho como una plaza y con pocos votos: es su respaldo
         if any(abs(z["u"] - q["u"]) < (0.55 if max(abs(x - y) for x, y in zip(z["color"], q["color"])) < 45 else 0.22) * min(z["w"], q["w"]) and abs(z["z"] - q["z"]) < 0.22 for z in b_): continue      # el mismo, que en unas fotos llevaba otro recuadro
         b_.append(q)
     return sorted(b_, key=lambda q: q["u"])[:9]
+
+
+def capas(L, F):
+    """(26 dic) el que en las fotos está más hacia delante tapa al otro: «capa» de cada cojín, 0 el que toca el respaldo. F: cuánto está cada uno hacia delante, en metros"""
+    for i in np.argsort(F): L[i]["capa"] = max([L[j]["capa"] + 1 for j in range(len(L)) if "capa" in L[j] and j != i and F[i] - F[j] > 0.02 and abs(L[i]["u"] - L[j]["u"]) < 0.42 * (L[i]["w"] + L[j]["w"])], default=0)
 
 
 def poner(t, objs, cams, X, detectar):
@@ -176,6 +219,9 @@ def poner(t, objs, cams, X, detectar):
                 except Exception as e_: t.log(f"cojín: {e_}")
                 q["color"], q["dibujo"] = d["color"], di
                 if q.get("alto_ancho", 1.0) < 0.80: d["h"] = round(float(np.clip(q["alto_ancho"], 0.45, 1.0) * d["w"]), 3)      # apaisado
+                if q.get("postura"):                                          # (26 dic) con sus cuatro puntas: lo que mide y cómo está de ladeado
+                    an, al, gi = q["postura"]; an, al = ((an * al) ** 0.5,) * 2 if 0.80 < al / an < 1.25 else (an, al); d["w"], d["h"], d["giro"] = round(float(np.clip(an, 0.28, 0.66)), 3), round(float(np.clip(al, 0.22, 0.66)), 3), round(gi, 1)
             if di < 0 and q["lado"] >= 28 and CFG.get("cojin_con_foto", True): d["img"] = f"obj{o['id']}_cojin{k}.jpg"; Image.fromarray(np.ascontiguousarray(q["foto"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", d["img"]), quality=93)
             o["cojines"].append(d)
+        if CFG.get("cojin_ladeado", True) and all("fondo" in q for q in C): capas(o["cojines"], [q["fondo"] for q in C])
         t.log(f"{o.get('nombre')}: {len(C)} cojines de verdad " + ", ".join(f"{q['u']:+.2f} m {q['color']} ({q['voto']:.2f}{'; con dibujo' if q.get('dibujo', 0) > 0.6 else ''})" for q in C))

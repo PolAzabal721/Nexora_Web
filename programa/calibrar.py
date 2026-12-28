@@ -141,6 +141,32 @@ BLANCO_MIN = -0.12                                                            # 
 BLANCO = ("carpinteria", "rodapie", "m_techo")                                # lo que en una casa casi siempre es blanco: dice de qué color es la luz de las fotos
 
 
+def _es_vista(m):
+    """la foto de lo que se ve por una ventana, o por un paso → "ventana", "paso" o None"""
+    return None if not m else "ventana" if m.endswith("_vista") else "paso" if m.startswith("paso_") and m.endswith(("_fondo", "_suelo", "_izq", "_der", "_techo")) else None
+
+
+def _luz_de_la_vista(V, ex, contraste=0.8):
+    """V: [(material, foto, luz dibujada, luz de la foto)] en logaritmos; ex: la exposición de cada foto → {material: por cuánto hay que multiplicar lo que se ve}. (26 dic) por la ventana se veía la calle como otra foto pegada, con la misma luz que la habitación: naranja y oscura. De día, la calle tiene muchísima más luz que dentro, y en las fotos sale casi blanca"""
+    G = {}
+    for m, i, r, p in V: G.setdefault((m if _es_vista(m) == "ventana" else m.rsplit("_", 1)[0]), {}).setdefault(i, []).append((p - ex[i]) / contraste - r)
+    out = {}
+    for m, D in G.items():
+        d = [float(np.median(x)) for x in D.values() if len(x) >= 3]
+        if not d or sum(len(x) for x in D.values()) < 8: continue
+        v = _es_vista(m) == "ventana"; out[m] = float(np.exp(np.clip(np.median(d), *((-0.25, 1.95) if v else (-0.7, 0.8)))))
+    return out
+
+
+def _poner_vista(L):
+    for m in bpy.data.materials:
+        k = m.name if m.name in L else m.name.rsplit("_", 1)[0]
+        if k not in L or not _es_vista(m.name) or not m.node_tree: continue
+        n = m.node_tree.nodes.get("VISTA"); e = next((n_ for n_ in m.node_tree.nodes if n_.type == "EMISSION"), None)
+        if n is not None: n.inputs["Scale"].default_value = L[k]
+        elif e is not None and _es_vista(m.name) == "paso": e.inputs["Strength"].default_value = e.inputs["Strength"].default_value * L[k]
+
+
 def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0.8, prueba=0):
     import time, hashlib
     fi = hashlib.md5(open(os.path.join(T, "escena.json"), "rb").read()).hexdigest(); gu = os.path.join(T, "calibrado.json")
@@ -150,6 +176,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         if d.get("escena") == fi:
             for m, s in d["factores"].items():
                 if m in bpy.data.materials and _calibrable(bpy.data.materials[m]): _factor(bpy.data.materials[m], s)
+            _poner_vista(d.get("vistas") or {})
             print(f"colores ya comparados con las fotos: {len(d['factores'])} materiales"); return d
     ca = os.path.join(T, "camaras.json"); fo = os.path.join(T, "fotos_luz"); fo = fo if os.path.isdir(fo) else os.path.join(T, "fotos")      # (25 dic) contra las fotos ya sin el naranja de las bombillas, si hizo falta quitarlo
     if not (os.path.exists(ca) and os.path.isdir(fo)): print("sin fotos: no se calibran los colores"); return None
@@ -170,25 +197,31 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
     sc.render.engine = "CYCLES"; sc.render.resolution_percentage = 100; sc.cycles.samples = muestras; sc.cycles.use_denoising = True; sc.cycles.max_bounces = 5; sc.render.image_settings.file_format = "OPEN_EXR"
     try: sc.render.image_settings.color_mode = "RGB"
     except Exception: pass
-    F = []; MOV = tuple(f"obj{o['id']}_" for o in E["objetos"] if o.get("movido"))      # (25 dic) las sillas se ordenan alrededor de su mesa: donde está dibujada una, en la foto se ve el suelo o el mantel, y con eso el asiento salía gris y la caoba, granate
+    F = []; VI = []; MOV = tuple(f"obj{o['id']}_" for o in E["objetos"] if o.get("movido"))      # (25 dic) las sillas se ordenan alrededor de su mesa: donde está dibujada una, en la foto se ve el suelo o el mantel, y con eso el asiento salía gris y la caoba, granate
     if prueba: print("  fotos de prueba:", [cand[k]["nombre"] for k in sel[-prueba:]])
     for k in sel:                                                             # una vez: qué hay en cada casilla y de qué color sale en la foto
         c = cand[k]; H, D, N, M = _mirada(c, NX, dg, mall); ny = H.shape[0]; fo_ = _lineal(_pixeles(os.path.join(fo, c["nombre"]))); P = _casillas(fo_, ny, NX); ok = np.zeros((ny, NX), bool)
         for j in range(1, ny - 1):
             for i in range(1, NX - 1): h = H[j, i]; ok[j, i] = bool(h) and not (MOV and h.startswith(MOV)) and N[j, i] > 0.15 and all(q == h for q in (H[j, i + 1], H[j + 1, i], H[j, i - 1], H[j - 1, i])) and 0.0015 < P[j, i].min() and P[j, i].max() < 0.93
         F.append((c, M, H, np.maximum(_casillas(_sin_revelar(fo_), ny, NX), 3e-4), ok))
+        VI.append([(j, i) for j in range(1, ny - 1) for i in range(1, NX - 1) if _es_vista(H[j, i]) and all(q == H[j, i] for q in (H[j, i + 1], H[j + 1, i], H[j, i - 1], H[j - 1, i]))])
     base, gru = {}, {}
     for m in bpy.data.materials:
         if m.users and _calibrable(m): c, k = _color_base(m); base[m.name] = c; gru[m.name] = k
-    gru = _juntar_claves(gru); BL_ = {o["id"]: o["tipo"] for o in E["objetos"] if o.get("sin_tono")}      # (25 dic) lo que se ha visto que es blanco (la ropa de la cama, una mesa) no vuelve a coger el amarillo de la lámpara
+    gru = _juntar_claves(gru)
+    for m in list(gru):                                                       # (26 dic) el ribete de un sofá es de su misma tela: visto en cuatro puntos sueltos se corregía aparte y quedaba una raya clara por todo el sofá
+        q = next((m[:-5] + s_ for s_ in ("", "_tela", "_piel") if m.endswith("_vivo") and m[:-5] + s_ in gru), None)
+        if q: gru[m] = gru[q]
+    BL_ = {o["id"]: o["tipo"] for o in E["objetos"] if o.get("sin_tono")}      # (25 dic) lo que se ha visto que es blanco (la ropa de la cama, una mesa) no vuelve a coger el amarillo de la lámpara
     def _es_blanco(m):
         q = m[3:].split("_")[0] if m.startswith("obj") else ""; tp = BL_.get(int(q)) if q.isdigit() else None
         return m == "radiador" or tp == "cama" and any(k in m for k in ("_colcha", "_sabana", "_almohada")) or tp is not None and tp != "cama"
-    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); EE = []; tinte = np.ones(3)
+    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); EE = []; tinte = np.ones(3); vistas = {}
     for v in range(vueltas + (1 if prueba else 0)):
-        M_, R_, P_, I_ = [], [], [], []
+        M_, R_, P_, I_ = [], [], [], []; VV = []
         for i, (c, M, H, P, ok) in enumerate(F):
             R = _casillas(_dibujar_desde(c, M, ancho, os.path.join(T, f"calibrar{i}.exr")), *H.shape); q = ok & (R.min(-1) > 1e-4); M_ += list(H[q]); R_.append(R[q]); P_.append(P[q]); I_ += [i] * int(q.sum())
+            VV += [(H[j, k], i, math.log(max(1e-4, float(R[j, k] @ lum))), math.log(max(3e-4, float(P[j, k] @ lum)))) for j, k in VI[i]]
         M_, R_, P_, I_ = np.array(M_), np.concatenate(R_), np.concatenate(P_), np.array(I_); usa = np.array([m in base for m in M_]); lr, lp = np.log(R_), np.log(P_)
         if v == 0:                                                            # el tono de la luz de las fotos: lo que tienen de color las cosas blancas (a medias: si se quita entero, la madera sale gris y no se parece a la foto)
             bl = np.array([any(m.startswith(b) for b in BLANCO) for m in M_])
@@ -205,6 +238,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         lp = lp - np.log(tinte); ex = np.zeros(len(F)); a = lp @ lum - contraste * (lr @ lum)
         for i in range(len(F)):
             q = (I_ == i) & usa; ex[i] = np.median(a[q]) if q.sum() > 15 else np.median(a[usa])
+        if E["render"].get("vista_con_su_luz", True): vistas = _luz_de_la_vista(VV, ex, contraste)      # (la de la última vuelta, con los colores ya corregidos)
         r = lp - ex[I_][:, None] - contraste * lr - (1 - contraste) * (lr - (lr @ lum)[:, None]); nf = np.arange(len(F)) < (len(F) - prueba); ap = usa & nf[I_]; med = lambda q: (float(np.median(np.abs(r[q] @ lum))), float(np.median(np.abs(r[q] - (r[q] @ lum)[:, None]).mean(1))))
         EE.append((med(ap), med(usa & ~nf[I_]) if prueba and (usa & ~nf[I_]).any() else None)); print(f"  vuelta {v}: se aparta de las fotos {EE[-1][0][0]:.2f} en claridad y {EE[-1][0][1]:.2f} en color" + (f"; en {prueba} fotos no usadas {EE[-1][1][0]:.2f} y {EE[-1][1][1]:.2f}" if EE[-1][1] else "") + f" ({time.time() - t0:.0f} s)")
         if prueba:
@@ -233,4 +267,5 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f} (baila {ma_:.2f}, {int(q.sum())} puntos); matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda
-    fa = {m: [round(float(v), 4) for v in S[k]] for m, k in gru.items() if k in S}; json.dump(dict(escena=fi, factores=fa), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))
+    if vistas: _poner_vista(vistas); print("  lo que se ve por las ventanas y los pasos: " + ", ".join(f"{m} × {x:.2f}" for m, x in vistas.items()))
+    fa = {m: [round(float(v), 4) for v in S[k]] for m, k in gru.items() if k in S}; json.dump(dict(escena=fi, factores=fa, vistas=vistas), open(gu, "w")); print(f"calibrado: {len(S)} acabados corregidos en {time.time() - t0:.0f} s"); return dict(error=EE, acabados=len(S))

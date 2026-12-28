@@ -84,3 +84,15 @@ def test_lo_aprendido_se_guarda_igual():
     r = np.random.default_rng(0); X = r.normal(size=(600, 8)); y = (X[:, 0] * X[:, 1] + X[:, 2] > 0.2).astype(int); ms = [ar.aprende(X, y, s, 40) for s in range(2)]; j = json.loads(json.dumps(ar.a_json(ms)))
     z = np.mean([m.decision_function(X) for m in ms], 0); p = rv.seguridad(j, X); assert np.abs(p - 1 / (1 + np.exp(-z))).max() < 1e-3
     assert np.abs(rv.seguridad(dict(partes=[j, j]), X) - p).max() < 1e-9
+
+
+def test_la_segunda_vuelta():
+    """(26 dic) la segunda vuelta mira cada caja sabiendo cómo de seguras son las demás; si al revisor le faltan datos (o el modelo guardado es de otra medida), se queda con la primera"""
+    import revisor as rv
+    r = np.random.default_rng(0); n = 6; K = [dict(cx=float(i), cy=0.0, sx=.5, sy=.5, yaw=0.0, z0=0.0, z1=.9 if i % 2 else .45) for i in range(n)]; O = np.eye(n); O[0, 1] = O[1, 0] = .6; G = (r.random((n, 40)) > .5).astype(float)
+    q = dict(gr=["chair", "chair", "table", "sofa", "cabinet", "bed"], O=O, G=G, K=K, F=r.random((n, 4)), L=r.random((n, 3)), D=r.random((n, 2)), S=r.random((n, 1))); p = np.array([.9, .8, .7, .6, .2, .1]); re_ = dict(corte=.3, repetir=.8, pisado=.2)
+    C = rv.contexto(q, p, **re_); assert C.shape == (n, 28) and np.isfinite(C).all() and (C[:, 0] == p).all() and C[1, 4] == 1 and C[0, 4] == 0      # a la segunda silla le gana otra que ocupa lo mismo; a la primera, ninguna
+    a = dict(elegir=dict(corte=.25)); assert rv.con_segunda(a, q, p) == (p, a["elegir"]) or (rv.con_segunda(a, q, p)[0] is p)
+    b = dict(elegir=dict(corte=.25), segunda=dict(rasgos=999, reglas=re_, elegir=re_)); assert rv.con_segunda(b, q, p)[0] is p and rv.con_segunda(b, dict(q, S=None), p)[0] is p
+    m = rv.modelo()
+    if m and m.get("segunda"): assert m["segunda"]["rasgos"] == len(m["rasgos"]) + 28 and len(m["segunda"]["partes"]) == 3

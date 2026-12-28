@@ -175,7 +175,7 @@ def estorban(objs, menos=(), alto=0.12):
     """las cajas de los muebles que tapan de verdad (de una mesa, solo el tablero; las sillas, el asiento y el respaldo son casi todo aire: no cuentan)"""
     S = []
     for o in objs:
-        if any(o is q for q in menos) or o["tipo"] in ("silla", "lampara_techo", "lampara_pie", "alfombra", "cuadro", "puerta", "cortina", "planta", "radiador", "escalera", "otro") or o["caja"]["z1"] < alto: continue
+        if any(o is q for q in menos) or o["tipo"] in ("silla", "lampara_techo", "lampara_pie", "alfombra", "cuadro", "cortina", "planta", "radiador", "escalera", "otro") or o["tipo"] == "puerta" and not o.get("de_paso") or o["caja"]["z1"] < alto: continue      # (26 dic) la hoja de una puerta abierta sí tapa
         for k, b in enumerate(cajas_de(o)):
             if k and o["tipo"] in ("sofa", "sillon"): b = dict(b, z1=min(b["z1"], 0.50))      # la chaise no tiene respaldo
             S.append(dict(b, z0=max(b["z0"], b["z1"] - 0.10)) if o["tipo"] in ("mesa", "mesita") else dict(b, z0=0.0 if b["z0"] < 0.35 else b["z0"]))

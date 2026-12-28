@@ -57,3 +57,55 @@ def poner(t, esc, cams):
         V, m = menudo.que_ve(cams, D, o["caja"], minimo=0.20); d = min((math.hypot(q["x"] - o["caja"]["cx"], q["y"] - o["caja"]["cy"]) for q in L), default=9)
         if m >= 6 and V.get("lamp", 0.0) / m < 0.06 and d > 0.5: objs.remove(o); n[2] += 1; dicho.append(f"fuera la de ({o['caja']['cx']:.2f}, {o['caja']['cy']:.2f}): a la vista en {m} fotos y en ninguna es una lámpara (parece {max(V, key=V.get) if V else 'nada'})")
     t.log(f"lámparas seguidas foto a foto: {n[0]} nuevas, {n[1]} que ya estaban, {n[2]} fuera" + (": " + "; ".join(dicho) if dicho else "")); return n
+
+
+def bajo_mueble(t, esc, cams, fuera):
+    """(26 dic) lo que parecía una lamparita encima de la encimera era el foco de debajo del armario: se pone donde está, pegado al fondo del armario, y del tono con que ilumina (casi blanco, amarillo o azulado). fuera: las lámparas quitadas, con lo que parecen → cuántos"""
+    import comprobar
+    L = esc.setdefault("luces_mueble", [])
+    for o in fuera:
+        if o.get("parece") not in comprobar.BAJO_MUEBLE: continue
+        b = o["caja"]; me = None
+        for q in esc["objetos"]:
+            a = q["caja"]
+            if q["tipo"] not in ("armario", "mueble_bajo", "estanteria") or not 1.15 < a["z0"] < 1.80 or not b["z0"] - 0.1 < a["z0"] < b["z1"] + 0.35: continue
+            c, s = math.cos(a["yaw"]), math.sin(a["yaw"]); d = np.array([b["cx"] - a["cx"], b["cy"] - a["cy"]]); x, y = d @ [c, s], d @ [-s, c]; ex, ey = max(0.02, a["sx"] / 2 - 0.06), max(0.02, a["sy"] / 2 - 0.06); x_, y_ = float(np.clip(x, -ex, ex)), float(np.clip(y, -ey, ey)); r = math.hypot(x - x_, y - y_)
+            if r < 0.40 and (me is None or r < me[0]): me = (r, q["id"], a["cx"] + c * x_ - s * y_, a["cy"] + s * x_ + c * y_, a["z0"])
+        if me is None or any(math.hypot(z["x"] - me[2], z["y"] - me[3]) < 0.25 for z in L): continue
+        T = []
+        for im in comprobar.fotos(cams, dict(b), 0.10, 4):                    # el tono, en lo más claro que no está quemado
+            p = np.asarray(im, float).reshape(-1, 3); p = p[p.max(1) < 252]; l = p.sum(1)
+            if len(p) < 50: continue
+            k = l >= np.percentile(l, 96); T.append(np.median(p[k], 0) / max(1.0, np.median(p[k])))
+        c = np.median(T, 0) if T else np.array([1.0, 0.95, 0.88]); c = np.clip(c / c.max(), 0.55, 1.0); L.append(dict(x=round(float(me[2]), 3), y=round(float(me[3]), 3), z=round(float(me[4]), 3), mueble=me[1], color=[round(float(v), 3) for v in c])); t.log(f"foco debajo del mueble {me[1]}: a {me[4]:.2f} m, tono {np.round(c, 2).tolist()}")
+    return len(L)
+
+
+LUZ = {"si": ["a lamp casting a warm glow on the wall behind it", "a glowing lamp"], "no": ["a lamp in daylight, not lit", "an unlit lamp"], "otro": ["a plain ceiling", "a plain wall", "a picture frame"]}      # en 33 lámparas de 9 casas (9 encendidas): las apagadas, de 0,49 para abajo; siete de las nueve encendidas, de 0,58 para arriba
+
+
+def encendida(F, notas):
+    """F: recortes de una lámpara, tal cual los hizo el móvil → (probabilidad de que esté encendida, en su mejor mitad de fotos; qué parte de su centro sale quemada)"""
+    q = []
+    for f in F:
+        a = np.asarray(f.convert("RGB")).astype(np.float32); h, w = a.shape[:2]; c = a[int(0.22 * h):int(0.78 * h), int(0.22 * w):int(0.78 * w)]; q.append(float((c.min(2) > 236).mean()))
+    p = np.sort(np.asarray(notas(F, LUZ), float)[:, 0])[::-1]; return float(p[:max(1, (len(p) + 1) // 2)].mean()), float(np.median(q))
+
+
+def encender(t, objs, cams, notas=None, fotos=None):
+    """(26 dic) todas las lámparas se dibujaban encendidas, también las de una casa grabada de día: pantallas que brillan donde no brillan, y una mancha blanca de bombilla en la mesa barnizada. → o["encendida"] en las que se ven → cuántas están apagadas"""
+    n = 0; L = [o for o in objs if o["tipo"] in ("lampara_techo", "lampara_pie")]
+    if not L: return 0
+    if notas is None:
+        import plantas, verificador
+        M = verificador._siglip(); notas = lambda F, D: plantas._por_foto(M, F, D)
+    if fotos is None:
+        import comprobar
+        fotos = lambda o: comprobar.fotos(cams, o["caja"], 0.12, 4)
+    dice = []
+    for o in L:
+        F = fotos(o)
+        if not F: continue
+        p, q = encendida(F, notas); s = p + 1.2 * min(0.35, q); o["encendida"] = bool(s > 0.505); n += not o["encendida"]; dice.append(f"{o.get('nombre')} {'encendida' if o['encendida'] else 'apagada'} ({p:.2f}, quemado {q:.0%})")
+    if dice: t.log("lámparas: " + "; ".join(dice))
+    return n

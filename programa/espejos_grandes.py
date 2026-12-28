@@ -105,6 +105,11 @@ def afinar(X, C, q, cams, H):
     e = (U > u0) & (U < u1); z0, z1 = np.percentile(Z[e], 1.0), np.percentile(Z[e], 99.0); return dict(q, u0=float(u0), u1=float(u1), z0=float(z0), z1=float(z1), miradas=int(e.sum()))
 
 
+def es_grande(an, al):
+    """(26 dic) una puerta de armario o un espejo de pie, no uno de encima de la chimenea: en un salón, un «espejo» de 40 × 56 cm en mitad de la habitación se llevó la sexta parte de la nube, con la tele, su mueble y una mesita (48458202: 59,6). Los dos de verdad vistos hasta ahora, 3,95 × 1,78 y 1,90 × 1,57"""
+    return an >= 0.4 and al >= 0.85 and an * al >= 0.6
+
+
 def quitar(t, X, C, H, cams):
     """→ (qué puntos son de verdad, los espejos). Lo que está detrás de un espejo y se mira a través de él no existe"""
     vale = np.ones(len(X), bool); E = []
@@ -114,7 +119,9 @@ def quitar(t, X, C, H, cams):
         p, n = en_fotos(cams, q, H)
         if n < 2 or p < 0.80: continue
         r = afinar(X[vale], C[vale], q, cams, H)
-        if r is None or r["u1"] - r["u0"] < 0.4 or r["z1"] - r["z0"] < 0.4: continue
+        if r is None or not es_grande(r["u1"] - r["u0"], r["z1"] - r["z0"]):
+            if r: t.log(f"espejo en el plano {'xy'[r['eje']]} = {r['d']:.2f}: se queda en {r['u1'] - r['u0']:.2f} × {r['z1'] - r['z0']:.2f} m, no es de cuerpo entero: no se quita nada")
+            continue
         a = r["eje"]; de = (X[:, a] - r["d"]) * r["lado"]; k = np.flatnonzero(vale & (de < -0.12)); V, i = _voxeles(X[k], 0.12); U, Z, I = _cruces(cams, V, r); m = (U > r["u0"] - 0.08) & (U < r["u1"] + 0.08) & (Z > r["z0"] - 0.10) & (Z < r["z1"] + 0.10); si, to = np.bincount(I, m, minlength=len(V)), np.bincount(I, minlength=len(V))
         f = np.where(to > 0, si / np.maximum(1, to), 0.0); fuera = f[i] > 0.5; vale[k[fuera]] = False; r["foto"] = round(p, 2); r["quitados"] = int(fuera.sum()); E.append({c_: (round(v_, 3) if isinstance(v_, float) else v_) for c_, v_ in r.items()})
         t.log(f"espejo de {r['u1'] - r['u0']:.2f} × {r['z1'] - r['z0']:.2f} m en el plano {'xy'[a]} = {r['d']:.2f} (de {r['u0']:.2f} a {r['u1']:.2f}; {p:.2f} en {n} fotos): lo que se ve dentro no existe, fuera {fuera.sum()} puntos de {len(X)}")

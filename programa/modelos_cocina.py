@@ -9,7 +9,7 @@ def _tronco(n, a, b, m, bev=0.0):
 def campana_pro(o, ex, ey, z0, z1):
     """o["campana"]: piramide (la de acero de siempre, con su chimenea), cristal (visera de vidrio curvo), inclinada (panel de vidrio negro), caja (recta) o visera (fina, debajo de un armario)"""
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); q = o.get("campana", "piramide"); c = o.get("color") or [180, 180, 180]; H_ = z1 - z0
-    ACE = mat("acero_campana", (178, 179, 180), metal=1.0, rough=0.30); NEG = mat("negro_campana", (20, 20, 22), rough=0.35, coat=0.3); BL = mat("blanco_campana", (236, 236, 233), rough=0.35, coat=0.3); CU = NEG if max(c[:3]) < 70 else BL if min(c[:3]) > 215 else ACE
+    ACE = mat("acero_campana", (178, 179, 180), metal=1.0, rough=0.30); NEG = mat("negro_campana", (20, 20, 22), rough=0.35, coat=0.3); BL = mat("blanco_campana", (236, 236, 233), rough=0.35, coat=0.3); CU = dict(acero=ACE, blanco=BL, negro=NEG).get(o.get("acabado_campana")) or (NEG if max(c[:3]) < 70 else BL if min(c[:3]) > 215 else ACE)
     FI = mat("filtro_campana", (128, 129, 131), metal=1.0, rough=0.42); P = []; wc, fc = min(0.13, 0.4 * W), min(0.12, 0.45 * F); yb = F
     def filtros(z, x0, x1, y0, y1):                                           # rejillas de aluminio y dos bombillas por debajo
         n_ = 2 if x1 - x0 < 0.75 else 3; an = (x1 - x0) / n_
@@ -58,3 +58,20 @@ def placa_gas(n, q, z):
     M_ = [((x0 + x1) / 2 + (k - (len(Q) - 1) / 2) * 0.062, y0 + 0.045) for k in range(len(Q))] if cinco else [(x1 - 0.045, y0 + 0.10 + k * 0.075) for k in range(len(Q))]
     for x, y in M_: P.append(torno(n + "_mando", [(0, 0), (0.019, 0), (0.018, 0.016), (0.012, 0.022), (0, 0.022)], CR if q.get("clase") != "gas_negra" else HI, c=(x, y, z + 0.006), seg=28))
     return P
+
+
+def foco_bajo_mueble(n, q):
+    """(26 dic) el foco redondo pegado debajo de un armario alto: alumbra la encimera y deja su mancha de luz en la pared. q: dict(x, y, z, color)"""
+    c = tuple(q["color"]); z = q["z"]; AR = mat("aro_foco_mueble", (196, 197, 198), metal=1.0, rough=0.3); LE = mat(n + "_led", [int(255 * v) for v in c], emit=9.0, rough=0.5)
+    P = [torno(n + "_aro", [(0.026, 0), (0.034, 0), (0.034, -0.007), (0.026, -0.009), (0.026, 0)], AR, c=(q["x"], q["y"], z), seg=40), torno(n + "_vidrio", [(0.026, -0.005), (0.001, -0.005)], LE, c=(q["x"], q["y"], z), seg=32)]
+    l = bpy.data.lights.new(n + "_luz", "SPOT"); l.energy = 9.0; l.color = c; l.spot_size = math.radians(150); l.spot_blend = 0.9; l.shadow_soft_size = 0.025; o = link(bpy.data.objects.new(n + "_luz", l)); o.location = (q["x"], q["y"], z - 0.014); return P
+
+
+def salpicadero(n, q):
+    """(26 dic) la plancha de detrás de la placa: acero cepillado de pie, o cristal de color. Marco de pared: x a lo largo, −y hacia la habitación"""
+    if q["que"] == "cristal": m = mat(n, alb(q.get("color") or [205, 208, 206]), rough=0.05, coat=1.0)
+    else:
+        m = mat(n, (176, 177, 178), metal=1.0, rough=0.34); nt = m.node_tree; b = next(x for x in nt.nodes if x.type == "BSDF_PRINCIPLED")      # el cepillado: rayitas finas de pie, que estiran los reflejos a lo alto
+        if "Anisotropic" in b.inputs: b.inputs["Anisotropic"].default_value = 0.75
+        tc, mp, no, ra = (nt.nodes.new(x) for x in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange")); mp.inputs["Scale"].default_value = (900.0, 1.0, 1.1); no.inputs["Scale"].default_value = 1.0; no.inputs["Detail"].default_value = 3.0; nt.links.new(tc.outputs["Object"], mp.inputs[0]); nt.links.new(mp.outputs[0], no.inputs["Vector"]); ra.inputs["To Min"].default_value = 0.29; ra.inputs["To Max"].default_value = 0.37; nt.links.new(no.outputs[0], ra.inputs["Value"]); nt.links.new(ra.outputs[0], b.inputs["Roughness"])
+    return [caja(n, q["u0"], q["u1"], -0.006, 0.0, q["z0"], q["z1"], m, bev=0.0015)]

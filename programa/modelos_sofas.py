@@ -138,10 +138,7 @@ def sofa_estilo(o, ex, ey, z0, z1):
         P += [cil(nm + "_rollo", (-ex + 0.03, Y(0.09, 0.09)[0], z1 - 0.07), (ex - 0.03, Y(0.09, 0.09)[0], z1 - 0.07), 0.085, TELA, seg=40)]
     xa, xb, prof_r = -ex, ex, 0.27; rnd = random.Random(o["id"]); Q = o.get("cojines")
     if Q is None: Q = [dict(u=u_, w=0.42, color=cols[1 + i % max(1, len(cols) - 1)] if len(cols) > 1 else cols[0]) for i, u_ in enumerate((-ex + ab + 0.24, ex - ab - 0.24) if L > 1.5 else (0.0,))] if len(cols) > 1 or es != "mullido" else []
-    for k, q in enumerate(Q):
-        w = q["w"]; im_ = q.get("img"); m = mat(f"{nm}_cojin_real{k}", q["color"], img=im_, uv=True, rough=0.95, sheen=0.4) if im_ else mat(f"{nm}_cojin_real{k}", q["color"], rough=0.95, sheen=0.7, pbr="tela_cojin", pbr_color=True, pbr_tile=0.25, pbr_normal=0.8)
-        x = max(xa + ab + w / 2 - 0.03, min(xb - ab - w / 2 + 0.03, q["u"])); yc = Y(prof_r + 0.07 + 0.05 * (k % 2), prof_r + 0.21 + 0.05 * (k % 2)); g = rnd.uniform(-7, 7); h_ = q.get("h", w); a = almohada(f"{nm}_cojin{k}", w, h_, 0.15, m, semilla=o["id"] * 13 + k); inc = rnd.uniform(14, 22)
-        a.rotation_euler = (math.radians(90 - inc * sgn), math.radians(g * 0.4), math.radians(g)); a.location = (x, sum(yc) / 2, za + ab_ * 0.4 + 0.46 * h_); P.append(a)
+    P += cojines_apoyados(nm, o, Q, xa + ab, xb - ab, Y, prof_r + 0.14, za + ab_ * 0.4, sgn, rnd, (14, 22))
     MA = mat("metal_pata", (188, 188, 190), metal=1.0, rough=0.3) if pt == "metal" else acabado(nm + "_patas", d["color_patas"]) if d.get("color_patas") else mat("pata_sofa", (62, 42, 29), rough=0.38, coat=0.25)
     if pt != "suelo" and es != "madera": P += patas_sofa(nm, o, ex, ey, z0, zb, pt, MA)
     return P

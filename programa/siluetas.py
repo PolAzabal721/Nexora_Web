@@ -4,6 +4,7 @@ import math
 import numpy as np
 from PIL import Image
 import verificador as ve
+from comun import CFG
 
 # lo que puede ser → (tipo de cosas.py, forma o clase que se dibuja, de qué está hecho) y cómo se dice
 ES = {
@@ -145,7 +146,7 @@ def formas(t, cams, C, n=2):
     I, B, de = [], [], []
     for k, q in enumerate(C):
         g_ = q.get("_g")
-        if g_ is None or q["tipo"] not in TORNO | BULTO: continue
+        if g_ is None or q["tipo"] not in TORNO | BULTO | ({"reloj"} if CFG.get("reloj_de_sobremesa", True) else set()): continue
         L = []
         for x in g_["L"]:
             if x["corte"] or min(x["an"], x["al"]) < 16: continue
@@ -158,6 +159,8 @@ def formas(t, cams, C, n=2):
         q = C[k]; ar = (a[2] - a[0]) * (a[3] - a[1]); M = limpia(M); xs = np.where(M.any(0))[0]; ys = np.where(M.any(1))[0]
         if not len(xs) or not 0.28 < M.sum() / ar < 1.15 or (xs[-1] - xs[0]) < 0.6 * (a[2] - a[0]) or (ys[-1] - ys[0]) < 0.6 * (a[3] - a[1]): continue
         ga = np.array(getattr(cams[x["foto"]], "gan", np.ones(3)), float); im = np.clip(im * ga, 0, 255).astype(np.uint8)
+        if q["tipo"] == "reloj":                                              # (26 dic) redondo o de caja: uno de madera, de repisa, salía como una rueda con dos agujas
+            R.setdefault(k, []).append((x["valor"] * (1.05 - abs(se)) * min(1.0, min(M.any(0).sum(), M.any(1).sum()) / 40), None, None, im, M)); continue
         if q["tipo"] in TORNO:
             p = perfil(M, max(0.0, se))
             if p is None: continue
@@ -165,6 +168,10 @@ def formas(t, cams, C, n=2):
         else: R.setdefault(k, []).append((x["valor"] * (1.05 - abs(se)), None, None, im, M))
     for k, L in R.items():
         q = C[k]; v, p, f, im, M = max(L, key=lambda z: z[0])
+        if q["tipo"] == "reloj":
+            ys, xs = np.where(M); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1; ll = float(M[y0:y1, x0:x1].mean()); r_ = (x1 - x0) / max(1, y1 - y0)
+            if min(y1 - y0, x1 - x0) >= 26 and (ll > 0.86 or not 0.8 < r_ < 1.25): q["forma"] = "sobremesa"; q["foto"] = _relleno(im, M)[y0:y1, x0:x1]; q["lado"] = max(q.get("lado", 0), 34); nh += 1      # un círculo llena el 78 % de su recuadro
+            continue
         if p is not None:
             P = p[0]; lado = min(M.any(0).sum(), M.any(1).sum())
             if len(L) > 1:

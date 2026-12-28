@@ -19,3 +19,8 @@ def test_las_hojas_van_donde_se_ven_y_con_su_perfil():
 
 def test_si_las_hojas_no_cuadran_se_reparte_como_antes():
     I, W, H = _armario(); assert frentes.hojas_de_espejo(I, [(0.05, 0.25, 0.05, 0.95), (0.30, 0.99, 0.05, 0.95)], W, H) is None and frentes.hojas_de_espejo(I, [(0.30, 0.62, 0.05, 0.95), (0.62, 0.95, 0.05, 0.95)], W, H) is None
+
+
+def test_un_espejo_de_chimenea_no_se_lleva_media_casa():
+    import espejos_grandes as eg
+    assert not eg.es_grande(0.40, 0.56) and not eg.es_grande(0.90, 0.60) and eg.es_grande(1.90, 1.57) and eg.es_grande(0.55, 1.50)

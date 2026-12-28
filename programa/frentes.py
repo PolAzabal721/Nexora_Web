@@ -475,3 +475,86 @@ def tiradores_a_juego(o, q):
     a, b = o.get("_tir_vistos") or 0, q.get("_tir_vistos") or 0
     if min(a, b) >= 3: return False
     o["tirador"] = q["tirador"] = (o if a > b else q)["tirador"] if a != b else "pomo"; return True
+
+
+def al_reves(p, u0, u1):
+    """la misma hoja, vista en un espejo, puesta de u0 a u1"""
+    q = {k: (list(v) if isinstance(v, list) else v) for k, v in p.items() if k not in ("pareja", "_t")}; q.update(u0=float(u0), u1=float(u1)); c = p.get("cristal")
+    if c: q["cristal"] = (c[1], c[0], c[2], c[3])
+    if q.get("tiradores"): q["tiradores"] = [[round(1 - k[0], 3), *k[1:]] for k in q["tiradores"]]
+    if q.get("bisagra"): q["bisagra"] = "d" if q["bisagra"] == "i" else "i"
+    return q
+
+
+def _sin_cubrir(P, W, H, junto=0.03):
+    """los rectángulos del frente donde no hay ninguna hoja, dentro de lo que ocupan todas (los lados pueden ser su marco)"""
+    F = [p for p in P if p["tipo"] != "hueco"] or P; lim = {k: f(p[k] for p in F) for k, f in (("u0", min), ("u1", max), ("v0", min), ("v1", max))}
+    def cortes(a, b, L):
+        S = sorted({min(lim[b], max(lim[a], float(p[k]))) for p in P for k in (a, b)}); R = [S[0]]
+        for s in S[1:]:
+            if (s - R[-1]) * L > junto: R.append(s)
+        R[-1] = max(R[-1], S[-1]); return R
+    U, V = cortes("u0", "u1", W), cortes("v0", "v1", H); n, m = len(U) - 1, len(V) - 1; T = np.zeros((m, n), bool); L = []
+    for i in range(m):
+        for j in range(n): a, b, c, d = U[j], U[j + 1], V[i], V[i + 1]; T[i, j] = sum(max(0, min(p["u1"], b) - max(p["u0"], a)) * max(0, min(p["v1"], d) - max(p["v0"], c)) for p in P) < 0.4 * (b - a) * (d - c)
+    while T.any():
+        me = None
+        for i in range(m):
+            for j in range(n):
+                if not T[i, j]: continue
+                for k in range(i + 1, m + 1):
+                    for l in range(j + 1, n + 1):
+                        if T[i:k, j:l].all():
+                            s = (U[l] - U[j]) * W * (V[k] - V[i]) * H
+                            if me is None or s > me[0]: me = (s, i, k, j, l)
+        _, i, k, j, l = me; T[i:k, j:l] = False; L.append((U[j], U[l], V[i], V[k]))
+    return L
+
+
+def sin_agujeros(P, W, H, img=None, ocupado=()):
+    """(26 dic) un trozo de frente sin hoja, entre las demás, se dibujaba como un agujero negro: a una cómoda le faltaba un cajón y a un armario media puerta. Por este orden: la pareja de la que hay al otro lado o justo al lado, lo que le falta a la de encima (o debajo) para llegar adonde llegan sus vecinas, o una lisa como las demás. Si en la foto se ve de verdad un hueco con cosas, un hueco. ocupado: trozos (u0, u1, v0, v1) donde hay un aparato → los paneles y cuántos se han puesto"""
+    F = [p for p in P if p["tipo"] in ("puerta", "cajon", "cristal")]; P = list(P); n = 0
+    if len(F) < 2: return P, 0
+    base = np.median([p["color"] for p in F if p.get("color")] or [[128] * 3], 0); ce = lambda a, b, L, m=0.045: abs(a - b) * L < m; hay = any(p.get("tiradores") for p in F)
+    def lisa(a, b, c, d):
+        ej = max((p for p in F if p.get("color")), key=lambda p: (p["u1"] - p["u0"]) * (p["v1"] - p["v0"])); an, al = (b - a) * W, (d - c) * H; q = {k: ej[k] for k in ("madera", "veta", "cuarteron") if k in ej}; q.update(u0=a, u1=b, v0=c, v1=d, tipo="cajon" if an > 1.3 * al and al < 0.45 else "puerta", color=[int(x) for x in base], visto=0.0)
+        if not hay: q["tirador"] = False
+        return q
+    for a, b, c, d in _sin_cubrir(P, W, H):
+        if (b - a) * W < 0.10 or (d - c) * H < 0.08 or sum(max(0, min(b, o[1]) - max(a, o[0])) * max(0, min(d, o[3]) - max(c, o[2])) for o in ocupado) > 0.25 * (b - a) * (d - c): continue
+        if img is not None:                                                 # se ve oscuro y con cosas: es un hueco de verdad
+            h, w = img.shape[:2]; q = img[int((1 - d) * h):int((1 - c) * h) + 1, int(a * w):int(b * w) + 1].reshape(-1, 3).astype(float)
+            if len(q) > 50:
+                me = np.median(q, 0); lu = me.mean() / max(1.0, base.mean())
+                if lu < 0.62 and np.abs(q - me).max(1).mean() > 16: P.append(dict(u0=a, u1=b, v0=c, v1=d, tipo="hueco", lleno=True, visto=1.0, color=[int(x) for x in me])); n += 1; continue
+        la = [p for p in F if (ce(p["u1"], a, W) or ce(p["u0"], b, W)) and min(p["v1"], d) - max(p["v0"], c) > 0.3 * min(p["v1"] - p["v0"], d - c)]      # las de los lados
+        C = sorted({c, d, *(v for p in la for v in (p["v0"], p["v1"]) if (v - c) * H > 0.08 and (d - v) * H > 0.08)}); C = [v for i, v in enumerate(C) if i == 0 or (v - C[i - 1]) * H > 0.05 or v == d]
+        for e, f in zip(C, C[1:]):
+            k0, k1 = min(p["u0"] for p in F), max(p["u1"] for p in F); ig = [p for p in F if ce(p["v0"], e, H) and ce(p["v1"], f, H) and ce(p["u1"] - p["u0"], b - a, W, 0.08)]; es = [p for p in ig if ce(k0 + k1 - p["u1"], a, W, 0.07) or ce(p["u1"], a, W) or ce(p["u0"], b, W)]
+            if es: P.append(al_reves(es[0], a, b)); P[-1].update(v0=e, v1=f, tapado=True); F.append(P[-1]); n += 1; continue
+            ar = [p for p in F if ce(p["u0"], a, W) and ce(p["u1"], b, W) and ce(p["v0"], f, H)]; ab = [p for p in F if ce(p["u0"], a, W) and ce(p["u1"], b, W) and ce(p["v1"], e, H)]; hecho = False
+            for p, x in ((q, "v0") for q in ar): hecho = hecho or _alarga(p, x, e, p["v1"], la, H)
+            for p, x in ((q, "v1") for q in ab): hecho = hecho or _alarga(p, x, f, p["v0"], la, H)
+            if not hecho: P.append(dict(lisa(a, b, e, f), tapado=True)); F.append(P[-1])
+            n += 1
+    return P, n
+
+
+def _alarga(p, lado, v, otro, la, H):
+    """la hoja p llega hasta v si la de al lado es de una pieza y va de «otro» a v; sus tiradores se quedan donde estaban"""
+    if not any(q["tipo"] == p["tipo"] and abs(min(q["v0"], q["v1"]) - min(v, otro)) * H < 0.07 and abs(max(q["v0"], q["v1"]) - max(v, otro)) * H < 0.07 for q in la): return False
+    v0, v1 = p["v0"], p["v1"]; p[lado] = float(v); al = p["v1"] - p["v0"]
+    if p.get("tiradores"): p["tiradores"] = [[k[0], round((v0 + k[1] * (v1 - v0) - p["v0"]) / al, 3), *k[2:]] for k in p["tiradores"]]
+    return True
+
+
+def aparatos_en(o, objs, fr, W, H):
+    """los trozos del frente donde hay un aparato (horno, lavavajillas…) → [(u0, u1, v0, v1)]"""
+    b = o["caja"]; c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); R = []
+    for q in objs:
+        if q is o or q["tipo"] != "electrodomestico": continue
+        k = q["caja"]; dx, dy = k["cx"] - b["cx"], k["cy"] - b["cy"]; x, y = c * dx + s * dy, -s * dx + c * dy; g = k["yaw"] - b["yaw"]; ex, ey = [abs(np.cos(g)) * k[p] / 2 + abs(np.sin(g)) * k[r] / 2 for p, r in (("sx", "sy"), ("sy", "sx"))]
+        a, e, B, E = (x, ex, b["sx"], y) if fr[0] == "y" else (y, ey, b["sy"], x)
+        if abs(E) - (ey if fr[0] == "y" else ex) > (b["sy"] if fr[0] == "y" else b["sx"]) / 2 + 0.05: continue
+        u = sorted((0.5 + (a - e) / B, 0.5 + (a + e) / B)); u = u if fr in ("y0", "x1") else [1 - u[1], 1 - u[0]]; R.append((u[0], u[1], (k["z0"] - b["z0"]) / H, (k["z1"] - b["z0"]) / H))
+    return R

@@ -1,6 +1,7 @@
 """(24 dic) Cómo es cada puerta: lisa, de plafones, con cristales arriba o toda de cristal; de qué lado y de qué clase es la manilla; y su color, sin contar los cristales."""
 import numpy as np
 from PIL import Image
+from comun import CFG
 
 ESTILOS = {"lisa": ["a plain flat interior door", "a flush wooden door"], "plafones": ["an interior door with raised panels", "a white six panel door"], "media": ["a door with frosted glass panes in its upper half", "an interior door with glass panels"], "cristalera": ["a full length glass door", "a glass patio door"], "lamas": ["a louvered wooden door with horizontal slats", "a slatted shutter door"]}
 
@@ -44,6 +45,29 @@ def color(im, vista, est):
     if len(q) < 200: return None
     k = np.round(q / 18).astype(int); u, n = np.unique(k, axis=0, return_counts=True); z = np.abs(k - u[n.argmax()]).max(1) <= 1; c = np.median(q[z], 0)
     return [235, 233, 228] if c.min() > 116 and c.max() - c.min() < 0.27 * c.max() else [int(v) for v in c]      # casi todas las claras y sin color son blancas: la foto las coge en sombra
+
+
+PINTURA = {"blanca": ["a white painted door", "a white interior door"], "crema": ["a cream painted door"], "madera": ["a varnished wooden door", "an oak door", "a pine door"], "gris": ["a grey painted door"], "negra": ["a black door"], "color": ["a blue painted door", "a green painted door", "a red painted door"]}
+CERCO = {"blanco": ["a white painted door frame", "a door opening with white painted trim"], "madera": ["a varnished wooden door frame", "a natural wood door casing"], "oscuro": ["a dark painted door frame", "a black door frame"], "sin": ["an opening in a wall without a door frame", "a plain wall corner"]}
+
+
+def pintura(im, c=None, notas=None):
+    """(26 dic) una puerta blanca con la luz de la bombilla sale beige, y a oscuras, marrón: seis de veintiuna. Mirándola, las blancas suman 0,71 o más entre blanca y crema, y las de madera, las negras y las grises, 0,14 o menos → [r, g, b] si es blanca (o crema), o c"""
+    if notas is None:
+        import plantas, verificador
+        notas = plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im)).convert("RGB")], PINTURA)
+    if notas["blanca"] + notas["crema"] < 0.55: return c
+    return [236, 231, 217] if notas["crema"] > 0.62 and c is not None and c[0] - c[2] > 0.12 * c[0] else [235, 233, 228]
+
+
+def cerco(im, c=None, notas=None):
+    """(26 dic) el cerco de un paso, en la pared enderezada con un palmo por cada lado: la tira de al lado del hueco era a menudo la pared en sombra, y un cerco blanco salía de madera gris (en siete de treinta y cinco). → (color, si de verdad lleva cerco)"""
+    if notas is None:
+        import plantas, verificador
+        notas = plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im)).convert("RGB")], CERCO)
+    if notas["sin"] >= 0.7: return c, False
+    claro = c is not None and min(c) > 200
+    return (c if claro else [238, 237, 233]) if notas["madera"] + notas["oscuro"] < 0.25 and notas["blanco"] > notas["madera"] + notas["oscuro"] else c, True
 
 
 QUE_ES = {"puerta": ["a closed interior door", "a white panel door", "a closed wooden door with a handle", "an interior door with glass panes"], "abierta": ["an open doorway with a view into another room", "a kitchen seen through an open doorway", "a hallway seen through a door frame"], "pared": ["a plain empty wall", "a corner of a wall with a baseboard"], "armario": ["a wardrobe door", "kitchen cabinets"]}
@@ -125,7 +149,12 @@ def plafones(im, vista, px, techo=None):
     while k is not None: j = pt[k]; F.append(((j + .5) / 100, (k + .5) / 100)); G += [(k, os_[k]), (j, cl[j])]; k = pb[j]
     F = F[::-1]
     if np.mean([v > lam for _, v in G]) < 0.7: return []                      # faltan rayas: no son plafones
-    dos = float(np.mean([min(1.0, np.abs(C_[max(0, fi(k) - 2):fi(k) + 3]).max() / v) for k, v in G if v > lam])) < 0.65; Dx = np.gradient(ndimage.gaussian_filter(A, px * .004), axis=1) * px / 100; Dx[~vista] = 0; V = np.zeros(w)
+    Dx = np.gradient(ndimage.gaussian_filter(A, px * .004), axis=1) * px / 100; Dx[~vista] = 0; V = np.zeros(w)
+    if len(F) > 2:                                                            # (26 dic) entre dos plafones, el listón también queda entre una raya clara y una oscura: pero no tiene lados. Una de tres filas salía de cinco
+        def lado(z0, z1): v = np.abs(Dx[max(0, h - q(z1 - .015)):max(1, h - q(z0 + .015))].mean(0)); a_ = max(float(np.sqrt(v[q(x0):q(x1)].max() * v[max(0, w - q(x1)):w - q(x0)].max())) for x0, x1 in ((.06, .19),)); return a_ / max(1e-5, float(np.median(v[q(.2):w - q(.2)])))
+        l_ = [lado(*f) for f in F]; F2 = [f for f, x in zip(F, l_) if x > 0.42 * max(l_)]
+        if 2 <= len(F2) < len(F): F = F2; G = [g_ for g_ in G if any(abs((g_[0] + .5) / 100 - z) < 1e-6 for f in F for z in f)]
+    dos = float(np.mean([min(1.0, np.abs(C_[max(0, fi(k) - 2):fi(k) + 3]).max() / v) for k, v in G if v > lam])) < 0.65
     for z0, z1 in F: V += np.abs(Dx[max(0, h - q(z1) + 4):max(1, h - q(z0) - 4)].mean(0)) * (z1 - z0)
     def raya(a, b, de): x = V[q(a):q(b)]; return (q(a) + int(x.argmax())) / px if len(x) and x.max() > 3 * np.median(V) and x.max() > .004 * sum(b_ - a_ for a_, b_ in F) else de
     a, d = raya(.05, .17, .11), raya(W - .17, W - .05, W - .11); n = (a + W - d) / 2; a, d = n, W - n; b, c = raya(W / 2 - .09, W / 2 - .02, W / 2 - .05), raya(W / 2 + .02, W / 2 + .09, W / 2 + .05); g_ = (c - b) / 2
@@ -147,3 +176,97 @@ def cantos(im, vista, px, m, W, H):
     d0, d1 = me[1:] if me and me[0] > .02 else (0.0, 0.0); c = slice(max(0, int((m + d0 + .03) * px)), int((m + W + d1 - .03) * px)); T = np.abs(np.gradient(ndimage.gaussian_filter(A, (px * .004, px * .02, 0)), axis=0)).max(-1); T[~vista] = 0; t = ndimage.maximum_filter1d(np.percentile(T[:, c], 25, axis=1), 3); f0 = 3 * float(np.median(t[r])); K = [(float(t[i]), (h - i) / px - H) for i in range(2, h - 2) if 1.68 < (h - i) / px < 2.35 and t[i] > max(f0, .012) and t[i] >= t[max(0, i - 5):i + 6].max()]
     dz = min(z for s, z in K if s >= .35 * max(K)[0]) if K else 0.0          # la más baja de las que se ven bien: por encima vienen las del marco
     return round(float(d0), 3), round(float(d1), 3), round(float(dz), 3)
+
+
+def rejilla_de_cristales(im, vista, px):
+    """(26 dic) una vidriera de cuadros no es «lo que no tiene el color de la hoja»: por un cristal se ve una pared clara y por el de al lado, un abrigo negro. Lo que no cambia son sus listones: rayas rectas, iguales a los dos lados. Se prueba cada reparto
+    (de 1 a 3 columnas y de 1 a 5 filas, iguales o con las de fuera estrechas) y se queda el que explica las rayas que se ven → [[u0, u1, z0, z1]] en metros, o []"""
+    from scipy import ndimage
+    im = np.asarray(im); h, w = im.shape[:2]; W, H = w / px, h / px; A = np.log(im.astype(np.float32) + 10); q = lambda v: int(round(v * px)); tope = .10
+    if H < 1.6 or W < .5: return []
+    def rayas(D, eje):                                                        # la raya que más se ve en cada sitio, de lado a lado de la zona
+        v = np.where(vista[D[0], D[1]], np.abs(np.gradient(ndimage.gaussian_filter(A, (px * .012, px * .004, 0) if eje else (px * .004, px * .012, 0)), axis=1 if eje else 0)).max(-1)[D[0], D[1]], np.nan)
+        with np.errstate(all="ignore"): f = np.nanpercentile(v, 45, axis=0 if eje else 1)
+        return np.minimum(np.nan_to_num(f), tope)
+    def trozos(total, a, b, g, f, n):                                         # orilla a, orilla b (None: la misma), listón g y, con tres o más, la de fuera de ancho f (None: todas iguales)
+        b = a if b is None else b; li = total - a - b - g * (n - 1); an = [li / n] * n if f is None or n < 3 else [f, *([(li - 2 * f) / (n - 2)] * (n - 2)), f]; x = a; L = []
+        for k in an: L.append((x, x + k)); x += k + g
+        return L if min(an) >= .055 and .015 <= g <= .075 and a >= .06 else None
+    def mejor(F, S, total, A_, B_, ns):                                          # rayas que explica, menos las que se deja y un poco por cada listón que se inventa: primero a grandes pasos, y la mejor de cada clase, afinada
+        pi = [k for k in range(2, len(F) - 2) if F[k] >= F[max(0, k - q(.015)):k + q(.015) + 1].max() and F[k] > .02 and q(.05) < k < len(F) - q(.05)]; pv = np.array([k / px for k in pi]); pf = np.array([F[k] for k in pi]); fin = None
+        def nota(M, L, n):
+            E = np.array([v for c in L for v in c]); k = np.clip(np.round(E * px).astype(int), 0, len(F) - 1); li = [S[min(len(S) - 1, q((c[1] + d[0]) / 2))] for c, d in zip(L, L[1:])]; ma = float(np.mean([max(0.0, .7 - v) for v in li])) if li else 0.0; de = float((pf * (np.abs(pv[:, None] - E[None]).min(1) > .018)).sum()) if len(pi) else 0.0; return float(M[k].mean() - .35 * de / len(E) - .0012 * n - .02 * (M[k] < .012).mean() - .08 * ma), float((M[k] > .015).mean())
+        M1, M2 = (ndimage.maximum_filter1d(F, 2 * max(1, q(x)) + 1) for x in (.014, .006))
+        for n in ns:
+            for con in ((False, True) if n >= 3 else (False,)):
+                me = None
+                for a in np.arange(A_[0], A_[1] + .001, .02):
+                    for b in ([None] if B_ is None else np.arange(B_[0], B_[1] + .001, .03)):
+                        for g in ((.025, .045) if n > 1 else (.03,)):
+                            for f in (np.arange(.06, .20, .025) if con else (None,)):
+                                L = trozos(total, a, b, g, f, n); s_ = nota(M1, L, n)[0] if L else -9
+                                if me is None or s_ > me[0]: me = (s_, [a, b, g, f])
+                if me[0] < -8: continue
+                x = me[1]; L = trozos(total, *x, n); va = nota(M2, L, n)[0]
+                for paso in (.012, .006, .003):
+                    mueve = True
+                    while mueve:
+                        mueve = False
+                        for k in range(4):
+                            if x[k] is None: continue
+                            for d in (paso, -paso):
+                                y = list(x); y[k] += d; L = trozos(total, *y, n); s_ = nota(M2, L, n)[0] if L else -9
+                                if s_ > va + 1e-6: x, va, mueve = y, s_, True
+                L = trozos(total, *x, n)
+                if fin is None or va > fin[0]: fin = (va, L, nota(M2, L, n)[1])
+        return fin
+    lar = np.concatenate([A[:, q(.025):q(.06)], A[:, w - q(.06):w - q(.025)]], 1); lar = ndimage.median_filter(np.median(lar, 1), (q(.25) | 1, 1)); hoja = (np.abs(ndimage.uniform_filter(A, (3, 3, 0)) - lar[:, None]).max(-1) < .30)      # del color de los largueros de la hoja, a esa altura
+    zz = [slice(q(a), q(b)) for a, b in ((.22, .22 + (H - 1.17) / 3), (.22 + (H - 1.17) / 3, .22 + 2 * (H - 1.17) / 3), (.22 + 2 * (H - 1.17) / 3, H - .95))]; todo = slice(0, w); C = mejor(np.median([rayas((z, todo), 1) for z in zz], 0), np.min([hoja[z].mean(0) for z in zz], 0), W, (.07, .17), None, (1, 2, 3))      # un listón está de arriba abajo; el canto de lo que hay detrás, no
+    if C is None or C[2] < .7: return []
+    co = [slice(q(a + .2 * (b - a)), max(q(a + .2 * (b - a)) + 2, q(b - .2 * (b - a)))) for a, b in C[1]]; R = mejor(np.min([rayas((slice(0, h), c), 0) for c in co], 0), np.min([hoja[:, c].mean(1) for c in co], 0), H, (.07, .20), (.40, 1.30), (1, 2, 3, 4, 5))
+    if R is None or R[2] < .7: return []
+    return [[round(float(v), 3) for v in (a, b, H - d, H - c)] for c, d in R[1] for a, b in C[1]]
+
+
+def donde_la_hoja(im, vista, px, nube=None):
+    """(26 dic) la nube da la hoja corrida un palmo y coja: en su plano enderezado, con margen, sus dos cantos son rayas de pie de arriba abajo a una distancia de puerta (77 cm, más o menos), y por arriba acaba en una raya tumbada → (x0, x1, z1) en metros desde la esquina de la imagen, o None"""
+    from scipy import ndimage
+    h, w = im.shape[:2]; A = np.log(np.asarray(im).astype(np.float32) + 10); D = np.abs(np.gradient(ndimage.gaussian_filter(A, (px * .03, px * .004, 0)), axis=1)).max(-1); r = slice(max(0, int(h - 1.85 * px)), int(h - .25 * px)); ok = vista[r]; L = np.where(ok.mean(0) > .5, np.median(np.where(ok, D[r], 0), 0), 0)
+    K = [(i / px, min(.30, float(L[i]))) for i in range(3, w - 3) if L[i] > .01 and L[i] >= L[max(0, i - 5):i + 6].max()]; me = None
+    for x0, a in K:
+        for x1, b in K:
+            an = x1 - x0
+            if .58 <= an <= .97 and abs((x0 + x1) / 2 - w / px / 2) < .34:
+                if nube is not None:                                          # (26 dic) medida en la nube, los cantos están a menos de un palmo corto de donde ella dice
+                    if abs(x0 - nube[0]) > .13 or abs(x1 - nube[1]) > .13: continue
+                    s = min(.06, a) + min(.06, b) + .15 * (a + b) - .008 * (((x0 + x1 - nube[0] - nube[1]) / 2 / .07) ** 2 + ((an - nube[1] + nube[0]) / .05) ** 2)
+                else: s = min(.06, a) + min(.06, b) + .15 * (a + b) - .015 * ((an - .77) / .06) ** 2 - .02 * abs((x0 + x1) / 2 - w / px / 2) / .3
+                if me is None or s > me[0]: me = (s, x0, x1)
+    if me is None or me[0] < .055: return None
+    _, x0, x1 = me; c = slice(int((x0 + .03) * px), int((x1 - .03) * px)); T = np.abs(np.gradient(ndimage.gaussian_filter(A, (px * .004, px * .02, 0)), axis=0)).max(-1); T[~vista] = 0; t = ndimage.maximum_filter1d(np.percentile(T[:, c], 25, axis=1), 3); za, zb = (nube[2] - .10, min(h / px - .01, nube[2] + .05)) if nube is not None and len(nube) > 2 else (1.86, 2.22); f = [(float(t[k]), (h - k) / px) for k in range(max(2, int(h - zb * px)), int(h - za * px)) if t[k] > .012 and t[k] >= t[max(0, k - 4):k + 5].max()]
+    return x0, x1, (min(z for q, z in f if q >= .5 * max(f)[0]) if f else None)
+
+
+def hoja_abierta(t, o, cams, detectar=None, px=220):
+    """(26 dic) la hoja de una puerta abierta, mirada de frente por la cara que mejor se ve: su estilo, su color, sus cristales y sus plafones. Una blanca con ocho cristales salía de madera y ciega → o["hoja"] con todo en su propio eje (x a lo largo, desde el centro)"""
+    import math, geometria as g
+    b = o["caja"]; e = np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]); W, H = float(b["sx"]) + 0.9, 2.25; me = None
+    for sg in (1, -1):
+        eu = sg * e; no = np.array([eu[1], -eu[0]]); a = np.array([b["cx"], b["cy"]]) - eu * W / 2 + no * (b["sy"] / 2); im, cb = g.textura_nitida(cams, np.array([*a, 0.0]), np.array([*eu, 0.0]), np.array([0, 0, 1.0]), W, H, normal=np.array([*no, 0.0]), px_m=px, max_cams=8); vi = g.ULTIMA_MASCARA.copy() if cb else np.zeros(im.shape[:2], bool)
+        if me is None or vi.mean() > me[0]: me = (float(vi.mean()), sg, im, vi)
+    if me[0] < 0.35: return None
+    _, sg, im, vi = me; d = donde_la_hoja(im, vi, px, (0.45, W - 0.45, b["z1"]) if o.get("de_paso") and b["sx"] > 0.66 else None)
+    if d: c = sg * ((d[0] + d[1]) / 2 - W / 2); b.update(cx=float(b["cx"] + e[0] * c), cy=float(b["cy"] + e[1] * c), sx=float(d[1] - d[0]), z1=float(d[2] or b["z1"])); x0, x1 = d[:2]
+    else: x0, x1 = 0.45, W - 0.45
+    W, H = float(b["sx"]), float(b["z1"]); q_ = slice(max(0, im.shape[0] - int(round(H * px))), im.shape[0]), slice(max(0, int(round(x0 * px))), int(round(x1 * px))); im, vi = np.ascontiguousarray(im[q_]), vi[q_].copy(); es, s_ = estilo(im); es = es if s_ > 0.45 else "plafones"; co = color(im, vi, es); cr = cristales(im, vi, px) if es in ("media", "cristalera") else []
+    if es in ("media", "cristalera") and sum((q[1] - q[0]) * (q[3] - q[2]) for q in cr) < 0.15 * W * H: cr = rejilla_de_cristales(im, vi, px) or cr
+    pl = plafones(im, vi, px, min(q[2] for q in cr) - 0.02 if cr else None) if es == "plafones" or cr and min(q[2] for q in cr) > 0.43 else []; ma = manilla(im, W, H, detectar) if detectar else None
+    if CFG.get("reparto_de_hoja", True):                                      # (26 dic) la hoja entera de una vez: filas y columnas
+        import repartos
+        r_ = repartos.hoja(im, vi, px, es)
+        if r_: cr, pl = r_
+        elif es == "plafones" and (not pl or len({(q[2], q[3]) for q in pl}) > 4): pl = repartos.tipicos(W, H)
+    x = lambda q: [round(v, 3) for v in ((q[0] - W / 2, q[1] - W / 2) if sg > 0 else (W / 2 - q[1], W / 2 - q[0]))] + [round(v, 3) for v in q[2:]]; o["hoja"] = dict(estilo=es, cristales=[x(q) for q in cr], plafones=[x(q) for q in pl], **(dict(manilla=dict(lado=-o["bisagra"] if o.get("bisagra") else 1 if (ma["lado"] == 1) == (sg > 0) else -1, z=ma["z"], tipo=ma["tipo"])) if ma else dict(manilla=dict(lado=-o["bisagra"], z=1.02, tipo="palanca")) if o.get("bisagra") else {}))      # (26 dic) la manilla, en el canto que no lleva las bisagras
+    if CFG.get("puerta_blanca", True): co = pintura(im, co)
+    if co: o["color"] = co
+    t.log(f"{o.get('nombre')}: {W:.2f} × {H:.2f} m{'' if d else ' (sin verle los cantos)'}, {es} ({s_:.2f}), {len(cr)} cristales, {len(pl)} plafones, color {co}" + (f", {ma['tipo']}" if ma else "")); return o["hoja"]

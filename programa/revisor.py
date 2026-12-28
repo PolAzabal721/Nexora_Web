@@ -350,6 +350,29 @@ def nota_de(m, r):
     return seguridad(m, np.concatenate([r["F"][:, :q]] + ([L_] if m.get("levantadas") else []) + ([r["S"]] if m.get("mirada") else []), 1))
 
 
+def contexto(r, p, **reglas):
+    """(26 dic) cada caja, sabiendo ya cómo de seguras son las demás: si hay otra mejor que explica lo mismo, si se queda sola, qué tiene cerca y a qué altura está la de su clase más próxima → rasgos para la segunda vuelta"""
+    n = len(p); gr = np.asarray(r["gr"]); O, G, K = r["O"], r["G"], r["K"]; xy = np.array([[o["cx"], o["cy"]] for o in K]).reshape(n, 2); A = np.array([o["sx"] * o["sy"] for o in K]); z1 = np.array([o["z1"] for o in K]); tot = G.sum(1) + 1e-6; F = []; L = elegir(r, p, **reglas); en = np.zeros(n, bool); en[L] = True; cero = np.zeros(G.shape[1])
+    for a in range(n):
+        ot = np.arange(n) != a; mi = ot & (gr == gr[a]); s = ot & en; ov = O[a] * ot; d = np.hypot(*(xy - xy[a]).T); ce = O[a] > 0.2; m1, m2 = mi & ce, ot & ~mi & ce; may = ot & (p > p[a]); mg = G[may].max(0) if may.any() else cero
+        f = [p[a], en[a], max((ov * p * mi).max(), 0), max((ov * p * (ot & ~mi)).max(), 0), (p[m1] > p[a]).sum(), (p[m2] > p[a]).sum(), p[m1].max() if m1.any() else 0, p[m2].max() if m2.any() else 0, np.maximum(0, G[a] - mg).sum() / tot[a], np.maximum(0, G[a] - (G[s].max(0) if s.any() else 0)).sum() / tot[a]]
+        for g in ("chair", "table", "sofa", "cabinet", "bed", "electro"): q = s & (gr == g); f += [(p[q] * np.exp(-(d[q] / 1.5) ** 2)).sum(), d[q].min() if q.any() else 9.0]
+        f += [(en & (gr == gr[a])).sum(), en.sum(), p[mi].max() if mi.any() else 0]; q = s & (gr == gr[a]) & (O[a] < 0.2)
+        if q.any(): j = np.where(q)[0][np.argmin(d[q])]; f += [abs(z1[j] - z1[a]), abs(math.sin(K[j]["yaw"] - K[a]["yaw"]) * math.cos(K[j]["yaw"] - K[a]["yaw"])), math.log(A[a] / max(0.01, A[j]))]
+        else: f += [9, 1, 0]
+        F.append(f)
+    return np.array(F, float).reshape(n, -1)
+
+
+def con_segunda(m, r, pr):
+    """(26 dic) la segunda vuelta: 122 casas por turnos, 77,4 → 78,2 (y con las reglas elegidas sin mirar, 76,5 → 77,7) → (seguridad, reglas para elegir)"""
+    q = m.get("segunda")
+    if not q or not CFG.get("revisor_segunda_vuelta", True) or any(r.get(k) is None for k in ("D", "L", "S")) or not len(pr): return pr, m["elegir"]
+    X = np.concatenate([r["F"], r["L"], r["D"], r["S"], contexto(r, pr, **q["reglas"])], 1)
+    if X.shape[1] != q["rasgos"]: return pr, m["elegir"]
+    return (pr + seguridad(q, X)) / 2, q["elegir"]
+
+
 def elegir(r, pr, corte=0.45, repetir=0.9, pisado=0.3):
     """de más segura a menos, sin pisarse y restando lo que ya explican las elegidas"""
     n = len(pr); G, O = r["G"], r["O"]
@@ -568,7 +591,7 @@ def revisar(t, objetos, cams, med, X, C, guardar=False, N=None):
     if m is None: t.log("revisor: falta revisor_modelo.json"); return objetos
     paso = max(1, round(len(todas) / int(m.get("fotos", 90)))); r = q if guardar and paso == 1 else datos(paso, bool(m.get("mirada"))); K = r["K"]   # tantas fotos como cuando aprendió
     if not K: return objetos
-    pr = nota_de(m, r); S = elegir(r, pr, **m["elegir"])
+    pr, re_ = con_segunda(m, r, nota_de(m, r)); S = elegir(r, pr, **re_)
     try: t.escribir("candidatos.json", [dict(gr=str(r["gr"][a]), de=K[a]["de"], p=round(float(pr[a]), 3), si=bool(a in S), nombre=(K[a].get("obj") or {}).get("nombre"), **{k: round(float(K[a][k]), 2) for k in ("cx", "cy", "sx", "sy", "yaw", "z0", "z1")}) for a in np.argsort(-pr)[:160]])      # (26 dic) lo que se miró y con cuánta seguridad, elegido o no: para saber por qué falta un mueble
     except Exception as e_: t.log(f"candidatos sin apuntar: {e_}")
     quedan = {id(K[a]["obj"]): a for a in S if K[a]["de"] == "P"}; out = []; fuera = []; nuevos = 0

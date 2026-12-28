@@ -7,10 +7,12 @@ from PIL import Image
 from comun import CFG
 import geometria as g
 
+BAJO_MUEBLE = ("an under cabinet light in a kitchen", "a glow of light on a wall under a cupboard")      # (26 dic) el foco de debajo de un armario de cocina y el resplandor que deja en la pared: sin estas dos respuestas, «lámpara de mesa» (0,90)
 QUE = {
     "escalera": (["a staircase inside a room", "stairs with a handrail", "wooden stairs going up"], ["a fireplace", "a plain wall", "a wardrobe", "a bookshelf", "a window", "a door", "a bed", "a radiator", "a chair", "a kitchen"]),
     "alfombra": (["a rug lying on the floor", "an area rug with its border on a wooden floor", "a doormat on the floor"], ["a bare wooden floor", "a bare floor with light reflected on it", "a bare tiled floor", "a bare floor and the legs of furniture", "a wall-to-wall carpet"]),
     "lampara_techo": (["a ceiling lamp", "a pendant light hanging from the ceiling", "a chandelier", "a flush ceiling light fixture"], ["a bare white ceiling", "small recessed ceiling spotlights", "a smoke detector on the ceiling", "a curtain rail near the ceiling", "the corner between a wall and the ceiling", "a window"]),
+    "lampara_pie": (["a table lamp with a lampshade", "a floor lamp", "a desk lamp", "a bedside lamp"], ["a picture frame standing on a shelf", "a vase", "a clock", "books on a shelf", "a bottle", "a potted plant", "a curtain", "a statue", "a mirror", "a candle holder", "a speaker", "a plain wall", "a chair", *BAJO_MUEBLE, "an electrical socket on a wall"]),      # (26 dic) en 32 lámparas de 16 casas: las de verdad, de 0,56 para arriba; un marco de fotos, cuatro puertas y tres faroles con vela, por debajo de 0,40
     "foco": (["a small recessed ceiling spotlight", "a round downlight in the ceiling", "a small ceiling lamp"], ["a bare white ceiling", "a smoke detector on the ceiling", "an air vent on the ceiling", "the corner between a wall and the ceiling", "a window"]),
     "radiador": (["a radiator on the wall", "a white panel radiator", "an old column radiator"], ["a bare wall", "a skirting board", "a window", "curtains", "a cabinet", "a chair in front of a wall", "a door", "an air vent", "a wall with vertical black and white stripes", "the slats of a bed or a crib", "a striped blanket"]),
     "cortina": (["a curtain", "curtains hanging next to a window", "a sheer curtain", "window blinds"], ["a bare wall", "a shower curtain", "a door", "a door frame", "a wardrobe", "a window without curtains", "a Christmas tree"]),
@@ -19,8 +21,8 @@ QUE = {
     "moldura_alta": (["a picture rail on a wall", "a wooden rail running along the upper part of a wall"], ["a plain wall", "a decorative strip of small mosaic tiles on a tiled wall", "a tile border in a bathroom", "a tiled bathroom wall", "a kitchen with wall cabinets", "a curtain rail", "a shelf on the wall", "the top of a door"]),
     "moldura_media": (["a chair rail molding along the middle of a wall", "wainscoting panels on the lower half of a wall", "a dado rail on a wall"], ["a plain wall", "a decorative strip of small mosaic tiles on a tiled wall", "a tile border in a bathroom", "a tiled bathroom wall", "a kitchen backsplash", "a shelf on the wall", "the edge of a worktop", "a bed headboard"]),
 }
-MINIMO = {"columna": 0.25, "foco": 0.25, "escalera": 0.45, "alfombra": 0.30, "lampara_techo": 0.35, "radiador": 0.35, "cortina": 0.30, "moldura_techo": 0.40, "moldura_alta": 0.40, "moldura_media": 0.40}      # por debajo, no está
-MARGEN = {"columna": 0.15, "foco": 1.2, "escalera": 0.10, "alfombra": 0.18, "lampara_techo": 0.18, "radiador": 0.20, "cortina": 0.15, "moldura_techo": 0.55, "moldura_alta": 0.5, "moldura_media": 0.5}
+MINIMO = {"columna": 0.25, "foco": 0.25, "escalera": 0.45, "alfombra": 0.30, "lampara_techo": 0.35, "lampara_pie": 0.45, "radiador": 0.35, "cortina": 0.30, "moldura_techo": 0.40, "moldura_alta": 0.40, "moldura_media": 0.40}      # por debajo, no está
+MARGEN = {"columna": 0.15, "foco": 1.2, "escalera": 0.10, "alfombra": 0.18, "lampara_techo": 0.18, "lampara_pie": 0.10, "radiador": 0.20, "cortina": 0.15, "moldura_techo": 0.55, "moldura_alta": 0.5, "moldura_media": 0.5}
 
 
 def _de_cara(S, b, C):
@@ -121,11 +123,11 @@ def es_espejo(cams, w, q):
     return plantas._notas(verificador._siglip(), F, ESPEJO)["espejo"] if F else None
 
 
-FORMA_ESPEJO = {"redondo": ["a round mirror on a wall", "a circular mirror with a round frame"], "ovalado": ["an oval mirror on a wall"], "arco": ["an arched mirror with a curved top"], "recto": ["a rectangular mirror on a wall", "a square mirror with straight edges"]}
+FORMA_ESPEJO = {"redondo": ["a round mirror on a wall", "a circular mirror with a round frame"], "ovalado": ["an oval mirror on a wall"], "arco": ["an arched mirror with a curved top"], "octogonal": ["an octagonal mirror on a wall", "a mirror with cut corners"], "adornado": ["an ornate mirror with a carved crest on top"], "recto": ["a rectangular mirror on a wall", "a square mirror with straight edges"]}
 
 
-MARCO_ESPEJO = {"madera": ["a mirror with a wooden frame"], "negro": ["a mirror with a black frame"], "dorado": ["a mirror with a gold frame", "a brass framed mirror"], "plateado": ["a mirror with a silver metal frame"], "blanco": ["a mirror with a white frame"], "mimbre": ["a mirror with a rattan or wicker frame"], "sin": ["a frameless mirror"]}
-DE_MARCO = {"madera": [168, 116, 66], "negro": [32, 31, 30], "dorado": [186, 150, 88], "plateado": [178, 180, 182], "blanco": [232, 230, 225], "mimbre": [186, 146, 98], "sin": [196, 200, 200]}
+MARCO_ESPEJO = {"madera": ["a mirror with a wooden frame"], "negro": ["a mirror with a black frame"], "dorado": ["a mirror with a gold frame", "a brass framed mirror"], "plateado": ["a mirror with a silver metal frame"], "blanco": ["a mirror with a white frame"], "espejo": ["a venetian mirror with a mirrored glass frame", "a mirror framed with bevelled mirror strips"], "mimbre": ["a mirror with a rattan or wicker frame"], "sin": ["a frameless mirror"]}
+DE_MARCO = {"madera": [168, 116, 66], "negro": [32, 31, 30], "dorado": [186, 150, 88], "plateado": [178, 180, 182], "espejo": [196, 200, 200], "blanco": [232, 230, 225], "mimbre": [186, 146, 98], "sin": [196, 200, 200]}
 
 
 def marco_espejo(cams, w, q):
@@ -205,16 +207,23 @@ def no_esta(p, n, minimo):
     return p is not None and p < (minimo if n > 1 else 0.4 * minimo)
 
 
-def objetos(t, objs, cams):
-    """quita de la lista lo que las fotos dicen que no está → cuántas cosas. Se pasa dos veces: antes de montar la escena (una escalera inventada tapaba la chimenea de verdad) y al final, con lo que haya añadido el detalle"""
-    fuera = []
+def minimo(k, n, suelo=None, bano=False):
+    """(26 dic) una alfombra vista en tres fotos o más, o encima de una moqueta, tiene que verse mejor: el trozo de moqueta de delante de un mueble salía como una alfombra gris (0,40 en una foto). En 22: las de verdad, 0,67 o más; una medio tapada en un baño, 0,34 en una foto"""
+    if k == "cortina" and bano: return 0.65                                    # (26 dic) en un baño casi nunca hay cortinas en la ventana: unas toallas colgadas salían como dos cortinas grises hasta el suelo (0,51 en una foto)
+    return 0.45 if k == "alfombra" and (n >= 3 or suelo == "moqueta") else MINIMO.get(k, 0)
+
+
+def objetos(t, objs, cams, solo=None, menos=(), suelo=None):
+    """solo: nada más que estas clases (las lámparas se miran en cuanto se ponen: si era un farol o un marco, su sitio queda libre para él). quita de la lista lo que las fotos dicen que no está → cuántas cosas. Se pasa dos veces: antes de montar la escena (una escalera inventada tapaba la chimenea de verdad) y al final, con lo que haya añadido el detalle"""
+    fuera = objetos.fuera = []; bano = any(o["tipo"] in ("inodoro", "banera", "ducha") for o in objs)
     for o in objs:
         k = clase(o)
-        if k not in QUE or "comprobado" in o: continue
+        if k not in QUE or "comprobado" in o or solo and k not in solo or k in menos or k == "lampara_pie" and not CFG.get("comprobar_lamparas", True): continue
         b = dict(o["caja"]); b["z1"] = max(b["z1"], b["z0"] + 0.04); p, n, otra = nota(cams, b, k)
-        if no_esta(p, n, MINIMO[k]): fuera.append(o); t.log(f"comprobado {o.get('nombre', k)}: no está ({p:.2f} en {n} fotos; parece «{otra}»): fuera"); continue
+        if no_esta(p, 9 if k == "alfombra" and suelo == "moqueta" else n, minimo(k, n, suelo, bano)): o["parece"] = otra; fuera.append(o); t.log(f"comprobado {o.get('nombre', k)}: no está ({p:.2f} en {n} fotos; parece «{otra}»): fuera"); continue
         o["comprobado"] = None if p is None else round(p, 2); t.log(f"comprobado {o.get('nombre', k)}: " + ("no se ve entero en ninguna foto, se queda" if p is None else f"{p:.2f} en {n} foto(s)"))
     objs[:] = [o for o in objs if not any(o is q for q in fuera)]
+    if solo: return len(fuera)
     for o in repetidas(objs): fuera.append(o); objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: es la misma lámpara que la de al lado, vista en menos fotos: fuera")
     return len(fuera)
 

@@ -82,6 +82,7 @@ def mirar(cams, w, v, H, detectar, notas, tapan=(), otros=()):
     import comprobar
     a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"], float) - a))); eu = (np.array(w["b"], float) - a) / L; n = np.array([eu[1], -eu[0], 0.0]); u0, u1, z0, z1 = max(0.0, v["u0"] - 0.15), min(L, v["u1"] + 0.15), float(v["z0"]), min(H - 0.02, v["z1"] + 0.55)
     def recta(): im, _ = g.textura_nitida(cams, np.array([*(a + eu * u0), z0]), np.array([*eu, 0.0]), np.array([0, 0, 1.0]), u1 - u0, z1 - z0, normal=n, px_m=PX); return im, g.ULTIMA_MASCARA.copy()
+    if v.get("_estor_visto"): return [dict(v["_estor_visto"])], "visto entre las dos hojas de la cortina"      # (26 dic)
     with g.con_crudas(cams): im, vi = recta()
     if vi.mean() < 0.35: return [], "no se ve"
     f = Image.fromarray(im); C = candidatos(detectar(f, TEXTOS), u1 - u0, z1 - z0, v, u0, z0, z1); h_, w_ = im.shape[:2]; R = []; dice = []; casi = []; m = 0.05
@@ -154,5 +155,5 @@ def poner(t, esc, cams, detectar):
                 v["estor"] = True; w.setdefault("estores", []).extend(R); todos += R
                 for e in R: t.log(f"{w['nombre']}: {e['clase']} de {e['u1'] - e['u0']:.2f} m, de {e['z1']:.2f} a {e['z0']:.2f} m de alto, {e['color']}" + (f", {e['capas']} pliegues" if e.get("capas") else "") + (f", una lama cada {e['paso'] * 1000:.0f} mm" if e.get("paso") else "") + f" ({dice})")
             elif vuelta == 1: t.log(f"{w['nombre']}: ventana sin estor ({dice})")
-    for w, v in V: v.pop("_duda", None)
+    for w, v in V: v.pop("_duda", None); v.pop("_estor_visto", None)
     return len(todos)

@@ -10,6 +10,20 @@ def al_trasluz(m, c, k):
     nt.links.new(b.outputs[0], ms.inputs[1]); nt.links.new(tr.outputs[0], ms.inputs[2]); nt.links.new(ms.outputs[0], o.inputs["Surface"]); return m
 
 
+def tela_con_dibujo(n, c, te, **k):
+    """(26 dic) la tela de la cortina, con su dibujo a su tamaño, también en el estor y en la galería. te: dict(img, ancho, alto) o None"""
+    if te and te.get("img") and os.path.exists(os.path.join(TEX, te["img"])): return mat(n, c, img=te["img"], uv=True, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.16, pbr_normal=0.4, ext="MIRROR"), True
+    return mat(n, c, **k), False
+
+
+def uv_de_pared(P, te, z1):
+    """el dibujo cae derecho desde lo alto (z1): las piezas están en coordenadas de pared"""
+    for ob in P:
+        me = ob.data; l = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name="UVMap")
+        for i, q in enumerate(me.loops): v = me.vertices[q.vertex_index].co; l.data[i].uv = ((v.x - te.get("x0", 0.0)) / te["ancho"], 1 - (z1 - v.z) / te["alto"])
+    return P
+
+
 def estor_romano(n, u0, u1, z0, z1, y, m, capas, techo=lambda u: 99.0):
     """la tela baja lisa, con la marca de cada varilla, y abajo se recoge en capas: cada una asoma dos dedos por debajo de la de delante"""
     W = u1 - u0; nu = max(8, int(W / 0.05)); capas = max(1, capas); P = []; paso = 0.024; r = 0.0045
@@ -85,8 +99,9 @@ def estor_pro(n, q, techo=None):
     """q: dict(u0, u1, z0, z1, clase, color, capas, paso) de estores.py"""
     techo = techo or (lambda u: 99.0); c = tuple(q["color"]); k = q["clase"]; y = -0.030; cl = max(0.0, (sum(c) / 3 - 90) / 165)
     if k in ("romano", "enrollable"):
-        m = al_trasluz(mat(n + "_tela", c, rough=0.92, sheen=0.25, pbr="lino", pbr_tile=0.14, pbr_normal=0.35), c, 0.10 + 0.35 * cl)
-        return estor_romano(n, q["u0"], q["u1"], q["z0"], q["z1"], y, m, q.get("capas", 1), techo) if k == "romano" else estor_enrollable(n, q["u0"], q["u1"], q["z0"], q["z1"], y, m, techo)
+        m, di = tela_con_dibujo(n + "_tela", c, q.get("tela"), rough=0.92, sheen=0.25, pbr="lino", pbr_tile=0.14, pbr_normal=0.35); m = al_trasluz(m, c, 0.10 + 0.35 * cl)
+        if k == "romano": P = estor_romano(n, q["u0"], q["u1"], q["z0"], q["z1"], y, m, q.get("capas", 1), techo); return uv_de_pared(P, q["tela"], q["z1"]) if di else P
+        return estor_enrollable(n, q["u0"], q["u1"], q["z0"], q["z1"], y, m, techo)
     if k == "vertical": return persiana_vertical(n, q["u0"], q["u1"], q["z0"], q["z1"], y - 0.03, al_trasluz(mat(n + "_lama", c, rough=0.9, pbr="lino", pbr_tile=0.14, pbr_normal=0.3), c, 0.10 + 0.35 * cl), techo=techo)
     m = acabado(n + "_lama", c) if max(c) - min(c) > 45 and sum(c) < 520 else mat(n + "_lama", c, rough=0.32, coat=0.15)
     return contraventana(n, q["u0"], q["u1"], q["z0"], q["z1"], y, m) if k == "contraventana" else persiana_veneciana(n, q["u0"], q["u1"], q["z0"], q["z1"], y - 0.006, m, paso=q.get("paso", 0.025), techo=techo)
