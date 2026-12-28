@@ -2172,6 +2172,10 @@ def ejecutar(t, esc, cams, crudo):
                 try:
                     import camas
                     camas.ropa(t, o, cams, X)
+                    if CFG.get("colcha_arrugada", True):
+                        import plantas, verificador as ve_
+                        F_ = [f[0] for f in ve_.recortes(cams, o, X, n=3)]
+                        if F_: o["cama"]["arrugada"] = camas.arrugada(plantas._notas(ve_._siglip(), F_, camas.ARRUGAS)); t.log(f"colcha: arrugada {o['cama']['arrugada']}")
                     if CFG.get("tono_de_colcha", True) and not (o.get("texturas") or {}).get("colcha"):
                         c_ = camas.tono_de_la_colcha(o, cams)
                         if c_:

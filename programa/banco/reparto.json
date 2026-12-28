@@ -1723,10 +1723,11 @@
   },
   "vista_con_su_luz": {
    "hecha_con": [
-    "47115379"
+    "47115379",
+    "44796579"
    ],
    "comprobada_en": [],
-   "resultado": "falta verla dibujada"
+   "resultado": "la calle ya no sale oscura, pero en 44796579 sale quemada del todo: a medias"
   },
   "sin_agujeros": {
    "hecha_con": [
@@ -1947,6 +1948,20 @@
    ],
    "comprobada_en": [],
    "resultado": "una caja con su esfera"
+  },
+  "colcha_arrugada": {
+   "hecha_con": [
+    "11 camas de 9 casas"
+   ],
+   "comprobada_en": [],
+   "resultado": "las estiradas, 0,27-0,31; las demás, 0,41-0,66"
+  },
+  "radiador_blanco": {
+   "hecha_con": [
+    "11 radiadores de 10 casas"
+   ],
+   "comprobada_en": [],
+   "resultado": "blancos cuatro que salían de color madera; el dorado se queda"
   }
  },
  "examen_quitadas": {

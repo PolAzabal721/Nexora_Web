@@ -246,6 +246,14 @@ def telas_vistas(o, cams, n=4):
     return F
 
 
+ARRUGAS = {"lisa": ["a neatly made bed with a smooth flat bedspread"], "algo": ["a made bed with a few soft wrinkles in the duvet"], "mucho": ["an unmade bed with a crumpled wrinkled duvet"]}
+
+
+def arrugada(notas):
+    """(28 dic) cuánto de arrugada está la cama, de 0,1 (estirada) a 0,85, por cómo se ve entera en las fotos: en once camas, las tres estiradas dan de 0,27 a 0,31 y las demás, de 0,41 a 0,66"""
+    v = 0.15 * notas["lisa"] + 0.5 * notas["algo"] + notas["mucho"]; return round(float(np.clip((v - 0.18) / 0.45, 0.10, 0.85)), 2)
+
+
 def tono_de_la_colcha(o, cams=None, F=None):
     """(26 dic) una colcha de color vivo sin un trozo limpio que fotografiar se quedaba con el color de la nube, que tira a naranja: una carmesí salía bermellón. Se le da el tono con el que se ve de frente en las fotos, con su misma claridad → el color nuevo, o None"""
     d = o.get("cama") or {}; c = np.maximum(np.array(d.get("color_colcha") or (0, 0, 0), float), 4)

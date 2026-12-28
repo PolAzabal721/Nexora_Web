@@ -131,6 +131,14 @@ def delante_de_su_pared(o, paredes):
     k = ho / 2 + 0.008 - me[0]; o["caja"]["cx"], o["caja"]["cy"] = float(c[0] + me[1][0] * k), float(c[1] + me[1][1] * k); return k
 
 
+COLOR = {"blanco": ["a white radiator", "a cream painted radiator on a wall"], "madera": ["a wooden radiator cover", "wooden furniture"], "color": ["a black radiator", "a grey metal radiator", "a brightly coloured radiator"], "otro": ["a wall", "a curtain", "a bed"]}
+
+
+def pintura(c, notas):
+    """(28 dic) un radiador blanco debajo de una ventana, a contraluz y con bombillas, salía de color madera: cuatro de veintinueve. Si se ve que es blanco, lo es; el dorado de verdad (0,43) se queda como está"""
+    return [238, 237, 233] if notas["blanco"] > 0.47 and notas["blanco"] > 1.5 * notas["color"] else c
+
+
 def poner(t, esc, cams, X, detectar):
     for o in esc["objetos"]:
         if o["tipo"] != "radiador": continue
@@ -152,6 +160,9 @@ def poner(t, esc, cams, X, detectar):
             import plantas
             F = [f[0] for f in ve.recortes(cams, o, X, n=3)]
             if F:
+                if CFG.get("radiador_blanco", True) and min(o["color"]) < 225:
+                    v_ = o["color"]; o["color"] = pintura(v_, plantas._notas(ve._siglip(), F, COLOR))
+                    if o["color"] != v_: t.log(f"{o.get('nombre')}: es blanco, no {v_}")
                 q = plantas._notas(ve._siglip(), F, CLASE); k = max(q, key=q.get)
                 inf = ""
                 if CFG.get("rayas_radiador", True):

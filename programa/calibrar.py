@@ -149,7 +149,7 @@ def _es_vista(m):
 def _luz_de_la_vista(V, ex, contraste=0.8):
     """V: [(material, foto, luz dibujada, luz de la foto)] en logaritmos; ex: la exposición de cada foto → {material: por cuánto hay que multiplicar lo que se ve}. (26 dic) por la ventana se veía la calle como otra foto pegada, con la misma luz que la habitación: naranja y oscura. De día, la calle tiene muchísima más luz que dentro, y en las fotos sale casi blanca"""
     G = {}
-    for m, i, r, p in V: G.setdefault((m if _es_vista(m) == "ventana" else m.rsplit("_", 1)[0]), {}).setdefault(i, []).append((p - ex[i]) / contraste - r)
+    for m, i, r, p in V: G.setdefault((m if _es_vista(m) == "ventana" else m.rsplit("_", 1)[0]), {}).setdefault(i, []).append((min(p, 0.34) - ex[i]) / contraste - r)      # (28 dic) lo quemado del todo cuenta como «casi blanco» (1,4): contándolo como 4,9, la calle desaparecía
     out = {}
     for m, D in G.items():
         d = [float(np.median(x)) for x in D.values() if len(x) >= 3]

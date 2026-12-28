@@ -147,8 +147,8 @@ def _almohada(n, w, d, h, m, semilla=0):
 
 
 def _ruido(X, Y, f, r):
-    """ruido suave de cuadrícula, de unos 1/f metros"""
-    g = r.normal(0, 1, (64, 64)); x, y = (X * f) % 63, (Y * f) % 63; i, j = x.astype(int), y.astype(int); u, v = x - i, y - j; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v); return g[i, j] * (1 - u) * (1 - v) + g[i + 1, j] * u * (1 - v) + g[i, j + 1] * (1 - u) * v + g[i + 1, j + 1] * u * v
+    """ruido suave de cuadrícula, de unos 1/f metros. Centrado: con el origen en el borde de la cuadrícula, una raya recta partía la cama por el medio"""
+    g = r.normal(0, 1, (64, 64)); x, y = (X * f + 31.5) % 63, (Y * f + 31.5) % 63; i, j = x.astype(int), y.astype(int); u, v = x - i, y - j; u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v); return g[i, j] * (1 - u) * (1 - v) + g[i + 1, j] * u * (1 - v) + g[i, j + 1] * (1 - u) * v + g[i + 1, j + 1] * u * v
 
 
 def arrugas(X, Y, cuanto, semilla=0):
