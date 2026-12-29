@@ -650,8 +650,8 @@ def encimeras(t, esc, cams, cajas=None):
             e["_z1"] = z1
             if cob > 0.12: AZU.append((im, g.ULTIMA_MASCARA.copy())); e["_tira"] = len(AZU) - 1
     if CFG.get("placa_con_cazuelas", True):                                   # (29 dic) la placa con sus cazuelas, dada por otro aparato: salía una caja de cristal encima de la cocina
-        for o in [o for o in objs if o["tipo"] == "electrodomestico" and o.get("estilo") in ("horno", "cocina", None) and not o.get("bajo_encimera") and o["caja"]["z0"] > 0.6 and o["caja"]["z1"] < 1.3]:
-            d_ = next((q for q in objs if q is not o and q["tipo"] == "electrodomestico" and q.get("bajo_encimera") and abs(q["caja"]["z1"] - o["caja"]["z0"]) < 0.3 and encima_de(o["caja"], q["caja"]) > 0.5), None)
+        for o in [o for o in objs if o["tipo"] == "electrodomestico" and o.get("estilo") in ("horno", "cocina", None) and not o.get("bajo_encimera") and o["caja"]["z0"] > 0.6 and o["caja"]["z1"] < 1.6]:      # (hasta 1,60: con el salpicadero o la tetera, 44 cm de alto)
+            d_ = next((q for q in objs if q is not o and q["tipo"] == "electrodomestico" and q.get("bajo_encimera") and abs(q["caja"]["z1"] - o["caja"]["z0"]) < 0.3 and encima_de(o["caja"], q["caja"]) > 0.5 and (o["caja"]["z1"] < 1.3 or q.get("estilo") in ("horno", "cocina"))), None)
             if d_: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: es la placa de {d_.get('nombre')} con lo que tiene encima: fuera")
     sobra = [o for o in nuevos if not o.get("bajo_encimera")]                 # los del rincón que se quedaron sin encimera no existen
     if sobra: objs[:] = [o for o in objs if not any(o is n_ for n_ in sobra)]

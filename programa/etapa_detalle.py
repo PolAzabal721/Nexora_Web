@@ -1939,6 +1939,7 @@ def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
     if any(o.get("_tela") for o in N):
         import cortinas
         cortinas.misma_tela(t, N)
+        if CFG.get("visillo_se_ve", True): cortinas.visillos(t, N)
     for w, q, z_, h_ in AR:                                                       # (26 dic) por encima de lo que se ve entre las dos hojas sigue la misma tela: un estor, una galería o los dos
         try:
             su_ = next((o for o in N if o.get("_de") == id(q) and (o.get("texturas") or {}).get("tela_cortina") and o.get("tela_m")), None); te_ = dict(img=su_["texturas"]["tela_cortina"], ancho=su_["tela_m"][1], alto=su_["tela_m"][3]) if su_ else None      # con el mismo dibujo que las hojas

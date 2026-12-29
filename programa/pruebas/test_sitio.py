@@ -53,3 +53,9 @@ def test_paso_por_donde_se_ve():
     W = [dict(nombre="pared_n", a=(-2, 0), b=(2, 0))]; P = np.concatenate([_plano(0, -2, 0.6), _plano(0, 1.4, 2), _plano(1.6, 0.2, 2.6), np.array([[x, y, 0.0] for x in np.arange(0.3, 2.3, 0.06) for y in np.arange(0.55, 1.6, 0.06)])]); C, X, N = _mira(P); t = -C[:, 1] / (X[:, 1] - C[:, 1] + 1e-9); u = C[:, 0] + (X[:, 0] - C[:, 0]) * np.minimum(t, 1); z = C[:, 2] + (X[:, 2] - C[:, 2]) * np.minimum(t, 1)
     k = (X[:, 1] < 0.5) | ((u > 0.6) & (u < 1.4) & (z < 2.05)); R = (C[k], X[k], N[k]); VA = {}; assert sitio.pasos(_T(), VA, W, R, 2.5) == 1; q = VA["pared_n"][0]; assert 2.5 < q["u0"] < 2.75 and 3.25 < q["u1"] < 3.5
     assert sitio.pasos(_T(), VA, W, R, 2.5) == 0 and sitio.pasos(_T(), {}, W, R, 2.5, [dict(eje=1, d=0.0)]) == 0      # ya está; es un espejo
+
+
+def test_visillo_y_no_cortina():
+    import cortinas
+    N = [dict(color=[221, 190, 155], opaca=True, _tela=dict(clase="visillo", notas=dict(visillo=0.75))), dict(color=[120, 40, 40], opaca=True, _tela=dict(clase="lisa", notas=dict(visillo=0.1)))]
+    assert cortinas.visillos(_T(), N) == 1 and N[0]["visillo"] and not N[0]["opaca"] and min(N[0]["color"]) > 205 and N[1]["opaca"] and "visillo" not in N[1]

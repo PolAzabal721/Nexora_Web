@@ -143,6 +143,17 @@ def misma_tela(t, N):
     t.log(f"cortinas con dibujo ({q['clase']}): {n}, con un trozo de {an:.2f} × {h:.2f} m"); return n
 
 
+def visillos(t, N):
+    """(29 dic) el que es un visillo se queda marcado y blanco: a contraluz coge el tono de la pared y de la calle → cuántos"""
+    n = 0
+    for o in N:
+        q = o.get("_tela") or {}
+        if q.get("clase") != "visillo" or q.get("notas", {}).get("visillo", 0) < 0.6 or (o.get("texturas") or {}).get("tela_cortina"): continue
+        c = np.maximum(8.0, np.array(o["color"], float)); c = 236 * (c / c.mean()) ** 0.25; o["color"] = [int(v) for v in np.clip(c, 0, 246)]; o["visillo"] = True; o["opaca"] = False; n += 1
+    if n: t.log(f"{n} visillo(s): se ve la ventana a través")
+    return n
+
+
 def unir_en_escalon(N, hueco=0.24, fondo=0.34, tope=1.5):
     """(25 dic) una cortina que cae delante del escalón de un mirador se veía a trozos, uno en cada pared, y salían dos tiras con un hueco entre medias: es una sola, colgada delante. N: cortinas (objetos) → las que resultan de juntar, ya puestas en N"""
     U = []; f = lambda o: (np.array([math.cos(o["caja"]["yaw"]), math.sin(o["caja"]["yaw"])]), np.array([o["caja"]["cx"], o["caja"]["cy"]]))

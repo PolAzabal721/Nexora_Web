@@ -142,20 +142,20 @@ def blanca_como_su_rodapie(t, esc, cams, medidas=None):
     """(29 dic) el rodapié está más a la sombra que la pared, así que solo no sirve para decir cómo de clara es; pero si la pared sale TAN clara o más que su rodapié blanco, gris no puede ser. Un dormitorio blanco salía gris (165), y con él la mesilla crema y las
     cómodas, que se miden contra la pared, gris oscuro → cuánto se ha subido (1, nada)"""
     ro = (esc.get("rodapie") or {}).get("color"); W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo"))]
-    if ro and min(ro) < 212 or not W: return 1.0
-    J = {}
-    for w in W: J.setdefault(tuple(w["color_liso"]), []).append(w)
-    la = lambda L: sum(math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]) for w in L); c, L = max(J.items(), key=lambda q: la(q[1])); me = float(np.mean(c))
-    if not 135 < me < 208 or (max(c) - min(c)) / max(c) > (0.16 if ro else 0.08): return 1.0      # sin saber de qué color es el rodapié, solo una pared sin color: una gris lo lleva blanco; una beis lo puede llevar beis
-    B = [r for r in ((medidas or con_el_rodapie)(esc, cams, w) for w in L) if r and r["fotos"] >= 4 and r["dispersion"] <= 0.25]
-    if sum(r["fotos"] for r in B) < 10: return 1.0
-    q = np.exp(np.average(np.log(np.maximum(1e-3, lineal([r["color"] for r in B]))), axis=0, weights=[r["fotos"] for r in B])); v = srgb(q)
+    if ro and min(ro) < 200 or not W: return 1.0
+    gris = lambda c, lo: lo < float(np.mean(c)) < 208 and (max(c) - min(c)) / max(c) <= (0.16 if ro else 0.08)      # sin saber de qué color es el rodapié, solo una pared sin color: una gris lo lleva blanco; una beis lo puede llevar beis
+    M = [(w, (medidas or con_el_rodapie)(esc, cams, w)) for w in W if gris(w["color_liso"], 135) or np.mean(w["color_liso"]) >= 208 or gris(w["color_liso"], 95)]; L = [w for w, _ in M if gris(w["color_liso"], 135)]; B = [(w, r) for w, r in M if r and r["fotos"] >= 4 and r["dispersion"] <= 0.30]
+    largo = lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1])
+    if not L or sum(largo(w) for w in L) < 0.4 * sum(largo(w) for w in W) or not any(w is z for w, _ in B for z in L) or sum(r["fotos"] for _, r in B) < 10: return 1.0
+    v = srgb(np.exp(np.average(np.log(np.maximum(1e-3, lineal([r["color"] for _, r in B]))), axis=0, weights=[r["fotos"] / (0.1 + r["dispersion"]) for _, r in B])))      # todas las paredes juntas: cada una sale de un gris según la luz que le da
     if np.mean(v) < 222: return 1.0
-    z = np.clip(226.0 * np.array(c, float) / me, 0, 236); k = float(226.0 / me)
+    L += [w for w, r in B if np.mean(w["color_liso"]) <= 135 and np.mean(r["color"]) > 205]; L = [w for w in L if not any(w is z and np.mean(r["color"]) < 200 for z, r in B)]
+    if not L: return 1.0
+    c = np.average([w["color_liso"] for w in L], axis=0, weights=[largo(w) for w in L]); me = float(np.mean(c)); z = np.clip(226.0 * c / me, 0, 236); k = float(min(1.5, 226.0 / me)); de = sorted({tuple(w["color_liso"]) for w in L})
     for w in L: w["color_liso"] = [int(x) for x in z]
-    t.log(f"pared {list(c)}: tan clara como su rodapié blanco ({[int(x) for x in v]} contra él, {sum(r['fotos'] for r in B)} fotos): es blanca, {[int(x) for x in z]}"); n = 0
+    t.log(f"paredes {de}: tan claras como su rodapié blanco ({[int(x) for x in v]} contra él, {sum(r['fotos'] for _, r in B)} fotos): son blancas, {[int(x) for x in z]}"); n = 0
     for o in esc["objetos"]:
-        if o["tipo"] not in ("mueble_bajo", "armario", "estanteria", "mesita") or o.get("madera") is not False or o.get("_claro") or o.get("pintada_como"): continue
+        if o["tipo"] not in ("mueble_bajo", "armario", "estanteria", "mesita") or o.get("madera") is not False or o.get("_claro") or o.get("pintada_como") or np.mean(o.get("color_frente") or o["color"]) > 150: continue      # (los que ya se han visto claros en su foto, como están)
         for e in CAMPOS:
             if o.get(e): o[e] = [int(x) for x in np.clip(np.array(o[e], float) * k, 0, 240)]
         for p in o.get("paneles") or []:

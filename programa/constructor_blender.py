@@ -642,7 +642,7 @@ def plantilla(o):
         fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
         PRO.update(lampara_techo=lambda: lampara_techo_segun(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_segun), lavabo=fr_(lavabo_segun), banera=fr_(banera_segun if o.get("estilo") or o.get("mirada") else banera_pro), alfombra=fr_(alfombra_segun if o.get("clase") else alfombra_pro))
-        if o.get("opaca") and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
+        if (o.get("opaca") or o.get("visillo")) and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
         if o.get("arbol_gato"): PRO[tipo] = fr_(arbol_gato)
         if o.get("estilo") == "arcon": PRO["mueble_bajo"] = fr_(arcon_pro)
@@ -831,7 +831,7 @@ def piezas_sueltas():
     bpy.context.view_layer.update(); K = {o["id"]: o for o in E["objetos"]}; fuera = []
     for ob in [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith("obj")]:
         m = re.match(r"obj(\d+)_", ob.name); o = K.get(int(m[1])) if m else None
-        if o is None: continue
+        if o is None or o["tipo"] == "cortina" and re.search(r"_(barra|rem|anilla|soporte)", ob.name): continue      # (29 dic) la barra es de las dos hojas: su centro cae lejos de cada una
         b = o["caja"]; P = [ob.matrix_world @ Vector(c) for c in ob.bound_box]; d = math.hypot(sum(p.x for p in P) / 8 - b["cx"], sum(p.y for p in P) / 8 - b["cy"])
         if d > math.hypot(b["sx"], b["sy"]) / 2 + 0.9: fuera.append(ob.name); bpy.data.objects.remove(ob, do_unlink=True)
     if fuera: print("FALLO piezas sin colocar, fuera:", ", ".join(fuera[:12]))

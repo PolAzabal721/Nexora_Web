@@ -823,11 +823,19 @@ def barras_de_cortina(O):
         o["barra"] = [min(t[0] for t in T) - 0.08, max(t[1] for t in T) + 0.08]
 
 
+def visillo_mat(n, c):
+    """(29 dic) un visillo deja ver la ventana: de frente pasa más de la mitad de la luz y en los pliegues, que se ven de canto, se va cerrando. Salía como una cortina gorda y tapaba la calle, las flores y el radiador"""
+    m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; L = nt.links.new; sa, mx, tr, ad, df, tl, lw, rp = N("ShaderNodeOutputMaterial"), N("ShaderNodeMixShader"), N("ShaderNodeBsdfTransparent"), N("ShaderNodeMixShader"), N("ShaderNodeBsdfDiffuse"), N("ShaderNodeBsdfTranslucent"), N("ShaderNodeLayerWeight"), N("ShaderNodeMapRange")
+    k = srgb(c); df.inputs[0].default_value = k; tl.inputs[0].default_value = k; ad.inputs[0].default_value = 0.22; L(df.outputs[0], ad.inputs[1]); L(tl.outputs[0], ad.inputs[2]); lw.inputs[0].default_value = 0.5; L(lw.outputs["Facing"], rp.inputs[0]); rp.inputs[1].default_value, rp.inputs[2].default_value, rp.inputs[3].default_value, rp.inputs[4].default_value = 0.0, 0.85, 0.30, 0.88
+    L(rp.outputs[0], mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(ad.outputs[0], mx.inputs[2]); L(mx.outputs[0], sa.inputs[0]); return m
+
+
 def cortina_tela(o, ex, ey, z0, z1, H):
     """(24 dic) cortina de tela recogida: pliegues hondos (8-11 cm cada uno), fruncida arriba, algo más abierta abajo y con su barra, o colgada detrás de la galería"""
     nm = f"obj{o['id']}"; rnd = random.Random(17 + o["id"]); L = 2 * max(ex, ey); te = (o.get("texturas") or {}).get("tela_cortina"); tm = o.get("tela_m"); m = mat(f"{nm}_tela", o["color"], img=te, uv=True, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.16, pbr_normal=0.4, ext="MIRROR") if te and tm else mat(f"{nm}_tela", o["color"], rough=0.92, sheen=0.5, pbr="lino", pbr_tile=0.16, pbr_normal=0.45)
+    if o.get("visillo"): m = visillo_mat(f"{nm}_visillo", o["color"])
     uv_ = (lambda a, b: ((a * L - tm[0]) / tm[1], 1 - ((1 - b) * (z1 - z0) - tm[2]) / tm[3])) if te and tm else lambda a, b: (a, b)      # (25 dic) su dibujo, a su tamaño y contado desde arriba
-    n = max(2, round(L / 0.095)); an = [rnd.uniform(0.8, 1.2) for _ in range(n)]; an = [v * L / sum(an) for v in an]; pr = [rnd.uniform(0.036, 0.052) for _ in range(n)]; giro = [rnd.uniform(-0.25, 0.25) for _ in range(n)]
+    n = max(2, round(L / (0.095 if not o.get("visillo") else 0.062))); an = [rnd.uniform(0.8, 1.2) for _ in range(n)]; an = [v * L / sum(an) for v in an]; pr = [rnd.uniform(0.036, 0.052) * (1 if not o.get("visillo") else 0.62) for _ in range(n)]; giro = [rnd.uniform(-0.25, 0.25) for _ in range(n)]
     re_ = o.get("recogida"); me = bpy.data.meshes.new(nm); bm = bmesh.new(); R = 14; nz = 26 if not re_ else 44; filas = []
 
     def aparta(x, y, z, s):                                                   # (25 dic) recogida con su alzapaños: a esa altura, junta contra su lado; por encima cae en curva y por debajo se vuelve a abrir

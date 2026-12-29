@@ -186,6 +186,10 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 14:30 — visto dibujado, y tres arreglos más por las peores tomas de la ronda 9.** Casas enteras con el programa nuevo: 45662908, parecido 51,9 → 53,3; 41048264, 53,5 → 54,3. Primera casa nueva de la ronda 10: 47670100, nota 87,0 y parecido 60,6 (en su sitio, 80,5 %).
+  - **Visillos** (`cortinas.visillos`, `modelos_casa.visillo_mat`): se ve la ventana a través; tapaban la calle, las flores y el radiador en las tres peores tomas de 47332243.
+  - **Horno flotando encima de la placa** (47334669) y **barra de cortina borrada** cuando une dos hojas separadas (`piezas_sueltas`).
+  - `blanca_como_su_rodapie` mira ahora todas las paredes juntas (en la casa entera no saltaba: cada pared llegaba con su gris).
 - **29 dic, 13:30 — segunda tanda de «cada cosa en su sitio» (va en la ronda 11).** Todo hecho a partir de las distancias de la cámara, no de lo que diga un detector:
   - **Pasos por donde se ve** (`sitio.pasos`): una pared entera donde la vista sigue 1 m más allá, con forma de puerta y en cinco fotos o más, tiene un hueco. Dos nuevos (45662908, 45662987), los dos de verdad.
   - **Piano y espejo de pie** (`modelos_grandes.py`, `sin_dueno.piano`, `sin_dueno.espejo_de_pie`): el de cola se coloca encajando su silueta sobre los puntos (solo encaja de una manera, así que el teclado sale en su lado).
