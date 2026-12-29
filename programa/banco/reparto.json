@@ -279,8 +279,21 @@
      "44796311",
      "48458202"
     ],
-    "estado": "lanzada",
-    "fallos": []
+    "estado": "mirada (48458202, repetida, aún en marcha)",
+    "fallos": [
+     "cama de hierro negra dibujada en blanco",
+     "chimenea de un saliente sin dibujar",
+     "moqueta lisa dibujada como cemento",
+     "frente de ladrillo como azulejo",
+     "sofá de flores grandes liso",
+     "pieza baja del sofá modular con respaldo y brazos",
+     "pintura oscura distinta en cada pared",
+     "tarima amarilla y cerco dorado por la luz del pasillo",
+     "muebles curvos, techo inventado delante y cortinas granate en rosa (47334685)",
+     "cama de trineo como caja, cómoda clara en oscuro, espejo de pie como trípode (45662908)",
+     "manta y cojines de la cama sin dibujar, perchero de barra (43896539)",
+     "butaca de cuadros con madera y tela cambiadas, alfombra verde del color del suelo (41048264)"
+    ]
    }
   ]
  },
@@ -1962,6 +1975,65 @@
    ],
    "comprobada_en": [],
    "resultado": "blancos cuatro que salían de color madera; el dorado se queda"
+  },
+  "moqueta_mirada": {
+   "hecha_con": [
+    "44796311",
+    "44358518"
+   ],
+   "comprobada_en": [],
+   "resultado": "12 moquetas dan 0,93 o más y 3 vinilos 0,63 o menos"
+  },
+  "chimenea_en_saliente": {
+   "hecha_con": [
+    "43896539"
+   ],
+   "comprobada_en": [],
+   "resultado": "seis chimeneas de verdad, 0,40 o más; lo demás, 0,31 o menos. En 43896539 el parecido sube de 57,7 a 64,6"
+  },
+  "forja_negra": {
+   "hecha_con": [
+    "43896539"
+   ],
+   "comprobada_en": [],
+   "resultado": "la cama negra sale negra, con sus bolas de latón"
+  },
+  "frente_de_ladrillo": {
+   "hecha_con": [
+    "47430949"
+   ],
+   "comprobada_en": [],
+   "resultado": "0,71 la que lo tiene; las otras 12, 0,39 o menos"
+  },
+  "tela_de_flores": {
+   "hecha_con": [
+    "41048264"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 37 asientos solo la lleva uno (0,97); el siguiente, a rayas, 0,71"
+  },
+  "sin_respaldo": {
+   "hecha_con": [
+    "44796744",
+    "41159381"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 39 asientos, dos sin respaldo (hasta 0,52 m por los bordes); el siguiente llega a 0,61"
+  },
+  "pintura_oscura": {
+   "hecha_con": [
+    "44796744",
+    "45662987"
+   ],
+   "comprobada_en": [],
+   "resultado": "siete paredes con luz distinta dan el mismo gris azulado contra el rodapié blanco; con las claras no actúa"
+  },
+  "madera_creible": {
+   "hecha_con": [
+    "43896539"
+   ],
+   "comprobada_en": [],
+   "resultado": "solo cambia una tarima amarilla y un cerco dorado"
   }
  },
  "examen_quitadas": {

@@ -82,6 +82,47 @@ def aplicar(t, esc, cams):
     return n
 
 
+def con_el_rodapie(esc, cams, w, claro=110):
+    """(29 dic) la pintura de una pared, comparada por tramos de 40 cm con el rodapié blanco que tiene debajo → dict(color, fotos, dispersion, blanco) o None"""
+    al = float((esc.get("rodapie") or {}).get("alto") or 0.08); a, e, n, L = _marco(w); B, F, V = [], [], []
+    for u in np.arange(0.06, L - 0.05, 0.05):
+        if any(q["u0"] - 0.08 < u < q["u1"] + 0.08 and float(q.get("z0", 0)) < 0.5 for k in ("puertas", "vanos", "ventanas", "chimeneas") for q in w.get(k) or []): continue
+        B += [(*(a + e * u + n * 0.013), z, u) for z in np.linspace(0.25 * al, al - 0.015, 4)]; F += [(*(a + e * u + n * 0.002), z, u) for z in np.linspace(al + 0.05, al + 0.35, 6)]
+    if len(B) < 20: return None
+    B, F = np.array(B), np.array(F)
+    for c in cams[:: max(1, len(cams) // 110)]:
+        b = _leer(c, B[:, :3], 0.03); f = _leer(c, F[:, :3], 0.03) if b is not None else None; c.libre()
+        if f is None: continue
+        kb, kf = np.floor(B[b[1], 3] / 0.4), np.floor(F[f[1], 3] / 0.4)
+        for k in np.intersect1d(kb, kf):
+            x, y = b[0][kb == k], f[0][kf == k]
+            if len(x) < 8 or len(y) < 10: continue
+            l = x.sum(1); x = np.median(x[l >= np.percentile(l, 50)], 0); y = np.median(y, 0)
+            if max(x) > 250 or max(x) < claro or (max(x) - min(x)) / max(x) > 0.45 or min(y) < 4: continue
+            V.append((lineal(y) / np.maximum(1e-4, lineal(x)), x, c.nombre))
+    if len({v[2] for v in V}) < 3: return None
+    Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); m = np.median(Q, 0); return dict(color=[int(round(x)) for x in srgb(np.minimum(np.exp(m) * BLANCO, 0.92))], fotos=len({v[2] for v in V}), dispersion=round(float(np.median(np.abs(Q - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)])
+
+
+def oscuras(t, esc, cams, medidas=None):
+    """(29 dic) una habitación pintada de un color oscuro: cada pared salía de un color (azul claro la del ventanal, marrón la de la lámpara, gris la otra) y es la misma pintura. El rodapié blanco lo dice: si cuatro paredes o más, cada una con su luz, dan el mismo color oscuro, es ese.
+    Con las claras no se toca nada: el rodapié está a la sombra y las sube → cuántas paredes cambia"""
+    ro = (esc.get("rodapie") or {}).get("color")
+    W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo"))]
+    if not ro or min(ro) < 200 or len(W) < 4 or sum(1 for w in W if np.mean(w["color_liso"]) < 165) < 0.6 * len(W): return 0
+    M = [(w, (medidas or con_el_rodapie)(esc, cams, w)) for w in W]; B = [(w, r) for w, r in M if r and r["fotos"] >= 5 and r["dispersion"] <= 0.36]
+    if len(B) < 4: return 0
+    Q = np.log([np.maximum(1e-3, lineal(r["color"])) for _, r in B]); p = np.array([r["fotos"] ** 0.5 / (0.1 + r["dispersion"]) for _, r in B]); m = np.average(Q, axis=0, weights=p); ig = np.abs(Q - m).max(1) < 0.55
+    if ig.sum() < 4 or ig.mean() < 0.75: return 0
+    m = np.average(Q[ig], axis=0, weights=p[ig]); z = [int(round(v)) for v in srgb(np.exp(m))]
+    if np.mean(z) > 140: return 0
+    otras = [w for (w, r) in B if not any(w is b[0] and k for b, k in zip(B, ig))]; n = 0
+    for w in W:
+        if any(w is o for o in otras) or np.mean(w["color_liso"]) >= 165: continue
+        w["color_liso"] = list(z); n += 1
+    t.log(f"pintura oscura: {int(ig.sum())} paredes, cada una con su luz, dicen lo mismo contra el rodapié blanco: {z} (" + "; ".join(f"{w['nombre']} {r['color']}" for w, r in B) + ")"); return n
+
+
 def medir_puntos(cams, A, R, lejos=3.0, tope=90):
     """lo mismo con un mueble: A, sus puntos; R, los trozos blancos de alrededor (blancos()) → dict(color, fotos, dispersion, blanco) o None"""
     cen = A.mean(0); R = [r for r in R if np.linalg.norm(np.median(r[0], 0) - cen) < lejos]

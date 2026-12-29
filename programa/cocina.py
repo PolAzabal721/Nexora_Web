@@ -346,6 +346,43 @@ def copete(im, v, tapa, px=360, z0=0.02):
     return None
 
 
+LADRILLO = {"ladrillo": ["a kitchen wall with red bricks above the countertop", "brick wallpaper behind a kitchen worktop"], "azulejo": ["ceramic tiles above a kitchen countertop"], "liso": ["a plain painted wall above a kitchen countertop", "a plain glass or stone splashback"]}
+
+
+def encima_de(a, b, n=7):
+    """qué parte de la planta de la caja a cae dentro de la de b"""
+    ca, sa, cb, sb = math.cos(a["yaw"]), math.sin(a["yaw"]), math.cos(b["yaw"]), math.sin(b["yaw"]); d = 0
+    for i in range(n):
+        for j in range(n):
+            u, v = ((i + 0.5) / n - 0.5) * a["sx"], ((j + 0.5) / n - 0.5) * a["sy"]; x, y = a["cx"] + ca * u - sa * v - b["cx"], a["cy"] + sa * u + ca * v - b["cy"]; d += abs(x * cb + y * sb) < b["sx"] / 2 + 0.03 and abs(-x * sb + y * cb) < b["sy"] / 2 + 0.03
+    return d / n / n
+
+
+def frente_de_ladrillo(E_, paredes, cams, X):
+    """(29 dic) el frente de ladrillo visto (o de papel que lo imita) salía como una pared pálida con manchas. En trece cocinas, la que lo tiene da 0,71 y las demás, 0,39 como mucho → (probabilidad, color del ladrillo)"""
+    import plantas, verificador as ve
+    W = {w["nombre"]: w for w in paredes}; F = []
+    for e in E_:
+        w = W.get(e["pared"])
+        if not w: continue
+        a = np.array(w["a"], float); v = np.array(w["b"], float) - a; v /= max(1e-6, float(np.hypot(*v))); p = a + v * (e["u0"] + e["u1"]) / 2 + 0.03 * np.array([v[1], -v[0]])
+        try: F += [q[0] for q in ve.recortes(cams, dict(tipo="otro", nombre="frente", caja=dict(cx=float(p[0]), cy=float(p[1]), sx=float(e["u1"] - e["u0"]), sy=0.05, yaw=float(np.arctan2(v[1], v[0])), z0=e["z"], z1=e["z"] + 0.5), vistas=[]), X, n=3)]
+        except Exception: pass
+    return (plantas._notas(ve._siglip(), F[:8], LADRILLO)["ladrillo"], color_de_ladrillo(F[:8])) if F else (0.0, None)
+
+
+def pintar_azulejo(az):
+    """la imagen del frente: ladrillos o azulejos, según lo que sea"""
+    if not az.get("ladrillo"): return dibujar_azulejo(az)
+    import chimeneas
+    return chimeneas.dibujar_ladrillo(az["color"], tuple(az["junta"]))[0]
+
+
+def color_de_ladrillo(F):
+    """el de lo rojizo que más se ve: ni las juntas ni los cacharros"""
+    P = np.concatenate([np.asarray(f.convert("RGB")).reshape(-1, 3)[::7] for f in F]).astype(float); m = (P[:, 0] > 1.25 * P[:, 1]) & (P[:, 1] >= 0.8 * P[:, 2]) & (P[:, 0] > 70) & (P[:, 0] < 250); m2 = m & (P[:, 0] > 1.6 * P[:, 1]); m = m2 if m2.sum() > max(300, 0.3 * m.sum()) else m; return [int(x) for x in np.median(P[m], 0)] if m.sum() > 300 else [160, 88, 66]
+
+
 def frente_de_cocina(F, px=360, ancho=0.9):
     """lo que hay entre la encimera y los muebles altos, ¿azulejo o liso? F: [(imagen enderezada, dónde se ve)] → {clase: probabilidad} o None"""
     import plantas, verificador
@@ -563,6 +600,10 @@ def encimeras(t, esc, cams, cajas=None):
             im, cob = g.textura_nitida(cams, np.array([*(a + eu * u0), zt + 0.02]), np.array([*eu, 0.0]), np.array([0, 0, 1.0]), u1 - u0, z1 - zt - 0.02, normal=np.array([*nor, 0.0]), px_m=360, max_cams=12)
             e["_z1"] = z1
             if cob > 0.12: AZU.append((im, g.ULTIMA_MASCARA.copy())); e["_tira"] = len(AZU) - 1
+    if CFG.get("placa_con_cazuelas", True):                                   # (29 dic) la placa con sus cazuelas, dada por otro aparato: salía una caja de cristal encima de la cocina
+        for o in [o for o in objs if o["tipo"] == "electrodomestico" and o.get("estilo") in ("horno", "cocina") and not o.get("bajo_encimera") and o["caja"]["z0"] > 0.6 and o["caja"]["z1"] < 1.3]:
+            d_ = next((q for q in objs if q is not o and q["tipo"] == "electrodomestico" and q.get("bajo_encimera") and abs(q["caja"]["z1"] - o["caja"]["z0"]) < 0.3 and encima_de(o["caja"], q["caja"]) > 0.5), None)
+            if d_: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: es la placa de {d_.get('nombre')} con lo que tiene encima: fuera")
     sobra = [o for o in nuevos if not o.get("bajo_encimera")]                 # los del rincón que se quedaron sin encimera no existen
     if sobra: objs[:] = [o for o in objs if not any(o is n_ for n_ in sobra)]
     E_ = esc["encimeras"]
@@ -614,6 +655,14 @@ def encimeras(t, esc, cams, cajas=None):
             except Exception as e__: t.log(f"  panel de la cocina: {type(e__).__name__} {e__}")
             if pa_ is not None: t.log(f"  ¿un panel detrás de la encimera? {pa_:.2f}" + ("" if pa_ > 0.5 else ": no, es la pared pintada"))
         if fd_["liso"] > 0.65 and not az and (pa_ is None or pa_ > 0.5): c_ = moda([im[v][:: max(1, int(v.sum()) // 20000)] for im, v in AZU if v.sum() > 500]); [e.update(frente_liso=dict(color=list(c_), z1=e["_z1"])) for e in E_]; t.log(f"  frente liso: {c_}")
+    if E_ and X_ is not None and not (az and fd_ and fd_["azulejo"] > 0.5) and CFG.get("frente_de_ladrillo", True):
+        try:
+            p_, c_ = frente_de_ladrillo(E_, esc["paredes"], cams, X_)
+            if p_ > 0.58:
+                import chimeneas
+                az = None; L_, an_, al_ = chimeneas.dibujar_ladrillo(c_); Image.fromarray(L_).save(t.ruta("texturas", "ladrillo_cocina.png")); t.log(f"  frente de ladrillo ({p_:.2f}), {c_}")
+                for e in E_: e.pop("frente_liso", None); e["azulejo"] = dict(ancho=an_, alto=al_, color=c_, junta=[176, 168, 156], img="ladrillo_cocina.png", z1=e["_z1"], ladrillo=True)
+        except Exception as e__: t.log(f"  frente de ladrillo: {type(e__).__name__} {e__}")
     if az:
         if abs(sum(az["junta"]) - sum(az["color"])) < 60: az["junta"] = [int(min(235, v + 0.75 * (205 - v))) for v in az["color"]]
         az["img"] = "azulejo_cocina.png"; Image.fromarray(dibujar_azulejo(az)).save(t.ruta("texturas", az["img"])); t.log(f"  azulejo de la cocina: {100 * az['ancho']:.0f} × {100 * az['alto']:.0f} cm, {az['color']}, junta {az['junta']} (claridad {az['claridad']}, {az['piezas']} piezas vistas enteras)")

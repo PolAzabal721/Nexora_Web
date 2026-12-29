@@ -192,7 +192,7 @@ def colcha_limpia(im, ok, px, brazos=None):
 CLASE = {"tapizada": ["a bed with an upholstered fabric headboard", "a bed with a padded headboard"], "madera": ["a wooden bed with a solid wooden headboard"], "barrotes": ["a wooden bed with a slatted headboard"],
          "metal": ["a metal bed frame with vertical bars", "a white iron bed with brass knobs"], "divan": ["a mattress on a divan base without a headboard", "a box spring bed covered with a duvet"], "sofa_cama": ["a sofa bed with armrests", "a daybed with upholstered sides"]}
 PIE = {"si": ["a bed with a footboard at the foot end", "an iron bed with a high foot end"], "no": ["a bed without a footboard"]}
-FORJA = {"blanca": ["a bed with a white painted metal frame"], "negra": ["a bed with a black metal frame"], "laton": ["a bed with a polished brass frame"], "gris": ["a bed with a silver grey metal frame"]}
+FORJA = {"blanca": ["a white metal bed frame"], "negra": ["a black metal bed frame", "a black iron bed with brass or chrome knobs"], "laton": ["an all brass bed frame"], "gris": ["a silver metal bed frame"]}
 COLOR_FORJA = {"blanca": [236, 232, 220], "negra": [28, 28, 30], "laton": [196, 152, 78], "gris": [150, 150, 152]}
 
 
@@ -229,7 +229,7 @@ def clase(t, o, cams, X):
     if c[k] < 0.45: return
     if k in ("metal", "madera", "barrotes"):
         p = plantas._notas(M, F, PIE); d["con_piecero"] = bool(p["si"] > 0.6 or d.get("piecero") and p["si"] > 0.35)
-        if k == "metal": q = plantas._notas(M, F, FORJA); e = max(q, key=q.get); d["color_armazon"] = list(COLOR_FORJA[e]); d["bolas"] = "laton" if e == "blanca" and q["laton"] > 0.12 else "igual"; t.log(f"  forja {e} ({q[e]:.2f}), {'con' if d['con_piecero'] else 'sin'} piecero ({p['si']:.2f})")
+        if k == "metal": q = plantas._notas(M, F, FORJA); e = max(q, key=q.get); d["color_armazon"] = list(COLOR_FORJA[e]); d["bolas"] = "laton" if e in ("blanca", "negra") and q["laton"] > 0.12 else "igual"; t.log(f"  forja {e} ({q[e]:.2f}), {'con' if d['con_piecero'] else 'sin'} piecero ({p['si']:.2f})")
         else: b = d.get("color_cabecero") or d.get("color_base"); d["color_armazon"] = list(b) if b and (b[0] > b[1] > b[2] or min(b) > 170 or max(b) < 80) else [150, 108, 70]
     elif k == "divan" and c[k] > 0.6 and not d.get("alto_cabecero"): d["con_cabecero"] = False
 

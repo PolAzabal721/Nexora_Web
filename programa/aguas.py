@@ -64,6 +64,11 @@ def guardar(a, ruta, lado):
     l = 0.5 * np.exp(2.2 * np.clip(a - np.median(a), -0.5, 0.3)); l = np.clip(l * 0.5 / l.mean(), 0, 1); i = Image.fromarray((255 * l).round().astype(np.uint8)); n = int(min(1024, max(256, i.width))); i.resize((n, n), Image.BICUBIC).convert("RGB").save(ruta, quality=95)
 
 
+def con_cosa(a, tope=5.0):
+    """(29 dic) ¿en el trozo hay una cosa suelta? Un aplique con su sombra, solo en mitad de una pared lisa, se repetía por toda la cocina como un papel de manchas. En unas aguas de verdad lo más marcado no se aparta mucho de lo normal"""
+    q = np.abs(a - np.median(a)); s = max(1e-4, float(np.percentile(a, 88) - np.percentile(a, 12)) / 2.35); e = float(np.percentile(q, 98.5)); return e > 0.12 and e / s > tope
+
+
 def medir(cams, origen, eu, ev, an, al, nor, im, libre, px, minimo):
     """→ (fuerza, parecido entre grupos de fotos, trozo repetible, lado en metros) o None"""
     r, l = resto(im, libre, px); f, n = marcado(r, l, px)
@@ -82,6 +87,7 @@ def medir(cams, origen, eu, ev, an, al, nor, im, libre, px, minimo):
         if c2 > 0.97:
             r2, l2 = resto(i2, np.ones(i2.shape[:2], bool), p2); n = int(0.03 * p2) + 1; r2 = r2[n:-n, n:-n]
             if 0.5 < marcado(r2, np.ones(r2.shape, bool), p2)[0] / max(f, 1e-4) < 2: a, px = r2, p2
+    if CFG.get("aguas_sin_cosas", True) and con_cosa(a): return (f, v, None, 0)
     a = repetible(a); return (f, v, a, a.shape[0] / px)
 
 

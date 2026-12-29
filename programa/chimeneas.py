@@ -12,6 +12,13 @@ FORMA = {"redonda": ["a cylindrical wood burning stove", "a round modern stove"]
 DENTRO = {"ladrillo": ["a fireplace opening with exposed brick walls inside"], "liso": ["a fireplace opening with plain plastered walls inside", "a fireplace with a black metal interior"]}
 
 
+def en_el_saliente(D, L, alto):
+    """(29 dic) la chimenea que tapaba la cama: ninguna foto la señalaba bastante, pero en el frente de su saliente, enderezado, se ve entera. D: lo que señala el detector [(qué, voto, u0, u1, v0, v1)], de 0 a 1. Las seis de verdad dan 0,40 o más; una vitrina, una butaca o una cortina, 0,31 como mucho → el recuadro, o None"""
+    C = [(p, u0 * L, u1 * L, z0 * alto, z1 * alto) for k, p, u0, u1, z0, z1 in D if k.strip() == "fireplace" and p >= 0.36]; C = [c for c in C if 0.7 < c[2] - c[1] < 2.2 and 0.6 < c[4] < 1.7 and c[3] < 0.35]
+    if not C: return None
+    p, u0, u1, z0, z1 = max(C, key=lambda c: (c[2] - c[1]) * (c[4] - c[3])); return dict(u0=round(max(0.0, u0), 3), u1=round(min(L, u1), 3), z0=round(z0, 3), z1=round(z1, 3), voto=0.6, lleno=1.0)
+
+
 def viga(im, vista, px, q, pared):
     """la repisa de encima del hueco, buscada en la pared enderezada (im, px por metro, fila 0 arriba): una franja seguida de otro color que la pared, de 6 a 34 cm de alto → dict(u0, u1, z0, z1, color) o None"""
     h, w = vista.shape; f = im.astype(np.float32); d = np.abs(f - np.asarray(pared, np.float32)).max(2); L = q["u1"] - q["u0"]; fila = lambda z: int(np.clip(h - z * px, 0, h - 1)); c0, c1 = max(0, int((q["u0"] + 0.12 * L) * px)), min(w, int((q["u1"] - 0.12 * L) * px)); t, b = fila(q["z1"] + 0.45), fila(max(0.4, q["z1"] - 0.30))

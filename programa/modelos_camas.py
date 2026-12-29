@@ -17,7 +17,7 @@ def cama_armazon(o, W, L, zc, d, nm):
     """el armazón entero (sin colchón) de una cama de forja o de madera → piezas, o None si es tapizada o canapé"""
     k = d.get("clase"); y1, y0 = L + 0.005, -L - 0.005; hc = max(zc + 0.35, min(1.45, d.get("alto_cabecero", zc + 0.55))); hp = (max(zc + 0.08, d["piecero_visto"]["alto"]) if d.get("piecero_visto") else zc + 0.22) if d.get("con_piecero") else 0
     if k == "metal":
-        c = d.get("color_armazon") or (232, 230, 224); cl = sum(c[:3]) / 3; m = mat(nm + "_forja", c, rough=0.36, coat=0.3) if cl > 140 or cl < 70 else mat(nm + "_forja", c, metal=1.0, rough=0.35); bo = mat("laton", (196, 152, 78), metal=1.0, rough=0.18) if d.get("bolas", "laton") == "laton" and cl > 150 else m; P = _barrotes(nm + "_cab", W, y1, 0.0, hc, 0.07, m, bo)
+        c = d.get("color_armazon") or (232, 230, 224); cl = sum(c[:3]) / 3; m = mat(nm + "_forja", c, rough=0.36, coat=0.3) if cl > 140 or cl < 70 else mat(nm + "_forja", c, metal=1.0, rough=0.35); bo = mat("laton", (196, 152, 78), metal=1.0, rough=0.18) if d.get("bolas", "laton") == "laton" and (cl > 150 or cl < 70 and d.get("bolas")) else m; P = _barrotes(nm + "_cab", W, y1, 0.0, hc, 0.07, m, bo)
         if hp: P += _barrotes(nm + "_pie", W, y0, 0.0, max(hp, zc + 0.12), 0.05, m, bo)
         else: P += [cil(nm + "_pata", (s * W, y0, 0.0), (s * W, y0, zc - 0.20), 0.018, m, seg=20) for s in (-1, 1)]
         return P + [caja(nm + "_larguero_lado", s * W - 0.012, s * W + 0.012, y0, y1, zc - 0.26, zc - 0.20, m, bev=0.002) for s in (-1, 1)] + [caja(nm + "_somier", -W + 0.02, W - 0.02, y0 + 0.02, y1 - 0.02, zc - 0.245, zc - 0.205, mat("somier", (92, 74, 56), rough=0.8))]

@@ -186,6 +186,18 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, madrugada — lo que falló en la ronda 7.** Notas (nota / parecido): 41048264 92,9 / 53,7; 43896539 91,3 / 57,7; 47334685 80,6 / 50,2; 47430949 85,7 / 48,7; 45662908 100 / 53,2; 44796744 92,6; repetida 44796311 100 / 50,0.
+  Arreglado, cada cosa con su interruptor y medida en las demás casas (los números, en `banco/reparto.json`):
+  - `suelos.con_la_habitacion` (moqueta lisa que salía de cemento) y `madera_creible` en la tarima y en el cerco de un paso con luz amarilla detrás.
+  - `chimeneas.en_el_saliente` (la que tapaba la cama) y, al revés, ni chimenea ni paso debajo de una ventana (`chimenea_en_saliente`, `paso_en_ventana`).
+  - Cama de forja negra; frente de cocina de ladrillo (`cocina.frente_de_ladrillo`; al aclarar los colores se volvía a pintar como azulejo liso: `pintar_azulejo`) y la placa con sus cazuelas que salía como otro aparato encima de la cocina.
+  - `telas.flores`: tela de flores grandes, con trozos cogidos por los puntos del mueble y escogidos de cerca. Paño de 1 m.
+  - `sofas.sin_respaldo`: la pieza baja de un sofá modular, y el sofá que se midió con ella dentro.
+  - `pared_blanco.oscuras`: una habitación pintada de oscuro, medida contra el rodapié blanco en cada pared.
+  - `aguas.con_cosa`: un aplique con su sombra se repetía por toda la pared como papel de manchas.
+  **OJO al montar aquí una casa de GitHub (`traer_r.py`, fuera del repo): hay que dejar los mapas de distancia (colmap/dense/stereo).** Sin ellos nada tapa a nada, y salen espejos rotos, suelos verdes y dos tonos de pared que en GitHub no salen.
+  Comprobado dibujando aquí: 43896539 de 57,7 a 64,6.
+  Pendiente: muebles curvos y techo inventado delante (47334685), cama de trineo y espejo de pie (45662908), manta y cojines de la cama y perchero de barra (43896539), butaca de cuadros (41048264), fregadero redondo de rincón y campana inclinada (47430949).
 - **29 dic, 00:30 — el dormitorio 44796579, vuelto a dibujar: parecido 59,3 → 71,0.** Las arrugas de la colcha, medidas en las fotos (`camas.arrugada`, `colcha_arrugada`: en once camas, las estiradas dan 0,27-0,31 y las demás, 0,41-0,66) y sin la raya que partía la cama (el ruido daba la vuelta en x = 0). Los radiadores blancos a contraluz ya no salen de color madera (`radiador_blanco`). PENDIENTE: la calle por la ventana sigue saliendo blanca del todo; las lamparitas de pinza salen como lámparas de pantalla; una almohada en vez de dos; los azulejos de la chimenea, sin su junta clara.
 - **28 dic, 23:40 — subido lo del 26 y lanzada la ronda 7.** El trabajo estuvo parado del 26 a las 06:51 al 28 por la noche. A medias: las arrugas de la colcha (`modelos_casa.arrugas`, `cama.arrugada`), apagadas: dejan una raya recta por el medio de la cama y falta medir en las fotos cuánto arrugar.
 - **26 dic, 07:00 — la ronda 6, mirada foto a foto, y arreglada la causa de cada fallo.** Seis casas nuevas y cuatro repetidas: nota media **78,0** (las nuevas, 78,1; la 48458202, 59,6, y la 48018188, 57,0, tiran abajo) y parecido de las nueve dibujadas, a falta de una, sobre **51**. Los arreglos están hechos aquí y se comprueban en la ronda 7, con otras casas.

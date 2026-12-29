@@ -217,6 +217,38 @@ def con_chaise(o, q):
     fr, tr = lambda t: g_ * (V / 2 - t), V; pr = sorted((fr(0.0), fr(2 * ey))); ch = sorted((fr(0.0), fr(tr))); return dict(b, cx=float(b["cx"] + c * m - s * yc), cy=float(b["cy"] + s * m + c * yc), sx=float(L), sy=float(V)), [[float(-L / 2), float(L / 2), *map(float, pr)], [float(a - m), float(z - m), *map(float, ch)]]
 
 
+def bordes(X, b, n=8):
+    """hasta dónde llega el asiento en cada casilla (n × n) de su planta → (lo alto del centro de cada uno de los cuatro bordes, parte de las casillas que pasan de 60 cm, cuántas se ven)"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; u, v = (d @ [c, s]) / b["sx"], (d @ [-s, c]) / b["sy"]; k = (np.abs(u) < 0.52) & (np.abs(v) < 0.52) & (X[:, 2] > 0.1) & (X[:, 2] < max(b["z1"], 0.5) + 0.45); i, j, z = np.clip(((u[k] + 0.5) * n).astype(int), 0, n - 1), np.clip(((v[k] + 0.5) * n).astype(int), 0, n - 1), X[k][:, 2]
+    A = np.full((n, n), np.nan)
+    for p in range(n):
+        for q in range(n):
+            m = (i == p) & (j == q)
+            if m.sum() > 8: A[p, q] = np.percentile(z[m], 90)
+    v_ = np.isfinite(A); med = lambda e: float(np.median(e[np.isfinite(e)])) if np.isfinite(e).sum() >= n // 2 else None; return [med(e) for e in (A[0], A[-1], A[:, 0], A[:, -1])], float((A[v_] > 0.6).mean()) if v_.any() else 1.0, float(v_.mean())
+
+
+def sin_respaldo(t, objs, X):
+    """(29 dic) la pieza baja de un sofá modular (la chaise con su manta roja) salía con respaldo y brazos, y el sofá de al lado, medido con ella dentro, rojo y medio metro más largo. En 39 asientos, los dos que no tienen respaldo no pasan de 52 cm por ningún borde; el siguiente llega a 61.
+    → cuántos"""
+    n = 0
+    for o in objs:
+        if o["tipo"] not in ("sofa", "sillon") or len(o.get("partes") or []) > 1 or o["caja"]["z1"] > 0.62 or min(o["caja"]["sx"], o["caja"]["sy"]) < 0.6: continue
+        B, altas, visto = bordes(X, o["caja"])
+        if any(e is None for e in B) or max(B) > 0.56 or altas > 0.05 or visto < 0.7: continue
+        o["sin_respaldo"] = True; o["macizo"] = True; n += 1; t.log(f"{o.get('nombre')}: sin respaldo ni brazos (por los bordes llega a {', '.join(f'{e:.2f}' for e in B)} m)")
+        for q in objs:                                                        # el sofá que se midió con ella dentro
+            if q is o or q["tipo"] not in ("sofa", "sillon") or len(q.get("partes") or []) > 1: continue
+            b, c = q["caja"], o["caja"]; k, s = math.cos(b["yaw"]), math.sin(b["yaw"]); L, F = b["sx"], b["sy"]; kc, sc = math.cos(c["yaw"]), math.sin(c["yaw"])
+            E = np.array([[c["cx"] + x * c["sx"] / 2 * kc - y * c["sy"] / 2 * sc - b["cx"], c["cy"] + x * c["sx"] / 2 * sc + y * c["sy"] / 2 * kc - b["cy"]] for x in (-1, 1) for y in (-1, 1)]); u, v = E @ [k, s], E @ [-s, k]
+            if L < F: u, v, L, F = v, -u, F, L
+            lo, hi = max(-L / 2, u.min()), min(L / 2, u.max()); an = min(F / 2, v.max()) - max(-F / 2, v.min())
+            if hi - lo < 0.2 or an < 0.55 * F or hi - lo > 0.62 * L or min(lo + L / 2, L / 2 - hi) > 0.25: continue
+            a0, a1 = (-L / 2, lo) if L / 2 - hi < lo + L / 2 else (hi, L / 2); m = (a0 + a1) / 2; largo = "sx" if b["sx"] >= b["sy"] else "sy"; e = (k, s) if largo == "sx" else (-s, k)
+            q["caja"] = b = dict(b, cx=float(b["cx"] + e[0] * m), cy=float(b["cy"] + e[1] * m)); b[largo] = float(a1 - a0); t.log(f"{q.get('nombre')}: medido con {o.get('nombre')} dentro: {L:.2f} → {a1 - a0:.2f} m"); q["_recortado"] = True
+    return n
+
+
 def preparar(t, objs, X, IX, cams=None):
     """los sofás, con su lado largo y su respaldo donde toca, y la chaise longue (que el detector da como otro sillón) unida al sofá"""
     S = [o for o in objs if o["tipo"] in ("sofa", "sillon")]; P = lambda o: dentro_de(X, o["caja"])      # (24 dic) toda la nube de su sitio: los puntos apuntados al mueble no estaban si lo había añadido el revisor
@@ -238,6 +270,14 @@ def preparar(t, objs, X, IX, cams=None):
             r = con_chaise(o, q)
             if r is None: continue
             o["caja"], o["partes"] = r; o["tipo"] = "sofa"; objs[:] = [z for z in objs if z is not q]; t.log(f"{o.get('nombre')}: con chaise longue ({q.get('nombre')}): {o['caja']['sx']:.2f} × {o['caja']['sy']:.2f} m"); break
+    if CFG.get("sin_respaldo", True) and sin_respaldo(t, objs, X):
+        C = np.load(t.ruta("nube.npz"))["rgb"]
+        for o in [o for o in objs if o.pop("_recortado", False)]:             # su color, sin la manta de la otra pieza
+            b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; k = (np.abs(d @ [c, s]) < b["sx"] / 2 - 0.04) & (np.abs(d @ [-s, c]) < b["sy"] / 2) & (X[:, 2] > 0.12) & (X[:, 2] < b["z1"])
+            if k.sum() < 300 or len(C) != len(X): continue
+            q = C[k].astype(float); q = q[np.random.default_rng(0).choice(len(q), min(8000, len(q)), replace=False)]; from scipy.cluster.vq import kmeans2
+            ce, la = kmeans2(q, 5, seed=1, minit="++"); cu = np.bincount(la, minlength=5); l = ce.mean(1); i = max((i for i in range(5) if cu[i] > 0.12 * len(q)), key=lambda i: cu[i] * (0.4 + l[i] / 255), default=int(cu.argmax())); z = [int(v) for v in ce[i]]
+            t.log(f"{o.get('nombre')}: su color, sin la otra pieza: {o.get('color')} → {z}"); o["color"] = z; o["colores"] = [list(z)] + [c_ for c_ in (o.get("colores") or [])[1:] if max(c_) - min(c_) < 60]
 
 
 def cuerpo(o):

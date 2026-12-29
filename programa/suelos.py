@@ -33,6 +33,15 @@ def fotos_de_suelo(cams, X, B, n=6, dentro=None):
     return [(q[2], q[3]) for q in E]
 
 
+HABITACION = {"moqueta": ["a room with fitted wall-to-wall carpet", "a plain carpeted floor"], "cemento": ["a room with a polished concrete floor"], "vinilo": ["a room with a vinyl or linoleum floor"], "madera": ["a room with a wooden floor"], "baldosa": ["a room with a tiled floor"]}
+
+
+def con_la_habitacion(cams):
+    """(29 dic) una moqueta lisa vista de cerca parece cemento (y salía de mármol). Con la habitación entera delante no hay duda: las doce moquetas dan 0,93 o más y los tres vinilos de cocina, 0,63 como mucho"""
+    import plantas, verificador
+    F = [Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB") for c in list(dict.fromkeys(cams))[:6]]; return plantas._notas(verificador._siglip(), F, HABITACION) if F else None
+
+
 def tipo_de_suelo(fotos, trozos=(), px=300):
     """→ {tipo: probabilidad} con SigLIP2 sobre la foto entera y sobre la zona de suelo; y la veta: la madera la tiene en una dirección, la moqueta y el vinilo moteado no (62 casas: 87 % → 92 %)"""
     import torch, os, verificador

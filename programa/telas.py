@@ -118,6 +118,58 @@ def estampada(o, cams, X):
     return plantas._notas(verificador._siglip(), F, {k: [x.format(n) for x in v] for k, v in DIBUJO.items()})["estampada"] if F else 1.0
 
 
+GRANDE = {"dibujo": ["a close-up of floral upholstery fabric", "a close-up of patterned tapestry fabric", "a close-up of a printed fabric with flowers and leaves", "a close-up of checked fabric"], "lisa": ["a close-up of plain upholstery fabric", "a plain cushion", "a plain wall", "a knitted blanket"], "otro": ["a carpet", "a wooden floor", "furniture in a room", "a blurry photo", "the edge of a sofa"]}
+
+
+def _pliegue(z):
+    """cuánto cambia la tela de un lado a otro del trozo (un pliegue, una costura o el canto de otro cojín): el mayor salto entre franjas seguidas, de arriba abajo o de lado a lado"""
+    a = np.asarray(z.resize((64, 64), Image.BILINEAR)).astype(float); m = max(20.0, a.mean()); r = 0.0
+    for k in (0, 1): f = np.stack([a.take(range(i, i + 8), axis=k).mean((0, 1)) for i in range(0, 57, 4)]); r = max(r, float(np.abs(f[2:] - f[:-2]).max(1).max()) / m)
+    return r
+
+
+def flores(cams, P, px=300, lados=(0.45, 0.32, 0.22), n=8, notas=None):
+    """(29 dic) la tela de flores grandes: el dibujo mide más que los trozos de siempre y no es «pareja», así que se escogía el cojín liso y el sofá salía gris. Trozos grandes alrededor de los puntos del mueble que se ven en cada foto (sin silueta: la de SAM se quedaba en un cojín),
+    y de ellos los que de cerca son tela con dibujo → [recortes a px puntos por metro]"""
+    import plantas, verificador
+    R, az = [], np.random.default_rng(0); P = np.asarray(P, float); P = P[az.choice(len(P), min(2500, len(P)), replace=False)]; V = []
+    for i, c in enumerate(cams):
+        u, v, z = c.proyectar(P); d = (z > 0.3) & (u > 0) & (v > 0) & (u < c.w) & (v < c.h)
+        if d.mean() > 0.08: V.append((d.mean() * min(3.0, c.fx / float(np.median(z[d])) / 150), i))
+    E = []
+    for s, i in sorted(V, reverse=True):
+        if all(abs(i - j) >= max(3, len(cams) // 45) for j in E): E.append(i)
+        if len(E) == 12: break
+    I = {}
+    for i in E:
+        c = cams[i]; ok, u, v, z = g.visibles(c, P, margen=0.02, tol=0.07); D = c.profundidad(); q = np.flatnonzero(ok); I[i] = np.asarray(Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB")); L = []
+        for j in az.permutation(q)[:160]:
+            for lado in lados:
+                t = int(lado * c.fx / z[j]); x, y = int(u[j] - t / 2), int(v[j] - t / 2)
+                if t < 40 or x < 0 or y < 0 or x + t > c.w or y + t > c.h: continue
+                if D is not None:
+                    k = D[int(y * D.shape[0] / c.h):int((y + t) * D.shape[0] / c.h), int(x * D.shape[1] / c.w):int((x + t) * D.shape[1] / c.w)]; k = k[k > 0]
+                    if len(k) > 20 and (np.abs(k - z[j]) > 0.22).mean() > 0.08: continue      # asoma el suelo o la pared
+                L.append((i, lado, x, y, t))
+        R += L[:: max(1, len(L) // 40)]; c.libre()
+    if not R: return []
+    corte = lambda q: Image.fromarray(I[q[0]][q[3]:q[3] + q[4], q[2]:q[2] + q[4]]); F = [corte(q).resize((224, 224), Image.BICUBIC) for q in R]
+    c = np.asarray((notas or (lambda I, D: plantas._por_foto(verificador._siglip(), I, D)))(F, GRANDE))[:, 0]; E = []
+    for i in np.argsort(-c * np.array([q[1] * math.exp(-1.8 * _pliegue(f_)) * (0.4 + min(1.0, q[4] / (q[1] * px))) for q, f_ in zip(R, F)])):
+        q = R[i]
+        if c[i] < 0.6: continue
+        if all(q[0] != e[0] or abs(q[2] + q[4] / 2 - e[2] - e[4] / 2) > 0.5 * max(q[4], e[4]) or abs(q[3] + q[4] / 2 - e[3] - e[4] / 2) > 0.5 * max(q[4], e[4]) for e in E): E.append(q)
+        if len(E) == n: break
+    return [np.clip(np.asarray(corte(q).resize((int(q[1] * px),) * 2, Image.LANCZOS)).astype(np.float32) * np.array(getattr(cams[q[0]], "gan", np.ones(3)), np.float32), 0, 255).astype(np.uint8) for q in E]
+
+
+def tejida_grande(E, px, lado=1.0):
+    """los trozos de flores, cosidos por donde casan, en un paño de 1 m → (textura, color) o (None, porqué)"""
+    N = [ma.sin_luz(z, px, 0.22) for z in E]; m = np.median([np.median(z.reshape(-1, 3), 0) for z in N], 0); N = [z * (m / np.maximum(np.median(z.reshape(-1, 3), 0), 8)) for z in N]
+    if sum(z.shape[0] * z.shape[1] for z in N) < 0.10 * px * px: return None, "poco a la vista"
+    T = ma.tejer(N, px, lado, bloque=0.18, solape=0.055, intentos=500); return (T, [int(v) for v in m]) if T is not None else (None, "trozos pequeños")
+
+
 def poner(t, objs, cams, X, IX, detectar, px=500):
     """a los asientos con dibujo en la tela: o["tela"] = dict(img, m, color)"""
     for o in objs:
@@ -132,8 +184,13 @@ def poner(t, objs, cams, X, IX, detectar, px=500):
         if G is not None:
             v_ = estampada(o, cams, X)                                        # (26 dic) con poco dibujo también se pregunta, con menos exigencia: las arrugas de la funda de un sofá granate liso salían como rayitas rosas por todo él (0,02)
             if v_ < (0.35 if d > 0.06 else 0.10): t.log(f"{o.get('nombre')}: lo que parece dibujo son brillos y arrugas ({v_:.2f}): tela lisa"); G = None
+        g_ = 0
+        if CFG.get("tela_de_flores", True) and o["tipo"] != "silla" and (v_ := estampada(o, cams, X)) > 0.8:      # (29 dic) en 37 asientos, uno de flores (0,97); el siguiente, a rayas (0,71)
+            b = o["caja"]; c0, s0 = math.cos(b["yaw"]), math.sin(b["yaw"]); D_ = X[:, :2] - [b["cx"], b["cy"]]; en_ = (np.abs(D_ @ [c0, s0]) < b["sx"] / 2 + 0.1) & (np.abs(D_ @ [-s0, c0]) < b["sy"] / 2 + 0.05) & (X[:, 2] > b["z0"] + 0.12) & (X[:, 2] < b["z1"] + 0.02)
+            F = flores(cams, X[en_] if en_.sum() > 400 else P); G2, c2 = tejida_grande(F, 300) if F else (None, "ningún trozo con dibujo"); t.log(f"{o.get('nombre')}: tela de dibujo grande ({v_:.2f}): {len(F)} trozos" + (f", no sale: {c2}" if G2 is None else ""))
+            if G2 is not None: G, c_, ni_, g_ = G2, c2, 0.04, 1
         t.log(f"{o.get('nombre')}: {len(V)} siluetas, {len(T)} trozos de tela, dibujo {100 * d:.1f} %" + (" → tejida" if G is not None else ""))
-        if G is not None: G, c_ = a_su_color(G, c_, (o.get("colores") or [o["color"]])[0]); n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=0.5, color=c_, nitidez=round(ni_, 4))
+        if G is not None: G, c_ = a_su_color(G, c_, c_ if g_ else (o.get("colores") or [o["color"]])[0]); n_ = f"obj{o['id']}_tela.png"; Image.fromarray(G).save(t.ruta("texturas", n_)); o["tela"] = dict(img=n_, m=1.0 if g_ else 0.5, color=c_, nitidez=round(ni_, 4))
     for o in objs:                                                            # dos sillas iguales: la misma tela (la que se vio mejor)
         if o["tipo"] != "silla" or not o.get("estilo") or o.get("material") == "piel": continue
         q = next((q for q in objs if q is not o and q.get("tela") and q["tela"].get("nitidez", 1) > (o.get("tela") or {}).get("nitidez", 0) and q["tipo"] == "silla" and q.get("estilo") == o["estilo"] and max(abs(q["caja"][k] - o["caja"][k]) for k in ("sx", "sy", "z1")) < 0.16 and max(abs(a - b) for a, b in zip(q["color"], o["color"])) < 90), None)
