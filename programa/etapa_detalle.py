@@ -1139,9 +1139,10 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         z_ = np.zeros((h, w), bool); q_ = [None if k is None else k - B[o_] for k, o_ in zip(zona[0], ("x0", "x0", "y0", "y0"))]; m_ = 0.05 if zona[1] else -0.05; a_, b_, c_, d_ = (0 if q_[0] is None else int((q_[0] + m_) * px), w if q_[1] is None else int((q_[1] - m_) * px), 0 if q_[2] is None else int((q_[2] + m_) * px), h if q_[3] is None else int((q_[3] - m_) * px)); z_[max(0, h - d_):max(0, h - c_), max(0, a_):max(0, b_)] = True; li &= z_ if zona[1] else ~z_
     T, n = ma.mejores_trozos(im, li, px, manda=True); col = S.get("color")
     P = su.tipo_de_suelo(F, T, px)
-    if CFG.get("moqueta_mirada", True) and max(P, key=P.get) in ("cemento", "vinilo") and not suf:
+    ho_ = any(o["tipo"] in ("cama", "sofa") for o in esc["objetos"])         # (29 dic) un dormitorio o un salón: cemento a 0,37 y moqueta a 0,18 era una moqueta clara
+    if CFG.get("moqueta_mirada", True) and max(P, key=P.get) in ("cemento", "vinilo") and (not suf or ho_):
         q_ = su.con_la_habitacion([c for c, _ in F])                         # (29 dic)
-        if q_ and q_["moqueta"] >= 0.85: t.log(f"suelo: parecía {max(P, key=P.get)}, pero en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
+        if q_ and (q_["moqueta"] >= 0.85 or ho_ and q_["moqueta"] >= 0.70 and P["moqueta"] >= 0.12 and max(P.values()) < 0.6): t.log(f"suelo: parecía {max(P, key=P.get)}, pero en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
     if AL_: P["moqueta"] *= 0.5                                              # una alfombra con su borde encima: debajo casi nunca hay moqueta, y es la alfombra lo que el modelo está viendo
     tipo = max(P, key=P.get)
     if T:                                                                     # el color, del material que más se repite (sin lo más oscuro, que es sombra)

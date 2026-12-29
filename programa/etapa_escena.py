@@ -242,7 +242,14 @@ def ejecutar(t):
                         W_, NU_ = salientes.tratar(t, W_, objs, cams, z_["xyz"], H, etapa_detalle.cajas_en_frente)
                     except Exception as e_:
                         import traceback; t.log("salientes: " + traceback.format_exc())
-                MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, W_, H); por_ = hb.por_donde_entra(VA, W_, cams, H) if CFG.get("puerta_por_camara", True) else 0; vieja = dict(B)
+                if CFG.get("paredes_diagonales", True):                      # (29 dic) chaflanes y habitaciones torcidas
+                    try:
+                        import diagonales
+                        Q_ = diagonales.planta([w["a"] for w in W_], z_["xyz"].astype(float), z_["n"].astype(float), H, np.array([c.C for c in cams]), t.log)
+                        if Q_: W_ = hb.muros_de(Q_); PL["calidad"]["area"] = abs(diagonales.area(Q_))
+                    except Exception as e_:
+                        import traceback; t.log("diagonales: " + traceback.format_exc())
+                MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, [w for w in W_ if not w.get("torcida")], H); por_ = hb.por_donde_entra(VA, W_, cams, H) if CFG.get("puerta_por_camara", True) else 0; vieja = dict(B)
                 if CFG.get("pasos_a_la_vista", True):                         # (29 dic) y por donde la vista pasa
                     try:
                         import sitio

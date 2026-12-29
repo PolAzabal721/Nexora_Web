@@ -2,6 +2,7 @@
 import math
 import numpy as np
 import menudo
+from comun import CFG
 
 APARATO = {"Refrigerator": "nevera", "Washing Machine/Drying Machine": "lavadora", "Oven": "horno", "Gas stove": "cocina", "Induction Cooker": "cocina", "Dishwasher": "lavavajillas"}
 
@@ -28,7 +29,10 @@ def aparatos(t, objs, cams, D=None):
 def inodoros(t, esc, cams, D=None):
     """los inodoros que se ven y no están: pegados a la pared que tienen detrás, con su tamaño de siempre → cuántos"""
     import paredes_vistas as pv
-    D = D or menudo.mirar(t, cams); objs = esc["objetos"]; n = 0
+    objs = esc["objetos"]; n = 0
+    if CFG.get("inodoro_en_su_bano", True) and any(o["tipo"] in ("cama", "sofa", "sillon") for o in objs) and not any(o["tipo"] in ("lavabo", "banera") for o in objs):      # (29 dic) en un dormitorio o un salón sin lavabo ni bañera, lo blanco y redondo es una papelera, un jarrón o una lámpara: cuatro inventados en dos casas (los dos de verdad vistos hasta ahora tienen los dos)
+        return 0
+    D = D or menudo.mirar(t, cams)
     for G in menudo.agrupar(cams, D, clases={"Toilet"}):
         if G["veces"] < 3 and not (G["veces"] >= 2 and G["voto"] > 0.75) or G["voto"] < 0.5: continue
         X = G["X"]

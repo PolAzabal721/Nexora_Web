@@ -283,6 +283,15 @@ def muros(P, ajustar=True):
     return W
 
 
+def muros_de(Q):
+    """los mismos datos que muros(), para una planta cualquiera (con chaflanes): Q, en sentido horario"""
+    W, n = [], {}
+    for a, b in zip(Q, Q[1:] + Q[:1]):
+        L = math.hypot(b[0] - a[0], b[1] - a[1]); e = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); W.append(dict(a=[float(a[0]), float(a[1])], b=[float(b[0]), float(b[1])], L=L, o=("n" if e[0] > 0 else "s") if abs(e[0]) >= abs(e[1]) else "e" if e[1] < 0 else "o", torcida=min(abs(e[0]), abs(e[1])) > 0.05))
+    for w in sorted(W, key=lambda w: -w["L"]): n[w["o"]] = n.get(w["o"], 0) + 1; w["nombre"] = "pared_" + w["o"] + (str(n[w["o"]]) if n[w["o"]] > 1 else "")
+    return W
+
+
 def distancia(p, M):
     """metros hasta la pared más cercana; negativo si está fuera de la habitación. M: [[ax, ay, bx, by], …]"""
     M = np.asarray(M, float); a, e = M[:, :2], M[:, 2:] - M[:, :2]; L2 = (e ** 2).sum(1); t = np.clip(((np.asarray(p[:2], float) - a) * e).sum(1) / np.maximum(L2, 1e-9), 0, 1); d = float(np.hypot(*(a + e * t[:, None] - np.asarray(p[:2], float)).T).min())

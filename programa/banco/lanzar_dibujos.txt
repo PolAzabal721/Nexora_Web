@@ -10,4 +10,5 @@
 # 29 dic, ronda 8: lo que falló en la 7 (moqueta, chimeneas, forja, frente de ladrillo, telas de flores, piezas sin respaldo, pintura oscura) (las seis primeras, nuevas; las dos últimas, repetidas)
 # 29 dic, ronda 9: la cama a la pared y de trineo, cortinas de flores, madera o pintado, alfombras y teles que no lo son, cocinas de color y baldas (las seis primeras, nuevas; las dos últimas, repetidas)
 # 29 dic, ronda 10: cada cosa en su sitio (espejo por tramos, cortinas abiertas), lo que se vio y nadie dibujaba, sillas separadas y cocinas sin aparatos (las cinco primeras, nuevas; las tres últimas, repetidas)
-47204449 47331771 47331091 47334906 47670100 44796311 42898024 42446444
+# 29 dic, ronda 11: paredes en diagonal, pasos por donde se ve, piano y espejo de pie, visillos, sillas corridas, pared blanca (las seis primeras, nuevas; las dos últimas, repetidas)
+42444998 43649794 47333973 44358295 48018616 47332769 47334906 47332243

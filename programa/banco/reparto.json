@@ -367,6 +367,32 @@
      "42446444"
     ],
     "estado": "lanzada",
+    "fallos": [
+     "ventanas del mirador sin dibujar, inodoro inventado y papel pintado borroso (47670100)",
+     "tres paredes en diagonal dibujadas a cuadros (47334906)",
+     "dos inodoros inventados en un dormitorio y la moqueta como cemento y vinilo (44796311)",
+     "una puerta abierta inventada, por una foto mal medida, delante de un armario (47331771)",
+     "estantería abierta con tabiques que no tiene (47331771)",
+     "puerta delante de la estantería de los juguetes (47331091)",
+     "chapa de la chimenea fuera de sitio y dos sillas donde hay un comedor (47204449)"
+    ]
+   },
+   {
+    "ronda": 11,
+    "fecha": "2026-12-29",
+    "casas": [
+     "42444998",
+     "43649794",
+     "47333973",
+     "44358295",
+     "48018616",
+     "47332769"
+    ],
+    "repetidas": [
+     "47334906",
+     "47332243"
+    ],
+    "estado": "lanzada",
     "fallos": []
    }
   ]
@@ -2269,7 +2295,7 @@
     "47115379"
    ],
    "comprobada_en": [],
-   "resultado": "en el espejo de verdad, el 71 % o más de lo de detrás tiene su pareja delante; en la pared pintada, el 35 % o menos donde pasan más miradas"
+   "resultado": "en el espejo de verdad, el 71 % o más de lo de detrás tiene su pareja delante; en la pared pintada, el 35 % o menos donde pasan más miradas En la pasada, 44796311 sube de 52,4 a 58,6 de parecido"
   },
   "en_su_sitio": {
    "hecha_con": [
@@ -2368,6 +2394,36 @@
    ],
    "comprobada_en": [],
    "resultado": "la barra de dos cortinas separadas se borraba por pieza suelta (cinco dibujos)"
+  },
+  "paredes_diagonales": {
+   "hecha_con": [
+    "47334906"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 59 casas solo corta la que las tiene (3,55 y 1,63 m)"
+  },
+  "inodoro_en_su_bano": {
+   "hecha_con": [
+    "44796311",
+    "47670100"
+   ],
+   "comprobada_en": [],
+   "resultado": "de seis casas con inodoro, los dos de verdad tienen lavabo y bañera; los cuatro inventados, cama o sofá"
+  },
+  "bulto_que_no_se_atraviesa": {
+   "hecha_con": [
+    "47331771"
+   ],
+   "comprobada_en": [],
+   "resultado": "no quita ninguna de las tres puertas de verdad comprobadas"
+  },
+  "moqueta_en_dormitorio": {
+   "hecha_con": [
+    "44796311",
+    "42899486"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 16 casas solo cambia esa"
   }
  },
  "examen_quitadas": {

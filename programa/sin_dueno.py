@@ -212,6 +212,10 @@ def poner(t, objs, R, cams, paredes, planta, H, cuales, tope=10):
         if b is None: t.log(f"  bulto sin dueño: {q} ({p:.2f}), pero no tiene su medida"); continue
         if q == "puerta" and any(o_["tipo"] == "puerta" and math.hypot(o_["caja"]["cx"] - b["cx"], o_["caja"]["cy"] - b["cy"]) < 0.6 for o_ in objs): continue
         if _choca(b, objs): t.log(f"  bulto sin dueño: {q} ({p:.2f}), pero ahí ya hay otro mueble"); continue
+        if q in ("puerta", "armario", "sofa", "sillon", "mueble_bajo", "radiador"):      # y, puesto ahí, ¿la vista lo atraviesa? Los puntos de una foto mal medida hacen un bulto en mitad de la habitación (una puerta en 47331771 tapaba un armario)
+            import sitio
+            r_, m_, k_ = sitio.cruzan(R, b, 0.0 if q in ("puerta", "radiador") else 0.05)
+            if m_ >= 60 and r_ > 0.45: t.log(f"  bulto sin dueño: {q} ({p:.2f}), pero la vista lo atraviesa ({r_:.0%} de {m_} líneas)"); continue
         o.update(id=max([z["id"] for z in objs] + [-1]) + 1, confianza=round(p, 2), detecciones=g_["fotos"], puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, color=[238, 237, 233] if q == "radiador" else [120, 70, 38] if q == "espejo_pie" else _color(cams, g_["X"]), texturas={}, caja=b); objs.append(o); n += 1
         if q == "radiador" and F_:                                            # los de siempre ya pasaron por radiadores.py; a este se le mira aquí la clase
             import plantas, verificador
