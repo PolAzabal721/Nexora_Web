@@ -318,6 +318,7 @@ def tirador_arco(nm, x, y, z, largo, horizontal, m, s=0.030, an=0.013, gr=0.0045
 def metal_del_tirador(nm, o):
     """(25 dic) los tiradores, de lo que son en la foto (frentes.tono_del_tirador)"""
     k = o.get("tirador_de")
+    if k == "listones": return acabado(nm + "_pomos", (o.get("dos_tonos") or {}).get("color") or (190, 140, 90))
     if k == "negro": return mat("tirador_negro", (24, 24, 25), rough=0.42, coat=0.25)
     if k == "laton": return mat("tirador_laton", (196, 152, 78), metal=1.0, rough=0.24)
     if k == "bronce": return mat("tirador_bronce", (88, 66, 44), metal=1.0, rough=0.38)
@@ -344,7 +345,7 @@ def marco_con_huecos(nm, x0, x1, z0, z1, y0, y1, R, m, mh=None):
 def frentes_pro(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); H_ = z1 - z0
     foto = o.get("texturas", {}).get(fr); base = o.get("color_frente") or o.get("color_lados") or o["color"]
-    cl = o.get("color_lados") or base; mad = o.get("madera"); ab = any(p["tipo"] == "hueco" for p in o.get("paneles") or []); CUE = acabado(nm + "_cuerpo", cl, madera=es_madera(cl) if o.get("casco") else None if mad is None else (mad or (ab and max(cl) - min(cl) > 0.12 * max(cl)))); ct = o.get("color_tapa"); TAP = acabado(nm + "_tapa", *((ct, 0.38) if ct and (es_madera(ct) or not (es_madera(base) if mad is None else mad)) else (cl, 0.38, CUE.name.endswith("_mad"))))   # tapa gris en un mueble de madera: era lo que había encima
+    cl = o.get("color_lados") or base; mad = o.get("madera"); ab = any(p["tipo"] == "hueco" for p in o.get("paneles") or []); CUE = acabado(nm + "_cuerpo", cl, madera=es_madera(cl) if o.get("casco") or o.get("dos_tonos") else None if mad is None else (mad or (ab and max(cl) - min(cl) > 0.12 * max(cl)))); ct = o.get("color_tapa"); TAP = acabado(nm + "_tapa", *((ct, 0.38) if ct and (es_madera(ct) or not (es_madera(base) if mad is None else mad)) else (cl, 0.38, CUE.name.endswith("_mad"))))   # tapa gris en un mueble de madera: era lo que había encima
     MET = metal_del_tirador(nm, o); OSC = mat("junta", (28, 26, 24), rough=0.9)
     tirador = tirador_arco if o.get("tirador") == "arco" else globals()["tirador"]
     mv = o.get("marco_visto") if not (o.get("bajo_encimera") or o.get("isla")) and o.get("paneles") and not any(p["tipo"] == "hueco" for p in o["paneles"]) else None; WT, VU = W, 0.0
@@ -377,7 +378,7 @@ def frentes_pro(o, ex, ey, z0, z1):
         cs = [p["color"] for p in pans if p.get("color")]; MK = acabado(nm + "_marco", cs[0] if cs else base, madera=bool(pans[0].get("madera"))); P += marco_con_huecos(nm + "_marcofrente", -W, W, zb, zt, -F, yd, [(-W + 2 * W * p["u0"], -W + 2 * W * p["u1"], zb + (zt - zb) * p["v0"], zb + (zt - zb) * p["v1"]) for p in pans], MK, acabado(nm + "_marco_tab", cs[0] if cs else base, madera=True) if pans[0].get("madera") else None); pa_ = (o.get("base") or {}).get("tipo") == "patas" and not cajas
         for sx, g in ((-1, mv["izq"]), (1, mv["der"])): P.append(caja(nm + "_montante", *sorted((sx * (W + 0.0004), sx * (W - g))), -F - 0.0005, -F + (min(0.085, g) + 0.0005 if pa_ else 0.012), z0 if pa_ else zb, zt, MK, bev=0.0018))
     elif o.get("con_marco"):                                                # bastidor entre las hojas
-        cs = [p["color"] for p in pans if p.get("color") and p["tipo"] != "hueco"]; MK = acabado(nm + "_marco", cs[0] if cs else base, madera=bool(next((p for p in pans if p["tipo"] != "hueco"), pans[0]).get("madera"))) if pans else CUE; HU_ = [(-W + 2 * W * p["u0"], -W + 2 * W * p["u1"], zb + (zt - zb) * p["v0"], zb + (zt - zb) * p["v1"]) for p in pans if p["tipo"] == "hueco"]
+        cs = [p["color"] for p in pans if p.get("color") and p["tipo"] != "hueco"]; MK = acabado(nm + "_marco", o["dos_tonos"]["color"]) if o.get("dos_tonos") else acabado(nm + "_marco", cs[0] if cs else base, madera=bool(next((p for p in pans if p["tipo"] != "hueco"), pans[0]).get("madera"))) if pans else CUE; HU_ = [(-W + 2 * W * p["u0"], -W + 2 * W * p["u1"], zb + (zt - zb) * p["v0"], zb + (zt - zb) * p["v1"]) for p in pans if p["tipo"] == "hueco"]
         if not HU_: P.append(caja(nm + "_marcofrente", -W, W, -F + 0.004, yd, zb, zt, MK, bev=0.002))
         elif cs: P += marco_con_huecos(nm + "_marcofrente", -W, W, zb, zt, -F + 0.004, yd, HU_, MK)      # (26 dic) con un estante abierto no se ponía, y entre hoja y hoja se veía el interior negro
     j = 0.0015                                                             # media junta: 3 mm entre frentes
@@ -415,6 +416,10 @@ def frentes_pro(o, ex, ey, z0, z1):
             for h_, q in enumerate(((X0 + mg, X1 - mg, Z0, Z0 + mg), (X0 + mg, X1 - mg, Z1 - mg, Z1), (X0, X0 + mg, Z0, Z1), (X1 - mg, X1, Z0, Z1))): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FH if h_ < 2 else FM, bev=0.002))
             P.append(caja(f"{nm}_tablero{k}", X0 + mg - 0.004, X1 - mg + 0.004, fc + 0.008, yd - 0.001, Z0 + mg - 0.004, Z1 - mg + 0.004, FM)); mo = 0.012
             for q in ((X0 + mg, X1 - mg, Z0 + mg, Z0 + mg + mo), (X0 + mg, X1 - mg, Z1 - mg - mo, Z1 - mg), (X0 + mg, X0 + mg + mo, Z0 + mg, Z1 - mg), (X1 - mg - mo, X1 - mg, Z0 + mg, Z1 - mg)): P.append(caja(f"{nm}_moldura{k}", q[0], q[1], fc + 0.002, fc + 0.010, q[2], q[3], FM, bev=0.004))
+        elif p.get("listones") and o.get("dos_tonos"):                          # (29 dic) la hoja de un color y sus cuatro listones de otro
+            i_, d_, b_, t_ = p["listones"]; X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j; cd = o["dos_tonos"]["color"]; ML, MT = acabado(nm + "_liston", cd), acabado(nm + "_liston_tab", cd)
+            for h_, q in enumerate(((X0 + i_, X1 - d_, Z0, Z0 + b_), (X0 + i_, X1 - d_, Z1 - t_, Z1), (X0, X0 + i_, Z0, Z1), (X1 - d_, X1, Z0, Z1))): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], MT if h_ < 2 else ML, bev=0.0015))
+            P.append(caja(f"{nm}_tablero{k}", X0 + i_ - 0.001, X1 - d_ + 0.001, fc + 0.003, yd - 0.001, Z0 + b_ - 0.001, Z1 - t_ + 0.001, FM))
         else: P.append(caja(f"{nm}_frente{k}", x0 + j, x1 - j, fc, yd - 0.001, a0 + j, a1 - j, FM, bev=0.0015))
         if p.get("tirador", True) and p["tipo"] in ("puerta", "cajon", "cristal"):
             an, al = x1 - x0, a1 - a0

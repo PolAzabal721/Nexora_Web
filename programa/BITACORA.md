@@ -186,6 +186,12 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 19:35 · barra de bar, muebles de dos tonos y armarios medidos a medias.** Vistos en las dos primeras casas de la ronda 11 (44358295: 50,9 / 49,0 / 70,1; 47333973: 78,9 / 47,5 / 82,8).
+  - `barras.py` + `barra_pro`: una mesa de más de 92 cm con un lado largo cerrado hasta el suelo es una barra; se ajusta a su tapa de verdad, se quitan la otra «mesa» y la silla de dentro, y se dibuja con frente de cuarterones y baldas por detrás. En 35 casas solo salta en la que tiene barra.
+  - `dos_tonos.py`: hojas de un color con listones de otro (azul y pino); marco, costados, tapa y pomos, del color de los listones. En 202 frentes medidos salta en dos, y los dos llevan perfil de aluminio de verdad.
+  - `hasta_el_suelo.py`: un armario del que solo se midió la mitad de arriba; si su frente sigue hacia abajo por el mismo plano, baja hasta el suelo (o hasta lo que tenga debajo). Se separa solo: o sigue al 90-100 % o no sigue. Los de cocina se quedan colgados.
+  - Suelo de espiga: unas rayas flojas (< 0,10) ya no ganan a las fotos. Cerco blanco con luz cálida: ya no sale de madera.
+  - Por comprobar en la ronda 12, con seis casas nuevas y tres repetidas.
 - **29 dic, 18:20 — sofás con su largo y sin brazos de más** (`sitio.largo_de_sofa`, `sitio.brazos`): donde la vista pasa entera por el extremo, el sofá acaba antes; donde pasa solo a la altura del brazo, ese lado no lo lleva. 45662908, ya con las paredes blancas: 54,2 → 54,6 (empezó el día en 51,9).
   - **Apuntado para más adelante:** 42446444 tiene la cocina 15 cm más alta que el salón; por eso no se le ve el suelo de baldosa blanca y sale con tarima (una casa de 45). Y el banco de la ventana de 45662908 coge el color del espejo de pie que tiene delante.
 - **29 dic, 18:00 — estanterías, papel pintado y una puerta falsa (van en la ronda 12).** Ronda 10 cerrada: repetidas 44796311 (52,4 → 58,6), 42898024 (55,1 → 62,1) y 42446444 (50,5 → 51,6; en su sitio, 67,8). La 11 (52552897286) está en marcha.

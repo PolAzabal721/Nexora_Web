@@ -645,6 +645,7 @@ def plantilla(o):
         if (o.get("opaca") or o.get("visillo")) and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
         if o.get("arbol_gato"): PRO[tipo] = fr_(arbol_gato)
+        if o.get("mostrador"): PRO["mesa"] = fr_(barra_pro)
         if o.get("estilo") == "arcon": PRO["mueble_bajo"] = fr_(arcon_pro)
         if o.get("estilo") in ("pupitre", "secreter") and o.get("rampa"): PRO[tipo] = fr_(pupitre if o["estilo"] == "pupitre" else secreter)
     if tipo in PRO:

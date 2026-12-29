@@ -393,6 +393,28 @@
      "47332243"
     ],
     "estado": "lanzada",
+    "fallos": [
+     "barra de bar dibujada como dos mesas con patas, y suelo de espiga como tarima (44358295)",
+     "armarios azules sin sus listones de madera, y un armario medido solo por arriba, con otro inventado debajo (47333973)"
+    ]
+   },
+   {
+    "ronda": 12,
+    "fecha": "2026-12-29",
+    "casas": [
+     "41392198",
+     "43828572",
+     "47334698",
+     "42899550",
+     "47669907",
+     "41126330"
+    ],
+    "repetidas": [
+     "44358295",
+     "47333973",
+     "47331771"
+    ],
+    "estado": "lanzada",
     "fallos": []
    }
   ]
@@ -2486,6 +2508,41 @@
    ],
    "comprobada_en": [],
    "resultado": "en diez casas quita dos brazos, los dos en mitad de un rinconero"
+  },
+  "barras": {
+   "hecha_con": [
+    "44358295"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "dos_tonos": {
+   "hecha_con": [
+    "47333973"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "hasta_el_suelo": {
+   "hecha_con": [
+    "47333973"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "espiga_mirada": {
+   "hecha_con": [
+    "44358295"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "cerco_pintado": {
+   "hecha_con": [
+    "44358295"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
   }
  },
  "examen_quitadas": {

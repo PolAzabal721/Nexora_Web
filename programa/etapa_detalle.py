@@ -1156,6 +1156,7 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         except Exception as e_: ju_ = None; t.log(f"juntas del suelo: {type(e_).__name__} {e_}")
         r2, tb_ = (ju_["rejilla"], ju_["tablas"]) if ju_ else (None, None)
         if tb_ and not su.tablas_creibles(tb_, P): t.log(f"juntas del suelo: rayas cada {100 * tb_['ancho']:.0f} cm a {tb_['giro']:.0f}°, pero flojas ({tb_['fuerza']:.2f}) y no parece madera: no cuentan"); tb_ = None
+        if tb_ and CFG.get("espiga_mirada", True) and tb_["fuerza"] < 0.10 and P["espiga"] >= 0.35 and P["espiga"] > P["tarima"]: t.log(f"juntas del suelo: rayas flojas ({tb_['fuerza']:.2f}) en un suelo que en las fotos es de espiga ({P['espiga']:.2f}; tarima {P['tarima']:.2f}): no son tablas"); tb_ = None      # (29 dic) las tablillas de la espiga, a 45°, también dejan rayas
         if r2 and r2["claridad"] < 0.07 and P["baldosa"] + P["marmol"] + P["terrazo"] < 0.25: t.log(f"juntas del suelo: algo se repite cada {100 * r2['ancho']:.0f} × {100 * r2['alto']:.0f} cm, pero flojo ({r2['claridad']:.3f}) y no parece baldosa: no cuenta"); r2 = None
         if r2: t.log(f"juntas del suelo: piezas de {100 * r2['ancho']:.0f} × {100 * r2['alto']:.0f} cm" + (f", a {abs(r2['giro']):.0f}°" if r2["giro"] else "") + f", junta de {1000 * r2['grueso']:.0f} mm {r2['junta']} en {r2['color']} (se repite {r2['claridad']:.3f}, {r2['sobre_ruido']:.0f} veces el ruido, {r2['ventanas']} ventanas)" + ("" if r is None else f"; antes {100 * r['ancho']:.0f} × {100 * r['alto']:.0f}")); r = dict(r2, claridad=1.0)
         elif tb_: t.log(f"juntas del suelo: tablas de {100 * tb_['ancho']:.0f} cm a {tb_['giro']:.0f}° ({tb_['fuerza']:.2f})"); r = None
@@ -2362,6 +2363,17 @@ def ejecutar(t, esc, cams, crudo):
                         r0, r1, c0, c1 = int((1 - p["v1"]) * h_), int((1 - p["v0"]) * h_), int(p["u0"] * w_), int(p["u1"] * w_)
                         for q in (img[max(0, r0 - k):r0 + k, c0:c1], img[max(0, r1 - k):r1 + k, c0:c1], img[r0:r1, max(0, c0 - k):c0 + k], img[r0:r1, max(0, c1 - k):c1 + k]): T_.append(q.reshape(-1, 3))
                     o["color_lados"] = color_de_cantos(np.concatenate(T_).astype(float))
+            if P and cob > 0.45 and CFG.get("dos_tonos", True) and tp in ("armario", "mueble_bajo", "mesita"):      # (29 dic) hojas de un color con listones de otro
+                try:
+                    import dos_tonos
+                    dt_ = dos_tonos.medir(img, P, b["sx"] if fr[0] == "y" else b["sy"], al)
+                    if dt_:
+                        o["dos_tonos"] = {"color": dt_["color"]}
+                        for p, l_ in zip(P, dt_["listones"]):
+                            if l_: p["listones"] = l_
+                        if dt_["pomo"]: o["tirador"], o["tirador_de"] = "pomo", "listones"
+                        t.log(f"  {o.get('nombre')}: de dos tonos, con listones {dt_['color']} alrededor de las hojas ({dt_['lados']} lados)" + ("; los pomos, iguales" if dt_["pomo"] else ""))
+                except Exception as e_: t.log(f"dos tonos: {type(e_).__name__} {e_}")
             t.log(f"{o.get('nombre', tp)}: frente {fr}, vista {cob:.0%}, " + (", ".join(p["tipo"] for p in P) if P else "sin juntas claras"))
     if CFG.get("butaca_brazos", True):
         if CFG.get("piel_o_tela", True):
@@ -2388,6 +2400,9 @@ def ejecutar(t, esc, cams, crudo):
     for o in MA_:                                                             # muebles leídos hoja a hoja: el cuerpo es del color de sus hojas
         c_ = [p["color"] for p in o.get("paneles") or [] if p.get("color") and p["tipo"] != "hueco"]
         if c_: o["color_lados"] = o["color_frente"] = [int(v) for v in np.median(c_, 0)]
+    if any(o.get("dos_tonos") for o in objs):
+        import dos_tonos
+        dos_tonos.cuerpos(objs)
     for o in objs:                                                            # (24 dic) la tapa, mirada desde arriba: el color que más se repite (encima hay cosas)
         if o["tipo"] not in ("mueble_bajo", "armario") or o.get("bajo_encimera") or o.get("isla") or o.get("color_tapa") or not o.get("color_frente") or not 0.3 < o["caja"]["z1"] < 1.35: continue
         try: c_ = color_de_tapa(cams, o)
@@ -3319,6 +3334,8 @@ def ejecutar(t, esc, cams, crudo):
     for w in esc["paredes"]:                                                  # (25 dic) el cerco de una puerta o de un paso va casi siempre como el rodapié: puertas de roble con el cerco blanco
         for q in (w.get("puertas") or []) + (w.get("vanos") or []):
             if not q.get("cerco") and (esc.get("rodapie") or {}).get("color"): q["cerco"] = list(esc["rodapie"]["color"])
+            c_ = q.get("cerco")
+            if c_ and CFG.get("cerco_pintado", True) and min(c_) > 140 and 22 < max(c_) - min(c_) < 0.20 * max(c_): q["cerco"] = [238, 237, 233]; t.log(f"cerco de {w['nombre']}: {c_} es pintura blanca con luz cálida, no madera")      # (29 dic) la madera más clara tiene el doble de color
     if CFG.get("madera_creible", True):                                       # (29 dic) con la luz amarilla de un pasillo, el cerco blanco salía dorado, y la tarima de pino, amarilla limón
         try:
             import luz

@@ -67,3 +67,22 @@ def piano_pro(o, ex, ey, z0, z1):
     N = len(T); P.append(malla(n + "_tapa", V, [tuple(range(N - 1, -1, -1)), tuple(range(N, 2 * N))] + [(i, (i + 1) % N, N + (i + 1) % N, N + i) for i in range(N)], [LA])); P.append(caja(n + "_tapa_delante", -W, W, yf + 0.27, yf + 0.55 if not ab else yf + 0.34, zt, zt + 0.018, LA, bev=0.003))
     if ab: x = W - 0.12; P.append(cil(n + "_varilla", (x, yf + 0.40 * L, zt), (-W + (x + W) * math.cos(ab), yf + 0.42 * L, zt + (x + W) * math.sin(ab)), 0.008, LA, seg=10))
     return P
+
+
+def barra_pro(o, ex, ey, z0, z1):
+    """la barra de un bar o una isla alta: tablero grueso que vuela, los lados que se ven cerrados con sus cuarterones, y los abiertos con baldas"""
+    n = f"obj{o['id']}"; q = o["mostrador"]; TA = acabado(n + "_tab", o.get("color_tablero") or o.get("color") or (190, 140, 90), madera=es_madera(o.get("color_tablero") or o.get("color") or (190, 140, 90))); g = 0.05; P = [caja(n + "_tablero", -ex, ex, -ey, ey, z1 - g, z1, TA, bev=0.008)]; zt = z1 - g
+    me = {k: min(0.30, max(0.03, (q.get(k) or {}).get("mete", 0.05))) for k in ("x0", "x1", "y0", "y1")}; X0, X1, Y0, Y1 = -ex + me["x0"], ex - me["x1"], -ey + me["y0"], ey - me["y1"]; ce = [k for k in ("x0", "x1", "y0", "y1") if k in q]; pr = max(q, key=lambda k: q[k]["cubre"] * (2 if k[0] == ("y" if ex >= ey else "x") else 1)); c0 = q[pr]["color"] or (150, 140, 130)
+    MA = lambda k: acabado(f"{n}_{k}", tuple((q.get(k) or {}).get("color") or c0)); e = 0.03; IN = mat(n + "_dentro", tuple(int(v * 0.75) for v in c0), rough=0.6)
+    lados_ = dict(x0=(X0, X0 + e, Y0, Y1), x1=(X1 - e, X1, Y0, Y1), y0=(X0, X1, Y0, Y0 + e), y1=(X0, X1, Y1 - e, Y1))
+    for k in ce:
+        a, b, c, d = lados_[k]; m = MA(k); P.append(caja(n + "_lado", a, b, c, d, 0.0, zt, m)); L = (b - a) if k[0] == "y" else (d - c); h = max(1, round(L / 0.65)); s = -1 if k[1] == "0" else 1; j = 0.012      # bastidor: montantes, zócalo y travesaño
+        def tira(u0, u1, za, zb):
+            y = (c if s < 0 else d); x = (a if s < 0 else b); P.append(caja(n + "_moldura", a + u0, a + u1, min(y, y + s * j), max(y, y + s * j), za, zb, m, bev=0.003) if k[0] == "y" else caja(n + "_moldura", min(x, x + s * j), max(x, x + s * j), c + u0, c + u1, za, zb, m, bev=0.003))
+        tira(0, L, 0.0, 0.14); tira(0, L, zt - 0.09, zt)
+        for i in range(h + 1): u = i * L / h; tira(max(0, u - 0.04), min(L, u + 0.04), 0.14, zt - 0.09)
+    for k in ("x0", "x1") if ex >= ey else ("y0", "y1"):                      # los costados que no se ven cerrados: un pie en cada punta
+        if k not in ce: a, b, c, d = lados_[k]; P.append(caja(n + "_costado", a, b, c, d, 0.0, zt, MA(pr)))
+    if any(k not in ce for k in (("y0", "y1") if ex >= ey else ("x0", "x1"))):
+        for z in (0.10, 0.10 + (zt - 0.10) * 0.5): P.append(caja(n + "_balda", X0 + 0.01, X1 - 0.01, Y0 + 0.01, Y1 - 0.01, z, z + 0.025, IN))
+    return P
