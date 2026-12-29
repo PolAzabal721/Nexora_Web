@@ -10,7 +10,7 @@ COLOR = {"blanco": (("white",), None, (0, 16), (62, 101)), "gris claro": (("ligh
          "crema": (("beige", "cream colored"), (45, 110), (4, 30), (55, 100)), "marrón claro": (("light brown", "tan"), (35, 90), (12, 50), (35, 78)), "marrón": (("brown", "dark brown"), (10, 90), (6, 45), (8, 48)), "rojo": (("red",), (0, 50), (28, 120), (15, 70)), "granate": (("burgundy", "dark red"), (-25, 45), (12, 60), (8, 45)),
          "rosa": (("pink",), (-60, 42), (6, 80), (42, 95)), "naranja": (("orange",), (38, 78), (32, 130), (35, 85)), "amarillo": (("yellow", "mustard yellow"), (68, 108), (28, 130), (40, 97)), "verde": (("green", "olive green"), (98, 190), (7, 100), (15, 90)), "verde oscuro": (("dark green",), (100, 195), (5, 60), (6, 45)),
          "turquesa": (("turquoise", "teal"), (165, 245), (8, 80), (15, 90)), "azul claro": (("light blue",), (205, 300), (5, 60), (50, 92)), "azul": (("blue",), (225, 305), (10, 110), (15, 70)), "azul marino": (("navy blue", "dark blue"), (220, 310), (4, 60), (4, 40)), "morado": (("purple", "lilac"), (285, 350), (8, 90), (12, 85))}
-CERCA = [("blanco", "gris claro", "crema"), ("gris claro", "gris"), ("gris", "gris oscuro"), ("gris oscuro", "negro"), ("marrón", "negro"), ("crema", "marrón claro"), ("marrón claro", "marrón"), ("rojo", "granate"), ("rosa", "morado"), ("naranja", "rojo"), ("naranja", "amarillo"), ("verde", "verde oscuro"), ("verde", "turquesa"), ("azul", "azul claro", "azul marino"), ("azul claro", "turquesa"), ("azul marino", "negro")]
+CERCA = [("blanco", "gris claro", "crema"), ("gris claro", "gris"), ("gris", "gris oscuro"), ("gris oscuro", "negro"), ("marrón", "negro"), ("crema", "marrón claro"), ("marrón claro", "marrón"), ("rojo", "granate"), ("rosa", "morado"), ("rosa", "rojo"), ("naranja", "rojo"), ("naranja", "amarillo"), ("verde", "verde oscuro"), ("verde", "turquesa"), ("azul", "azul claro", "azul marino"), ("azul claro", "turquesa"), ("azul marino", "negro")]
 
 
 def lab(q):
@@ -36,7 +36,7 @@ def medir(fotos, n, minimo=0.035):
     """el tono exacto: la mediana de los puntos de ese color, contando más los del centro de la foto → (color, qué parte de la foto es) o None"""
     Q, W, T = [], [], 0.0
     for f in fotos:
-        a = np.asarray(f.convert("RGB").resize((96, 96), Image.BOX)).astype(np.float32); yy, xx = np.mgrid[0:96, 0:96] / 95.0 - 0.5; w = np.exp(-(xx ** 2 + yy ** 2) / (2 * 0.26 ** 2)); m = es_de(lab(a), n); Q.append(a[m]); W.append(w[m]); T += w.sum()
+        a = np.asarray(f.convert("RGB").resize((96, 96), Image.BOX)).astype(np.float32); yy, xx = np.mgrid[0:96, 0:96] / 95.0 - 0.5; w = np.exp(-(xx ** 2 + yy ** 2) / (2 * 0.26 ** 2)); L = lab(a); m = np.any([es_de(L, k) for k in ([n] if isinstance(n, str) else n)], 0); Q.append(a[m]); W.append(w[m]); T += w.sum()
     q, w = np.concatenate(Q), np.concatenate(W)
     if w.sum() < minimo * T or len(q) < 40: return None
     l = q.sum(1); o = np.argsort(l); ac = np.cumsum(w[o]) / w.sum(); a, b = l[o[np.searchsorted(ac, 0.30)]], l[o[min(len(o) - 1, np.searchsorted(ac, 0.92))]]; k = (l >= a) & (l <= b); return np.median(q[k], 0), float(w.sum() / T)      # sin lo más oscuro (la sombra) ni los brillos
@@ -49,7 +49,7 @@ def mirar(o, cams, X, M, n=4):
     try: F = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=n)]
     except Exception: return None
     if not F or c not in NOMBRE: return None
-    d = nombrar(M, F, NOMBRE[c]); k = max(d, key=d.get); v = d[k] + max((sum(d[q] for q in g if q != k) for g in CERCA if k in g), default=0.0); r = medir(F, k); return dict(color=k, solo=round(d[k], 2), voto=round(v, 2), rgb=None if r is None else [int(x) for x in r[0]], parte=0.0 if r is None else round(r[1], 3), notas={q: round(x, 2) for q, x in sorted(d.items(), key=lambda z: -z[1])[:4]}, fotos=F)
+    d = nombrar(M, F, NOMBRE[c]); k = max(d, key=d.get); v = d[k] + max((sum(d[q] for q in g if q != k) for g in CERCA if k in g), default=0.0); ve_ = [k] + sorted({q for g in CERCA if k in g for q in g if q != k and d[q] > 0.15}); r = medir(F, ve_ if len(ve_) > 1 and k in ("rosa", "rojo", "naranja", "granate") else k); return dict(color=k, solo=round(d[k], 2), voto=round(v, 2), rgb=None if r is None else [int(x) for x in r[0]], parte=0.0 if r is None else round(r[1], 3), notas={q: round(x, 2) for q, x in sorted(d.items(), key=lambda z: -z[1])[:4]}, fotos=F)
 
 
 BASE = {"blancas": ["an office chair with a white plastic base and white wheels", "a white and colored children's desk chair with a white frame"], "negras": ["an office chair with a black base and black wheels"], "metal": ["an office chair with a shiny chrome metal base", "an office chair with a silver aluminium base"]}

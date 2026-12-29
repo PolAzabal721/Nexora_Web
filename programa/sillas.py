@@ -406,3 +406,21 @@ def color_de_la_madera(t, objs, X, C, paredes=None):
         t.log(f"madera de {len(L)} silla(s) como {L[0][2].get('nombre')}, por lo que asoma sobre la mesa: {c}" + (f", pintada (tono {sa:.2f}, patas blancas {blancas:.1f})" if pin else f" (tono {sa:.2f})") + f"; antes {[int(v) for v in a]}")
     for o in objs: o.pop("_claros", None)
     return n_
+
+
+def con_aire(t, objs, aire=0.06, minimo=0.39):
+    """(29 dic) dos sillas de lado, a 43 cm una de otra, dibujadas de 47: se fundían en un banco. Se estrechan lo justo para que quede aire; y si ni así cabe, se separan un par de centímetros → cuántas parejas"""
+    S = [o for o in objs if o["tipo"] == "silla" and o.get("estilo") not in ("puf", "reposapies", "arcon")]; n = 0
+    for i, a in enumerate(S):
+        for b in S[i + 1:]:
+            A, B = a["caja"], b["caja"]; d = np.array([B["cx"] - A["cx"], B["cy"] - A["cy"]]); g_ = abs((A["yaw"] - B["yaw"] + math.pi / 4) % (math.pi / 2) - math.pi / 4); D = float(np.hypot(*d))
+            if not 0.30 < D < 0.72 or g_ > 0.25: continue
+            c, s = math.cos(A["yaw"]), math.sin(A["yaw"]); u = np.array([d @ [c, s], d @ [-s, c]]); k = int(np.argmax(np.abs(u))); q = "sx" if k == 0 else "sy"; de = abs(float(u[k]))
+            if abs(u[1 - k]) > 0.25: continue
+            giro = abs((A["yaw"] - B["yaw"] + math.pi / 2) % math.pi - math.pi / 2) > math.pi / 4; q2 = ({"sx": "sy", "sy": "sx"}[q]) if giro else q      # la misma dirección, vista desde la otra silla
+            if (A[q] + B[q2]) / 2 + aire <= de + 1e-6: continue
+            w = max(minimo, de - aire); A[q] = min(A[q], w); B[q2] = min(B[q2], w); fa = (A[q] + B[q2]) / 2 + aire - de; n += 1
+            if fa > 0:
+                e = d / D * min(0.05, fa) / 2; A["cx"] -= float(e[0]); A["cy"] -= float(e[1]); B["cx"] += float(e[0]); B["cy"] += float(e[1])
+            t.log(f"{a.get('nombre')} y {b.get('nombre')}: de lado y a {de:.2f} m, se tocaban: de {w:.2f} m de ancho" + (f" y separadas {100 * min(0.05, fa):.0f} cm" if fa > 0 else ""))
+    return n

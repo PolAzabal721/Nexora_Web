@@ -1625,6 +1625,7 @@ def maderas_a_juego(t, objs):
             if p.get("color") and p["tipo"] != "hueco" and not o.get("_pintado") and (p.get("madera") or o.get("madera")): M_.append(((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]), o, p, "color"))
         for q, w_ in (("color_tapa", 0.6), ("color_lados", 0.5), ("color_frente", 0.3), ("color_tablero", 0.6)):
             if o.get(q) and not (o.get("_pintado") and q != "color_tapa"): M_.append((w_, o, o, q))
+        if o["tipo"] == "silla" and CFG.get("sillas_forradas", True) and (o.get("material") == "piel" or o.get("estilo") in ("moderna", "oficina", "tapizada", "butaca", "puf")): continue      # (29 dic) unas sillas de terciopelo naranja contaban como madera: ellas y la mesa de nogal salían del mismo tostado claro
         if o["tipo"] in ("mesa", "mesita", "silla") and o.get("estilo") != "tapizada" and o.get("color") and not o.get("lacada"): M_.append((0.6, o, o, "color"))
         for c in (o.get("cajones") or {}).get("cuerpos", []):
             for p in c["paneles"]:
@@ -3255,6 +3256,11 @@ def ejecutar(t, esc, cams, crudo):
             import alfombras
             for o in [o for o in objs if alfombras.como_la_moqueta(o, esc["suelo"])]: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: del color de la moqueta ({o['color']} y {esc['suelo']['color']}) y sin dibujo: es la moqueta, fuera")
         except Exception as e_: t.log(f"alfombra y moqueta: {e_}")
+    if CFG.get("sillas_con_aire", True):
+        try:
+            import sillas
+            sillas.con_aire(t, objs)
+        except Exception as e_: t.log(f"sillas con aire: {e_}")
     if CFG.get("choques", True):                                              # (24 dic, Pol: «papeleras atravesando objetos») nada atraviesa nada
         try:
             import choques

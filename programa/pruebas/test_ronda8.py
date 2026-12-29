@@ -67,5 +67,12 @@ def test_armario_partido():
     O = [dict(tipo="mueble_bajo", seguridad=.98, caja=c(.2, 0, .73)), dict(tipo="armario", seguridad=.9, caja=c(0, .85, 1.88))]; assert cocina.armario_partido(_T(), O) == 0
 
 
+def test_sillas_con_aire():
+    import sillas
+    o = lambda x, y, w=.47, yaw=0.0: dict(tipo="silla", estilo="madera", nombre="s", caja=dict(cx=x, cy=y, sx=w, sy=w, yaw=yaw, z0=0, z1=.9)); O = [o(0, 0), o(.43, 0), o(2, 0)]
+    assert sillas.con_aire(_T(), O) == 1; a, b, c = (q["caja"] for q in O); assert b["cx"] - a["cx"] - (a["sx"] + b["sx"]) / 2 >= .055 and a["sx"] >= .39 and a["sy"] == .47 and c["sx"] == .47
+    O = [o(0, 0), o(0, .6, yaw=3.1416)]; assert sillas.con_aire(_T(), O) == 0
+
+
 if __name__ == "__main__":
     for f in [v for k, v in list(globals().items()) if k.startswith("test_")]: f(); print("bien:", f.__name__)
