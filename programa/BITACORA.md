@@ -192,6 +192,10 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   - `detras_del_mueble.py`: una esquina en mitad de la tele, o un sofá dentro del muro: si por encima no se ve esa pared, se lleva detrás. Salta en 3 de 91.
   - Descartado: volver a buscar la planta entera obligando a que quepan esos muebles (en 7 casas de 7 no cambiaba nada útil).
   - **Ojo con las pasadas:** «queued» en la lista de pasadas solo dice que quedan casas esperando; mirar siempre las casas (`gh run view <pasada> --json jobs`) antes de cancelar. El 29 dic se perdió hora y media de seis casas por no mirarlo.
+- **29 dic, 23:45 · cristaleras enteras y puertas macizas; primeras casas de la ronda 12.** Nota / parecido / en su sitio: 42899550 100 / 60,3 / 73,0; 43828572 80,0 / 57,8 / 76,6; 47669907 93,5 / 64,0 / 73,8. Sin pasos rotos.
+  - `cristaleras.unir`: puerta + paso + ventana que se tocan y en las fotos son hojas de cristal, una sola cristalera.
+  - `puertas.mirar_cristal`: una puerta que parece con cristales se mira en las fotos sin enderezar; las macizas salen de cuarterones.
+  - Pendiente: toallero cromado (color y ancho), piano como mueble colgado (47669907).
 - **29 dic, 22:10 · 42444474 entera (ronda 3 → ahora): 52,6 → 52,7.** Suben el comedor (49,9 → 61,9) y baja el ventanal (56,2 → 49,9): una cristalera de tres hojas, de noche, sale como puerta + paso + ventana. Sin pasos rotos.
   - `colores_vistos.juntas`: sillas iguales que de una en una no se deciden votan juntas; las de madera curvada salían de un gris verdoso.
   - Pendiente: la cristalera partida en trozos (2 de 90 casas).

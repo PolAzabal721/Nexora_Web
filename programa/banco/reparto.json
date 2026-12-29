@@ -425,7 +425,10 @@
      "43649794"
     ],
     "estado": "lanzada",
-    "fallos": []
+    "fallos": [
+     "puertas blancas macizas dibujadas con cristales, toallero cromado dibujado blanco y muy ancho (42899550)",
+     "piano como un mueble colgado y chimenea de ladrillo que falta (47669907)"
+    ]
    }
   ]
  },
@@ -2626,6 +2629,22 @@
    ],
    "comprobada_en": [],
    "resultado": "por comprobar"
+  },
+  "cristalera_entera": {
+   "hecha_con": [
+    "42444474"
+   ],
+   "comprobada_en": [
+    "44358693"
+   ],
+   "resultado": "44358693: puertas dobles, no la une"
+  },
+  "puerta_ciega": {
+   "hecha_con": [
+    "42899550"
+   ],
+   "comprobada_en": [],
+   "resultado": "16 puertas locales: 7 macizas y 9 con cristal, vidrio o sin hoja, sin fallos"
   }
  },
  "examen_quitadas": {

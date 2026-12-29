@@ -1062,6 +1062,17 @@ def paredes_de_zona(t, esc, z):
     return tuple(np.median(np.array(L), 0) if len(L) >= 3 else None for L in C)
 
 
+def puerta_ciega(t, q, w, cams):
+    """(29 dic) una puerta de la pared que parece con cristales, ¿es maciza en las fotos?"""
+    if q["estilo"] not in ("media", "cristalera") or not CFG.get("puerta_ciega", True): return False
+    try:
+        import puertas
+        n = puertas.mirar_cristal(cams, w=w, q=dict(q, z0=0.0)); si = puertas.ciega(n)
+        if si: t.log(f"  puerta de {w['nombre']}: parecía {q['estilo']}, pero en las fotos es maciza ({n['ciega']:.2f}; cristal {n['cristal']:.2f})")
+        return si
+    except Exception as e_: t.log(f"  puerta maciza: {type(e_).__name__} {e_}"); return False
+
+
 def dos_de_verdad(a, b, acierto, trozos):
     """(29 dic) la luz aclara, oscurece o calienta un suelo, pero no convierte una madera naranja en un gris neutro: el salón de roble de 43649794 se quedaba con el gris de la cocina"""
     v = lambda c: (max(c) - min(c)) / max(1.0, max(c)); g, m = sorted((a, b), key=v); return bool(v(g) < 0.10 and v(m) > 0.40 and m[0] > m[1] > m[2] and min(g) > 60 and max(g) < 200 and acierto >= 0.90 and trozos >= 120)
@@ -2528,7 +2539,7 @@ def ejecutar(t, esc, cams, crudo):
         import puertas
         for o_ in objs:
             if o_["tipo"] == "puerta" and o_.get("abierta"):
-                try: puertas.hoja_abierta(t, o_, cams, cajas_en_frente)
+                try: puertas.hoja_abierta(t, o_, cams, cajas_en_frente, X=X)
                 except Exception as e_: t.log(f"hoja abierta: {type(e_).__name__} {e_}")
     maderas_a_juego(t, objs)
     if CFG.get("pintura_a_juego", True): pintura_a_juego(t, objs)             # (26 dic)
@@ -2643,6 +2654,11 @@ def ejecutar(t, esc, cams, crudo):
                     import cristaleras
                     ven, pue = cristaleras.aclarar(w, ven, pue, lambda q: cristaleras.preguntar(cams, w, q), t.log)
                 except Exception as e_: t.log(f"cristaleras: {type(e_).__name__} {e_}")
+            if CFG.get("cristalera_entera", True):                            # (29 dic) la de tres hojas, que salía a trozos
+                try:
+                    import cristaleras
+                    ven, pue = cristaleras.unir(w, ven, pue, lambda q: cristaleras.preguntar_hojas(cams, w, q), t.log)
+                except Exception as e_: t.log(f"cristalera entera: {type(e_).__name__} {e_}")
         w["paneles"] = paneles_oscuros(ims[w["nombre"]], ven, de_dia); ven = [q for q in ven if not q.get("_panel")]
 
         def recorte(q, m=0.0, px=500):                                         # foto nítida solo de ese trozo de pared, con su parte vista
@@ -2682,7 +2698,7 @@ def ejecutar(t, esc, cams, crudo):
                                 no_p.append(q); t.log(f"{w['nombre']}: la puerta de {q['u0']:.2f} a {q['u1']:.2f} m es {'un paso abierto' if e_['abierta'] > 0.6 else 'pared'} (puerta {e_['puerta']:.2f}, paso {e_['abierta']:.2f}, pared {e_['pared']:.2f})")
                                 if e_["abierta"] > 0.6: w.setdefault("vanos", []).append(dict(u0=q["u0"], u1=q["u1"], z1=q["z1"]))
                                 continue
-                        q["estilo"], s_ = puertas.estilo(np.ascontiguousarray(z_)); q["estilo"] = q["estilo"] if s_ > 0.45 else "plafones"; h_ = puertas.manilla(np.ascontiguousarray(im), q["u1"] - q["u0"], q["z1"], cajas_en_frente)
+                        q["estilo"], s_ = puertas.estilo(np.ascontiguousarray(z_)); q["estilo"] = q["estilo"] if s_ > 0.45 else "plafones"; q["estilo"] = "plafones" if puerta_ciega(t, q, w, cams) else q["estilo"]; h_ = puertas.manilla(np.ascontiguousarray(im), q["u1"] - q["u0"], q["z1"], cajas_en_frente)
                         c_ = puertas.color(im, vi_, q["estilo"])
                         if CFG.get("puerta_blanca", True) and not (c_ and min(c_) > 200): c_ = puertas.pintura(z_, c_)
                         if CFG.get("puerta_a_medida", True):                  # (25 dic) sus cristales y sus plafones, los que son y donde están
@@ -2708,7 +2724,7 @@ def ejecutar(t, esc, cams, crudo):
                     else:                                                     # en la pared casi no se ve: tal como sale en la foto donde se encontró
                         z_ = next((z for (n_, u_), z in TP_.items() if n_ == w["nombre"] and abs(u_ - (q["u0"] + q["u1"]) / 2) < 0.2), None)
                         if z_ is not None and min(z_.shape[:2]) >= 24:
-                            q["estilo"], s_ = puertas.estilo(np.ascontiguousarray(z_)); q["estilo"] = q["estilo"] if s_ > 0.45 else "plafones"; c_ = puertas.color(z_, np.ones(z_.shape[:2], bool), q["estilo"])
+                            q["estilo"], s_ = puertas.estilo(np.ascontiguousarray(z_)); q["estilo"] = q["estilo"] if s_ > 0.45 else "plafones"; q["estilo"] = "plafones" if puerta_ciega(t, q, w, cams) else q["estilo"]; c_ = puertas.color(z_, np.ones(z_.shape[:2], bool), q["estilo"])
                             if c_: q["color"] = c_
                             t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, vista en una foto suelta")
                 except Exception as e_: t.log(f"puerta: {e_}")
@@ -3068,7 +3084,7 @@ def ejecutar(t, esc, cams, crudo):
             if hojas.poner(t, esc, cams, X.astype(float), N.astype(float)) and CFG.get("hoja_abierta", True):
                 import puertas
                 for o_ in objs:
-                    if o_.get("de_paso") and not o_.get("hoja"): puertas.hoja_abierta(t, o_, cams, cajas_en_frente)
+                    if o_.get("de_paso") and not o_.get("hoja"): puertas.hoja_abierta(t, o_, cams, cajas_en_frente, X=X)
             hojas.repetidas(t, esc)
         except Exception as e_: t.log(f"hojas de los pasos: {type(e_).__name__} {e_}")
     if CFG.get("banos", True) and any(o["tipo"] in ("inodoro", "lavabo", "banera") for o in objs):      # (25 dic) de qué clase es cada pieza del baño, y la ducha de cristales

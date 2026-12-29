@@ -21,6 +21,20 @@ def estilo(im):
     return parecido(im, ESTILOS)
 
 
+CON_CRISTAL = {"cristal": ["a door with glass panes", "a glazed interior door you can see through"], "ciega": ["a solid white panelled door", "a solid door without any glass", "a white door with raised panels"], "otro": ["an open doorway without a door", "a wall"]}
+
+
+def ciega(n):
+    """¿es maciza, vista en sus fotos? Con cristal de verdad, aunque sea esmerilado, no baja de 0,17; las macizas no pasan de 0,09"""
+    return bool(n and n["cristal"] < 0.13 and n["ciega"] > 0.45)
+
+
+def mirar_cristal(cams, o=None, X=None, w=None, q=None):
+    """(29 dic) una puerta blanca de cuarterones, enderezada desde lejos, parecía llevar cristales. En las fotos tal como son no hay duda → notas o None"""
+    import comprobar, plantas, verificador
+    F = [z[0] for z in verificador.recortes(cams, o, X, n=4)] if o is not None else comprobar.fotos(cams, comprobar.en_pared(w, q), 0.08, 4) or comprobar.fotos(cams, comprobar.en_pared(w, q), 0.04, 4, estricto="trozos"); return plantas._notas(verificador._siglip(), F, CON_CRISTAL) if F else None
+
+
 def manilla(im, W, H, detectar):
     """→ dict(lado: 0 izquierda o 1 derecha, z, tipo) o None"""
     me = None
@@ -247,7 +261,7 @@ def donde_la_hoja(im, vista, px, nube=None):
     return x0, x1, (min(z for q, z in f if q >= .5 * max(f)[0]) if f else None)
 
 
-def hoja_abierta(t, o, cams, detectar=None, px=220):
+def hoja_abierta(t, o, cams, detectar=None, px=220, X=None):
     """(26 dic) la hoja de una puerta abierta, mirada de frente por la cara que mejor se ve: su estilo, su color, sus cristales y sus plafones. Una blanca con ocho cristales salía de madera y ciega → o["hoja"] con todo en su propio eje (x a lo largo, desde el centro)"""
     import math, geometria as g
     b = o["caja"]; e = np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]); W, H = float(b["sx"]) + 0.9, 2.25; me = None
@@ -258,7 +272,11 @@ def hoja_abierta(t, o, cams, detectar=None, px=220):
     _, sg, im, vi = me; d = donde_la_hoja(im, vi, px, (0.45, W - 0.45, b["z1"]) if o.get("de_paso") and b["sx"] > 0.66 else None)
     if d: c = sg * ((d[0] + d[1]) / 2 - W / 2); b.update(cx=float(b["cx"] + e[0] * c), cy=float(b["cy"] + e[1] * c), sx=float(d[1] - d[0]), z1=float(d[2] or b["z1"])); x0, x1 = d[:2]
     else: x0, x1 = 0.45, W - 0.45
-    W, H = float(b["sx"]), float(b["z1"]); q_ = slice(max(0, im.shape[0] - int(round(H * px))), im.shape[0]), slice(max(0, int(round(x0 * px))), int(round(x1 * px))); im, vi = np.ascontiguousarray(im[q_]), vi[q_].copy(); es, s_ = estilo(im); es = es if s_ > 0.45 else "plafones"; co = color(im, vi, es); cr = cristales(im, vi, px) if es in ("media", "cristalera") else []
+    W, H = float(b["sx"]), float(b["z1"]); q_ = slice(max(0, im.shape[0] - int(round(H * px))), im.shape[0]), slice(max(0, int(round(x0 * px))), int(round(x1 * px))); im, vi = np.ascontiguousarray(im[q_]), vi[q_].copy(); es, s_ = estilo(im); es = es if s_ > 0.45 else "plafones"
+    if es in ("media", "cristalera") and X is not None and CFG.get("puerta_ciega", True):
+        n_ = mirar_cristal(cams, dict(o, caja=dict(b)), X)
+        if ciega(n_): t.log(f"{o.get('nombre')}: parecía con cristales, pero en las fotos es maciza ({n_['ciega']:.2f}; cristal {n_['cristal']:.2f})"); es = "plafones"
+    co = color(im, vi, es); cr = cristales(im, vi, px) if es in ("media", "cristalera") else []
     if es in ("media", "cristalera") and sum((q[1] - q[0]) * (q[3] - q[2]) for q in cr) < 0.15 * W * H: cr = rejilla_de_cristales(im, vi, px) or cr
     pl = plafones(im, vi, px, min(q[2] for q in cr) - 0.02 if cr else None) if es == "plafones" or cr and min(q[2] for q in cr) > 0.43 else []; ma = manilla(im, W, H, detectar) if detectar else None
     if CFG.get("reparto_de_hoja", True):                                      # (26 dic) la hoja entera de una vez: filas y columnas
