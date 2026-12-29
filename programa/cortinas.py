@@ -210,3 +210,25 @@ def galeria(im, vista, px, q, hojas):
         while i < len(o) and o[i:i + max(2, int(0.02 * px))].any(): i += 1
         Z.append(q["z1"] - 0.03 - i / px)
     return (round(float(np.mean(Z)), 3), round(float(q["z1"]), 3)) if abs(Z[0] - Z[1]) < 0.09 and 0.12 < q["z1"] - np.mean(Z) < 0.75 else None
+
+
+def tela_de_las_sueltas(t, objs, cams, mirar_=None):
+    """(30 dic) las que solo encontró el detector de muebles (no se vieron en la pared enderezada) se quedaban con el color de su nube, sin mirar la tela: unas de flores salían lisas y pardas → cuántas llevan ya su tela"""
+    import math
+    import geometria as g
+    N = [o for o in objs if o["tipo"] == "cortina" and not (o.get("texturas") or {}).get("tela_cortina") and not o.get("desde_fotos")]; ce = np.mean([np.asarray(c.C)[:2] for c in cams], 0); V = []
+    for o in N:
+        b = o["caja"]; a = b["yaw"] + (0.0 if b["sx"] >= b["sy"] else math.pi / 2); an, g_ = max(b["sx"], b["sy"]), min(b["sx"], b["sy"]); e = np.array([math.cos(a), math.sin(a)]); n = np.array([e[1], -e[0]]); p = np.array([b["cx"], b["cy"]])
+        if (ce - p) @ n < 0: e, n = -e, -n                                     # de frente, mirando desde la sala
+        if an > 2.8 or b["z1"] - b["z0"] < 0.8: continue
+        if mirar_: r = mirar_(o)
+        else: q = p + n * g_ / 2 - e * an / 2; f, _ = g.textura_nitida(cams, np.array([*q, b["z0"]]), np.array([*e, 0.0]), np.array([0.0, 0.0, 1.0]), an, b["z1"] - b["z0"], normal=np.array([*n, 0.0]), px_m=260); r = mirar(f, g.ULTIMA_MASCARA.copy(), 260)
+        if r: t.log(f"{o.get('nombre')}: su tela, de cerca, {r['clase']} {r['notas']}, color {[int(v) for v in o['color']]} → {r['color']}")
+        if not r or r["clase"] not in ("lisa", "rayas", "estampada", "visillo") or max(r["notas"].get(k, 0) for k in ("lisa", "rayas", "estampada", "visillo")) < 0.48: continue
+        o["_tela"] = r; o["color"] = list(r["color"]); V.append(o)
+    P = [o for o in N if o not in V]                                          # la pareja que no se ve es de la misma tela
+    if V and P: m = max(V, key=lambda o: o["_tela"]["cubre"]); [p.update(_tela=m["_tela"], color=list(m["color"])) for p in P if "(pareja)" in str(p.get("nombre")) or "(pareja)" in str(m.get("nombre"))]
+    L = [o for o in N if o.get("_tela")]
+    if L: misma_tela(t, L); visillos(t, L)
+    for o in N: o.pop("_tela", None)
+    return len(L)

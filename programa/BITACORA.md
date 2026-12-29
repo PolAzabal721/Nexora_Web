@@ -196,7 +196,8 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   - `asiento_visto.py`: el color del asiento, de los puntos que miran hacia arriba a su altura; las patas, aparte.
   - `segunda_opinion.piano_de_pared`: por sus medidas y por las fotos; pasa a ser un piano, con la espalda donde estaba.
   - `radiadores.toallero`: cromado, blanco o negro; colgado a media pared y no más ancho que alto.
-  - Pendiente: cortina estampada que sale lisa (41392198), cosas planas encima de las mesas.
+  - `cortinas.tela_de_las_sueltas`: las cortinas que solo encontró el detector de muebles no pasaban por la mirada de la tela (las de flores de 41392198 salían lisas).
+  - Pendiente: en 7 de 12 casas, donde el programa pone la «pareja» de una cortina no se ve tela: puede que sobre. Y las cosas planas encima de las mesas.
 - **29 dic, 23:45 · cristaleras enteras y puertas macizas; primeras casas de la ronda 12.** Nota / parecido / en su sitio: 42899550 100 / 60,3 / 73,0; 43828572 80,0 / 57,8 / 76,6; 47669907 93,5 / 64,0 / 73,8. Sin pasos rotos.
   - `cristaleras.unir`: puerta + paso + ventana que se tocan y en las fotos son hojas de cristal, una sola cristalera.
   - `puertas.mirar_cristal`: una puerta que parece con cristales se mira en las fotos sin enderezar; las macizas salen de cuarterones.

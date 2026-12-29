@@ -3074,6 +3074,11 @@ def ejecutar(t, esc, cams, crudo):
             estores.poner(t, esc, cams, cajas_en_frente)
         except Exception as e_: t.log(f"estores: {e_}")
     if not cv_: cortinas_en_su_ventana(t, esc)
+    if CFG.get("tela_de_las_sueltas", True) and any(o["tipo"] == "cortina" and not o.get("desde_fotos") for o in esc["objetos"]):
+        try:
+            import cortinas
+            cortinas.tela_de_las_sueltas(t, esc["objetos"], cams)
+        except Exception as e_: t.log(f"tela de las cortinas sueltas: {type(e_).__name__} {e_}")
     objs = esc["objetos"]
     for f in (suelo,):
         try: f(t, esc, cams)
