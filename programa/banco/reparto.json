@@ -2198,6 +2198,28 @@
    ],
    "comprobada_en": [],
    "resultado": "en trece casas solo cambia una"
+  },
+  "escaleras_de_verdad": {
+   "hecha_con": [
+    "43649408",
+    "44796744"
+   ],
+   "comprobada_en": [],
+   "resultado": "seis escaleras de cinco casas: la de verdad 0,95; tres pasos, una estufa y un árbol para gatos, 0,08 como mucho"
+  },
+  "armario_partido": {
+   "hecha_con": [
+    "47429729"
+   ],
+   "comprobada_en": [],
+   "resultado": "solo probada con sus medidas"
+  },
+  "cocina_sin_aparatos": {
+   "hecha_con": [
+    "42898651"
+   ],
+   "comprobada_en": [],
+   "resultado": "0,93 y 0,77 en la que es cocina; en otras cuatro casas con armarios colgados, 0,15 como mucho"
   }
  },
  "examen_quitadas": {

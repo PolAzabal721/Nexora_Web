@@ -393,6 +393,18 @@ def nevera_partida(t, objs, est):
     return n
 
 
+def armario_partido(t, objs):
+    """(29 dic) en un dormitorio no hay armarios colgados con otro peor visto justo debajo: es uno, del suelo a arriba, medido en dos trozos → cuántos"""
+    n = 0; E = [o for o in objs if o["tipo"] in ("armario", "mueble_bajo")]
+    for b in E:
+        for a in E:
+            A, B = a["caja"], b["caja"]; se = a.get("seguridad")
+            if a is b or not any(a is o for o in objs) or not any(b is o for o in objs) or se is None or se > 0.5 or A["z0"] > 0.2 or not A["z1"] - 0.15 < B["z0"] < A["z1"] + 0.45 or B["z1"] < 1.6: continue
+            if math.hypot(A["cx"] - B["cx"], A["cy"] - B["cy"]) > 0.45 or encima_de(B, A) < 0.3: continue
+            B["z0"] = 0.0; b["tipo"] = "armario"; objs[:] = [o for o in objs if o is not a]; n += 1; t.log(f"{b.get('nombre')} y {a.get('nombre')}: son el mismo armario, medido en dos trozos: de 0 a {B['z1']:.2f} m")
+    return n
+
+
 def frente_de_ladrillo(E_, paredes, cams, X):
     """(29 dic) el frente de ladrillo visto (o de papel que lo imita) salía como una pared pálida con manchas. En trece cocinas, la que lo tiene da 0,71 y las demás, 0,39 como mucho → (probabilidad, color del ladrillo)"""
     import plantas, verificador as ve
@@ -513,7 +525,8 @@ def limpiar_columnas(objs):
 
 def encimeras(t, esc, cams, cajas=None):
     med = esc["medidas"]; B = med["caja"]; objs = esc["objetos"]; esc["encimeras"] = []
-    if not any(o["tipo"] in ("electrodomestico", "lavabo") for o in objs): return
+    SIN_AP = not any(o["tipo"] in ("electrodomestico", "lavabo") for o in objs)      # (29 dic) una cocina panelada, con los dos hornos sin reconocer: salían un aparador y un armario sueltos. Sin aparatos vale si hay muebles colgados encima y de cerca son de cocina
+    if SIN_AP and not (CFG.get("cocina_sin_aparatos", True) and any(o["tipo"] in ("armario", "mueble_bajo") and o["caja"]["z0"] > 1.1 for o in objs)): return
     if CFG.get("columna_de_hornos", True):
         try: columna_de_hornos(t, objs, cams)
         except Exception as e_: t.log(f"columna de hornos: {type(e_).__name__} {e_}")
@@ -567,6 +580,7 @@ def encimeras(t, esc, cams, cajas=None):
             es_coc = False
             if not con_ap and not (COC and colg and all(0.80 < q[3]["caja"]["z1"] < 1.02 for q in T_)):   # (24 dic) el tramo sin aparatos, con armarios colgados encima, también es cocina
                 v_ = [cocinero(q[3]) for q in T_ if not any(q[3] is n_ for n_ in nuevos)]; es_coc = bool(v_) and float(np.mean(v_)) > 0.6; t.log(f"{w['nombre']}: ¿{', '.join(str(q[3].get('nombre')) for q in T_)} de cocina? {float(np.mean(v_)) if v_ else 0:.2f}")
+                if SIN_AP and not (colg and es_coc and float(np.mean(v_)) > 0.7): es_coc = False
                 if not es_coc: continue
             if sum(q[1] - q[0] for q in T_) < (0.5 if es_coc else 0.8): continue
             hs = [q[3]["caja"]["z1"] for q in T_ if q[3]["tipo"] != "electrodomestico"] or [0.92]; zt = float(np.clip(np.median(hs), 0.84, 0.97)); u0, u1 = T_[0][0], max(q[1] for q in T_); fr_ = frente_real(a, eu, nor, u0, u1); pr = float(np.clip(fr_ + 0.02 if fr_ else np.median([q[2] for q in T_]), 0.52, 0.80))   # (24 dic) la encimera sobresale 2 cm de las puertas

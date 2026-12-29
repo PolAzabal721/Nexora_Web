@@ -107,6 +107,28 @@ def carga(t, objs, cams, X, notas=None):
     return n
 
 
+SUBE = {"escalera": ["an indoor staircase with steps", "a flight of stairs with a banister", "carpeted stairs going up"], "gato": ["a cat tree with scratching posts and platforms", "a cat scratching post tower"], "paso": ["an open doorway to another room", "an empty floor and a skirting board", "a door and a hallway"],
+        "fuego": ["a wood burning stove on a hearth", "a fireplace"], "mano": ["a step ladder", "a folding ladder"], "otro": ["a shelf unit", "a wardrobe", "a chair", "a sofa", "a pile of boxes", "a table"]}
+
+
+def escaleras_de_verdad(t, objs, cams, X, notas=None):
+    """(29 dic) de seis «escaleras» de cinco casas, una lo era: las otras eran tres pasos de puerta, una estufa y un árbol para gatos. La de verdad da 0,95; las demás, 0,08 como mucho → cuántas quita o cambia"""
+    import plantas, verificador
+    n = 0
+    for o in [o for o in objs if o["tipo"] == "escalera"]:
+        F = [q[0] for q in verificador.recortes(cams, o, X, n=4)]
+        if not F: continue
+        r = dict(zip(SUBE, np.asarray((notas or (lambda I, D: plantas._por_foto(verificador._siglip(), I, D)))(F, SUBE)).mean(0))); k = max(r, key=r.get)
+        if r["escalera"] > 0.4 or r[k] < 0.6: continue
+        n += 1
+        if k == "gato":
+            o.update(tipo="estanteria", arbol_gato=True, paneles=[], textura=None, texturas={}); o["caja"]["z0"] = 0.0; o["caja"]["z1"] = max(o["caja"]["z1"], 0.8)
+            for q in ("clase", "baranda", "barandilla", "peldanos", "sube"): o.pop(q, None)
+            t.log(f"{o.get('nombre')}: es un árbol para gatos ({r[k]:.2f})")
+        else: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: no es una escalera, es {dict(paso='un paso o una puerta', fuego='una chimenea', mano='una escalera de mano', otro='otro mueble')[k]} ({r[k]:.2f}; escalera {r['escalera']:.2f}): fuera")
+    return n
+
+
 CRISTAL = {"tele": ["a flat screen television on a wall", "a television that is turned off", "a TV screen", "a computer monitor"], "cuadro": ["a framed poster on a wall", "a framed picture behind glass", "a movie poster", "a mirror on a wall"], "otro": ["a window", "a cabinet", "a speaker"]}
 
 

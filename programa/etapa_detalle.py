@@ -2065,6 +2065,16 @@ def ejecutar(t, esc, cams, crudo):
             import mesas
             mesas.son_muebles(t, objs, cams, X)
         except Exception as e_: t.log(f"mesas que son muebles: {type(e_).__name__} {e_}")
+    if CFG.get("escaleras_de_verdad", True):                                  # (29 dic) antes que nada: lo que no es, que no estorbe a los demás
+        try:
+            import segunda_opinion
+            segunda_opinion.escaleras_de_verdad(t, objs, cams, X)
+        except Exception as e_: t.log(f"escaleras: {type(e_).__name__} {e_}")
+    if CFG.get("armario_partido", True) and not any(o.get("bajo_encimera") for o in objs) and not any(o["tipo"] == "electrodomestico" for o in objs):
+        try:
+            import cocina
+            cocina.armario_partido(t, objs)
+        except Exception as e_: t.log(f"armario partido: {type(e_).__name__} {e_}")
     if CFG.get("sillas_vistas", True):
         try:
             import sillas

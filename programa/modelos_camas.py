@@ -68,3 +68,21 @@ def cama_armazon(o, W, L, zc, d, nm):
         else: P += [caja(nm + "_testero", -W, W, y0 - 0.02, y0 + 0.01, 0.16, zc - 0.10, m, bev=0.004)] + [caja(nm + "_pata", s * (W - 0.04) - 0.03, s * (W - 0.04) + 0.03, y0 - 0.02, y0 + 0.04, 0.0, 0.18, m, bev=0.004) for s in (-1, 1)]
         return P + [caja(nm + "_costado", s * W - 0.014, s * W + 0.014, y0, y1, 0.17, zc - 0.09, m, bev=0.004) for s in (-1, 1)]
     return None
+
+
+def arbol_gato(o, ex, ey, z0, z1):
+    """(29 dic) el árbol para gatos: base y tablas forradas de peluche, postes de sisal, una caseta, la cama redonda de arriba y la escalerita"""
+    nm = f"obj{o['id']}"; c = o.get("color") or (205, 190, 165); A = max(0.7, z1 - z0); W, D = ex, ey; giro = W < D
+    if giro: W, D = D, W
+    pe = mat(nm + "_peluche", tuple(c[:3]), rough=0.98, pbr="lino", pbr_tile=0.22, pbr_normal=0.8, sheen=0.6); si = mat(nm + "_sisal", (196, 170, 126), rough=0.9, pbr="lino", pbr_tile=0.06, pbr_normal=1.0); os_ = mat(nm + "_hueco", (38, 32, 28), rough=1.0)
+    q = lambda x0, x1, y0, y1, a, b, m, bev=0.015, k="tabla": caja(f"{nm}_{k}", *((y0, y1, x0, x1) if giro else (x0, x1, y0, y1)), a, b, m, bev=bev); r = 0.045; r_ = lambda x, y: (y, x) if giro else (x, y)
+    poste = lambda x, y, a, b: cil(nm + "_poste", (*r_(x, y), a), (*r_(x, y), b), r, si, seg=24); h1, h2 = z0 + 0.42 * A, z0 + 0.74 * A
+    P = [q(-W, W, -D, D, z0, z0 + 0.04, pe), q(-W, W * 0.9, -D * 0.85, D * 0.9, h1, h1 + 0.035, pe), q(-W * 0.95, W * 0.55, -D * 0.55, D * 0.9, h2, h2 + 0.035, pe)]
+    P += [poste(x * W * 0.72, y * D * 0.62, z0 + 0.03, h1) for x, y in ((-1, 1), (1, 1), (1, -1))] + [poste(-W * 0.72, D * 0.62, h1 + 0.03, h2), poste(W * 0.40, D * 0.62, h1 + 0.03, h2), poste(W * 0.40, D * 0.40, h2 + 0.03, z1 - 0.07)]
+    ca = min(0.32, W * 0.8); P += [q(-W * 0.85, -W * 0.85 + ca, -D * 0.45, D * 0.45, h1 + 0.03, h1 + 0.03 + min(0.26, h2 - h1 - 0.05), pe, 0.05, "caseta")]
+    cx, cy = -W * 0.85 + ca / 2, -D * 0.45; P.append(cil(nm + "_puerta", (*r_(cx, cy - 0.003), h1 + 0.13), (*r_(cx, cy + 0.02), h1 + 0.13), 0.075, os_, seg=32))
+    P += [cil(nm + "_cama", (*r_(W * 0.40, D * 0.40), z1 - 0.08), (*r_(W * 0.40, D * 0.40), z1), min(0.17, D * 0.9), pe, seg=36, r1=min(0.20, D * 1.0))]
+    xs = -W * 0.45                                                            # la escalerita, del suelo a la primera tabla
+    for s in (-1, 1): P.append(cil(nm + "_larguero", (*r_(xs + s * 0.10, -D - 0.10), z0 + 0.01), (*r_(xs + s * 0.10, -D * 0.80), h1 + 0.02), 0.014, pe, seg=12))
+    for k in (0.2, 0.42, 0.64, 0.86): y = -D - 0.10 + (0.10 + 0.2 * D) * k; z = z0 + (h1 - z0) * k; P.append(cil(nm + "_peldano", (*r_(xs - 0.10, y), z), (*r_(xs + 0.10, y), z), 0.013, pe, seg=12))
+    return P

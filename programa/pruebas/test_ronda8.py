@@ -51,5 +51,21 @@ def test_cocina_de_color():
     assert cocina.cocina_de_color(_T(), e, None, None, f({"turquoise blue": .42, "green": .16})); c = e["objetos"][1]["paneles"][0]["color"]; assert c[2] > c[0] + 40
 
 
+def test_escaleras_de_verdad():
+    import segunda_opinion as so, verificador
+    K = list(so.SUBE); v = verificador.recortes; verificador.recortes = lambda c, o, X, n=4: [(o["id"], None)]
+    try:
+        o = lambda i: dict(id=i, tipo="escalera", nombre=str(i), caja=dict(z0=.05, z1=1.18)); O = [o(0), o(1), o(2)]; G = {0: "escalera", 1: "paso", 2: "gato"}
+        assert so.escaleras_de_verdad(_T(), O, None, None, lambda F, D: np.array([[.97 if k == G[F[0]] else .005 for k in K]])) == 2 and [q["id"] for q in O] == [0, 2] and O[1]["arbol_gato"] and O[0]["tipo"] == "escalera"
+    finally: verificador.recortes = v
+
+
+def test_armario_partido():
+    import cocina
+    c = lambda x, z0, z1: dict(cx=x, cy=0.0, sx=.8, sy=.5, yaw=0.0, z0=z0, z1=z1); O = [dict(tipo="armario", seguridad=.36, caja=c(.3, 0, .92)), dict(tipo="armario", seguridad=.9, caja=c(0, 1.21, 2.07))]
+    assert cocina.armario_partido(_T(), O) == 1 and len(O) == 1 and O[0]["caja"]["z0"] == 0
+    O = [dict(tipo="mueble_bajo", seguridad=.98, caja=c(.2, 0, .73)), dict(tipo="armario", seguridad=.9, caja=c(0, .85, 1.88))]; assert cocina.armario_partido(_T(), O) == 0
+
+
 if __name__ == "__main__":
     for f in [v for k, v in list(globals().items()) if k.startswith("test_")]: f(); print("bien:", f.__name__)
