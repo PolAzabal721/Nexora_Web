@@ -310,7 +310,7 @@
      "47430949",
      "44796744"
     ],
-    "estado": "mirada (44796744, repetida, aún en marcha)",
+    "estado": "mirada",
     "fallos": [
      "dos alfombras de pelo marrones inventadas (47334669, 43649408)",
      "póster tomado por tele (47334148)",
@@ -324,6 +324,24 @@
      "flexo como lámpara de pantalla (47334148)",
      "mantel sin su dibujo y mesa de cristal inventada (48017950)"
     ]
+   },
+   {
+    "ronda": 9,
+    "fecha": "2026-12-29",
+    "casas": [
+     "42897600",
+     "42898651",
+     "47332243",
+     "42898024",
+     "42446444",
+     "42444866"
+    ],
+    "repetidas": [
+     "47334669",
+     "44796311"
+    ],
+    "estado": "lanzada",
+    "fallos": []
    }
   ]
  },

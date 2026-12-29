@@ -8,4 +8,5 @@
 # 26 dic, ronda 6 otra vez (la de ayer se cayó por una línea que solo entendía Python 3.12): chimeneas con su mueble, papel de damasco, alfombras de pelo con su dibujo, telas a rayas, lo blanco blanco y cada toma con la exposición del móvil
 # 28 dic, ronda 7: puertas abiertas con su hoja y como son, el cuarto de detrás, cortinas recogidas, chimeneas de hierro, espejos con su forma, la calle con su luz y la segunda vuelta del revisor (las seis primeras, nuevas; las dos últimas, repetidas)
 # 29 dic, ronda 8: lo que falló en la 7 (moqueta, chimeneas, forja, frente de ladrillo, telas de flores, piezas sin respaldo, pintura oscura) (las seis primeras, nuevas; las dos últimas, repetidas)
-42899795 48017950 47334148 43649408 47334669 47429729 47430949 44796744
+# 29 dic, ronda 9: la cama a la pared y de trineo, cortinas de flores, madera o pintado, alfombras y teles que no lo son, cocinas de color y baldas (las seis primeras, nuevas; las dos últimas, repetidas)
+42897600 42898651 47332243 42898024 42446444 42444866 47334669 44796311
