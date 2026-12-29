@@ -3318,6 +3318,9 @@ def ejecutar(t, esc, cams, crudo):
             if len(R_[0]) > 5000 and CFG.get("brazos_de_verdad", True): sitio.brazos(t, objs, sitio.rayos(cams, 90, 60, 45))
             if len(R_[0]) > 5000: objs[:] = sitio.a_su_sitio(t, sitio.cortinas(t, objs, R_), R_, (esc.get("medidas") or {}).get("espejos"))
         except Exception as e_: t.log(f"en su sitio: {type(e_).__name__} {e_}")
+    if CFG.get("cortina_delante", True) and any(o["tipo"] == "radiador" for o in objs):
+        import sitio
+        sitio.cortina_delante(t, objs)
     if CFG.get("sofa_medido", True) and any(o["tipo"] in ("sofa", "sillon") for o in objs):      # (29 dic) el asiento y los brazos, a su altura de verdad
         try:
             import sofa_medido

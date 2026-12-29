@@ -251,6 +251,12 @@ def ejecutar(t):
                         if Q_: W_ = hb.muros_de(Q_); PL["calidad"]["area"] = abs(diagonales.area(Q_))
                     except Exception as e_:
                         import traceback; t.log("diagonales: " + traceback.format_exc())
+                if CFG.get("detras_del_mueble", True):                        # (29 dic) una esquina en mitad de la tele y de su mesa
+                    try:
+                        import detras_del_mueble, diagonales
+                        Q_ = detras_del_mueble.planta([w["a"] for w in W_], objs, z_["xyz"].astype(float), z_["n"].astype(float), H, t.log)
+                        if Q_: W_ = hb.muros_de(Q_); PL["calidad"]["area"] = abs(diagonales.area(Q_))
+                    except Exception as e_: t.log(f"detrás del mueble: {type(e_).__name__} {e_}")
                 MU = [[*w["a"], *w["b"]] for w in W_]; VA = hb.vanos(PL, [w for w in W_ if not w.get("torcida")], H); por_ = hb.por_donde_entra(VA, W_, cams, H) if CFG.get("puerta_por_camara", True) else 0; vieja = dict(B)
                 if CFG.get("pasos_a_la_vista", True):                         # (29 dic) y por donde la vista pasa
                     try:
@@ -269,6 +275,11 @@ def ejecutar(t):
             import hasta_el_suelo, etapa_detalle as ed_
             z_ = np.load(t.ruta("nube.npz")); hasta_el_suelo.bajar(t, objs, z_["xyz"], z_["n"], lambda b: ed_.cara_frente(b, B))
         except Exception as e_: t.log(f"hasta el suelo: {type(e_).__name__} {e_}")
+    if CFG.get("encimeras_vistas", True):                                     # (29 dic) la península o la vuelta de la cocina que ningún detector dijo
+        try:
+            import encimeras_vistas
+            z_ = np.load(t.ruta("nube.npz")); encimeras_vistas.poner(t, objs, z_["xyz"], z_["n"], z_["rgb"])
+        except Exception as e_: t.log(f"encimeras vistas: {type(e_).__name__} {e_}")
     if CFG.get("sin_dueno", True):                                            # (29 dic) los bultos que la cámara vio y ningún detector dijo
         try:
             import sitio, sin_dueno

@@ -166,3 +166,24 @@ def brazos(t, objs, R):
         for s in S: u = s * g / 2; x, y = (u, 0) if ex == 0 else (0, u); cs, sn = math.cos(b["yaw"]), math.sin(b["yaw"]); b[K] += g; b["cx"] += x * cs - y * sn; b["cy"] += x * sn + y * cs
         n += 1; t.log(f"{o.get('nombre', o['tipo'])}: sin brazo {'a ningún lado' if len(S) == 2 else 'a un lado'} (la vista pasa por donde iría)")
     return n
+
+
+def cortina_delante(t, objs, tope=0.22):
+    """(29 dic) una cortina que baja más que el radiador y ocupa el mismo trozo de pared cuelga por delante de él. Se cruzaban los dos, y el radiador salía por delante de la tela → cuántas se han apartado"""
+    n = 0
+    for c in objs:
+        if c["tipo"] != "cortina": continue
+        b = c["caja"]; f = 1 if b["sx"] >= b["sy"] else 0; a = b["yaw"] + (math.pi / 2 if f else 0); nx, ny = math.cos(a), math.sin(a); g = (b["sy"] if f else b["sx"]) / 2; la = (b["sx"] if f else b["sy"]) / 2; mas = 0.0      # n: el eje delgado
+        for r in objs:
+            k = r["caja"]
+            if r["tipo"] != "radiador" or b["z0"] > k["z1"] - 0.10: continue
+            cs, sn = math.cos(k["yaw"]), math.sin(k["yaw"]); h = lambda u, v: abs(u * cs + v * sn) * k["sx"] / 2 + abs(-u * sn + v * cs) * k["sy"] / 2; dx, dy = k["cx"] - b["cx"], k["cy"] - b["cy"]; al, no = abs(-dx * ny + dy * nx), dx * nx + dy * ny; gr = h(nx, ny); lr = h(-ny, nx)
+            if gr > 0.12 or min(la, lr) + min(la, al * -1 + max(la, lr)) < 0.15 or al > la + lr - 0.10 or abs(no) > 0.25: continue      # otro trozo de pared, u otra pared
+            fr = str(r.get("frente") or ""); s_ = {"x1": (1, 0), "x0": (-1, 0), "y1": (0, 1), "y0": (0, -1)}.get(fr)
+            if not s_: continue
+            sg = (s_[0] * cs - s_[1] * sn) * nx + (s_[0] * sn + s_[1] * cs) * ny
+            if abs(sg) < 0.9: continue
+            sg = 1 if sg > 0 else -1; fa = sg * no + gr + g + 0.012             # hasta dónde tiene que salir el centro de la tela
+            if 0.005 < fa <= tope and fa > abs(mas): mas = sg * fa
+        if mas: b["cx"] += nx * mas; b["cy"] += ny * mas; n += 1; t.log(f"{c.get('nombre')}: cuelga por delante del radiador, {100 * abs(mas):.0f} cm hacia fuera")
+    return n

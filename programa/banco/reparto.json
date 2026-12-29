@@ -420,7 +420,9 @@
      "44358295",
      "47333973",
      "48018616",
-     "47332769"
+     "47332769",
+     "42444998",
+     "43649794"
     ],
     "estado": "lanzada",
     "fallos": []
@@ -2595,6 +2597,28 @@
    ],
    "comprobada_en": [],
    "resultado": "por comprobar"
+  },
+  "encimeras_vistas": {
+   "hecha_con": [
+    "43649794"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "detras_del_mueble": {
+   "hecha_con": [
+    "42444998",
+    "42899220"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "cortina_delante": {
+   "hecha_con": [
+    "47332243"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
   }
  },
  "examen_quitadas": {

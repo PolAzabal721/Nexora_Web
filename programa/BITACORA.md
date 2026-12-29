@@ -186,6 +186,11 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 21:40 · penínsulas, cortina delante del radiador y pared detrás del mueble.**
+  - `encimeras_vistas.py`: lo que en la nube mira hacia arriba a la altura de la encimera, pegado a la cocina y sin mueble debajo, es más cocina. La península de 43649794 y rincones de otras cinco.
+  - `sitio.cortina_delante`: la cortina que baja más que el radiador cuelga por delante (4 casas).
+  - `detras_del_mueble.py`: una esquina en mitad de la tele, o un sofá dentro del muro: si por encima no se ve esa pared, se lleva detrás. Salta en 3 de 91.
+  - Descartado: volver a buscar la planta entera obligando a que quepan esos muebles (en 7 casas de 7 no cambiaba nada útil).
 - **29 dic, 21:05 · ronda 11 cerrada.** Nota / parecido / en su sitio: 43649794 82,9 / 58,3 / 72,1; 47334906 (repetida) parecido 45,5 → 50,0 y en su sitio 60,0 → 73,9 (las paredes en diagonal y la puerta, bien); 47332243 (repetida) 50,7 → 53,3 / 70,4. Media de las seis nuevas: nota 64,4, parecido 47,3.
   - `frentes.libreria_con_cajones`: los huecos sueltos sobre unos cajones, en orden y de lado a lado.
   - `dos_de_verdad`: un suelo gris neutro y otro de madera naranja no son el mismo con otra luz.
