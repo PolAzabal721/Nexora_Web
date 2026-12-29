@@ -191,6 +191,10 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   - `sitio.cortina_delante`: la cortina que baja más que el radiador cuelga por delante (4 casas).
   - `detras_del_mueble.py`: una esquina en mitad de la tele, o un sofá dentro del muro: si por encima no se ve esa pared, se lleva detrás. Salta en 3 de 91.
   - Descartado: volver a buscar la planta entera obligando a que quepan esos muebles (en 7 casas de 7 no cambiaba nada útil).
+  - **Ojo con las pasadas:** «queued» en la lista de pasadas solo dice que quedan casas esperando; mirar siempre las casas (`gh run view <pasada> --json jobs`) antes de cancelar. El 29 dic se perdió hora y media de seis casas por no mirarlo.
+- **29 dic, 22:10 · 42444474 entera (ronda 3 → ahora): 52,6 → 52,7.** Suben el comedor (49,9 → 61,9) y baja el ventanal (56,2 → 49,9): una cristalera de tres hojas, de noche, sale como puerta + paso + ventana. Sin pasos rotos.
+  - `colores_vistos.juntas`: sillas iguales que de una en una no se deciden votan juntas; las de madera curvada salían de un gris verdoso.
+  - Pendiente: la cristalera partida en trozos (2 de 90 casas).
 - **29 dic, 21:05 · ronda 11 cerrada.** Nota / parecido / en su sitio: 43649794 82,9 / 58,3 / 72,1; 47334906 (repetida) parecido 45,5 → 50,0 y en su sitio 60,0 → 73,9 (las paredes en diagonal y la puerta, bien); 47332243 (repetida) 50,7 → 53,3 / 70,4. Media de las seis nuevas: nota 64,4, parecido 47,3.
   - `frentes.libreria_con_cajones`: los huecos sueltos sobre unos cajones, en orden y de lado a lado.
   - `dos_de_verdad`: un suelo gris neutro y otro de madera naranja no son el mismo con otra luz.

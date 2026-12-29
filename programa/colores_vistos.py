@@ -59,7 +59,7 @@ DE_MADERA = ("tubo", "madera", "palillos", "clasica", "cruz", "rejilla", "tabure
 def poner(t, objs, cams, X, M=None):
     """el color de las sillas forradas, los sillones y los sofás donde SigLIP lo dice sin dudar, y la base de las de oficina → cuántos cambia"""
     import plantas, verificador
-    M = M or verificador._siglip(); n = 0
+    M = M or verificador._siglip(); n = 0; dudas = {}
     for o in objs:
         if o["tipo"] not in ("silla", "sofa", "sillon") or o["tipo"] == "silla" and o.get("estilo") in DE_MADERA: continue
         r = mirar(o, cams, X, M)
@@ -68,8 +68,26 @@ def poner(t, objs, cams, X, M=None):
         if o.get("estilo") == "oficina":
             b = plantas._notas(M, r["fotos"], BASE); k = max(b, key=b.get)
             if b[k] > 0.60: o["patas_que"] = k; o["color_patas"] = {"blancas": [232, 231, 228], "negras": [30, 30, 32], "metal": [200, 200, 202]}[k]; t.log(f"{nom}: base {k} ({b[k]:.2f})")
+        if r["rgb"] is not None and r["solo"] < 0.55 and o["tipo"] == "silla": dudas.setdefault(o.get("estilo"), []).append((o, r))
         if r["solo"] < 0.55 or r["rgb"] is None or r["parte"] < 0.05: continue
         g_ = o.get("_gan"); c = [int(v) for v in np.clip(np.array(r["rgb"], float) * (np.ones(3) if g_ is None else np.array(g_, float)), 0, 250)]; d = float(np.linalg.norm(lab(np.array(c, float)) - lab(np.array(o["color"], float))))
         if d < 6: continue
         t.log(f"{nom}: es de color {r['color']} ({r['solo']:.2f}): {[int(v) for v in o['color']]} → {c}"); o["color"] = c; n += 1
+    for es, L in dudas.items(): n += juntas(t, es, L)
+    return n
+
+
+CALIDOS = ("marrón claro", "marrón", "naranja", "amarillo")
+
+
+def juntas(t, estilo, L):
+    """(29 dic) seis sillas iguales de madera curvada debajo de una mesa de cristal: de una en una, ninguna llega a la mitad de los votos (marrón, marrón claro, naranja…), y se quedaban con el gris verdoso de la mezcla con el suelo. Entre todas, si casi todas dicen un color cálido, es ese → cuántas cambia"""
+    if len(L) < 3 or sum(r["color"] in CALIDOS for _, r in L) < 0.8 * len(L): return 0
+    c = np.median([np.array(r["rgb"], float) * (np.ones(3) if o.get("_gan") is None else np.array(o["_gan"], float)) for o, r in L if r["color"] in CALIDOS], 0); q = lab(c); viv = float(np.hypot(q[1], q[2]))
+    if viv < 18 or not c[0] > c[1] > c[2]: return 0
+    n = 0
+    for o, _ in L:
+        p = lab(np.array(o["color"], float))
+        if np.hypot(p[1], p[2]) < viv - 5: o["color"] = [int(v) for v in np.clip(c, 0, 250)]; n += 1
+    if n: t.log(f"{len(L)} sillas iguales ({estilo}): entre todas, de un color cálido ({', '.join(sorted({r['color'] for _, r in L}))}): {[int(v) for v in c]} en {n}")
     return n
