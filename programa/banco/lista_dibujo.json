@@ -411,5 +411,418 @@
 "clase": "salon",
 "fold": "Training",
 "muebles": 12
+},
+{
+"video_id": "42444998",
+"visit_id": "421772",
+"clase": "salon",
+"fold": "Training",
+"muebles": 10
+},
+{
+"video_id": "43649794",
+"visit_id": "437210",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 29
+},
+{
+"video_id": "47333973",
+"visit_id": "467337",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 14
+},
+{
+"video_id": "44358295",
+"visit_id": "438966",
+"clase": "comedor",
+"fold": "Training",
+"muebles": 9
+},
+{
+"video_id": "48018616",
+"visit_id": "483616",
+"clase": "bano",
+"fold": "Training",
+"muebles": 5
+},
+{
+"video_id": "47332769",
+"visit_id": "469264",
+"clase": "salon",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "41392198",
+"visit_id": "415954",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 17
+},
+{
+"video_id": "43828572",
+"visit_id": "437761",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 11
+},
+{
+"video_id": "47334698",
+"visit_id": "481534",
+"clase": "comedor",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "42899550",
+"visit_id": "435345",
+"clase": "bano",
+"fold": "Training",
+"muebles": 3
+},
+{
+"video_id": "47669907",
+"visit_id": "481488",
+"clase": "salon",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "41126330",
+"visit_id": "382307",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 36
+},
+{
+"video_id": "47430578",
+"visit_id": "472074",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 6
+},
+{
+"video_id": "47204522",
+"visit_id": "471655",
+"clase": "comedor",
+"fold": "Training",
+"muebles": 9
+},
+{
+"video_id": "43896558",
+"visit_id": "438415",
+"clase": "bano",
+"fold": "Training",
+"muebles": 3
+},
+{
+"video_id": "47430271",
+"visit_id": "470985",
+"clase": "salon",
+"fold": "Training",
+"muebles": 15
+},
+{
+"video_id": "42899340",
+"visit_id": "434914",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 16
+},
+{
+"video_id": "47333838",
+"visit_id": "468071",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "41159856",
+"visit_id": "382622",
+"clase": "comedor",
+"fold": "Training",
+"muebles": 6
+},
+{
+"video_id": "47332698",
+"visit_id": "469269",
+"clase": "bano",
+"fold": "Training",
+"muebles": 4
+},
+{
+"video_id": "47334963",
+"visit_id": "482097",
+"clase": "salon",
+"fold": "Training",
+"muebles": 17
+},
+{
+"video_id": "47430402",
+"visit_id": "471157",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 17
+},
+{
+"video_id": "44796291",
+"visit_id": "464745",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 6
+},
+{
+"video_id": "42446595",
+"visit_id": "422388",
+"clase": "comedor",
+"fold": "Training",
+"muebles": 9
+},
+{
+"video_id": "47331188",
+"visit_id": "471412",
+"clase": "bano",
+"fold": "Training",
+"muebles": 6
+},
+{
+"video_id": "44358222",
+"visit_id": "438796",
+"clase": "salon",
+"fold": "Training",
+"muebles": 7
+},
+{
+"video_id": "47333040",
+"visit_id": "469460",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 15
+},
+{
+"video_id": "48458221",
+"visit_id": "483071",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "47204322",
+"visit_id": "471098",
+"clase": "comedor",
+"fold": "Training",
+"muebles": 11
+},
+{
+"video_id": "42899567",
+"visit_id": "435346",
+"clase": "salon",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "47334597",
+"visit_id": "468095",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 16
+},
+{
+"video_id": "47431046",
+"visit_id": "470106",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 11
+},
+{
+"video_id": "48018872",
+"visit_id": "483945",
+"clase": "comedor",
+"fold": "Training",
+"muebles": 11
+},
+{
+"video_id": "42445670",
+"visit_id": "422163",
+"clase": "salon",
+"fold": "Training",
+"muebles": 7
+},
+{
+"video_id": "47669959",
+"visit_id": "482120",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 40
+},
+{
+"video_id": "40958748",
+"visit_id": "379878",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 9
+},
+{
+"video_id": "41291626",
+"visit_id": "402851",
+"clase": "salon",
+"fold": "Training",
+"muebles": 15
+},
+{
+"video_id": "47204591",
+"visit_id": "471656",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 10
+},
+{
+"video_id": "47332796",
+"visit_id": "469226",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 13
+},
+{
+"video_id": "43896469",
+"visit_id": "438359",
+"clase": "salon",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "48458329",
+"visit_id": "483601",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 26
+},
+{
+"video_id": "42899905",
+"visit_id": "435930",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "45261407",
+"visit_id": "467252",
+"clase": "salon",
+"fold": "Training",
+"muebles": 7
+},
+{
+"video_id": "47331700",
+"visit_id": "466893",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 14
+},
+{
+"video_id": "47331365",
+"visit_id": "470536",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 7
+},
+{
+"video_id": "47331893",
+"visit_id": "470871",
+"clase": "salon",
+"fold": "Training",
+"muebles": 6
+},
+{
+"video_id": "47204362",
+"visit_id": "470995",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 30
+},
+{
+"video_id": "43828463",
+"visit_id": "437711",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 7
+},
+{
+"video_id": "47429886",
+"visit_id": "471375",
+"clase": "salon",
+"fold": "Training",
+"muebles": 14
+},
+{
+"video_id": "42898160",
+"visit_id": "426265",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 12
+},
+{
+"video_id": "47430543",
+"visit_id": "471667",
+"clase": "dormitorio",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "47334578",
+"visit_id": "468106",
+"clase": "salon",
+"fold": "Training",
+"muebles": 17
+},
+{
+"video_id": "47115148",
+"visit_id": "469607",
+"clase": "cocina",
+"fold": "Training",
+"muebles": 17
+},
+{
+"video_id": "47331904",
+"visit_id": "470845",
+"clase": "salon",
+"fold": "Training",
+"muebles": 16
+},
+{
+"video_id": "41159672",
+"visit_id": "382434",
+"clase": "salon",
+"fold": "Training",
+"muebles": 10
+},
+{
+"video_id": "43896510",
+"visit_id": "438413",
+"clase": "salon",
+"fold": "Training",
+"muebles": 10
+},
+{
+"video_id": "47115649",
+"visit_id": "470942",
+"clase": "salon",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "45261598",
+"visit_id": "467330",
+"clase": "salon",
+"fold": "Training",
+"muebles": 8
+},
+{
+"video_id": "42898785",
+"visit_id": "434699",
+"clase": "salon",
+"fold": "Training",
+"muebles": 19
 }
 ]

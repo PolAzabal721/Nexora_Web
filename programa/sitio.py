@@ -83,3 +83,30 @@ def a_su_sitio(t, objs, R, espejos=None, minimo=0.80):
         if m.sum() < 0.5 * q.sum(): t.log(f"{o.get('nombre', o['tipo'])}: la vista lo atraviesa en el {r:.0%} de {n} líneas, pero no se ve dónde está su frente: se queda"); continue
         d = float(np.median(v[m]) - h) * sg; cs, sn = math.cos(b["yaw"]), math.sin(b["yaw"]); b["cx"] += d * (cs if e == 0 else -sn); b["cy"] += d * (sn if e == 0 else cs); o["movido"] = True; t.log(f"{o.get('nombre', o['tipo'])}: la vista lo atravesaba en el {r:.0%} de {n} líneas, desde {k} fotos; su frente está {abs(d):.2f} m más atrás: a su sitio")
     return objs
+
+
+def huecos(R, a, b, H, paso=0.10, hondo=0.35):
+    """por dónde pasa la vista una pared (de a hasta b): trozos donde casi todas las líneas siguen bastante más allá → [dict(u0, u1, z0, z1, lleno, fotos, detras)]"""
+    from scipy import ndimage
+    C, P, N = R; a = np.asarray(a, float); d = np.asarray(b, float) - a; L = float(np.hypot(*d)); d = d / max(L, 1e-6); n = np.array([-d[1], d[0]]); c, p = (C[:, :2] - a) @ n, (P[:, :2] - a) @ n; k = np.abs(c - p) > 1e-6; t = np.where(k, c / np.where(k, c - p, 1.0), -1.0); q = C + (P - C) * t[:, None]; u, z = (q[:, :2] - a) @ d, q[:, 2]; ln = np.linalg.norm(P - C, axis=1)
+    ll = (t > 0) & (np.abs(c) > 0.10) & (ln * (1 - t) > -0.12) & (u > 0) & (u < L) & (z > 0) & (z < H); x = ll & (t < 1) & (np.abs(p) > hondo); nu, nz = int(np.ceil(L / paso)), int(np.ceil(H / paso)); i, j = (np.minimum((v / paso).astype(int), m - 1) for v, m in ((np.clip(z, 0, H), nz), (np.clip(u, 0, L), nu))); G = np.zeros((2, nz, nu)); np.add.at(G[0], (i[ll], j[ll]), 1); np.add.at(G[1], (i[x], j[x]), 1)
+    r = np.where(G[0] >= 3, G[1] / np.maximum(1, G[0]), 0) > 0.6; r = ndimage.binary_closing(np.pad(r, 2), np.ones((3, 3)))[2:-2, 2:-2]; l, m = ndimage.label(r); S = []
+    for k in range(1, m + 1):
+        M = l == k; zz, uu = np.nonzero(M); s = x & M[i, j]
+        if s.sum() < 20: continue
+        S.append(dict(u0=float(uu.min() * paso), u1=float(min(L, (uu.max() + 1) * paso)), z0=float(zz.min() * paso), z1=float((zz.max() + 1) * paso), lleno=float(M.sum() / ((np.ptp(uu) + 1) * (np.ptp(zz) + 1))), fotos=len(np.unique(N[s])), detras=float(np.median(np.abs(p[s])))))
+    return S
+
+
+def pasos(t, VA, W, R, H, espejos=None):
+    """una pared entera donde la cámara veía la habitación de al lado: un hueco con forma de puerta que ni la planta ni el camino de la cámara habían dicho → cuántos añade a VA"""
+    n = 0
+    for w in W:
+        a, b = np.asarray(w["a"], float), np.asarray(w["b"], float); L = float(np.hypot(*(b - a)))
+        if L < 0.7 or any(abs(a[e["eje"]] - e["d"]) < 0.4 and abs(b[e["eje"]] - e["d"]) < 0.4 for e in espejos or []): continue
+        for h in huecos(R, a, b, H):
+            an = h["u1"] - h["u0"]; V = VA.get(w["nombre"], [])
+            if not (0.45 <= an <= 1.25 and h["z0"] <= 0.45 and 1.5 <= h["z1"] <= 2.35 and h["lleno"] >= 0.70 and h["fotos"] >= 5 and h["detras"] >= 0.9): continue
+            if any(min(h["u1"], q["u1"]) - max(h["u0"], q["u0"]) > 0.15 for q in V): continue
+            c = (h["u0"] + h["u1"]) / 2; an = min(max(an, 0.72), L - 0.06); u0 = float(np.clip(c - an / 2, 0.03, L - an - 0.03)); VA.setdefault(w["nombre"], []).append(dict(u0=round(u0, 3), u1=round(u0 + an, 3), z1=round(min(2.05, H - 0.1), 3), vista=True)); n += 1; t.log(f"paso en {w['nombre']}, de {u0:.2f} a {u0 + an:.2f} m: {h['fotos']} fotos ven por ahí lo que hay {h['detras']:.1f} m más allá")
+    return n

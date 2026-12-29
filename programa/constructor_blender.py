@@ -282,6 +282,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_estores.py"), encoding="utf8").read()
 exec(open(os.path.join(AQUI_PROG, "modelos_banos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aseo.py"), encoding="utf8").read())      # (25 dic) el baño según lo que se ve
 exec(open(os.path.join(AQUI_PROG, "modelos_menudo.py"), encoding="utf8").read())      # (25 dic) copas, platos, botes, mandos, bolsos… y lo torneado o inflado de su silueta
+exec(open(os.path.join(AQUI_PROG, "modelos_grandes.py"), encoding="utf8").read())      # (29 dic) espejo de pie y piano
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 NOCHE = bool(E.get("luz_fotos")) and E["luz_fotos"][2] / max(1e-6, E["luz_fotos"][0]) > 1.45      # (25 dic) grabada con las bombillas encendidas (luz.py): sus lámparas también
@@ -798,6 +799,8 @@ def plantilla(o):
     elif tipo == "cama":
         tl = mat(f"m{o['id']}_ropa", col, img=tx.get("arriba"), uv=False, tile=(1, 1), rough=0.9, sheen=0.5)
         piezas += [blando(f"obj{o['id']}_colchon", -ex, ex, -ey, ey, z0, z1 * 0.85, tl, 0.06, 0.05)]
+    elif tipo == "espejo_pie" and CASA: piezas = espejo_pie_pro(o, ex, ey, z0, z1)
+    elif tipo == "piano" and CASA: piezas = piano_pro(o, ex, ey, z0, z1)
     elif tipo == "puerta" and CASA and o.get("abierta"):
         piezas = puerta_abierta_pro(o, ex, ey, z0, z1)
     elif tipo in ("alfombra", "cuadro", "puerta"):

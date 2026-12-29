@@ -2309,6 +2309,44 @@
    ],
    "comprobada_en": [],
    "resultado": "12 cosas puestas en 12 casas, las 12 de verdad: 7 puertas abiertas, 3 radiadores, una lámpara de pie y un banco de ventana"
+  },
+  "pasos_a_la_vista": {
+   "hecha_con": [
+    "45662908",
+    "45662987"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 24 casas añade dos pasos, los dos de verdad y en su sitio; 22 de los que ya había salen también por esta vía"
+  },
+  "alfombra_de_una": {
+   "hecha_con": [
+    "41048264"
+   ],
+   "comprobada_en": [],
+   "resultado": "de 3,95 × 3,09 m a 2,04 × 1,28, la de verdad; las otras cinco casas miradas, igual que estaban"
+  },
+  "blanca_como_su_rodapie": {
+   "hecha_con": [
+    "45662908"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 24 casas solo cambia una"
+  },
+  "silla_a_su_bulto": {
+   "hecha_con": [
+    "47334148",
+    "43896539"
+   ],
+   "comprobada_en": [],
+   "resultado": "dos sillas corridas 34 y 29 cm"
+  },
+  "piano_y_espejo_de_pie": {
+   "hecha_con": [
+    "44796744",
+    "45662908"
+   ],
+   "comprobada_en": [],
+   "resultado": "el piano encaja con su teclado hacia la banqueta; el espejo salía como lámpara de trípode"
   }
  },
  "examen_quitadas": {

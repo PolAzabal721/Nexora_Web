@@ -138,6 +138,33 @@ def claras(t, esc, cams, medidas=None):
     t.log(f"misma pintura: {len(B)} paredes dan lo mismo contra su rodapié y salían de {len(J)} colores {sorted(J)}: {z}"); return n
 
 
+def blanca_como_su_rodapie(t, esc, cams, medidas=None):
+    """(29 dic) el rodapié está más a la sombra que la pared, así que solo no sirve para decir cómo de clara es; pero si la pared sale TAN clara o más que su rodapié blanco, gris no puede ser. Un dormitorio blanco salía gris (165), y con él la mesilla crema y las
+    cómodas, que se miden contra la pared, gris oscuro → cuánto se ha subido (1, nada)"""
+    ro = (esc.get("rodapie") or {}).get("color"); W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo"))]
+    if ro and min(ro) < 212 or not W: return 1.0
+    J = {}
+    for w in W: J.setdefault(tuple(w["color_liso"]), []).append(w)
+    la = lambda L: sum(math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]) for w in L); c, L = max(J.items(), key=lambda q: la(q[1])); me = float(np.mean(c))
+    if not 135 < me < 208 or (max(c) - min(c)) / max(c) > (0.16 if ro else 0.08): return 1.0      # sin saber de qué color es el rodapié, solo una pared sin color: una gris lo lleva blanco; una beis lo puede llevar beis
+    B = [r for r in ((medidas or con_el_rodapie)(esc, cams, w) for w in L) if r and r["fotos"] >= 4 and r["dispersion"] <= 0.25]
+    if sum(r["fotos"] for r in B) < 10: return 1.0
+    q = np.exp(np.average(np.log(np.maximum(1e-3, lineal([r["color"] for r in B]))), axis=0, weights=[r["fotos"] for r in B])); v = srgb(q)
+    if np.mean(v) < 222: return 1.0
+    z = np.clip(226.0 * np.array(c, float) / me, 0, 236); k = float(226.0 / me)
+    for w in L: w["color_liso"] = [int(x) for x in z]
+    t.log(f"pared {list(c)}: tan clara como su rodapié blanco ({[int(x) for x in v]} contra él, {sum(r['fotos'] for r in B)} fotos): es blanca, {[int(x) for x in z]}"); n = 0
+    for o in esc["objetos"]:
+        if o["tipo"] not in ("mueble_bajo", "armario", "estanteria", "mesita") or o.get("madera") is not False or o.get("_claro") or o.get("pintada_como"): continue
+        for e in CAMPOS:
+            if o.get(e): o[e] = [int(x) for x in np.clip(np.array(o[e], float) * k, 0, 240)]
+        for p in o.get("paneles") or []:
+            if p.get("color") and p["tipo"] != "hueco": p["color"] = [int(x) for x in np.clip(np.array(p["color"], float) * k, 0, 240)]
+        n += 1
+    if n: t.log(f"{n} muebles pintados, medidos contra esa pared: × {k:.2f}")
+    return k
+
+
 def medir_puntos(cams, A, R, lejos=3.0, tope=90):
     """lo mismo con un mueble: A, sus puntos; R, los trozos blancos de alrededor (blancos()) → dict(color, fotos, dispersion, blanco) o None"""
     cen = A.mean(0); R = [r for r in R if np.linalg.norm(np.median(r[0], 0) - cen) < lejos]

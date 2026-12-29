@@ -53,8 +53,11 @@ def que_es(cams, b, n=4):
 
 
 PRONTO = dict(sofa=0.60, sillon=0.60, mueble_bajo=0.45, armario=0.60, estanteria=0.60, puerta=0.55)      # antes de sacar las fotos de cada mueble
-TARDE = dict(radiador=0.60, lampara=0.55, puerta=0.55)                         # cuando ya están los que se buscan pared a pared
-NOMBRE = dict(sofa="sofá", sillon="sillón", mueble_bajo="mueble bajo", armario="armario", estanteria="estantería", radiador="radiador")
+TARDE = dict(radiador=0.60, lampara=0.55, puerta=0.55, espejo_pie=0.80, piano=0.80)                         # cuando ya están los que se buscan pared a pared
+NOMBRE = dict(sofa="sofá", sillon="sillón", mueble_bajo="mueble bajo", armario="armario", estanteria="estantería", radiador="radiador", espejo_pie="espejo de pie", piano="piano")
+
+
+CLASE_RADIADOR = {"liso": ["a flat smooth electric storage heater", "a flat panel radiator with a smooth front"], "panel": ["a panel radiator with vertical ridges", "a white corrugated panel radiator"], "columnas": ["a column radiator made of thick tubes", "a cast iron radiator"]}
 
 
 def _color(cams, X):
@@ -123,21 +126,95 @@ def caja_de(tipo, g_, paredes, H):
     b.update(cx=float(c[0]), cy=float(c[1]), z0=0.0 if b["z0"] < 0.6 else b["z0"]); b["sx" if k else "sy"] = float(h); b.update(dict(sx=b["sy"], sy=b["sx"], yaw=math.pi / 2) if k else {}); return b
 
 
+def espejo_de_pie(g_, R, paredes, H):
+    """su caja: el marco se ve de pie entre 0,3 y 1,9 m, y su lado ancho es hacia donde más se reparten sus puntos (los de la luna no cuentan: miden lo que se refleja, mucho más lejos)"""
+    c = np.median(g_["X"][:, :2], 0); P = R[1]; m = (np.hypot(P[:, 0] - c[0], P[:, 1] - c[1]) < 0.45) & (P[:, 2] > 0.12) & (P[:, 2] < min(2.0, H - 0.2)) & libres(P, paredes, [], None, H); X = P[m]
+    if len(X) < 60: return None
+    z1 = float(np.percentile(X[:, 2], 99)); Q = X[X[:, 2] > 0.30][:, :2] if (X[:, 2] > 0.30).sum() > 40 else X[:, :2]; c = np.median(Q, 0); w, v = np.linalg.eigh(np.cov((Q - c).T)); e = v[:, 1]; u = (Q - c) @ e; a, b = np.percentile(u, 3), np.percentile(u, 97)
+    if z1 < 0.9: z1 = 1.55
+    n = np.array([e[1], -e[0]]); cam = R[0][m][:, :2].mean(0)
+    if (cam - c) @ n < 0: e, n = -e, -n                                       # el frente (-y) mira hacia donde estaba la cámara: con yaw = ángulo de e, -y es (e_y, -e_x) = n
+    p = c + v[:, 1] * (a + b) / 2; return dict(cx=float(p[0]), cy=float(p[1]), sx=float(np.clip(b - a, 0.42, 0.75)), sy=0.46, yaw=float(math.atan2(e[1], e[0])), z0=0.0, z1=float(np.clip(z1, 1.2, 1.95)))
+
+
+def piano(g_):
+    """de cola o de pared: el teclado es el lado más recto y ancho, con todo a la altura de las teclas"""
+    X = g_["X"]; b = g_["caja"]; an, ho, al = max(b["sx"], b["sy"]), min(b["sx"], b["sy"]), b["z1"]
+    if not (1.0 <= an <= 2.9 and 0.8 <= al <= 2.0): return None
+    if (X[:, 2] > 0.60).sum() < 60: return None
+    if ho < 0.85:                                                             # de pared: el teclado, hacia la cámara
+        k = 0 if b["sx"] >= b["sy"] else 1; e = np.array([1.0, 0.0]) if k == 0 else np.array([0.0, 1.0]); n = np.array([e[1], -e[0]]); c = np.array([b["cx"], b["cy"]])
+        if (g_["C"][:, :2].mean(0) - c) @ n < 0: e = -e
+        return dict(cx=b["cx"], cy=b["cy"], sx=1.48, sy=float(np.clip(ho, 0.55, 0.68)), yaw=float(math.atan2(e[1], e[0])), z0=0.0, z1=float(np.clip(al, 1.05, 1.32)))
+    import cv2                                                                # de cola: su silueta (recta por los graves, en curva por los agudos) solo encaja de una manera
+    N = X[(X[:, 2] > 0.60)][:, :2]; c0 = (np.percentile(N, 2, 0) + np.percentile(N, 98, 0)) / 2; pa = 0.05; T = 72; G = np.zeros((T, T), np.uint8); k = np.floor((N - c0) / pa).astype(int) + T // 2; k = k[((k >= 0) & (k < T)).all(1)]; np.add.at(G, (k[:, 1], k[:, 0]), 1); G = cv2.morphologyEx((G > 0).astype(np.uint8), cv2.MORPH_OPEN, np.ones((2, 2), np.uint8)); G = cv2.morphologyEx(G, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8)); H_, _ = cv2.findContours(G, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    if not H_: return None
+    h = max(H_, key=cv2.contourArea); G = np.zeros_like(G); cv2.drawContours(G, [h], -1, 1, -1); G = G.astype(bool); m0 = np.array([q.mean() for q in np.nonzero(G)[::-1]]); mejor = (0, None)
+    for L in (1.45, 1.6, 1.8, 2.05, 2.3, 2.6):
+        S = silueta_piano(L)
+        for t in np.arange(0, 2 * math.pi, math.pi / 36):
+            Q = S @ np.array([[math.cos(t), math.sin(t)], [-math.sin(t), math.cos(t)]]) / pa; B = np.zeros((T, T), np.uint8); cv2.fillPoly(B, [np.round((Q + T // 2) * 16).astype(np.int32)], 1, shift=4); mb = np.array([q.mean() for q in np.nonzero(B)[::-1]]); d0 = np.round(m0 - mb).astype(int)
+            for dx in (-2, 0, 2):
+                for dy in (-2, 0, 2):
+                    D = np.roll(np.roll(B, d0[1] + dy, 0), d0[0] + dx, 1).astype(bool); r = (D & G).sum() / max(1, (D | G).sum())
+                    if r > mejor[0]: mejor = (float(r), (L, t, (d0 + [dx, dy]) * pa))
+    r, q = mejor
+    if r < 0.55: return None
+    L, t, d = q; p = c0 + d; return dict(cx=float(p[0]), cy=float(p[1]), sx=1.48, sy=float(L), yaw=float(math.remainder(t, 2 * math.pi)), z0=0.0, z1=float(np.clip(al, 1.0, 1.75)))
+
+
+def silueta_piano(L, W=0.74, k=24):
+    """la misma de modelos_grandes.piano_pro, en el marco del piano (el teclado en -y, los graves en -x)"""
+    yf = -L / 2; S = [(-W, yf), (W, yf), (W, yf + 0.42 * L)]; a, b, c, e = (np.array(z) for z in ((W, yf + 0.42 * L), (W, yf + 0.70 * L), (0.02, yf + 0.62 * L), (-0.16, yf + 0.97 * L)))
+    for i in range(1, k): t = i / k; S.append(tuple((1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * e))
+    cx, r = (-0.16 - W) / 2, (W - 0.16) / 2; return np.array(S + [(cx + r * math.cos(math.pi * i / 10), yf + 0.97 * L + 0.03 * L * math.sin(math.pi * i / 10)) for i in range(11)])
+
+
+def recolocar(t, g_, objs, R):
+    """una silla que la vista atraviesa y, a menos de 80 cm, un bulto que es una silla sin dueño: es la misma, mal puesta. Se lleva allí solo si así encaja mejor con lo que se vio"""
+    import sitio
+    b0 = g_["caja"]; S = []
+    for o in objs:
+        b = o["caja"]; d = math.hypot(b["cx"] - b0["cx"], b["cy"] - b0["cy"])
+        if o["tipo"] not in ("silla", "sillon") or d > 0.8 or d < 0.10: continue
+        r, n, k = sitio.cruzan(R, b, 0.04)
+        if n >= 200 and k >= 5 and r >= 0.40: S.append((d, r, o))
+    if not S: return False
+    d, r, o = min(S, key=lambda z: z[0]); b = o["caja"]; X = g_["X"]
+    def cubre(q): c, s = math.cos(q["yaw"]), math.sin(q["yaw"]); x, y = X[:, 0] - q["cx"], X[:, 1] - q["cy"]; return float(((np.abs(x * c + y * s) < q["sx"] / 2 + 0.06) & (np.abs(-x * s + y * c) < q["sy"] / 2 + 0.06) & (X[:, 2] < q["z1"] + 0.08)).mean())
+    V = []
+    for f in (0.4, 0.6, 0.8, 1.0):
+        q = dict(b, cx=b["cx"] + f * (b0["cx"] - b["cx"]), cy=b["cy"] + f * (b0["cy"] - b["cy"]), z1=float(np.clip(max(b["z1"], b0["z1"]), 0.7, 1.35)))
+        if not _choca(q, [z for z in objs if z is not o and z["tipo"] != "mesa"]): V.append((cubre(q) - sitio.cruzan(R, q, 0.04)[0], f, q))
+    if not V: return False
+    v, f, q = max(V, key=lambda z: z[0])
+    if v < cubre(b) - r + 0.25: return False
+    b.update(cx=q["cx"], cy=q["cy"], z1=q["z1"]); o["movido"] = True; t.log(f"{o.get('nombre', o['tipo'])}: estaba {f * d:.2f} m corrida (la vista la atravesaba en el {r:.0%}); donde está el bulto encaja mejor"); return True
+
+
 def poner(t, objs, R, cams, paredes, planta, H, cuales, tope=10):
     """los bultos que son algo que se sabe dibujar, a la lista → cuántos"""
     n = 0
     for g_ in bultos(R, paredes, objs, planta, H)[:tope]:
-        q, p, s, _ = que_es(cams, g_)
+        q, p, s, F_ = que_es(cams, g_)
+        if q in ("silla", "sillon") and p >= 0.5 and recolocar(t, g_, objs, R): n += 1; continue
         if q not in cuales or p < cuales[q]: (t.log(f"  bulto sin dueño ({g_['vox']} palmos, {g_['fotos']} fotos): parece {q} ({p:.2f})") if q and p > 0.4 else None); continue
         if q == "puerta": b = hoja(g_["X"], H); o = dict(tipo="puerta", nombre="puerta abierta", abierta=True)
         elif q == "lampara":
             c = g_["caja"]
             if c["z1"] < 1.1 or c["z1"] > 2.1 or max(c["sx"], c["sy"]) > 0.75: continue
             r = float(np.clip(max(c["sx"], c["sy"]), 0.28, 0.6)); b = dict(c, sx=r, sy=r, z0=0.0); o = dict(tipo="lampara_pie", nombre="lámpara de pie", base=0.0)
+        elif q == "espejo_pie":
+            b = espejo_de_pie(g_, R, paredes, H); o = dict(tipo=q, nombre=NOMBRE[q])
+            for z in [z for z in objs if b and z["tipo"] in ("lampara_pie", "espejo_pie") and math.hypot(z["caja"]["cx"] - b["cx"], z["caja"]["cy"] - b["cy"]) < 0.5 and z["caja"]["z0"] < 1.0]: objs[:] = [w for w in objs if w is not z]; t.log(f"{z.get('nombre', z['tipo'])}: era este espejo de pie, fuera")
+        elif q == "piano": b = piano(g_); o = dict(tipo=q, nombre=NOMBRE[q])
         else: b = caja_de(q, g_, paredes, H); o = dict(tipo=q, nombre=NOMBRE[q])
         if b is None: t.log(f"  bulto sin dueño: {q} ({p:.2f}), pero no tiene su medida"); continue
         if q == "puerta" and any(o_["tipo"] == "puerta" and math.hypot(o_["caja"]["cx"] - b["cx"], o_["caja"]["cy"] - b["cy"]) < 0.6 for o_ in objs): continue
         if _choca(b, objs): t.log(f"  bulto sin dueño: {q} ({p:.2f}), pero ahí ya hay otro mueble"); continue
-        o.update(id=max([z["id"] for z in objs] + [-1]) + 1, confianza=round(p, 2), detecciones=g_["fotos"], puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, color=[238, 237, 233] if q == "radiador" else _color(cams, g_["X"]), texturas={}, caja=b); objs.append(o); n += 1
+        o.update(id=max([z["id"] for z in objs] + [-1]) + 1, confianza=round(p, 2), detecciones=g_["fotos"], puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, color=[238, 237, 233] if q == "radiador" else [120, 70, 38] if q == "espejo_pie" else _color(cams, g_["X"]), texturas={}, caja=b); objs.append(o); n += 1
+        if q == "radiador" and F_:                                            # los de siempre ya pasaron por radiadores.py; a este se le mira aquí la clase
+            import plantas, verificador
+            k = plantas._notas(verificador._siglip(), [f[0] for f in F_], CLASE_RADIADOR); o["clase"] = max(k, key=k.get)
         t.log(f"se vio y no estaba: {o['nombre']} ({p:.2f}) de {b['sx']:.2f} × {b['sy']:.2f} × {b['z1']:.2f} m en ({b['cx']:.2f}, {b['cy']:.2f}), {g_['fotos']} fotos")
     return n

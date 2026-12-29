@@ -3180,6 +3180,7 @@ def ejecutar(t, esc, cams, crudo):
             import pared_blanco
             if not (CFG.get("pintura_oscura", True) and pared_blanco.oscuras(t, esc, cams)): pared_blanco.aplicar(t, esc, cams)
             if CFG.get("pintura_clara_igual", True): pared_blanco.claras(t, esc, cams)
+            if CFG.get("blanca_como_su_rodapie", True): pared_blanco.blanca_como_su_rodapie(t, esc, cams)
             if CFG.get("muebles_y_blanco", True): pared_blanco.muebles(t, esc, cams, X, IX)
             if CFG.get("suelo_blanco", True):                                 # (25 dic) y el suelo, con el rodapié
                 import suelo_blanco
