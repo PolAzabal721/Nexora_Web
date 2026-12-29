@@ -142,7 +142,7 @@ def blanca_como_su_rodapie(t, esc, cams, medidas=None):
     """(29 dic) el rodapié está más a la sombra que la pared, así que solo no sirve para decir cómo de clara es; pero si la pared sale TAN clara o más que su rodapié blanco, gris no puede ser. Un dormitorio blanco salía gris (165), y con él la mesilla crema y las
     cómodas, que se miden contra la pared, gris oscuro → cuánto se ha subido (1, nada)"""
     ro = (esc.get("rodapie") or {}).get("color"); W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo"))]
-    if ro and min(ro) < 200 or not W: return 1.0
+    if ro and (min(ro) < 180 or (max(ro) - min(ro)) / max(ro) > 0.08) or not W: return 1.0      # (el rodapié blanco, medido con la misma luz, sale de 195 a 215 según el día)
     gris = lambda c, lo: lo < float(np.mean(c)) < 208 and (max(c) - min(c)) / max(c) <= (0.16 if ro else 0.08)      # sin saber de qué color es el rodapié, solo una pared sin color: una gris lo lleva blanco; una beis lo puede llevar beis
     M = [(w, (medidas or con_el_rodapie)(esc, cams, w)) for w in W if gris(w["color_liso"], 135) or np.mean(w["color_liso"]) >= 208 or gris(w["color_liso"], 95)]; L = [w for w, _ in M if gris(w["color_liso"], 135)]; B = [(w, r) for w, r in M if r and r["fotos"] >= 4 and r["dispersion"] <= 0.30]
     largo = lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1])
@@ -153,6 +153,7 @@ def blanca_como_su_rodapie(t, esc, cams, medidas=None):
     if not L: return 1.0
     c = np.average([w["color_liso"] for w in L], axis=0, weights=[largo(w) for w in L]); me = float(np.mean(c)); z = np.clip(226.0 * c / me, 0, 236); k = float(min(1.5, 226.0 / me)); de = sorted({tuple(w["color_liso"]) for w in L})
     for w in L: w["color_liso"] = [int(x) for x in z]
+    if ro and min(ro) < 228: esc["rodapie"]["color"] = [int(x) for x in np.clip(np.array(ro, float) * 234 / np.mean(ro), 0, 240)]
     t.log(f"paredes {de}: tan claras como su rodapié blanco ({[int(x) for x in v]} contra él, {sum(r['fotos'] for _, r in B)} fotos): son blancas, {[int(x) for x in z]}"); n = 0
     for o in esc["objetos"]:
         if o["tipo"] not in ("mueble_bajo", "armario", "estanteria", "mesita") or o.get("madera") is not False or o.get("_claro") or o.get("pintada_como") or np.mean(o.get("color_frente") or o["color"]) > 150: continue      # (los que ya se han visto claros en su foto, como están)

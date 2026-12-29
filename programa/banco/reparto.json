@@ -2424,6 +2424,26 @@
    ],
    "comprobada_en": [],
    "resultado": "en 16 casas solo cambia esa"
+  },
+  "ventanas_vistas": {
+   "hecha_con": [
+    "47670100",
+    "45662908",
+    "41048172",
+    "42444751",
+    "43896539",
+    "44796579",
+    "47670011"
+   ],
+   "comprobada_en": [],
+   "resultado": "en seis casas, las ventanas que ya salían caen en su sitio (5-10 cm) y ninguna inventada pasa los frenos"
+  },
+  "alfombra_entera": {
+   "hecha_con": [
+    "42898024"
+   ],
+   "comprobada_en": [],
+   "resultado": "la de pelo beis sobre moqueta beis ya no se quita; la inventada de 43649408 (llena 0,71) sigue fuera"
   }
  },
  "examen_quitadas": {

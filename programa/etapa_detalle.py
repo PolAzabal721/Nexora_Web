@@ -1019,6 +1019,7 @@ def alfombra_buena(t, q, B, cams, li, px, id_, tapan=None):
     if c_ and ok.sum() > 100: I, que = alfombras.rellenar(ti, ok, p_)
     if I is not None: n_ = f"obj{id_}_arriba.jpg"; Image.fromarray(np.ascontiguousarray(I)).save(t.ruta("texturas", n_), quality=92); o["texturas"]["arriba"] = n_; o["irregular"] = que == "con dibujo"; t.log(f"alfombra {que}: {o['color']}")
     if q.get("redonda"): o["forma"] = "redonda"
+    if q.get("vista") and q.get("area", 0) >= 1.5 and q.get("veces", 0) >= 1.8 and q.get("lleno", 0) >= 0.88 and not q.get("redonda"): o["entera"] = True      # (29 dic) un rectángulo limpio en dos fotos o más
     if q.get("vista") and q.get("area", 0) >= 2.0 and q.get("veces", 0) >= 1.8: o["comprobado"] = "vista en las fotos"      # (25 dic) dos metros de alfombra señalados foto a foto: preguntando otra vez por su recuadro, lleno de patas y de sofás, decía que no había ninguna
     return o
 
@@ -2555,6 +2556,7 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"pared de piedra: {type(e_).__name__} {e_}")
     de_dia = any((luz_en(ims[n_], q)[0] or 0) > 190 for n_, h_ in det.items() if n_ in ims for q in h_.get("ventana", []) if q["voto"] >= 0.3)
     AGUAS, PAREDES, PAPELES = {}, {}, {}
+    VISTAS_ = None
     for w in esc["paredes"]:
         h, L = det.get(w["nombre"], {k: [] for k in HUECOS}), float(np.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]))
         a = np.array(w["a"], float); eu = (np.array(w["b"], float) - a) / L; nor = np.array([eu[1], -eu[0]]); e3, n3, up = np.array([*eu, 0.0]), np.array([*nor, 0.0]), np.array([0, 0, 1.0]); tapa = []
@@ -2586,6 +2588,16 @@ def ejecutar(t, esc, cams, crudo):
         detras = lambda q: any(z[5] in ("armario", "estanteria", "electrodomestico") and z[3] - z[2] > 1.0 and max(0, min(q["u1"], z[1]) - max(q["u0"], z[0])) * max(0, min(q["z1"], z[3]) - max(q["z0"], z[2])) > 0.7 * (q["u1"] - q["u0"]) * (q["z1"] - q["z0"]) for z in tapa)
         n_ = len(ven) + len(pue) + len(cua); ven, pue, cua = [q for q in ven if not detras(q)], [q for q in pue if not detras(q)], [q for q in cua if not detras(q)]      # (24 dic) detrás de un armario no hay ventanas: era su espejo o sus puertas
         if len(ven) + len(pue) + len(cua) < n_: t.log(f"{w['nombre']}: {n_ - len(ven) - len(pue) - len(cua)} hueco(s) que eran el frente de un armario")
+        if CFG.get("prueba_sin_ventanas"): ven = []                           # (solo para probar lo de abajo)
+        if CFG.get("ventanas_vistas", True):                                  # (29 dic) y las que se ven en las fotos sueltas y en la pared enderezada no: el ventanal de un mirador
+            try:
+                if VISTAS_ is None:
+                    import ventanas_vistas
+                    def en_foto_(i_): w_, h_ = i_.size; return [(u0 * w_, (1 - v1) * h_, u1 * w_, (1 - v0) * h_, s_) for _, s_, u0, u1, v0, v1 in cajas_en_frente(i_, ("window.",), lado=480)]
+                    VISTAS_ = ventanas_vistas.buscar(t, cams, esc["paredes"], H, en_foto_)
+                import ventanas_vistas
+                ven = ventanas_vistas.juntar(t, w, ven, pue + list(w.get("vanos") or []), VISTAS_.get(w["nombre"], []), cams, cua)
+            except Exception as e_: VISTAS_ = VISTAS_ or {}; t.log(f"ventanas vistas: {type(e_).__name__} {e_}")
         if CFG.get("ventana_en_fotos", True):                                 # (24 dic) ¿es una ventana o un espejo?
             import comprobar
             for q in list(ven):

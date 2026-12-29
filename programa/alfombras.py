@@ -163,6 +163,7 @@ def _con(t, o, d):
 
 def como_la_moqueta(o, suelo, tope=16.0):
     """(29 dic) una alfombra sin dibujo del mismo color que la moqueta es la propia moqueta, a la sombra de un mueble o donde le da el sol"""
+    if o.get("entera"): return False                                          # vista con sus cuatro lados: una de pelo beis sobre una moqueta beis sí es una alfombra (42898024)
     if o["tipo"] != "alfombra" or o.get("clase") not in ("lisa", "peluda", None) or (suelo or {}).get("tipo") != "moqueta" or not suelo.get("color") or not o.get("color"): return False
     from colores_vistos import lab
     return float(np.linalg.norm(np.array(lab(np.array(o["color"][:3], float)), float) - np.array(lab(np.array(suelo["color"][:3], float)), float))) < tope

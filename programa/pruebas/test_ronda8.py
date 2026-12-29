@@ -12,6 +12,7 @@ def test_alfombra_que_no_lo_es():
     import alfombras
     d = dict(dibujo=.05, persa=.02, lisa=.08, peluda=.10, oveja=.0, suelo=.43, plastico=.13, cosas=.24); assert alfombras.segun_arriba(None, d, .96) == "suelo"
     d.update(suelo=.1, peluda=.6); assert alfombras.segun_arriba(None, d, .2) == "peluda"
+    assert not alfombras.como_la_moqueta(dict(tipo="alfombra", clase="peluda", color=[160, 153, 139], entera=True), dict(tipo="moqueta", color=[197, 177, 154]))
     m = dict(tipo="moqueta", color=[154, 126, 75]); assert alfombras.como_la_moqueta(dict(tipo="alfombra", clase="peluda", color=[146, 116, 80]), m)
     assert not alfombras.como_la_moqueta(dict(tipo="alfombra", clase="persa", color=[146, 116, 80]), m) and not alfombras.como_la_moqueta(dict(tipo="alfombra", clase="lisa", color=[178, 179, 185]), dict(m, color=[126, 124, 119]))
 
