@@ -3286,6 +3286,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import sitio
             R_ = sitio.rayos(cams)
+            if len(R_[0]) > 5000 and CFG.get("brazos_de_verdad", True): sitio.brazos(t, objs, sitio.rayos(cams, 90, 60, 45))
             if len(R_[0]) > 5000: objs[:] = sitio.a_su_sitio(t, sitio.cortinas(t, objs, R_), R_, (esc.get("medidas") or {}).get("espejos"))
         except Exception as e_: t.log(f"en su sitio: {type(e_).__name__} {e_}")
     if CFG.get("sin_dueno", True):

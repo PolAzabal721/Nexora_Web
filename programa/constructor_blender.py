@@ -807,6 +807,12 @@ def plantilla(o):
         piezas = mueble_caja(o, b, ex, ey)
     else:
         piezas = mueble_caja(o, b, ex, ey)
+    if o.get("sin_brazo") and tipo in ("sofa", "sillon") and piezas:          # (29 dic) el brazo que no está (sitio.brazos), con sus cantos y sus patas
+        k_ = 0 if str(o.get("frente") or "y0")[0] == "y" else 1; lim = (ex if k_ == 0 else ey) - 0.27; bpy.context.view_layer.update()
+        for ob in list(piezas):
+            if ob is None or "_brazo" not in ob.name and "_vivo" not in ob.name: continue
+            q = [(ob.matrix_world @ Vector(c))[k_] for c in ob.bound_box]; m_ = (min(q) + max(q)) / 2
+            if max(q) - min(q) < 0.45 and any(m_ * s_ > lim for s_ in o["sin_brazo"]): piezas.remove(ob); bpy.data.objects.remove(ob, do_unlink=True)
     girar(piezas, b)
     return piezas
 

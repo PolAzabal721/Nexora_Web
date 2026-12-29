@@ -126,3 +126,43 @@ def puertas_de_mueble(t, objs):
         w = np.linspace(-an / 2, an / 2, 24); z = np.mean([min(1.0, sum(h for a, b_, h in I if a - 0.03 <= x <= b_ + 0.03) / 1.3) for x in w]) if I else 0.0
         if z > 0.55: F.append(o); t.log(f"{o.get('nombre', 'puerta')} de {an:.2f} m: es el frente de {q_.get('nombre', q_['tipo'])} ({z:.0%}), fuera")
     return [o for o in objs if not any(o is q for q in F)]
+
+
+def _tira(b, ex, s, w, z0, z1, ho=0.6, d=0.0, corre=0.0):
+    """una tira de w metros en un extremo (s = ±1) de la caja, a lo largo de ex (0: x, 1: y); ho: qué parte del fondo coge; d: corrida hacia un lado del fondo; corre: metros hacia dentro"""
+    L, F = (b["sx"], b["sy"]) if ex == 0 else (b["sy"], b["sx"]); u, v = s * (L / 2 - w / 2 - corre), d * F; x, y = (u, v) if ex == 0 else (v, u); c, n = math.cos(b["yaw"]), math.sin(b["yaw"]); a, h = w, ho * F
+    return dict(cx=b["cx"] + x * c - y * n, cy=b["cy"] + x * n + y * c, sx=a if ex == 0 else h, sy=h if ex == 0 else a, yaw=b["yaw"], z0=z0, z1=z1)
+
+
+def largo_de_sofa(t, objs, R):
+    """un sofá medido de más: si por su extremo la vista pasa de lado a lado, a ras de suelo y a la altura del brazo, ahí ya no hay sofá → cuántos recorta (antes de saber hacia dónde mira)"""
+    n = 0
+    for o in objs:
+        b = o["caja"]
+        if o["tipo"] != "sofa" or o.get("partes") or max(b["sx"], b["sy"]) < 1.45: continue
+        ex = 0 if b["sx"] >= b["sy"] else 1; K = ("sx", "sy")[ex]
+        for s in (-1, 1):
+            pasa = lambda c, q: all((lambda r: r[1] >= 80 and r[2] >= 6 and r[0] >= q)(cruzan(R, _tira(b, ex, s, 0.12, z0, z1, corre=c))) for z0, z1 in ((0.14, 0.38), (0.44, 0.58)))
+            if not pasa(0.0, 0.65): continue
+            c = 0.0
+            while c < 0.9 and pasa(c, 0.60): c += 0.05
+            if c < 0.12 or c >= 0.9 or b[K] - c < 1.2: continue
+            u = -s * c / 2; x, y = (u, 0) if ex == 0 else (0, u); cs, sn = math.cos(b["yaw"]), math.sin(b["yaw"]); b[K] -= c; b["cx"] += x * cs - y * sn; b["cy"] += x * sn + y * cs; n += 1; t.log(f"{o.get('nombre', 'sofá')}: por un extremo la vista pasa entera, {b[K] + c:.2f} → {b[K]:.2f} m de largo")
+    return n
+
+
+def brazos(t, objs, R):
+    """el brazo que no está: en un rinconero de varios módulos cada trozo salía con los dos. Si a la altura del brazo la vista pasa y debajo hay asiento, ese lado va sin brazo, y el asiento llega hasta el final → cuántos"""
+    n = 0
+    for o in objs:
+        b = o["caja"]; fr = str(o.get("frente") or "")
+        if o["tipo"] not in ("sofa", "sillon") or fr[:1] not in ("x", "y") or o.get("partes") or b["z1"] < 0.64: continue
+        ex = 0 if fr[0] == "y" else 1; d = -0.16 if fr[1] == "0" else 0.16; K = ("sx", "sy")[ex]; S = []
+        for s in (-1, 1):
+            a = cruzan(R, _tira(b, ex, s, 0.14, 0.49, 0.62, 0.50, d)); q = cruzan(R, _tira(b, ex, s, 0.14, 0.14, 0.36, 0.50, d))
+            if a[1] >= 90 and a[2] >= 7 and a[0] >= 0.85 and (q[1] < 60 or q[0] < 0.5): S.append(s)
+        if not S or len(S) == 2 and o["tipo"] == "sillon": continue
+        o["sin_brazo"] = S; g = 0.20
+        for s in S: u = s * g / 2; x, y = (u, 0) if ex == 0 else (0, u); cs, sn = math.cos(b["yaw"]), math.sin(b["yaw"]); b[K] += g; b["cx"] += x * cs - y * sn; b["cy"] += x * sn + y * cs
+        n += 1; t.log(f"{o.get('nombre', o['tipo'])}: sin brazo {'a ningún lado' if len(S) == 2 else 'a un lado'} (la vista pasa por donde iría)")
+    return n

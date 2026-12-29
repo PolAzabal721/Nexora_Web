@@ -266,7 +266,7 @@ def ejecutar(t):
         try:
             import sitio, sin_dueno
             R_ = sitio.rayos(cams, 90)
-            if len(R_[0]) > 5000: sin_dueno.poner(t, objs, R_, cams, [((m_[0], m_[1]), (m_[2], m_[3])) for m_ in MU] if MU else [((B["x0"], B["y1"]), (B["x1"], B["y1"])), ((B["x1"], B["y1"]), (B["x1"], B["y0"])), ((B["x1"], B["y0"]), (B["x0"], B["y0"])), ((B["x0"], B["y0"]), (B["x0"], B["y1"]))], med.get("planta"), H, sin_dueno.PRONTO)
+            if len(R_[0]) > 5000: sitio.largo_de_sofa(t, objs, sitio.rayos(cams, 90, 60, 45)); sin_dueno.poner(t, objs, R_, cams, [((m_[0], m_[1]), (m_[2], m_[3])) for m_ in MU] if MU else [((B["x0"], B["y1"]), (B["x1"], B["y1"])), ((B["x1"], B["y1"]), (B["x1"], B["y0"])), ((B["x1"], B["y0"]), (B["x0"], B["y0"])), ((B["x0"], B["y0"]), (B["x0"], B["y1"]))], med.get("planta"), H, sin_dueno.PRONTO)
         except Exception as e_:
             import traceback; t.log("sin dueño: " + traceback.format_exc())
     if any(o["tipo"] == "inodoro" for o in objs):

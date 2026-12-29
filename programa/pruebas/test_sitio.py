@@ -65,3 +65,11 @@ def test_puerta_que_es_el_frente():
     import sitio
     es = dict(id=1, tipo="estanteria", caja=dict(cx=-0.95, cy=0.3, sx=0.8, sy=0.32, yaw=1.57, z0=0.1, z1=2.1)); pu = lambda x, yaw: dict(id=0, tipo="puerta", caja=dict(cx=x, cy=0.25, sx=0.77, sy=0.05, yaw=yaw, z0=0.0, z1=2.1))
     assert sitio.puertas_de_mueble(_T(), [pu(-0.80, 1.6), es]) == [es] and len(sitio.puertas_de_mueble(_T(), [pu(-0.80, 0.6), es])) == 2 and len(sitio.puertas_de_mueble(_T(), [pu(0.2, 1.6), es])) == 2
+
+
+def test_sofa_largo_y_brazo_que_no_esta():
+    import sitio
+    o = dict(id=0, tipo="sofa", frente="y0", caja=dict(cx=0.0, cy=0.5, sx=2.4, sy=0.9, yaw=0.0, z0=0.0, z1=0.85)); fondo = _plano(1.6, -2.5, 2.5, 0.0, 1.2, 0.04); suelo = np.array([[x, y, 0.0] for x in np.arange(0.85, 1.6, 0.04) for y in np.arange(0.1, 1.6, 0.04)]); cara = _plano(0.06, -1.2, 0.8, 0.0, 0.6, 0.04)
+    R = _mira(np.concatenate([cara, suelo, fondo]), 9); t = (0.06 - R[0][:, 1]) / (R[1][:, 1] - R[0][:, 1]); u = R[0][:, 0] + (R[1][:, 0] - R[0][:, 0]) * t; k = (R[1][:, 1] < 0.08) | (u > 0.8); R = tuple(z[k] for z in R)
+    assert sitio.largo_de_sofa(_T(), [o], R) == 1 and abs(o["caja"]["sx"] - 2.0) < 0.12 and o["caja"]["cx"] < -0.13
+    o = dict(id=0, tipo="sofa", frente="y0", caja=dict(cx=-0.2, cy=0.5, sx=2.0, sy=0.9, yaw=0.0, z0=0.0, z1=0.85)); assert sitio.largo_de_sofa(_T(), [o], _mira(cara, 9)) == 0 and sitio.brazos(_T(), [o], _mira(cara, 9)) == 0 and "sin_brazo" not in o
