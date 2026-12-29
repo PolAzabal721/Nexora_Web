@@ -2346,6 +2346,9 @@ def ejecutar(t, esc, cams, crudo):
             if P and cob > 0.45 and CFG.get("sin_agujeros", True) and tp in ("armario", "mueble_bajo", "mesita"):      # (26 dic) una cómoda con un cajón de menos enseñaba un agujero negro
                 an_ = b["sx"] if fr[0] == "y" else b["sy"]; P, n_ = frentes.sin_agujeros(P, an_, al, img, frentes.aparatos_en(o, objs, fr, an_, al))
                 if n_: t.log(f"  trozos del frente sin hoja, tapados: {n_} ({', '.join(p_['tipo'] for p_ in P)})")
+            if tp == "estanteria" and P and CFG.get("estanteria_ordenada", True):
+                n_ = len(P); P = frentes.estanteria_ordenada(P, b["sx"] if fr[0] == "y" else b["sy"], al)
+                if len(P) != n_: t.log(f"  {o.get('nombre')}: montantes y baldas de lado a lado, {n_} trozos → {len(P)}")
             if P:
                 o["paneles"] = P; fr_ = [p for p in P if p["tipo"] != "hueco"]
                 if cob > 0.45 and CFG.get("hilo_madera", True):               # (25 dic) en los cajones la veta va tumbada, salvo que se vea de pie
@@ -2939,6 +2942,9 @@ def ejecutar(t, esc, cams, crudo):
                     rayas.poner(t, esc, PAPELES, pintura)
                 except Exception as e_: t.log(f"paredes a rayas: {e_}")
             RAY_ = {w["nombre"] for w in esc["paredes"] if w.get("papel")}; papel.poner(t, esc, {n: q for n, q in PAPELES.items() if n not in RAY_}, cams, nitida_, pintura); [AGUAS.pop(w["nombre"], None) for w in esc["paredes"] if w.get("papel")]
+            if CFG.get("papel_con_retales", True):                            # (29 dic) y al que no se le encuentra la pieza
+                try: papel.con_retales(t, esc, PAPELES, cams, nitida_, pintura); [AGUAS.pop(w["nombre"], None) for w in esc["paredes"] if w.get("papel")]
+                except Exception as e_: t.log(f"papel con retales: {type(e_).__name__} {e_}")
         except Exception as e_: t.log(f"papel pintado: {e_}")
     ENC_ = {q["pared"] for q in esc.get("encimeras", [])}                    # (24 dic) en la pared de la encimera apenas asoma pintura (azulejo, un panel oscuro, sombra de los muebles): cuenta menos
     if CFG.get("repartir_pinturas", True): repartir_pinturas(esc["paredes"], lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]) * (0.3 if w["nombre"] in ENC_ else 1.0), esc.get("luz_fotos"))
@@ -3271,6 +3277,11 @@ def ejecutar(t, esc, cams, crudo):
             import alfombras
             for o in [o for o in objs if alfombras.como_la_moqueta(o, esc["suelo"])]: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: del color de la moqueta ({o['color']} y {esc['suelo']['color']}) y sin dibujo: es la moqueta, fuera")
         except Exception as e_: t.log(f"alfombra y moqueta: {e_}")
+    if CFG.get("puertas_de_mueble", True):
+        try:
+            import sitio
+            objs[:] = sitio.puertas_de_mueble(t, objs)
+        except Exception as e_: t.log(f"puertas de mueble: {type(e_).__name__} {e_}")
     if CFG.get("en_su_sitio", True):                                          # (29 dic) lo que la vista atraviesa no está ahí: las cortinas, en sus hojas de verdad; y los muebles macizos cruzados, donde topa la vista
         try:
             import sitio

@@ -110,3 +110,19 @@ def pasos(t, VA, W, R, H, espejos=None):
             if any(min(h["u1"], q["u1"]) - max(h["u0"], q["u0"]) > 0.15 for q in V): continue
             c = (h["u0"] + h["u1"]) / 2; an = min(max(an, 0.72), L - 0.06); u0 = float(np.clip(c - an / 2, 0.03, L - an - 0.03)); VA.setdefault(w["nombre"], []).append(dict(u0=round(u0, 3), u1=round(u0 + an, 3), z1=round(min(2.05, H - 0.1), 3), vista=True)); n += 1; t.log(f"paso en {w['nombre']}, de {u0:.2f} a {u0 + an:.2f} m: {h['fotos']} fotos ven por ahí lo que hay {h['detras']:.1f} m más allá")
     return n
+
+
+def puertas_de_mueble(t, objs):
+    """(29 dic) una hoja «abierta» paralela al frente de una estantería o un armario y pegada a él es ese frente: en 47331091 tapaba los juguetes (la peor toma, 7,1) → la lista sin ellas"""
+    F = []
+    for o in objs:
+        if o["tipo"] != "puerta" or o.get("de_paso"): continue
+        b = o["caja"]; an = max(b["sx"], b["sy"]); y = b["yaw"] + (0 if b["sx"] >= b["sy"] else math.pi / 2); e = np.array([math.cos(y), math.sin(y)]); n = np.array([-e[1], e[0]]); c = np.array([b["cx"], b["cy"]]); I = []; q_ = None
+        for m in objs:
+            if m["tipo"] not in ("estanteria", "armario", "mueble_bajo"): continue
+            k = m["caja"]; d = np.array([k["cx"], k["cy"]]) - c; g = abs(math.remainder(k["yaw"] - y, math.pi / 2)); cs, sn = abs(math.cos(k["yaw"] - y)), abs(math.sin(k["yaw"] - y)); la, ho = (k["sx"] * cs + k["sy"] * sn) / 2, (k["sx"] * sn + k["sy"] * cs) / 2
+            if g > 0.20 or not -0.10 < ho - abs(d @ n) < ho + 0.06: continue       # el frente del mueble, a un palmo de la hoja o la hoja dentro de él
+            I.append((float(d @ e) - la, float(d @ e) + la, min(k["z1"], 2.0) - max(k["z0"], 0.0))); q_ = m
+        w = np.linspace(-an / 2, an / 2, 24); z = np.mean([min(1.0, sum(h for a, b_, h in I if a - 0.03 <= x <= b_ + 0.03) / 1.3) for x in w]) if I else 0.0
+        if z > 0.55: F.append(o); t.log(f"{o.get('nombre', 'puerta')} de {an:.2f} m: es el frente de {q_.get('nombre', q_['tipo'])} ({z:.0%}), fuera")
+    return [o for o in objs if not any(o is q for q in F)]

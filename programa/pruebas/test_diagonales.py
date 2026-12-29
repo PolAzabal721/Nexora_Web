@@ -33,3 +33,12 @@ def test_rellena_el_escalon():
 def test_ni_inodoro_en_el_salon():
     import segunda_opinion as so
     assert so.inodoros(None, dict(objetos=[dict(tipo="sofa")], paredes=[]), [], D={}) == 0
+
+
+def test_estanteria_ordenada():
+    import frentes
+    c = lambda a, b, d, e, t="hueco": dict(u0=a, u1=b, v0=d, v1=e, tipo=t)
+    P = [c(0, .3, .5, 1), c(0, .3, 0, .5), c(.3, .5, .8, 1), c(.3, .62, .5, .8), c(.5, .62, .8, 1), c(.32, .62, .22, .5, "puerta"), c(.3, .62, 0, .22), c(.62, 1, .5, 1), c(.62, 1, 0, .5)]
+    Q = frentes.estanteria_ordenada(P, 1.2, 1.3); assert sorted({round(p["u0"], 2) for p in Q}) == [0, 0.3, 0.62] and [p["tipo"] for p in Q].count("puerta") == 1 and abs(sum((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]) for p in Q) - 1) < 1e-6
+    P = [c(0, 1, i / 8, (i + 1) / 8) for i in (0, 1, 2, 5, 6, 7)] + [c(0, 1, 3 / 8, 5 / 8)]; assert len(frentes.estanteria_ordenada(P, 0.8, 2.2)) == 8
+    P = [c(0, 1, 0, .5, "puerta"), c(0, 1, .5, 1)]; assert frentes.estanteria_ordenada(P, 1, 1) is P

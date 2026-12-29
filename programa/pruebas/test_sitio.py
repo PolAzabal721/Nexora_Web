@@ -59,3 +59,9 @@ def test_visillo_y_no_cortina():
     import cortinas
     N = [dict(color=[221, 190, 155], opaca=True, _tela=dict(clase="visillo", notas=dict(visillo=0.75))), dict(color=[120, 40, 40], opaca=True, _tela=dict(clase="lisa", notas=dict(visillo=0.1)))]
     assert cortinas.visillos(_T(), N) == 1 and N[0]["visillo"] and not N[0]["opaca"] and min(N[0]["color"]) > 205 and N[1]["opaca"] and "visillo" not in N[1]
+
+
+def test_puerta_que_es_el_frente():
+    import sitio
+    es = dict(id=1, tipo="estanteria", caja=dict(cx=-0.95, cy=0.3, sx=0.8, sy=0.32, yaw=1.57, z0=0.1, z1=2.1)); pu = lambda x, yaw: dict(id=0, tipo="puerta", caja=dict(cx=x, cy=0.25, sx=0.77, sy=0.05, yaw=yaw, z0=0.0, z1=2.1))
+    assert sitio.puertas_de_mueble(_T(), [pu(-0.80, 1.6), es]) == [es] and len(sitio.puertas_de_mueble(_T(), [pu(-0.80, 0.6), es])) == 2 and len(sitio.puertas_de_mueble(_T(), [pu(0.2, 1.6), es])) == 2

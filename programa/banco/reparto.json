@@ -366,7 +366,7 @@
      "42898024",
      "42446444"
     ],
-    "estado": "lanzada",
+    "estado": "mirada",
     "fallos": [
      "ventanas del mirador sin dibujar, inodoro inventado y papel pintado borroso (47670100)",
      "tres paredes en diagonal dibujadas a cuadros (47334906)",
@@ -2444,6 +2444,34 @@
    ],
    "comprobada_en": [],
    "resultado": "la de pelo beis sobre moqueta beis ya no se quita; la inventada de 43649408 (llena 0,71) sigue fuera"
+  },
+  "estanteria_ordenada": {
+   "hecha_con": [
+    "47331771",
+    "43896539",
+    "43649408",
+    "47429729",
+    "47334685",
+    "47334906"
+   ],
+   "comprobada_en": [],
+   "resultado": "14 estanterías: montantes de arriba abajo y baldas de lado a lado; la de cubos sale de 4 × 4, como es. Falta verla dibujada"
+  },
+  "papel_con_retales": {
+   "hecha_con": [
+    "47670011",
+    "47670150",
+    "47670100"
+   ],
+   "comprobada_en": [],
+   "resultado": "el damasco y el de pájaros, completos; falta verlo en la casa"
+  },
+  "puertas_de_mueble": {
+   "hecha_con": [
+    "47331091"
+   ],
+   "comprobada_en": [],
+   "resultado": "de 37 puertas, quita solo la que era el frente de una estantería"
   }
  },
  "examen_quitadas": {

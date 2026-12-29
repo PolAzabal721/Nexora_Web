@@ -32,7 +32,7 @@ def trozos(im, li, px, lado=0.55, n=4):
     for s, y, x in sorted(C, reverse=True):
         if all(abs(y - b) > 0.6 * l or abs(x - a) > 0.6 * lw for b, a in out): out.append((y, x))
         if len(out) == max(n, min(8, round(w / l))): break
-    return [(im[y:y + l, x:x + lw], x, x + lw) for y, x in out]
+    return [(im[y:y + l, x:x + lw], x, x + lw, y) for y, x in out]
 
 
 def doblar(Z, M, ny, nx, y0=0.0, x0=0.0, ey=None, ex=None):
@@ -379,3 +379,66 @@ def poner(t, esc, W, cams, nitida=None, pintura=list, notas=None):
         fu = [c for c in w.get("cuadros") or [] if es_del_papel(r, w["nombre"], c["u0"], c["u1"], c["z0"], c["z1"]) > 0.35]
         if fu: w["cuadros"] = [c for c in w["cuadros"] if not any(c is k for k in fu)]; t.log(f"  {w['nombre']}: {len(fu)} cuadro(s) que eran dibujo del papel, fuera")
     t.log(f"papel pintado en {n_} paredes, pieza de {r['ancho']:.2f} × {r['alto']:.2f} m vista al {V.mean():.0%}, color {c}"); return n_
+
+
+def _corte(E):
+    """el camino de arriba abajo por el que dos trozos casan mejor → en cada fila, hasta qué columna es del de la izquierda"""
+    C = E.copy()
+    for y in range(1, len(C)): p = np.pad(C[y - 1], 1, constant_values=1e9); C[y] += np.minimum(np.minimum(p[:-2], p[1:-1]), p[2:])
+    x = int(C[-1].argmin()); S = [x]
+    for y in range(len(C) - 2, -1, -1): a = max(0, x - 1); x = a + int(C[y, a:x + 2].argmin()); S.append(x)
+    return np.array(S[::-1])
+
+
+def tejer(Z, li, h, w, px, lado=0.30, semilla=0, prueba=70):
+    """un trozo de h × w con el mismo dibujo que se ve en Z donde está libre (li), hecho de sus propios retales, cosidos por donde casan → imagen, o None si no hay bastante a la vista"""
+    r = np.random.default_rng(semilla); I = None
+    for la in (lado, 0.24, 0.18, 0.14):
+        b = max(12, int(la * px)); ii = np.pad(np.cumsum(np.cumsum(li.astype(np.int64), 0), 1), ((1, 0), (1, 0)))
+        if Z.shape[0] <= b or Z.shape[1] <= b: continue
+        s = ii[b:, b:] - ii[:-b, b:] - ii[b:, :-b] + ii[:-b, :-b]; I = np.argwhere(s > 0.985 * b * b)
+        if len(I) > 0.12 * px * px: break
+        I = None
+    if I is None: return None
+    o = max(3, b // 5); st = b - o; ny, nx = int(np.ceil((h - o) / st)), int(np.ceil((w - o) / st)); O = np.zeros((ny * st + o, nx * st + o, 3), np.float32); Z = Z.astype(np.float32)
+    for i in range(ny):
+        for j in range(nx):
+            K = I[r.integers(0, len(I), prueba)]; y, x = i * st, j * st; me = None
+            for a, c in K:
+                q = Z[a:a + b, c:c + b]; e = 0.0
+                if j: e += float(((q[:, :o] - O[y:y + b, x:x + o]) ** 2).mean())
+                if i: e += float(((q[:o] - O[y:y + o, x:x + b]) ** 2).mean())
+                if me is None or e < me[0]: me = (e, q)
+                if not i and not j: break
+            q = me[1]; M = np.ones((b, b), bool)
+            if j: c = _corte(((q[:, :o] - O[y:y + b, x:x + o]) ** 2).sum(-1)); M[:, :o] &= np.arange(o)[None] >= c[:, None]
+            if i: c = _corte(((q[:o] - O[y:y + o, x:x + b]) ** 2).sum(-1).T); M[:o] &= np.arange(o)[:, None] >= c[None]
+            O[y:y + b, x:x + b][M] = q[M]
+    return O[:h, :w]
+
+
+def con_retales(t, esc, W, cams, nitida, pintura=list, notas=None, px=200):
+    """(29 dic) una pared con dibujo a la que no se le encuentra la pieza se quedaba con su foto cosida de muchas, borrosa y a medias. Lo que se ve, de la foto más nítida; lo que tapan los muebles, tejido con sus propios retales → cuántas"""
+    n_ = 0
+    for w in esc["paredes"]:
+        if w.get("papel") or w.get("color_liso") or w.get("alicatado") or w.get("piedra") or w.get("ladrillo") or w["nombre"] not in W: continue
+        im, li, p = W[w["nombre"]]
+        if li.sum() < 0.35 * p * p: continue
+        i_, m_ = nitida(w["nombre"], px); h, a = i_.shape[:2]; l = np.asarray(Image.fromarray(li).resize((a, h), Image.NEAREST)) & m_
+        if l.sum() < 0.30 * px * px: continue
+        if notas is None:
+            import plantas, verificador
+            M_ = verificador._siglip(); notas = lambda L: plantas._por_foto(M_, [Image.fromarray(np.ascontiguousarray(z)) for z in L], QUE)[:, 0]
+        la = 0.42; T = trozos(i_, l, px, lado=la, n=14)
+        if not T: la = 0.30; T = trozos(i_, l, px, lado=la, n=14)
+        q_ = np.asarray(notas([q[0] for q in T]), float) if T else np.zeros(0); v = float(np.mean(np.sort(q_)[-2:])) if T else 0.0; de = np.zeros(l.shape, bool)
+        for q, k_ in zip(T, q_):                                              # los retales, solo de donde se ve que es papel (al lado puede haber un espejo, una lámpara o el friso)
+            if k_ > max(0.35, 0.6 * v): de[q[3]:q[3] + q[0].shape[0], q[1]:q[2]] = True
+        if v < 0.40: t.log(f"  {w['nombre']}: tiene dibujo, pero no parece papel pintado ({v:.2f}): se queda su foto"); continue
+        D = sin_luz(i_, l, px); R = tejer(D, l & de, h, a, px)
+        if R is None: t.log(f"  {w['nombre']}: papel pintado, pero no hay un retal limpio"); continue
+        from scipy import ndimage
+        al = np.clip(ndimage.distance_transform_edt(l) / (0.02 * px), 0, 1)[..., None]; k = ndimage.binary_opening(l, iterations=int(0.04 * px)); al = al * np.clip(ndimage.gaussian_filter(k.astype(np.float32), 0.02 * px), 0, 1)[..., None]; R = D * al + R * (1 - al)
+        base = np.median(np.log(i_[l].astype(np.float32) + 8) - D[l], 0); c0 = np.exp(base) - 8; g_ = np.array(pintura([int(x) for x in np.clip(c0, 0, 255)]), float) / np.maximum(1.0, c0); I = np.clip((np.exp(R + base) - 8) * g_, 0, 255).astype(np.uint8); f = f"papel_{w['nombre']}.jpg"; Image.fromarray(I).save(t.ruta("texturas", f), quality=93)
+        L = math.dist(w["a"], w["b"]); H = float(esc["medidas"]["alto"]); c = [int(x) for x in np.median(I.reshape(-1, 3), 0)]; w["papel"] = dict(img=f, ancho=float(L), alto=H, fu=0.0, fz=0.0, z0=0.0, z1=H, u0=0.0, u1=float(L), color=c); w["color_liso"] = list(c); w.pop("papel_foto", None); n_ += 1; t.log(f"papel pintado en {w['nombre']}, sin pieza que se repita ({v:.2f}): lo visto ({l.mean():.0%}) de la foto más nítida y lo tapado, de sus retales, color {c}")
+    return n_

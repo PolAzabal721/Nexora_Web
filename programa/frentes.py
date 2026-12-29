@@ -558,3 +558,48 @@ def aparatos_en(o, objs, fr, W, H):
         if abs(E) - (ey if fr[0] == "y" else ex) > (b["sy"] if fr[0] == "y" else b["sx"]) / 2 + 0.05: continue
         u = sorted((0.5 + (a - e) / B, 0.5 + (a + e) / B)); u = u if fr in ("y0", "x1") else [1 - u[1], 1 - u[0]]; R.append((u[0], u[1], (k["z0"] - b["z0"]) / H, (k["z1"] - b["z0"]) / H))
     return R
+
+
+def estanteria_ordenada(P, W, H, hueco_min=0.15):
+    """(29 dic) una estantería es regular: los montantes van de arriba abajo y las baldas, de lado a lado de su columna. El detector ve los libros, las cajas y los juguetes, y con sus cantos salía un puzle de veinte trozos.
+    Se quedan los montantes que cubren más de la mitad del alto y las baldas que cubren más de la mitad de su columna; lo que tiene puerta o cajón, en su sitio → los paneles nuevos, o los mismos si no hay nada que ordenar"""
+    G = [p for p in P if p["tipo"] == "hueco"]; ar = lambda p: (p["u1"] - p["u0"]) * (p["v1"] - p["v0"])
+    if len(G) < 4 or sum(map(ar, G)) < 0.6 * max(1e-6, sum(map(ar, P))): return P
+    u0, u1, v0, v1 = min(p["u0"] for p in P), max(p["u1"] for p in P), min(p["v0"] for p in P), max(p["v1"] for p in P); eu, ev = 0.05 / W, 0.05 / H
+
+    def grupos(L, e):                                                         # L: [(dónde, desde, hasta)] → [(dónde, cuánto cubre)] juntando los que caen casi en el mismo sitio
+        L = sorted(L); S = []
+        for x in L:
+            if S and x[0] - S[-1][-1][0] < e: S[-1].append(x)
+            else: S.append([x])
+        R = []
+        for g in S:
+            n = np.zeros(200, bool)
+            for _, a, b in g: n[int(round(a * 200)):int(round(b * 200))] = True
+            R.append((float(np.average([x[0] for x in g], weights=[x[2] - x[1] + 1e-6 for x in g])), float(n.sum() / 200)))
+        return R
+    M = [x for x, c in grupos([(p[k], p["v0"], p["v1"]) for p in P for k in ("u0", "u1") if u0 + eu * 1.5 < p[k] < u1 - eu * 1.5], eu) if c >= 0.55 * (v1 - v0)]
+    C = [u0]
+    for x in M:
+        if (x - C[-1]) * W >= 0.16 and (u1 - x) * W >= 0.16: C.append(x)
+    C.append(u1); out = []; vistas = []
+    for a, b in zip(C, C[1:]):
+        B = sorted(grupos([(p[k], max(a, p["u0"]), min(b, p["u1"])) for p in P for k in ("v0", "v1") if v0 + ev * 1.5 < p[k] < v1 - ev * 1.5 and min(b, p["u1"]) - max(a, p["u0"]) > 0.02], ev), key=lambda q: -q[1]); K = []
+        for y, c in B:                                                        # primero las que más cubren; ninguna a menos de 15 cm de otra
+            if c >= 0.55 * (b - a) and all(abs(y - z) * H >= hueco_min for z in K + [v0, v1]): K.append(y)
+        L = [v0, *sorted(K), v1]; g = np.diff(L); m = float(np.median(g))
+        if len(g) >= 4 and m * H >= 0.18:                                     # repartidas por igual y un hueco que es justo el doble: ahí hay otra, tapada por lo que tiene encima
+            for y, d in zip(L, g):
+                n = int(round(d / m))
+                if n in (2, 3) and abs(d / m - n) < 0.17 * n: K += [y + d * i / n for i in range(1, n)]
+        vistas.append(sorted(K))
+    for i, K in enumerate(vistas):                                            # la misma balda en dos columnas, a la misma altura
+        for j, y in enumerate(K):
+            z = [q for L in vistas[:i] for q in L if abs(q - y) * H < 0.06]
+            if z: K[j] = z[0]
+    for (a, b), K in zip(zip(C, C[1:]), vistas):
+        L = [v0, *sorted(K), v1]
+        for c, d in zip(L, L[1:]):
+            q = dict(u0=float(a), u1=float(b), v0=float(c), v1=float(d), tipo="hueco"); pi = lambda p: max(0, min(q["u1"], p["u1"]) - max(q["u0"], p["u0"])) * max(0, min(q["v1"], p["v1"]) - max(q["v0"], p["v0"])); p = max(P, key=pi)
+            out.append(dict(p, **{k: q[k] for k in ("u0", "u1", "v0", "v1")}) if p["tipo"] != "hueco" and pi(p) > 0.55 * ar(q) else dict({k: x for k, x in max(G, key=pi).items()}, **q))
+    return out

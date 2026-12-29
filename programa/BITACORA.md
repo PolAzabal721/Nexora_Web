@@ -186,6 +186,10 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 18:00 — estanterías, papel pintado y una puerta falsa (van en la ronda 12).** Ronda 10 cerrada: repetidas 44796311 (52,4 → 58,6), 42898024 (55,1 → 62,1) y 42446444 (50,5 → 51,6; en su sitio, 67,8). La 11 (52552897286) está en marcha.
+  - **`frentes.estanteria_ordenada`:** el detector ve los cantos de los libros y los juguetes y salía un puzle; se quedan los montantes que van de arriba abajo y las baldas que cruzan su columna, y se añade la que falta si un hueco es justo el doble.
+  - **`papel.con_retales`:** si no se encuentra cada cuánto se repite el papel, lo visto se saca de la foto más nítida y lo tapado se teje con retales de la propia pared (solo de donde se ve que es papel).
+  - **`sitio.puertas_de_mueble`:** una hoja paralela y pegada al frente de un mueble es ese frente (47331091, la peor toma de la ronda: 7,1).
 - **29 dic, 16:30 — ventanas foto a foto, y dos casas que suben mucho.** 42898024 (repetida), de 55,1 a 62,1 de parecido; 45662908, 51,9 → 53,3 → 54,2 (aún con las paredes grises: `blanca_como_su_rodapie` no saltaba porque el rodapié blanco medía 195; ahora admite desde 180 si no tiene color).
   - **`ventanas_vistas.py`:** el detector señala las ventanas en 16 fotos sueltas y cada recuadro se lleva a su pared, donde las fotos votan. Añade las que faltan (el ventanal del mirador de 47670100) y completa las que salían a trozos; nunca encima de una puerta y siempre preguntando otra vez.
   - **Alfombra de pelo beis sobre moqueta beis** (42898024): se quitaba por parecerse; si se ve con sus cuatro lados en dos fotos o más, se queda.
