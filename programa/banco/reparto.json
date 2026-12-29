@@ -279,7 +279,7 @@
      "44796311",
      "48458202"
     ],
-    "estado": "mirada (48458202, repetida, aún en marcha)",
+    "estado": "mirada",
     "fallos": [
      "cama de hierro negra dibujada en blanco",
      "chimenea de un saliente sin dibujar",
@@ -294,6 +294,24 @@
      "manta y cojines de la cama sin dibujar, perchero de barra (43896539)",
      "butaca de cuadros con madera y tela cambiadas, alfombra verde del color del suelo (41048264)"
     ]
+   },
+   {
+    "ronda": 8,
+    "fecha": "2026-12-29",
+    "casas": [
+     "42899795",
+     "48017950",
+     "47334148",
+     "43649408",
+     "47334669",
+     "47429729"
+    ],
+    "repetidas": [
+     "47430949",
+     "44796744"
+    ],
+    "estado": "lanzada",
+    "fallos": []
    }
   ]
  },

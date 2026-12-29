@@ -7,4 +7,5 @@
 # 25 dic, ronda 6: azulejo pieza a pieza con su cenefa, la tapa de la mesa de verdad, baños como son, sillas pintadas con su color, radiadores y ventanas que lo son, y el segundo detector para elegir muebles (relanzada antes de empezar) (las seis primeras, nuevas; las cuatro últimas, repetidas para comparar)
 # 26 dic, ronda 6 otra vez (la de ayer se cayó por una línea que solo entendía Python 3.12): chimeneas con su mueble, papel de damasco, alfombras de pelo con su dibujo, telas a rayas, lo blanco blanco y cada toma con la exposición del móvil
 # 28 dic, ronda 7: puertas abiertas con su hoja y como son, el cuarto de detrás, cortinas recogidas, chimeneas de hierro, espejos con su forma, la calle con su luz y la segunda vuelta del revisor (las seis primeras, nuevas; las dos últimas, repetidas)
-41048264 47430949 43896539 44796744 47334685 45662908 44796311 48458202
+# 29 dic, ronda 8: lo que falló en la 7 (moqueta, chimeneas, forja, frente de ladrillo, telas de flores, piezas sin respaldo, pintura oscura) (las seis primeras, nuevas; las dos últimas, repetidas)
+42899795 48017950 47334148 43649408 47334669 47429729 47430949 44796744
