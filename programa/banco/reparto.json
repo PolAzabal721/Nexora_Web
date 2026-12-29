@@ -340,6 +340,32 @@
      "47334669",
      "44796311"
     ],
+    "estado": "mirada",
+    "fallos": [
+     "cocina sin montar, sofá gris en beis y alfombra sin dibujo (42898651)",
+     "dos sillas fundidas en un banco (47332243, 42444866, 42446444)",
+     "árbol de Navidad sin dibujar, ventilador y sofá inventados, cristales de puerta (42444866)",
+     "suelo de baldosa como tarima, armarios oscuros y pared de ladrillo sin ladrillo (42446444)",
+     "visillo bordado como cortina lisa y sillas con respaldo tapizado (47332243)",
+     "una pared entera tomada por espejo: la habitación, 57 cm más estrecha (44796311)",
+     "cortinas abiertas dibujadas cerradas, y puertas abiertas, radiadores y bancos que se ven y no se dibujan (casi todas)"
+    ]
+   },
+   {
+    "ronda": 10,
+    "fecha": "2026-12-29",
+    "casas": [
+     "47204449",
+     "47331771",
+     "47331091",
+     "47334906",
+     "47670100"
+    ],
+    "repetidas": [
+     "44796311",
+     "42898024",
+     "42446444"
+    ],
     "estado": "lanzada",
     "fallos": []
    }
@@ -2220,6 +2246,69 @@
    ],
    "comprobada_en": [],
    "resultado": "0,93 y 0,77 en la que es cocina; en otras cuatro casas con armarios colgados, 0,15 como mucho"
+  },
+  "sillas_con_aire": {
+   "hecha_con": [
+    "47332243",
+    "42444866",
+    "42446444"
+   ],
+   "comprobada_en": [],
+   "resultado": "falta verla en la casa"
+  },
+  "sillas_forradas": {
+   "hecha_con": [
+    "42898651"
+   ],
+   "comprobada_en": [],
+   "resultado": "falta verla en la casa"
+  },
+  "espejo_por_tramos": {
+   "hecha_con": [
+    "44796311",
+    "47115379"
+   ],
+   "comprobada_en": [],
+   "resultado": "en el espejo de verdad, el 71 % o más de lo de detrás tiene su pareja delante; en la pared pintada, el 35 % o menos donde pasan más miradas"
+  },
+  "en_su_sitio": {
+   "hecha_con": [
+    "41048264",
+    "42444751",
+    "43896539",
+    "44358112",
+    "44796744",
+    "45662908",
+    "45662987",
+    "47670011",
+    "47670150",
+    "48018361",
+    "47115379",
+    "47430949",
+    "47334148",
+    "47895739",
+    "48017950"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 17 casas parte dos cortinas abiertas y lleva un armario colgado 50 cm atrás; nada más se mueve"
+  },
+  "sin_dueno": {
+   "hecha_con": [
+    "41048264",
+    "42444751",
+    "43896539",
+    "44358112",
+    "44796744",
+    "45662908",
+    "45662987",
+    "47670011",
+    "47670150",
+    "48018361",
+    "47115379",
+    "47430949"
+   ],
+   "comprobada_en": [],
+   "resultado": "12 cosas puestas en 12 casas, las 12 de verdad: 7 puertas abiertas, 3 radiadores, una lámpara de pie y un banco de ventana"
   }
  },
  "examen_quitadas": {

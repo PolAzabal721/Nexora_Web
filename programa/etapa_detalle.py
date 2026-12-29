@@ -3256,6 +3256,18 @@ def ejecutar(t, esc, cams, crudo):
             import alfombras
             for o in [o for o in objs if alfombras.como_la_moqueta(o, esc["suelo"])]: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: del color de la moqueta ({o['color']} y {esc['suelo']['color']}) y sin dibujo: es la moqueta, fuera")
         except Exception as e_: t.log(f"alfombra y moqueta: {e_}")
+    if CFG.get("en_su_sitio", True):                                          # (29 dic) lo que la vista atraviesa no está ahí: las cortinas, en sus hojas de verdad; y los muebles macizos cruzados, donde topa la vista
+        try:
+            import sitio
+            R_ = sitio.rayos(cams)
+            if len(R_[0]) > 5000: objs[:] = sitio.a_su_sitio(t, sitio.cortinas(t, objs, R_), R_, (esc.get("medidas") or {}).get("espejos"))
+        except Exception as e_: t.log(f"en su sitio: {type(e_).__name__} {e_}")
+    if CFG.get("sin_dueno", True):
+        try:
+            import sitio, sin_dueno
+            R_ = sitio.rayos(cams, 90); M_ = esc.get("medidas") or {}
+            if len(R_[0]) > 5000: sin_dueno.poner(t, objs, R_, cams, [(w["a"], w["b"]) for w in esc["paredes"]], M_.get("planta"), M_.get("alto") or 2.5, sin_dueno.TARDE)
+        except Exception as e_: t.log(f"sin dueño: {type(e_).__name__} {e_}")
     if CFG.get("sillas_con_aire", True):
         try:
             import sillas

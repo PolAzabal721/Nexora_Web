@@ -249,6 +249,13 @@ def ejecutar(t):
                 t.mensaje(f"Planta real: {med['area']:.1f} m², {len(W_)} paredes, {sum(len(v) for v in VA.values())} pasos abiertos" + (f" ({por_} por donde entra la cámara)" if por_ else "") + (f"; {len(fuera)} mueble(s) de otra habitación" if fuera else ""))
         except Exception as e_:
             import traceback; MU = None; B = med["caja"]; t.log("planta: " + traceback.format_exc())
+    if CFG.get("sin_dueno", True):                                            # (29 dic) los bultos que la cámara vio y ningún detector dijo
+        try:
+            import sitio, sin_dueno
+            R_ = sitio.rayos(cams, 90)
+            if len(R_[0]) > 5000: sin_dueno.poner(t, objs, R_, cams, [((m_[0], m_[1]), (m_[2], m_[3])) for m_ in MU] if MU else [((B["x0"], B["y1"]), (B["x1"], B["y1"])), ((B["x1"], B["y1"]), (B["x1"], B["y0"])), ((B["x1"], B["y0"]), (B["x0"], B["y0"])), ((B["x0"], B["y0"]), (B["x0"], B["y1"]))], med.get("planta"), H, sin_dueno.PRONTO)
+        except Exception as e_:
+            import traceback; t.log("sin dueño: " + traceback.format_exc())
     if any(o["tipo"] == "inodoro" for o in objs):
         import etapa_objetos
         objs = etapa_objetos.arrimar_inodoros(t, objs, MU or [[B["x0"], B["y1"], B["x1"], B["y1"]], [B["x1"], B["y1"], B["x1"], B["y0"]], [B["x1"], B["y0"], B["x0"], B["y0"]], [B["x0"], B["y0"], B["x0"], B["y1"]]])

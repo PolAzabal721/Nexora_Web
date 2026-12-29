@@ -3,6 +3,7 @@ otra tele y otra ventana que no existen. Un espejo se nota en la nube: lo que ha
 import math
 import numpy as np
 from scipy import ndimage
+from comun import CFG
 
 V = 0.05
 
@@ -88,6 +89,15 @@ def _cruces(cams, X, q, margen=0.15):
 def _voxeles(X, v): k, i = np.unique(np.floor(X / v).astype(np.int64), axis=0, return_inverse=True); i = i.ravel(); n = np.bincount(i); return np.stack([np.bincount(i, X[:, j]) / n for j in range(3)], 1), i
 
 
+def tramos(U, pa, paso=0.10, minimo=0.55):
+    """U: por dónde cruza el plano cada mirada a lo de detrás; pa: si eso tiene su pareja delante → [(de, a, miradas)] donde casi todo la tiene"""
+    n0 = math.floor(U.min() / paso); i = (np.floor(U / paso) - n0).astype(int); to, si = np.bincount(i).astype(float), np.bincount(i, pa).astype(float); to, si = (ndimage.uniform_filter1d(z, 3, mode="constant") for z in (to, si)); b = (si > minimo * to) & (to > 0.02 * to.max()); L, n = ndimage.label(b); T = []
+    for k in range(1, n + 1):
+        j = np.flatnonzero(L == k)
+        if len(j) * paso >= 0.35: T.append(((n0 + j[0]) * paso, (n0 + j[-1] + 1) * paso, float(to[j].sum())))
+    return T
+
+
 def afinar(X, C, q, cams, H):
     """el rectángulo del espejo y su sitio exacto. Lo de detrás que tiene su pareja delante se ve por el espejo: por donde pasan esas miradas, hay espejo"""
     from scipy.spatial import cKDTree
@@ -99,8 +109,14 @@ def afinar(X, C, q, cams, H):
     pl = [(en_el_plano(X, dict(q, d=float(d)), H), -abs(float(d) - q["d"]), float(d)) for d in q["d"] + s * np.arange(-0.10, 1.35, 0.05)]; ya = max((z for z in pl if abs(z[2] - q["d"]) < 0.13), default=(0, 0, 0)); mj = max(pl)
     if ya[0] < 0.30 and mj[0] > max(0.40, 1.4 * ya[0]):                       # la cámara no mide bien dentro de un espejo (ve la habitación encogida o estirada): el espejo está donde hay pared
         t_ = np.abs(X[:, a] - mj[2]) < 0.10; t_ &= (X[:, 1 - a] > q["u0"] - 0.4) & (X[:, 1 - a] < q["u1"] + 0.4) & (X[:, 2] > 0.2) & (X[:, 2] < H - 0.15); h, e = np.histogram(X[t_, a], bins=20); q["d"] = float((e[np.argmax(h)] + e[np.argmax(h) + 1]) / 2); q["corrido"] = round(abs(q["d"] - float(me)), 2)
-    U, Z, _ = _cruces(cams, D[par], q)
-    if len(U) < 200: return None
+    U, Z, I = _cruces(cams, D, q); pa = par[I] if len(I) else np.zeros(0, bool)
+    if pa.sum() < 200: return None
+    tr = tramos(U, pa) if CFG.get("espejo_por_tramos", True) else []
+    U, Z = U[pa], Z[pa]
+    if tr:                                                                    # (29 dic) en el sitio del espejo, casi todo lo de detrás tiene su pareja delante. Un armario de dos puertas de espejo se comía la pared de al lado, cuatro metros: con ella se iba la pared y la habitación salía 57 cm más estrecha
+        tr = max(tr, key=lambda r: (en_el_plano(X, dict(q, u0=r[0], u1=r[1]), H) + 0.02) * r[2] ** 0.5); k = (U > tr[0]) & (U < tr[1]); q = dict(q, tramo=(round(tr[0], 2), round(tr[1], 2)))
+        if k.sum() < 200: return None
+        U, Z = U[k], Z[k]
     k = (Z > -0.02) & (Z < H + 0.02); U, Z = U[k], Z[k]; n0 = math.floor(U.min() / 0.05); hu = np.bincount((np.floor(U / 0.05) - n0).astype(int)).astype(float); hu = ndimage.uniform_filter1d(hu, 3); b = hu > 0.12 * np.percentile(hu[hu > 0], 80); L, n = ndimage.label(b); i = int(np.argmax(ndimage.sum(hu, L, range(1, n + 1)))) + 1; j = np.flatnonzero(L == i); u0, u1 = (n0 + j[0]) * 0.05, (n0 + j[-1] + 1) * 0.05
     e = (U > u0) & (U < u1); z0, z1 = np.percentile(Z[e], 1.0), np.percentile(Z[e], 99.0); return dict(q, u0=float(u0), u1=float(u1), z0=float(z0), z1=float(z1), miradas=int(e.sum()))
 
@@ -122,6 +138,9 @@ def quitar(t, X, C, H, cams):
         if r is None or not es_grande(r["u1"] - r["u0"], r["z1"] - r["z0"]):
             if r: t.log(f"espejo en el plano {'xy'[r['eje']]} = {r['d']:.2f}: se queda en {r['u1'] - r['u0']:.2f} × {r['z1'] - r['z0']:.2f} m, no es de cuerpo entero: no se quita nada")
             continue
+        if r["u1"] - r["u0"] < 0.7 * (q["u1"] - q["u0"]):                    # se ha quedado en un trozo: que se vea espejo también ahí
+            p, n = en_fotos(cams, r, H)
+            if n < 2 or p < 0.80: t.log(f"espejo en el plano {'xy'[r['eje']]} = {r['d']:.2f}, de {r['u0']:.2f} a {r['u1']:.2f}: en las fotos no lo parece ({p:.2f}): no se quita nada"); continue
         a = r["eje"]; de = (X[:, a] - r["d"]) * r["lado"]; k = np.flatnonzero(vale & (de < -0.12)); V, i = _voxeles(X[k], 0.12); U, Z, I = _cruces(cams, V, r); m = (U > r["u0"] - 0.08) & (U < r["u1"] + 0.08) & (Z > r["z0"] - 0.10) & (Z < r["z1"] + 0.10); si, to = np.bincount(I, m, minlength=len(V)), np.bincount(I, minlength=len(V))
         f = np.where(to > 0, si / np.maximum(1, to), 0.0); fuera = f[i] > 0.5; vale[k[fuera]] = False; r["foto"] = round(p, 2); r["quitados"] = int(fuera.sum()); E.append({c_: (round(v_, 3) if isinstance(v_, float) else v_) for c_, v_ in r.items()})
         t.log(f"espejo de {r['u1'] - r['u0']:.2f} × {r['z1'] - r['z0']:.2f} m en el plano {'xy'[a]} = {r['d']:.2f} (de {r['u0']:.2f} a {r['u1']:.2f}; {p:.2f} en {n} fotos): lo que se ve dentro no existe, fuera {fuera.sum()} puntos de {len(X)}")
