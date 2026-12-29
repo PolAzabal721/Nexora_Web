@@ -186,6 +186,12 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 20:25 · sofás medidos, lavabo en su mueble y paredes moradas.** Ronda 11 (nota / parecido / en su sitio): 42444998 75,8 / 48,4 / 73,4; 47332769 53,0 / 35,2 / 64,0; 48018616 44,7 / 45,1 / 83,0.
+  - Repaso de las 12 casas con «en su sitio»: lo que más tapa son los fondos de los pasos (25 %), las paredes (18 %) y los brazos de los sofás (13 %).
+  - `sofa_medido.py`: la altura del asiento (solo si se ve un llano claro) y la de los brazos, de la nube; antes, de catálogo (62-66 cm, y muchos están a 50-58). 41048264: 54,3 → 55,2.
+  - Lavabo: si ya hay un mueble debajo, es el suyo; se ponía otro encima con la tapa al ras y el seno salía tapado por un tablero.
+  - Un morado con luz cálida se tomaba por gris.
+  - Pendiente: miradores de tres caras, muebles atravesados por una esquina de la planta, y paredes de azulejo a franjas.
 - **29 dic, 19:35 · barra de bar, muebles de dos tonos y armarios medidos a medias.** Vistos en las dos primeras casas de la ronda 11 (44358295: 50,9 / 49,0 / 70,1; 47333973: 78,9 / 47,5 / 82,8).
   - `barras.py` + `barra_pro`: una mesa de más de 92 cm con un lado largo cerrado hasta el suelo es una barra; se ajusta a su tapa de verdad, se quitan la otra «mesa» y la silla de dentro, y se dibuja con frente de cuarterones y baldas por detrás. En 35 casas solo salta en la que tiene barra.
   - `dos_tonos.py`: hojas de un color con listones de otro (azul y pino); marco, costados, tapa y pomos, del color de los listones. En 202 frentes medidos salta en dos, y los dos llevan perfil de aluminio de verdad.

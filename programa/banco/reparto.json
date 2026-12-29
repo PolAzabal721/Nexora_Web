@@ -395,7 +395,10 @@
     "estado": "lanzada",
     "fallos": [
      "barra de bar dibujada como dos mesas con patas, y suelo de espiga como tarima (44358295)",
-     "armarios azules sin sus listones de madera, y un armario medido solo por arriba, con otro inventado debajo (47333973)"
+     "armarios azules sin sus listones de madera, y un armario medido solo por arriba, con otro inventado debajo (47333973)",
+     "mirador de tres caras cerrado en recto y la tele atravesada por una esquina (42444998)",
+     "la mesa del ordenador corta, un armario de libros sin hacer y la alfombra de pelo que falta (47332769)",
+     "seno del lavabo tapado por su mueble, azulejo morado en gris y una lavadora de dos (48018616)"
     ]
    },
    {
@@ -412,7 +415,7 @@
     "repetidas": [
      "44358295",
      "47333973",
-     "47331771"
+     "48018616"
     ],
     "estado": "lanzada",
     "fallos": []
@@ -2540,6 +2543,29 @@
   "cerco_pintado": {
    "hecha_con": [
     "44358295"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "sofa_medido": {
+   "hecha_con": [
+    "42444998"
+   ],
+   "comprobada_en": [
+    "41048264"
+   ],
+   "resultado": "41048264: parecido 54,3 → 55,2"
+  },
+  "morados": {
+   "hecha_con": [
+    "48018616"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar en la ronda 12"
+  },
+  "lavabo_en_su_mueble": {
+   "hecha_con": [
+    "48018616"
    ],
    "comprobada_en": [],
    "resultado": "por comprobar en la ronda 12"

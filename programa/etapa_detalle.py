@@ -1598,7 +1598,10 @@ def pintura(c):
     if not r_ >= b_: return list(c)
     if L is not None:                                                         # lo mismo, visto con la luz que delata el techo
         d = np.array(c, float) / L
-        if d[2] > d[0]: return [int(min(250, float(np.array(c, float) @ [0.3, 0.59, 0.11])))] * 3      # se pasa al azul: era gris o blanca
+        if d[2] > d[0]:                                                       # se pasa al azul: era gris o blanca. (29 dic) Salvo un morado o un malva: ahí el verde se queda muy por debajo de los otros dos
+            lu = float(np.array(c, float) @ [0.3, 0.59, 0.11])
+            if d[1] < 0.80 * d[0] and CFG.get("morados", True): return [int(min(250, v)) for v in d * lu / max(1.0, float(d @ [0.3, 0.59, 0.11]))]
+            return [int(min(250, lu))] * 3
     else: d = np.array(c, float)
     cr = float((d.max() - d.min()) / max(1.0, d.max())); h = float((d[1] - d[2]) / max(1.0, d[0] - d[2])) if d[0] - d[2] > 3 else 1.0; bom = float(np.interp(h, (0.12, 0.30, 0.80, 1.05), (0, 1, 1, 0))) * float(np.interp(cr, (0.62, 0.80), (1, 0)))      # 1: el matiz de una bombilla; 0: no lo puede dar la luz (otro matiz, o demasiado vivo)
     k0 = 0.45 if min(c) > 135 and max(c) > 185 else 0.40 if sum(c) < 3 * 112 else 0.58; k1 = float(np.interp(cr, (0.08, 0.17, 0.60), (0.45, 0.92, 1.0))) if L is not None else float(np.interp(cr, (0.20, 0.36, 0.60), (0.45, 0.80, 1.0)))
@@ -3304,6 +3307,11 @@ def ejecutar(t, esc, cams, crudo):
             if len(R_[0]) > 5000 and CFG.get("brazos_de_verdad", True): sitio.brazos(t, objs, sitio.rayos(cams, 90, 60, 45))
             if len(R_[0]) > 5000: objs[:] = sitio.a_su_sitio(t, sitio.cortinas(t, objs, R_), R_, (esc.get("medidas") or {}).get("espejos"))
         except Exception as e_: t.log(f"en su sitio: {type(e_).__name__} {e_}")
+    if CFG.get("sofa_medido", True) and any(o["tipo"] in ("sofa", "sillon") for o in objs):      # (29 dic) el asiento y los brazos, a su altura de verdad
+        try:
+            import sofa_medido
+            sofa_medido.poner(t, objs, np.load(t.ruta("nube.npz"))["xyz"])
+        except Exception as e_: t.log(f"sofá medido: {type(e_).__name__} {e_}")
     if CFG.get("sin_dueno", True):
         try:
             import sitio, sin_dueno

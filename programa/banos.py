@@ -193,6 +193,17 @@ def _bajo(X, o, fr, x=0.13, y=(0.07, 0.32), z=(0.10, 0.50)):
     c0, ex, ey, W, F = marco(o, fr); q = X[:, :2] - c0; u, v = q @ ex, F - q @ ey; return int(((np.abs(u) < x) & (v > y[0]) & (v < y[1]) & (X[:, 2] > z[0]) & (X[:, 2] < z[1])).sum())
 
 
+def mueble_debajo(o, objs):
+    """el mueble bajo que comparte sitio con el lavabo, si lo hay"""
+    b = o["caja"]; M = []
+    for q in objs:
+        k = q["caja"]
+        if q["tipo"] not in ("mueble_bajo", "mesita", "armario") or k["z1"] > b["z1"] + 0.15 or k["z1"] < 0.45 or max(k["sx"], k["sy"]) > 1.3: continue
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); u, v = np.meshgrid(np.linspace(-.45, .45, 10) * b["sx"], np.linspace(-.45, .45, 10) * b["sy"]); x, y = b["cx"] + u * c - v * s - k["cx"], b["cy"] + u * s + v * c - k["cy"]; c, s = math.cos(k["yaw"]), math.sin(k["yaw"]); f = float(np.mean((np.abs(x * c + y * s) < k["sx"] / 2) & (np.abs(-x * s + y * c) < k["sy"] / 2)))
+        if f > 0.5: M.append((f, q))
+    return max(M, key=lambda p: p[0])[1] if M else None
+
+
 def sobre_su_mueble(t, esc, o, X):
     """(25 dic) la loza tapa el mueble entero: tan ancha como él y un dedo más, pegada a la pared y con el borde a su altura; el mueble acaba justo debajo"""
     m = next((q for q in esc["objetos"] if q["id"] == o.get("mueble")), None)
@@ -257,8 +268,11 @@ def poner(t, esc, cams, detectar, X=None):
             fr = o.get("frente", "y0"); k, medio, inf = clase_lavabo(_fotos(cams, dict(b, z0=0.03, z1=b["z1"] + 0.05)), _bajo(X, o, fr)); t.log(f"lavabo: {k} ({inf})")
             if k == "colgado": o["estilo"] = "colgado"; o["medio"] = medio
             elif k == "mueble":                                               # tiene un mueble debajo que el detector no vio
+                q_ = mueble_debajo(o, esc["objetos"])
+                if q_ is not None:                                            # (29 dic) sí que estaba: se ponía otro encima, con la tapa a la altura del borde, y el seno salía tapado por un tablero
+                    o["sobre"] = True; o["mueble"] = q_["id"]; t.log(f"  va en {q_.get('nombre')}, que ya estaba"); sobre_su_mueble(t, esc, o, X); continue
                 zt = float(np.clip(b["z1"], 0.78, 0.95)); m = dict(id=max(q["id"] for q in esc["objetos"]) + 1, tipo="mueble_bajo", nombre="mueble del lavabo", confianza=0.5, detecciones=1, puntos=0, desde_fotos=True, votos_tipo={}, color=[232, 231, 227], texturas={}, frente=fr, caja=dict(b, sx=b["sx"] + 0.02, sy=b["sy"] + 0.02, z0=0.0, z1=zt))
-                esc["objetos"].append(m); o["sobre"] = True; o["mueble"] = m["id"]; b["z1"] = zt; t.log(f"  va en un mueble que no se había visto: {b['sx'] + 0.02:.2f} × {b['sy'] + 0.02:.2f} m")
+                esc["objetos"].append(m); o["sobre"] = True; o["mueble"] = m["id"]; b["z1"] = zt; t.log(f"  va en un mueble que no se había visto: {b['sx'] + 0.02:.2f} × {b['sy'] + 0.02:.2f} m"); sobre_su_mueble(t, esc, o, X)
         else:
             fr, D = frente_de(o, esc["paredes"]); zt = max(0.45, min(b["z1"], 0.62)); n = _notas(_fotos(cams, dict(b, z1=zt + 0.05)), BANERA); o["frente"] = fr; o["mirada"] = True
             if n and n["exenta"] > 0.6: o["estilo"] = "exenta"
