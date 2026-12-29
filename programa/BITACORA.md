@@ -186,6 +186,10 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 20:55 · un paso roto ya no se lleva la casa.** 47332769 (parecido 35,2) no era floja: el detalle se paró a la mitad («math domain error», un mueble con el alto del revés) y se quedó sin suelo, ventanas ni paredes lisas.
+  - `a_salvo.py`: cada paso del primer nivel de `etapa_detalle.ejecutar` y `etapa_escena.ejecutar` va protegido; si falla, «PASO ROTO» en el diario y en `informe.json` («rotos»), y se sigue.
+  - `alturas.py`: un mueble con la tapa por debajo de donde decían que empezaba llega al suelo, en vez de salir plano o del revés.
+  - `hasta_el_suelo.py`: torres con un estante abierto en medio (dos muebles calcados, con libros entre los dos), un solo mueble.
 - **29 dic, 20:25 · sofás medidos, lavabo en su mueble y paredes moradas.** Ronda 11 (nota / parecido / en su sitio): 42444998 75,8 / 48,4 / 73,4; 47332769 53,0 / 35,2 / 64,0; 48018616 44,7 / 45,1 / 83,0.
   - Repaso de las 12 casas con «en su sitio»: lo que más tapa son los fondos de los pasos (25 %), las paredes (18 %) y los brazos de los sofás (13 %).
   - `sofa_medido.py`: la altura del asiento (solo si se ve un llano claro) y la de los brazos, de la nube; antes, de catálogo (62-66 cm, y muchos están a 50-58). 41048264: 54,3 → 55,2.

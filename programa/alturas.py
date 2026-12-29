@@ -105,6 +105,7 @@ def corregir(t, objs, X, N, H=2.6, minimo=0.03):
         if o["tipo"] == "mesa" and z < 0.62 <= b["z1"] < 0.92:                # (25 dic) una mesa de comer de cristal: la nube no ve el tablero, sino las patas y el suelo, y se quedaba de mesita. Solo baja si a esa altura hay de verdad un tablero, y nunca con sus sillas alrededor
             c_, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); cerca = sum(1 for q in objs if q["tipo"] == "silla" and max(abs(c_ * (q["caja"]["cx"] - b["cx"]) + s_ * (q["caja"]["cy"] - b["cy"])) - b["sx"] / 2, abs(-s_ * (q["caja"]["cx"] - b["cx"]) + c_ * (q["caja"]["cy"] - b["cy"])) - b["sy"] / 2) < 0.55)
             if cerca >= 2 or not any(abs(q[0] - z) < 0.04 and q[1] > 0.45 for q in tapas(b, X, N)): z = b["z1"]
+        if z - a < 0.20 and o["tipo"] in ("armario", "mueble_bajo", "mesita", "electrodomestico") and z < 0.80: a = 0.0      # (29 dic) su tapa está por debajo (o a ras) de donde decían que empezaba: lo que estaba mal era eso, y salía un mueble plano, o del revés
         if abs(a - b["z0"]) < minimo and abs(z - b["z1"]) < minimo: continue
         L.append(f"{o.get('nombre') or o['tipo']}: {b['z0']:.2f}–{b['z1']:.2f} → {a:.2f}–{z:.2f}"); b["z0"], b["z1"] = a, z; n += 1
     if L: t.log("alturas medidas: " + "; ".join(L))

@@ -28,3 +28,9 @@ def test_el_de_cocina_se_queda_colgado():
 def test_se_para_encima_de_lo_que_hay_debajo():
     import hasta_el_suelo as h
     o, p = _arm(1.4, 2.1), _arm(0.0, 0.8); X, N = _nube(0.0, 2.1); h.bajar(_T(), [o, p], X, N, lambda b: "y0"); assert abs(o["caja"]["z0"] - 0.8) < 1e-6
+
+
+def test_torre_con_un_estante_abierto():
+    import hasta_el_suelo as h
+    o, p = _arm(0.92, 1.8), _arm(0.0, 0.46); a, na = _nube(0.92, 1.8); b, nb = _nube(0.0, 0.46); c, nc = _nube(0.46, 0.92, 0.0, 2000); h.bajar(_T(), [o, p], np.r_[a, b, c], np.r_[na, nb, nc], lambda b: "y0"); assert abs(o["caja"]["z0"] - 0.46) < 1e-6
+    q, r = _arm(1.4, 2.1), _arm(0.0, 0.9); r["caja"].update(sy=0.9, cy=-0.2); a, na = _nube(1.4, 2.1); c, nc = _nube(0.9, 1.4, -0.4, 2000); h.bajar(_T(), [q, r], np.r_[a, c], np.r_[na, nc], lambda b: "y0"); assert q["caja"]["z0"] == 1.4

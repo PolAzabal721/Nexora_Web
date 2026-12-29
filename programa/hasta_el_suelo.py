@@ -19,6 +19,16 @@ def _pisa(a, b):
     c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); return float(np.mean((np.abs(W @ [c, s]) < b["sx"] / 2) & (np.abs(W @ [-s, c]) < b["sy"] / 2)))
 
 
+def _debajo_igual(b, objs, o, X):
+    """el mueble de debajo que es su otra mitad: misma planta, hasta 55 cm más abajo y con cosas en el hueco"""
+    for q in objs:
+        k = q["caja"]; h = b["z0"] - k["z1"]
+        if q is o or q["tipo"] not in ("armario", "mueble_bajo", "estanteria", "mesita") or not 0.04 < h < 0.55 or _pisa(b, k) < 0.75 or _pisa(k, b) < 0.75: continue
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; m = (np.abs(d @ [c, s]) < b["sx"] / 2) & (np.abs(d @ [-s, c]) < b["sy"] / 2) & (X[:, 2] > k["z1"] + 0.02) & (X[:, 2] < b["z0"] - 0.02)
+        if m.sum() > 150 * h / 0.2: return q
+    return None
+
+
 def bajar(t, objs, X, N, frente, tipos=("armario", "mueble_bajo", "estanteria")):
     """→ cuántos se alargan. frente(caja) → "x0"… la cara de delante"""
     X, N = X.astype(float), N.astype(float); n = 0
@@ -27,9 +37,12 @@ def bajar(t, objs, X, N, frente, tipos=("armario", "mueble_bajo", "estanteria"))
         if o["tipo"] not in tipos or b["z0"] < 0.35 or max(b["sx"], b["sy"]) < 0.3: continue
         R = filas(X, N, b, frente(b)); k = 0
         while k < len(R) and (R[k] >= 0.6 or (k + 1 < len(R) and R[k + 1] >= 0.6)): k += 1
-        if k < 3 or np.mean(R[:k]) < 0.8: continue
+        ju = _debajo_igual(b, objs, o, X)
+        if ju and (k < 3 or np.mean(R[:k]) < 0.8):                            # una torre con un estante abierto en medio: dos muebles calcados, uno encima del otro, y libros entre los dos
+            t.log(f"{o.get('nombre')}: sigue hasta {ju.get('nombre')}, con un estante abierto de {b['z0'] - ju['caja']['z1']:.2f} m"); b["z0"] = float(ju["caja"]["z1"]); o["bajado"] = True; n += 1; continue
+        if k < (1 if ju else 3) or np.mean(R[:k]) < 0.8: continue
         z = 0.0 if k >= len(R) - 1 else b["z0"] - 0.1 * k; deb = [q["caja"]["z1"] for q in objs if q is not o and q["tipo"] not in ("alfombra", "silla", "cortina", "cojin") and q["caja"]["z0"] < b["z0"] - 0.1 and _pisa(b, q["caja"]) > 0.3]
         if deb: z = max(z, min(b["z0"], max(deb)))
-        if b["z0"] - z < 0.25: continue
+        if b["z0"] - z < (0.05 if ju else 0.25): continue
         t.log(f"{o.get('nombre')}: su frente sigue hacia abajo ({np.mean(R[:k]):.0%} de lado a lado): llega a {z:.2f} m, no a {b['z0']:.2f}"); b["z0"] = float(z); o["bajado"] = True; n += 1
     return n

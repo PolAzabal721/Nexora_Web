@@ -3,6 +3,7 @@ import os, math, json
 import numpy as np
 from PIL import Image
 from comun import CFG
+import a_salvo
 import geometria as g
 
 CAJA = ("mueble_bajo", "armario", "electrodomestico", "otro", "estanteria", "alfombra", "cuadro", "puerta")
@@ -197,6 +198,7 @@ CRUDO = {}
 SIN_MURO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro", "descartar", "silla", "sillon", "mesa", "mesita", "tele"}   # estos no dicen dónde está la pared
 
 
+@a_salvo.pasos
 def ejecutar(t):
     CRUDO.clear()
     med = t.leer("medidas.json"); objs = t.leer("objetos.json", [])

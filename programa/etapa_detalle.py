@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 from comun import CFG, acelera
+import a_salvo
 import geometria as g
 import cuadros
 import frentes
@@ -1999,6 +2000,7 @@ def chimenea_es_radiador(q, tapa):
     return False
 
 
+@a_salvo.pasos
 def ejecutar(t, esc, cams, crudo):
     """modifica esc (lo llama etapa_escena antes de guardar)"""
     med = esc["medidas"]; B, H = med["caja"], med["alto"]; objs = esc["objetos"]; nube = np.load(t.ruta("nube.npz")); X, N, C = nube["xyz"], nube["n"], nube["rgb"]
