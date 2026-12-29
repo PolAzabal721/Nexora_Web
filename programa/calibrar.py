@@ -248,6 +248,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         if v == vueltas: break
         G = {}
         for m, k in gru.items(): G.setdefault(k, []).append(m)
+        DE_FOTO = {f"obj{o['id']}_tela" for o in E["objetos"] if (o.get("tela") or {}).get("img")}
         for k, L in G.items():
             q = ap & np.isin(M_, L)
             if q.sum() < 12: continue
@@ -262,6 +263,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             if E["render"].get("blanco_es_blanco", True) and any(m.startswith(BLANCOS) or m.endswith(("_esmalte", "_loza")) for m in L) and float(np.mean([base[m] for m in L])) > 0.45: l_ = max(l_, BLANCO_MIN - ya_)
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
             x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0)
+            if E["render"].get("tela_de_foto_fija", True) and any(m in DE_FOTO for m in L): cr = cr * 0.25; l_ = float(np.clip(l_, -0.45 - ya_, 0.45 - ya_)); YA[k] = ya_ + l_      # (29 dic) una tela sacada de las fotos ya trae su color: a una butaca de cuadros celestes, con un cojín encima que no está dibujado, la ponía naranja
             if any(m.endswith("_ladrillo") for m in L): cr = cr * 0.15; l_ = float(np.clip(l_, -0.3 - ya_, 0.3 - ya_)); YA[k] = ya_ + l_      # (29 dic) su color ya es el de las fotos; con los cacharros de delante salía rosa pálido
             if any(_es_blanco(m) for m in L): cr = cr * 0.12; l_ = float(np.clip(l_, -0.22 - ya_, 0.35 - ya_)); YA[k] = ya_ + l_
             s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = s * min(1.0, 3.2 / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s

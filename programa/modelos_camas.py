@@ -13,8 +13,43 @@ def _barrotes(nm, W, y, z0, z1, arco, m, bola, n=None, r=0.0075, poste=0.021):
     return P
 
 
+def _voluta(nm, W, y, s, h, m, pa, zb):
+    """(29 dic) el cabecero o el piecero de una cama de trineo: sube derecho, se echa hacia fuera y acaba enrollado. s: 1 hacia la cabecera, −1 hacia los pies; pa: el material de lo de en medio"""
+    N = [(0.030, 0.0), (0.012, 0.06), (0.0, 0.16), (-0.004, 0.34), (0.004, 0.54), (0.030, 0.72), (0.080, 0.88), (0.140, 0.965), (0.200, 0.985)]; C = []
+    for i in range(len(N) - 1):                                               # curva suave por esos puntos
+        p0, p1, p2, p3 = N[max(0, i - 1)], N[i], N[i + 1], N[min(len(N) - 1, i + 2)]
+        for k in range(6): t = k / 6; C.append(tuple(0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t ** 3) for j in (0, 1)))
+    C.append(N[-1]); e = min(1.0, h / 0.95); C = [(o * e, z * h) for o, z in C]
+    def tira(n, x0, x1, g, mt, desde=0.0, hasta=1.0):
+        Q = [c for c in C if desde * h <= c[1] <= hasta * h]; V, F = [], []
+        for i, (o, z) in enumerate(Q):
+            a, b = Q[max(0, i - 1)], Q[min(len(Q) - 1, i + 1)]; d = math.hypot(b[0] - a[0], b[1] - a[1]) or 1.0; no, nz = (b[1] - a[1]) / d * g / 2, -(b[0] - a[0]) / d * g / 2
+            V += [(x0, y + s * (o + no), z + nz), (x1, y + s * (o + no), z + nz), (x1, y + s * (o - no), z - nz), (x0, y + s * (o - no), z - nz)]
+        for i in range(len(Q) - 1): F += [(4 * i + r, 4 * i + (r + 1) % 4, 4 * i + 4 + (r + 1) % 4, 4 * i + 4 + r) for r in range(4)]
+        k = 4 * (len(Q) - 1); F += [(3, 2, 1, 0), (k, k + 1, k + 2, k + 3)]; ob = malla(n, V, F, [mt], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+        b = ob.modifiers.new("b", "BEVEL"); b.width = 0.004; b.segments = 2; b.limit_method = "ANGLE"; return ob
+    an = 0.075; P = [tira(nm + "_montante", x, x + an, 0.050, m) for x in (-W - 0.02, W + 0.02 - an)] + [tira(nm + "_panel", -W + an - 0.022, W - an + 0.022, 0.014, pa, zb / h, 0.97), tira(nm + "_bajo", -W + an - 0.022, W - an + 0.022, 0.034, m, max(0.0, zb / h - 0.02), zb / h + 0.10), tira(nm + "_alto", -W + an - 0.022, W - an + 0.022, 0.030, m, 0.90, 1.0)]
+    o, z = C[-1]; r = 0.052 * e; q = (y + s * o, z - r * 0.9); P.append(cil(nm + "_voluta", (-W - 0.035, *q), (W + 0.035, *q), r, m, seg=36))
+    for x in (-1, 1):                                                         # el caracol, tallado en cada punta
+        for k, rr in enumerate((0.78, 0.50, 0.24)): P.append(cil(nm + "_caracol", (x * (W + 0.034), *q), (x * (W + 0.040 + 0.005 * k), *q), r * rr, m, seg=28))
+    return P
+
+
+def rejilla_de_cana(nm, c=(206, 178, 132)):
+    """la rejilla de caña de asientos y cabeceros: una trama fina y clara"""
+    return mat(nm + "_cana", tuple(c), rough=0.6, coat=0.15, pbr="lino", pbr_tile=0.10, pbr_normal=0.9)
+
+
+def cama_trineo(o, W, L, zc, d, nm):
+    """la cama entera, sin el colchón"""
+    c = d.get("color_armazon") or (122, 74, 42); m = acabado(nm + "_armazon", c); pa = rejilla_de_cana(nm) if d.get("panel") == "rejilla" else m; hc = max(zc + 0.45, min(1.45, d.get("alto_cabecero") or 1.15)); hp = max(zc + 0.10, min(1.0, (d.get("piecero_visto") or {}).get("alto") or d.get("alto_piecero") or 0.80))
+    P = _voluta(nm + "_cab", W, L + 0.045, 1, hc, m, pa, 0.24) + _voluta(nm + "_pie", W, -L - 0.045, -1, hp, m, pa, 0.20)
+    return P + [caja(nm + "_costado", s * W - 0.016, s * W + 0.016, -L - 0.03, L + 0.03, 0.16, zc - 0.08, m, bev=0.005) for s in (-1, 1)] + [caja(nm + "_somier", -W + 0.02, W - 0.02, -L, L, zc - 0.26, zc - 0.21, m)]
+
+
 def cama_armazon(o, W, L, zc, d, nm):
     """el armazón entero (sin colchón) de una cama de forja o de madera → piezas, o None si es tapizada o canapé"""
+    if d.get("clase") == "trineo": return cama_trineo(o, W, L, zc, d, nm)
     k = d.get("clase"); y1, y0 = L + 0.005, -L - 0.005; hc = max(zc + 0.35, min(1.45, d.get("alto_cabecero", zc + 0.55))); hp = (max(zc + 0.08, d["piecero_visto"]["alto"]) if d.get("piecero_visto") else zc + 0.22) if d.get("con_piecero") else 0
     if k == "metal":
         c = d.get("color_armazon") or (232, 230, 224); cl = sum(c[:3]) / 3; m = mat(nm + "_forja", c, rough=0.36, coat=0.3) if cl > 140 or cl < 70 else mat(nm + "_forja", c, metal=1.0, rough=0.35); bo = mat("laton", (196, 152, 78), metal=1.0, rough=0.18) if d.get("bolas", "laton") == "laton" and (cl > 150 or cl < 70 and d.get("bolas")) else m; P = _barrotes(nm + "_cab", W, y1, 0.0, hc, 0.07, m, bo)

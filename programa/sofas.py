@@ -76,6 +76,20 @@ def clase_sillon(n, minimo=0.40, ventaja=1.25):
     k = max((q for q in n if q not in SIN_MODELO), key=n.get); return k if n[k] > minimo and n[k] > ventaja * max(n[q] for q in SIN_MODELO if q in n) else None
 
 
+MADERAS = {"negra": ([38, 30, 26], "black painted wood"), "oscura": ([82, 50, 34], "dark brown wood"), "rojiza": ([128, 66, 40], "reddish mahogany wood"), "media": ([146, 96, 58], "medium brown wood"), "miel": ([184, 128, 74], "honey coloured oak wood"), "clara": ([206, 170, 124], "light pale wood"), "blanca": ([228, 224, 214], "white painted wood")}
+
+
+def es_tono_de_madera(c): return bool(c) and c[0] > 1.06 * c[1] and c[1] > 1.06 * c[2]
+
+
+def madera_de_los_brazos(t, o, M, F, notas=None):
+    """(29 dic) el color de los brazos y las patas de una butaca de madera: medido a la altura de las patas era el de la tela que cuelga (unos brazos de nogal salían verde claro), y casi siempre faltaba. Si lo medido no es de madera, el que se le ve en las fotos"""
+    if es_tono_de_madera(o.get("color_patas")): return False
+    import plantas
+    r = np.asarray((notas or (lambda I, D: plantas._por_foto(M, I, D)))(F, {k: [f"an armchair with {x[1]} arms", f"a chair with a {x[1]} frame"] for k, x in MADERAS.items()})).mean(0); w = r ** 1.5; c = (w @ np.array([x[0] for x in MADERAS.values()], float)) / w.sum()
+    a = o.get("color_patas"); o["color_patas"] = [int(v) for v in c * (1.0 if r[-1] > 0.4 else 0.85)]; t.log(f"{o.get('nombre')}: madera de los brazos {o['color_patas']}" + (f" (medía {a}, que es la tela)" if a else "")); return True
+
+
 def estilo(t, o, cams, X):
     """de qué estilo es (brazos y patas), por sus fotos: pone o["sofa_estilo"] y o["sofa_patas"] si se ve claro"""
     import verificador, plantas
@@ -93,6 +107,7 @@ def estilo(t, o, cams, X):
     if a[k] < 0.30: return
     o["sofa_estilo"] = k
     if b[q] > 0.36: o["sofa_patas"] = q
+    if (k == "madera" or o.get("sillon_clase") in ("madera", "laminado")) and CFG.get("brazos_de_madera", True): madera_de_los_brazos(t, o, M, F)
     t.log(f"{o.get('nombre')}: brazos {k} ({', '.join(f'{x} {v:.2f}' for x, v in sorted(a.items(), key=lambda z: -z[1])[:3])}), patas {o.get('sofa_patas', '¿?')} ({q} {b[q]:.2f})")
 
 

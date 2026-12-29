@@ -2052,6 +2052,72 @@
    ],
    "comprobada_en": [],
    "resultado": "solo cambia una tarima amarilla y un cerco dorado"
+  },
+  "cama_a_la_pared": {
+   "hecha_con": [
+    "44796311",
+    "43896539"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 27 camas, dos con los pies contra la pared, y las dos estaban del revés"
+  },
+  "cama_trineo": {
+   "hecha_con": [
+    "45662908"
+   ],
+   "comprobada_en": [],
+   "resultado": "en doce camas, 0,95 la que lo es y 0,52 la siguiente. Falta verla en la casa"
+  },
+  "madera_o_pintado": {
+   "hecha_con": [
+    "45662908",
+    "42447258",
+    "44796311"
+   ],
+   "comprobada_en": [],
+   "resultado": "88 muebles de 27 casas: 7 pintados que salían de madera y 13 de madera que salían lisos"
+  },
+  "cortina_de_flores": {
+   "hecha_con": [
+    "44796311"
+   ],
+   "comprobada_en": [],
+   "resultado": "la de flores ya da su tela; falta verla en la casa"
+  },
+  "cortina_que_se_ve": {
+   "hecha_con": [
+    "47334685"
+   ],
+   "comprobada_en": [],
+   "resultado": "manda la hoja que se reconoce como cortina. Falta verla en la casa"
+  },
+  "brazos_de_madera": {
+   "hecha_con": [
+    "41048264"
+   ],
+   "comprobada_en": [],
+   "resultado": "ocho butacas: tono orientativo, algo lavado"
+  },
+  "tela_de_foto_fija": {
+   "hecha_con": [
+    "41048264"
+   ],
+   "comprobada_en": [],
+   "resultado": "la butaca celeste salía naranja al ajustar el color. Falta verla en la casa"
+  },
+  "aguas_sin_cosas": {
+   "hecha_con": [
+    "47430949"
+   ],
+   "comprobada_en": [],
+   "resultado": "un aplique repetido como papel de manchas"
+  },
+  "paso_en_ventana": {
+   "hecha_con": [
+    "47430949"
+   ],
+   "comprobada_en": [],
+   "resultado": "ni paso ni chimenea debajo de una ventana: en 29 chimeneas, solo esa"
   }
  },
  "examen_quitadas": {

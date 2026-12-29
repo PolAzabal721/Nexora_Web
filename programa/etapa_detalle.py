@@ -558,7 +558,17 @@ def colores_silla(o, P, Q, gan=None):
 
 
 # ------------------------------------------------------------------ cama
-def detalle_cama(o, X, N, C, B, propios=None):
+def lados_a_pared(b, fr, paredes):
+    """a qué distancia de la pared más cercana quedan el medio de la cara fr de la caja y el de la cara de enfrente"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); nx, ny = CARAS[fr]; R = []
+    for k in (1, -1):
+        u, v = k * nx * b["sx"] / 2, k * ny * b["sy"] / 2; p = np.array([b["cx"] + c * u - s * v, b["cy"] + s * u + c * v]); r = 9.0
+        for w in paredes: a = np.array(w["a"], float); d = np.array(w["b"], float) - a; r = min(r, float(np.hypot(*(p - a - d * np.clip((p - a) @ d / max(1e-9, d @ d), 0, 1)))))
+        R.append(r)
+    return R
+
+
+def detalle_cama(o, X, N, C, B, propios=None, paredes=None):
     """propios: qué puntos de la nube son de la cama. Con ellos se decide dónde está la cabecera y si hay cabecero o laterales (la cómoda alta de al lado no cuenta)"""
     b = o["caja"]; fr = cara_frente(b, B, cama=True); c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; lx, ly = d @ [c, s], d @ [-s, c]; ex, ey = b["sx"] / 2, b["sy"] / 2
     m = (np.abs(lx) < ex + 0.03) & (np.abs(ly) < ey + 0.03) & (X[:, 2] > 0.08) & (X[:, 2] < 1.5); nx, ny = CARAS[fr]; L = ey if ny else ex
@@ -567,6 +577,9 @@ def detalle_cama(o, X, N, C, B, propios=None):
     pro = np.zeros(len(X), bool); pro[propios if propios is not None and len(propios) > 400 else slice(None)] = True; pro = pro[m]
     a1, a2 = (np.percentile(P[q & pro, 2], 92) if (q & pro).sum() > 60 else 0 for q in (u < -0.8, u > 0.8))
     if a2 > a1 + 0.18: fr = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}[fr]; u = -u; a1 = a2
+    if paredes and CFG.get("cama_a_la_pared", True):                          # (29 dic) con un piecero alto de hierro, o el cabecero medido como de otro mueble, salía con los pies contra la pared. En 27 camas, solo dos, y las dos estaban del revés
+        pi_, ca_ = lados_a_pared(b, fr, paredes)
+        if pi_ < 0.30 and ca_ > 0.50: fr = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}[fr]; u = -u; r["_vuelta"] = True
     med = (np.abs(u) < 0.55) & (Nz > 0.8)
     if med.sum() > 80: r["alto_colchon"] = float(np.clip(np.median(P[med, 2]) - 0.02, 0.32, 0.72)); r["color_colcha"] = [int(v) for v in np.median(Q[med], 0)]
     zc = r.get("alto_colchon", 0.5); al = (u < -0.62) & (u > -0.95) & (P[:, 2] > zc) & (P[:, 2] < zc + 0.25)
@@ -1609,9 +1622,9 @@ def maderas_a_juego(t, objs):
     for o in objs:
         if o["tipo"] not in ("armario", "mueble_bajo", "estanteria", "mesa", "mesita", "silla"): continue
         for p in o.get("paneles") or []:
-            if p.get("color") and p["tipo"] != "hueco" and (p.get("madera") or o.get("madera")): M_.append(((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]), o, p, "color"))
+            if p.get("color") and p["tipo"] != "hueco" and not o.get("_pintado") and (p.get("madera") or o.get("madera")): M_.append(((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]), o, p, "color"))
         for q, w_ in (("color_tapa", 0.6), ("color_lados", 0.5), ("color_frente", 0.3), ("color_tablero", 0.6)):
-            if o.get(q): M_.append((w_, o, o, q))
+            if o.get(q) and not (o.get("_pintado") and q != "color_tapa"): M_.append((w_, o, o, q))
         if o["tipo"] in ("mesa", "mesita", "silla") and o.get("estilo") != "tapizada" and o.get("color") and not o.get("lacada"): M_.append((0.6, o, o, "color"))
         for c in (o.get("cajones") or {}).get("cuerpos", []):
             for p in c["paneles"]:
@@ -1909,6 +1922,10 @@ def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
         except Exception as e_: t.log(f"cortina en escalón: {type(e_).__name__} {e_}")
     if GA: galeria_de_cortinas(t, esc, N, GA, ims)
     C_ = np.array([o["color"] for o in N], float); A_ = np.array([o["caja"]["sx"] * (o["caja"]["z1"] - o["caja"]["z0"]) for o in N]); X_ = np.log(np.maximum(C_, 8)); X_ = X_ - X_.mean(1, keepdims=True); m_ = np.median(X_, 0)
+    if CFG.get("cortina_que_se_ve", True) and len(N) == 2 and np.abs(X_[0] - X_[1]).max() > 0.28:      # (29 dic) una granate y otra que casi era la pared (0,45 de «otra cosa») hacían la media: dos cortinas rosas
+        import cortinas
+        k_ = cortinas.la_buena(*[o.get("_tela") for o in N])
+        if k_ is not None: t.log(f"cortinas: son la misma tela y una se ve mucho mejor: {N[1 - k_]['color']} → {N[k_]['color']}"); N[1 - k_]["color"] = list(N[k_]["color"]); N[1 - k_]["opaca"] = N[k_]["opaca"]; C_[1 - k_] = C_[k_]; X_[1 - k_] = X_[k_]; m_ = X_[k_]
     ig = np.abs(X_ - m_).max(1) < 0.28                                        # (24 dic) las de una habitación son de la misma tela: unas tienen la luz detrás y otras delante
     if ig.sum() > 1:
         L_ = C_.mean(1)[ig]; i_ = np.argsort(L_); ac = np.cumsum(A_[ig][i_]); l_ = L_[i_][int(np.searchsorted(ac, 0.6 * ac[-1]))]; h_ = np.exp(np.average(X_[ig], axis=0, weights=A_[ig])); c_ = [int(v) for v in np.clip(h_ / h_.mean() * l_, 0, 246)]
@@ -2117,7 +2134,8 @@ def ejecutar(t, esc, cams, crudo):
     for o in frentes.con_repaso(objs, rehacer):
         b = o["caja"]; tp = o["tipo"]; hechos_.add(id(o))
         if tp == "cama":
-            Ip_ = IX[str(o["id"])] if IX is not None and str(o["id"]) in IX.files else None; o["frente"], o["cama"] = detalle_cama(o, X, N, C, B, Ip_)
+            Ip_ = IX[str(o["id"])] if IX is not None and str(o["id"]) in IX.files else None; o["frente"], o["cama"] = detalle_cama(o, X, N, C, B, Ip_, esc["paredes"])
+            if o["cama"].pop("_vuelta", None): t.log(f"cama: tenía los pies contra la pared: la cabecera va ahí, pies hacia {o['frente']}")
             if CFG.get("almohadas_reales", True) and Ip_ is not None:
                 try:
                     import camas
@@ -3238,7 +3256,7 @@ def ejecutar(t, esc, cams, crudo):
     for o in objs:                                                            # (25 dic) lo que no está dibujado donde se vio: para comparar colores con las fotos no sirve (calibrar.py)
         v_, b_ = o.get("caja_vista"), o["caja"]; o.pop("movido", None)
         if v_ and math.hypot(v_["cx"] - b_["cx"], v_["cy"] - b_["cy"]) > 0.10: o["movido"] = True
-    for o in objs: [o.pop(q, None) for q in ("_gan", "_miradas", "_sin_brillo", "_plano", "_tapa_vista", "_razon", "_entero", "_hojas_espejo", "_madera", "_era_cristal", "_tir_vistos", "caja_vista", "comprobado", "rumbos")]
+    for o in objs: [o.pop(q, None) for q in ("_gan", "_miradas", "_sin_brillo", "_plano", "_tapa_vista", "_razon", "_entero", "_hojas_espejo", "_madera", "_pintado", "_era_cristal", "_tir_vistos", "caja_vista", "comprobado", "rumbos")]
     if esc.get("techos_bajos") or esc.get("techo_inclinado"): techos_bajos.acomodar(t, esc)
     t.mensaje(f"Detalle: {sum(len(w.get('ventanas', [])) for w in esc['paredes'])} ventanas, {sum(len(w.get('puertas', [])) for w in esc['paredes'])} puertas, {sum(len(w.get('cuadros', [])) for w in esc['paredes'])} cuadros, {len(lis)} paredes lisas")
     return esc

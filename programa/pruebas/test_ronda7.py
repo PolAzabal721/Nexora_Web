@@ -79,5 +79,30 @@ def test_aguas_sin_cosas():
     b = 0.3 * b; b[120:160, 100:150] = -0.5; assert aguas.con_cosa(b)
 
 
+def test_la_cortina_que_se_ve():
+    import cortinas
+    a, b = dict(notas=dict(lisa=.22, rayas=.15, estampada=.01, otro=.45)), dict(notas=dict(lisa=.75, rayas=.18, estampada=.01, otro=.01))
+    assert cortinas.la_buena(a, b) == 1 and cortinas.la_buena(b, a) == 0 and cortinas.la_buena(b, b) is None and cortinas.la_buena(None, b) == 1
+
+
+def test_madera_o_pintado():
+    import blancos
+    o = dict(madera=True, color_frente=[117, 98, 74], paneles=[dict(tipo="cajon", madera=True, color=[117, 98, 74])]); assert blancos.madera_o_pintado(o, dict(claro=.96, madera=.0)) == "pintado" and not o["madera"] and not o["paneles"][0]["madera"]
+    o = dict(color_frente=[107, 59, 33], paneles=[]); assert blancos.madera_o_pintado(o, dict(claro=.04, madera=.84)) == "madera" and o["madera"]
+    o = dict(madera=True, color_frente=[107, 59, 33]); assert blancos.madera_o_pintado(o, dict(claro=.3, madera=.4)) is None
+
+
+def test_la_cama_a_la_pared():
+    import etapa_detalle as ed
+    W = [dict(a=[0, 3], b=[4, 3]), dict(a=[4, 3], b=[4, 0]), dict(a=[4, 0], b=[0, 0]), dict(a=[0, 0], b=[0, 3])]; b = dict(cx=2.0, cy=1.9, sx=1.4, sy=2.0, yaw=0.0)
+    pi, ca = ed.lados_a_pared(b, "y1", W); assert abs(pi - 0.1) < 1e-6 and abs(ca - 0.9) < 1e-6
+
+
+def test_madera_de_los_brazos():
+    import sofas
+    n = lambda I, D: np.array([[.02, .7, .1, .1, .04, .02, .02]]); o = dict(nombre="x", color_patas=[232, 247, 222]); assert sofas.madera_de_los_brazos(_T(), o, None, [], n) and sofas.es_tono_de_madera(o["color_patas"]) and max(o["color_patas"]) < 110
+    o = dict(color_patas=[140, 90, 50]); assert not sofas.madera_de_los_brazos(_T(), o, None, [], n) and o["color_patas"] == [140, 90, 50]
+
+
 if __name__ == "__main__":
     for f in [v for k, v in list(globals().items()) if k.startswith("test_")]: f(); print("bien:", f.__name__)

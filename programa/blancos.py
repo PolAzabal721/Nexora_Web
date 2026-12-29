@@ -92,6 +92,23 @@ def _pintar(o, c):
         if p.get("color") and p["tipo"] != "hueco": p["color"] = list(c); p["madera"] = False
 
 
+def madera_o_pintado(o, pa):
+    """(29 dic) si es de madera o va pintado se decidía por el color, y en un rincón a media luz una mesilla crema salía de roble oscuro. En 88 muebles de 27 casas: los siete «de madera» a los que SigLIP no se la ve (menos de 0,05) van pintados,
+    y los trece de color liso a los que se la ve (más de 0,55) son de madera → «madera», «pintado» o None si no cambia nada. o: el mueble, que se corrige"""
+    md, P = pa.get("madera", 0.3), [p for p in o.get("paneles") or [] if p.get("tipo") != "hueco"] + [p for c in (o.get("cajones") or {}).get("cuerpos", []) for p in c.get("paneles", [])]; era = bool(o.get("madera")) or any(p.get("madera") for p in P)
+    if md < 0.05 and era:
+        o["madera"] = False; o["_pintado"] = True; o.pop("chapa", None)
+        for p in P: p["madera"] = False
+        return "pintado"
+    c = o.get("color_frente") or o.get("color")
+    if md > 0.55 and not era and c and c[0] >= c[1] >= c[2] and c[0] - c[2] > 0.15 * c[0]:
+        o["madera"] = True
+        for p in P:
+            if p.get("color") and p["color"][0] >= p["color"][2]: p["madera"] = True
+        return "madera"
+    return None
+
+
 def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
     """marca los que van pintados de claro (o["_claro"]) y los deja de un blanco roto; rematar() les da el tono de la pared cuando ya se sabe"""
     H = float(esc["medidas"]["alto"]); n = 0
@@ -104,10 +121,14 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
         if len(P) < 80 or len(Q) < 80: continue
         r = razon(cams, o, P, Q)
         if r is None: continue
-        q, k = r; l = np.log(q); cr = float(np.abs(l - l.mean()).max()); cl = float(np.exp(l.mean())); pa = parece(cams, o, X) if cl > 0.75 else {}; cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > (0.80 if COC else 0.90) or md < 0.05 and cla > 0.5 and cl > 0.85 and cr < 0.10 or not COC and cl > 0.80 and cr < 0.075 and cla > max(0.5, 1.3 * md)      # (un roble claro junto a una pared crema sale igual: lo decide SigLIP)
+        q, k = r; l = np.log(q); cr = float(np.abs(l - l.mean()).max()); cl = float(np.exp(l.mean())); pa = parece(cams, o, X) if cl > 0.75 or not COC and CFG.get("madera_o_pintado", True) else {}; cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > (0.80 if COC else 0.90) or md < 0.05 and cla > 0.5 and cl > 0.85 and cr < 0.10 or not COC and cl > 0.80 and cr < 0.075 and cla > max(0.5, 1.3 * md)      # (un roble claro junto a una pared crema sale igual: lo decide SigLIP)
+        if ok and cl <= 0.75: ok = parece(cams, o, X, CON_GRIS).get("claro", 0.0) > 0.6      # (29 dic) tan a la sombra, que no sea gris
         if not ok and not COC and 0.60 < cl < 1.2 and cr < 0.05:                # (25 dic) la mesilla blanca del rincón, más abajo que la pared y a la sombra de la cama, sale una cuarta parte más oscura, pero sin color: se pregunta si es blanca o gris
             pa = parece(cams, o, X, CON_GRIS); cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > 0.62 and md < 0.06 and cla > 2.5 * pa.get("gris", 1.0)
         t.log(f"{o.get('nombre')}: junto a la pared sale × {[round(float(v), 2) for v in q]} ({k} fotos)" + (f", claro {pa['claro']:.2f}, madera {pa['madera']:.2f}" if pa else "") + (": pintado de claro, no es madera" if ok else ""))
+        if pa and not COC and CFG.get("madera_o_pintado", True):
+            v_ = madera_o_pintado(o, pa)
+            if v_: t.log(f"{o.get('nombre')}: " + ("es de madera, se le ve la veta" if v_ == "madera" else f"va pintado, no es de madera (madera {md:.2f})"))
         if not ok: continue
         n += 1
         try: tapa_oscura(t, cams, o, [q_["caja"] for q_ in esc["objetos"] if q_ is not o and q_["tipo"] not in ("alfombra", "cuadro", "lampara_techo")])

@@ -196,6 +196,22 @@ FORJA = {"blanca": ["a white metal bed frame"], "negra": ["a black metal bed fra
 COLOR_FORJA = {"blanca": [236, 232, 220], "negra": [28, 28, 30], "laton": [196, 152, 78], "gris": [150, 150, 152]}
 
 
+TRINEO = {"trineo": ["a sleigh bed with a curved scrolled headboard and footboard", "an antique french bed with a carved curved wooden frame"], "recta": ["a bed with a straight headboard", "a wooden bed with a flat headboard", "a metal bed frame"], "nada": ["a mattress on a divan base", "a bed covered with a duvet", "a pile of pillows"]}
+PANEL = {"rejilla": ["a bed headboard with a woven cane panel", "a woven rattan cane panel"], "madera": ["a solid polished wood headboard"], "tela": ["an upholstered headboard"]}
+CAOBA = {"oscura": ([96, 52, 32], ["a dark mahogany wooden bed"]), "rojiza": ([134, 74, 40], ["a reddish brown walnut wooden bed", "a cherry wood bed"]), "clara": ([176, 128, 78], ["a light pine wooden bed", "a light oak bed"]), "blanca": ([232, 228, 218], ["a white painted wooden bed"])}
+
+
+def trineo(t, o, M, F):
+    """(29 dic) la cama de trineo, con el cabecero y el piecero enrollados hacia fuera, salía como una caja tapizada. En doce camas, la que lo es da 0,95 y la siguiente, 0,52 → sí o no; lo deja en o["cama"]"""
+    import plantas
+    d = o["cama"]; p = float(plantas._por_foto(M, F, TRINEO)[:, 0].mean())
+    if p < 0.8: return False
+    q = plantas._notas(M, F, PANEL); w = plantas._notas(M, F, {k: v[1] for k, v in CAOBA.items()}); k = max(w, key=w.get); pi = d.get("piecero") if isinstance(d.get("piecero"), (int, float)) else None
+    d.update(clase="trineo", con_piecero=True, con_cabecero=True, panel=max(q, key=q.get), color_armazon=list(CAOBA[k][0])); d.pop("costado_n", None); d.pop("costado_p", None)
+    if pi: d["alto_piecero"] = float(pi)
+    t.log(f"cama: de trineo ({p:.2f}), {k} ({w[k]:.2f}), con {d['panel']} en medio ({q[d['panel']]:.2f}); cabecero {d.get('alto_cabecero')}, piecero {pi}"); return True
+
+
 def quemada(im, ok):
     """qué parte de la foto de la colcha está quemada (sin dibujo que copiar)"""
     q = im[ok]; return float((q.max(-1) >= 252).mean()) if len(q) else 0.0
@@ -222,7 +238,9 @@ def clase(t, o, cams, X):
     import plantas
     F = [f[k] for f in ve.recortes(cams, o, X, n=4) for k in (0, 1)]; d = o.setdefault("cama", {})
     if not F: return
-    M = ve._siglip(); c = plantas._notas(M, F, CLASE); k = max(c, key=c.get); t.log(f"cama: {k} ({', '.join(f'{a} {b:.2f}' for a, b in sorted(c.items(), key=lambda z: -z[1])[:3])})")
+    M = ve._siglip()
+    if CFG.get("cama_trineo", True) and trineo(t, o, M, F): return
+    c = plantas._notas(M, F, CLASE); k = max(c, key=c.get); t.log(f"cama: {k} ({', '.join(f'{a} {b:.2f}' for a, b in sorted(c.items(), key=lambda z: -z[1])[:3])})")
     if c[k] >= 0.45: d["clase"] = k
     try: sin_inventos(t, o, M, F[::2])
     except Exception as e_: t.log(f"brazos y cabecero: {e_}")

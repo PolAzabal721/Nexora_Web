@@ -186,6 +186,10 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 06:00 — segunda tanda por la ronda 7, y la ronda 8 en marcha (52437452545).** Las seis nuevas de la ronda 7 dan de media 90,5; las repetidas, 100 (44796311) y 73,1 (48458202, antes 59,6). Dibujadas aquí con lo nuevo: 43896539 57,7 → 64,6; 44796744 60,8 → 63,3; 47430949 48,7 → 51,8; 44796311 50,0 → 52,8; 41048264 igual (53,7 → 53,5: el sofá de flores salió casi negro, teñido por la manta).
+  Nuevo, con la batería pasada pero **sin ver aún en una casa entera**: cabecera siempre a la pared, cama de trineo, madera o pintado por lo que se ve, cortina de flores, brazos de madera, telas de foto que no cambia el ajuste de color, ladrillo sin borrar.
+  Ronda 8, primeras: 47334148 77,2 (un póster tomado por tele, un flexo como lámpara de pantalla, baldas sin dibujar, cabecero con el borde a ondas) y 48017950 70,8 (cocina-comedor de 29 muebles con fotos movidas: muebles turquesa en blanco, mantel sin dibujo).
+  A medias: `baldas.py` (sin subir): baldas de pared por la foto enderezada. No pasarlo a la vez que `esc.py`: se acaba la memoria.
 - **29 dic, madrugada — lo que falló en la ronda 7.** Notas (nota / parecido): 41048264 92,9 / 53,7; 43896539 91,3 / 57,7; 47334685 80,6 / 50,2; 47430949 85,7 / 48,7; 45662908 100 / 53,2; 44796744 92,6; repetida 44796311 100 / 50,0.
   Arreglado, cada cosa con su interruptor y medida en las demás casas (los números, en `banco/reparto.json`):
   - `suelos.con_la_habitacion` (moqueta lisa que salía de cemento) y `madera_creible` en la tarima y en el cerco de un paso con luz amarilla detrás.

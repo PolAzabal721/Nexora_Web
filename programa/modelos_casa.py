@@ -220,11 +220,12 @@ ALTO_DE_DOS = 0.18                                                            # 
 def cama_pro(o, ex, ey, z0, z1):
     """frente = los pies; la cabecera va a +y (marco propio). Colchón, base, cabecero, almohadas y colcha con su dibujo real"""
     nm = f"obj{o['id']}"; fr = o.get("frente", "x0" if ex >= ey else "y0"); W, L = medidas_frente(fr, ex, ey); d = o.get("cama", {})
+    if d.get("clase") == "trineo" and L > 0.95: L -= 0.12                     # (29 dic) lo que sobresalen las volutas también está dentro de su caja
     zc = max(0.32, min(0.72, d.get("alto_colchon", min(0.55, z1))))
     col = d.get("color_colcha", o["color"]); cb = d.get("color_base", (150, 120, 92)); ca = d.get("color_almohada", (232, 230, 225))
     hc = max(zc + 0.15, min(1.35, d.get("alto_cabecero", zc + 0.42))) if d.get("con_cabecero", True) else 0; reales = d.get("almohadas")   # (24 dic) las almohadas que se ven en las fotos: puede no haber ninguna
     CAB, ec = [], 0.06 if hc else 0.0
-    if d.get("cabecero") and CASA_CABECERO:                                   # (25 dic) el que se ve en las fotos
+    if d.get("cabecero") and CASA_CABECERO and d.get("clase") != "trineo":                                   # (25 dic) el que se ve en las fotos
         CAB, ec = cabecero_visto(nm, W, L, zc, d); hc = 0
     de_tela = d.get("clase") in ("divan", "tapizada") and not es_madera(cb)     # (25 dic) la base de un canapé va forrada: la gris salía de laca
     BAS = acabado(nm + "_base", cb) if not de_tela and (es_madera(cb) or max(cb[:3]) - min(cb[:3]) < 25) else mat(nm + "_tapizado", cb, rough=0.92, sheen=0.4, pbr="tela_cojin", pbr_tile=0.25, pbr_normal=0.7); SAB = mat(nm + "_sabana", (236, 235, 231), rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.25, pbr_normal=0.25)
@@ -233,7 +234,7 @@ def cama_pro(o, ex, ey, z0, z1):
     COL = mat(nm + "_colcha", col, img=foto, uv=True, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.35, ext="MIRROR") if foto else \
         mat(nm + "_colcha", col, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.35)
     yf, yc = -L, L - ec; gc = min(0.24, zc * 0.5)
-    ARM = cama_armazon(o, W, L, zc, d, nm) if d.get("clase") in ("metal", "madera", "barrotes") and not CAB else None      # (24 dic) de forja o de madera: con su armazón (modelos_camas.py)
+    ARM = cama_armazon(o, W, L, zc, d, nm) if d.get("clase") in ("metal", "madera", "barrotes", "trineo") and not CAB else None      # (24 dic) de forja o de madera: con su armazón (modelos_camas.py)
     if ARM: hc = 0; d = {k: v for k, v in d.items() if k not in ("piecero", "costado_n", "costado_p")}
     P = ARM or CAB + [caja(nm + "_somier", -W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc - gc, BAS, bev=0.012)]
     for sx in (-1, 1) if not ARM else ():

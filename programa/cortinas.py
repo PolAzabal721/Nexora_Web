@@ -37,6 +37,15 @@ def recogida(M, px, nota=None):
     return dict(z=round(float(np.clip(Z[k], 0.30, 0.62)), 3), ancho=round(float(np.clip(an[k] / w, 0.18, 0.6)), 3), lado=lado)
 
 
+def con_dibujo(A, M, px):
+    """(29 dic) por columnas, dónde está la tela estampada: la pared lisa de al lado, que se cuela en la silueta, no tiene dibujo → máscara (todo, si no está claro)"""
+    from scipy import ndimage
+    L = A.mean(-1); m = M.astype(np.float32); s = (0.05 * px, 0.05 * px); d = np.abs(L - ndimage.gaussian_filter(L * m, s) / np.maximum(ndimage.gaussian_filter(m, s), 1e-3)) * m
+    c = d.sum(0) / np.maximum(1, m.sum(0)); c[m.mean(0) < 0.2] = 0; c = ndimage.uniform_filter1d(c, max(3, int(0.05 * px)), mode="nearest"); ok = c > 0.5 * np.percentile(c, 80); R = np.zeros(M.shape, bool)
+    if ok.mean() < 0.3: return ~R
+    l, n = ndimage.label(ok); k = 1 + int(np.argmax([(l == i).sum() for i in range(1, n + 1)])); R[:, l == k] = True; return R
+
+
 def mirar(im, vista, px, notas=None, silueta=None, visto=None):
     """im: la cortina de frente (con lo que asoma alrededor); vista: lo que se ve de verdad → dict(clase, notas, color, cubre, foto, trozo) o None. foto y trozo [u0, z0, ancho, alto], solo si tiene dibujo"""
     from camas import mayor_rectangulo
@@ -68,7 +77,11 @@ def mirar(im, vista, px, notas=None, silueta=None, visto=None):
     if k in ("rayas", "estampada"):
         ra_ = M & (np.abs(ndimage.median_filter(A, (5, 5, 1)) - np.median(A[M], 0)).max(-1) > 1.0)      # (26 dic) el brillo de la ventana y la pared que asoman por el canto no son tela: salían repetidos por toda la cortina
         M2 = M & ~ndimage.binary_dilation(ra_, iterations=2) if CFG.get("tela_sin_raros", True) and 0 < ra_.sum() < 0.2 * M.sum() else M
-        n = max(1, int(.012 * px)); f0, f1, c0, c1 = mayor_rectangulo(ndimage.binary_erosion(ndimage.binary_closing(M2, iterations=2 if M2 is M else 1), iterations=2)[::n, ::n]); f0, f1, c0, c1 = f0 * n, f1 * n, c0 * n, c1 * n
+        if CFG.get("cortina_de_flores", True) and k == "estampada": co_ = con_dibujo(A, M, px); M2 = M2 & co_; Md = M & co_
+        else: Md = M
+        n = max(1, int(.012 * px)); tr_ = lambda m, k: [q * n for q in mayor_rectangulo(ndimage.binary_erosion(ndimage.binary_closing(m, iterations=k), iterations=2)[::n, ::n])]; f0, f1, c0, c1 = tr_(M2, 2 if M2 is M else 1)
+        if CFG.get("cortina_de_flores", True) and k == "estampada" and (c1 - c0 < .10 * px or f1 - f0 < .35 * px):      # (29 dic) en una de flores sobre fondo claro, las hojas negras contaban como «lo que asoma» y no quedaba trozo limpio: salía lisa y de color madera
+            f0, f1, c0, c1 = tr_(ndimage.uniform_filter(Md.astype(np.float32), (max(3, int(.12 * px)), max(3, int(.05 * px)))) > 0.62, 1)
         if c1 - c0 < .10 * px or f1 - f0 < .35 * px: out["clase"] = "lisa"; return out
         T = A[f0:f1, c0:c1]
         if k == "rayas": T = np.repeat(np.median(T, 1, keepdims=True), max(8, int(.05 * px)), 1)      # las rayas, rectas: en los pliegues van dobladas
@@ -77,6 +90,13 @@ def mirar(im, vista, px, notas=None, silueta=None, visto=None):
 
 
 CLARO = {"white": 95, "off-white": 92, "cream": 88, "beige": 80, "gold": 70, "light yellow": 88, "yellow": 82, "orange": 66, "brown": 42, "dark brown": 28, "olive green": 50, "sage green": 70, "green": 50, "dark green": 30, "light grey": 80, "grey": 58, "dark grey": 34, "black": 16, "light blue": 80, "blue": 45, "navy blue": 24, "pink": 78, "red": 42, "burgundy": 28, "purple": 40}
+
+
+def la_buena(a, b, falta=0.35):
+    """dos hojas de colores muy distintos: ¿cuál es de verdad la cortina? a, b: lo que dio mirar(). Es la que se reconoce como tela mucho mejor que la otra → 0, 1 o None"""
+    n = [sum((q.get("notas") or {}).get(k, 0) for k in ("lisa", "rayas", "estampada")) if q else 0.0 for q in (a, b)]
+    if max(n) < 0.75 or abs(n[0] - n[1]) < falta: return None
+    return int(n[1] > n[0])
 
 
 def a_contraluz(im, r, medido, notas=None):
