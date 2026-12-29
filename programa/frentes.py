@@ -603,3 +603,17 @@ def estanteria_ordenada(P, W, H, hueco_min=0.15):
             q = dict(u0=float(a), u1=float(b), v0=float(c), v1=float(d), tipo="hueco"); pi = lambda p: max(0, min(q["u1"], p["u1"]) - max(q["u0"], p["u0"])) * max(0, min(q["v1"], p["v1"]) - max(q["v0"], p["v0"])); p = max(P, key=pi)
             out.append(dict(p, **{k: q[k] for k in ("u0", "u1", "v0", "v1")}) if p["tipo"] != "hueco" and pi(p) > 0.55 * ar(q) else dict({k: x for k, x in max(G, key=pi).items()}, **q))
     return out
+
+
+def libreria_con_cajones(P, W, H):
+    """(29 dic) una librería con cajones o puertas debajo (o encima): los huecos, juntos en una franja de lado a lado, se ordenan como una estantería; lo demás no se toca. Salía de huecos sueltos en escalera sobre un tablero macizo"""
+    G = [p for p in P if p["tipo"] == "hueco"]
+    if len(G) < 5 or len(G) == len(P): return P
+    a, b = min(p["v0"] for p in G), max(p["v1"] for p in G); F = [p for p in P if p["tipo"] != "hueco"]
+    for q in F:                                                               # la franja llega hasta lo que tiene debajo y encima
+        if q["v0"] < b - 0.03 and q["v1"] > a + 0.03: return P                # una puerta en medio: no es esto
+    de, en = max([q["v1"] for q in F if q["v1"] <= a + 0.03], default=0.0), min([q["v0"] for q in F if q["v0"] >= b - 0.03], default=1.0); u0, u1 = min(p["u0"] for p in P), max(p["u1"] for p in P); ar = sum((p["u1"] - p["u0"]) * (p["v1"] - p["v0"]) for p in G)
+    if (en - de) * H < 0.4 or ar < 0.5 * (u1 - u0) * (en - de): return P
+    h = en - de; a0, b0 = min(p["u0"] for p in G), max(p["u1"] for p in G); est = lambda x: u0 if x - a0 < 0.03 and (a0 - u0) < 0.25 * (u1 - u0) else u1 if b0 - x < 0.03 and (u1 - b0) < 0.25 * (u1 - u0) else x
+    Q = [dict(p, u0=est(p["u0"]), u1=est(p["u1"]), v0=0.0 if p["v0"] - a < 0.03 else (p["v0"] - de) / h, v1=1.0 if b - p["v1"] < 0.03 else (p["v1"] - de) / h) for p in G]; R = estanteria_ordenada(Q, W, H * h)
+    return F + [dict(p, v0=de + p["v0"] * h, v1=de + p["v1"] * h) for p in R] if R is not Q else P

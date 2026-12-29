@@ -186,6 +186,11 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   primera vez, versión fija. En 42899486 (24 fotos), lo que se pisan las cajas con las de Apple pasa de 0,45 a 0,70 de media; los módulos de cocina, de 0,1-0,6 a 0,8-0,9. Necesita la escala buena (con la casa un 24 % pequeña empeora): se le da la de
   `escala_real.estimar`. FALTA: enseñar al revisor con estas cajas (candidatas «B»); los datos salen de `banco-datos.yml` (ahora con recuadros de la foto en espejo, cajas levantadas, distancias y fotos a 512).
 
+- **29 dic, 21:05 · ronda 11 cerrada.** Nota / parecido / en su sitio: 43649794 82,9 / 58,3 / 72,1; 47334906 (repetida) parecido 45,5 → 50,0 y en su sitio 60,0 → 73,9 (las paredes en diagonal y la puerta, bien); 47332243 (repetida) 50,7 → 53,3 / 70,4. Media de las seis nuevas: nota 64,4, parecido 47,3.
+  - `frentes.libreria_con_cajones`: los huecos sueltos sobre unos cajones, en orden y de lado a lado.
+  - `dos_de_verdad`: un suelo gris neutro y otro de madera naranja no son el mismo con otra luz.
+  - 42447258 entera, de principio a fin, sin un paso roto (en la ronda 1 se rompía).
+  - Pendiente: cocina crema que sale blanca, península que falta, radiador delante del visillo.
 - **29 dic, 20:55 · un paso roto ya no se lleva la casa.** 47332769 (parecido 35,2) no era floja: el detalle se paró a la mitad («math domain error», un mueble con el alto del revés) y se quedó sin suelo, ventanas ni paredes lisas.
   - `a_salvo.py`: cada paso del primer nivel de `etapa_detalle.ejecutar` y `etapa_escena.ejecutar` va protegido; si falla, «PASO ROTO» en el diario y en `informe.json` («rotos»), y se sigue.
   - `alturas.py`: un mueble con la tapa por debajo de donde decían que empezaba llega al suelo, en vez de salir plano o del revés.

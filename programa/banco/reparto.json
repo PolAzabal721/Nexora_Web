@@ -392,14 +392,17 @@
      "47334906",
      "47332243"
     ],
-    "estado": "lanzada",
+    "estado": "mirada",
     "fallos": [
      "barra de bar dibujada como dos mesas con patas, y suelo de espiga como tarima (44358295)",
      "armarios azules sin sus listones de madera, y un armario medido solo por arriba, con otro inventado debajo (47333973)",
      "mirador de tres caras cerrado en recto y la tele atravesada por una esquina (42444998)",
      "la mesa del ordenador corta, un armario de libros sin hacer y la alfombra de pelo que falta (47332769)",
      "seno del lavabo tapado por su mueble, azulejo morado en gris y una lavadora de dos (48018616)",
-     "el detalle se rompió a la mitad por un mueble con el alto del revés: sin suelo, ventanas ni paredes lisas (47332769)"
+     "el detalle se rompió a la mitad por un mueble con el alto del revés: sin suelo, ventanas ni paredes lisas (47332769)",
+     "roble del salón con el gris de la cocina, cocina crema en blanco y la península sin hacer (43649794)",
+     "librería con los huecos en escalera (47334906)",
+     "radiador enorme delante del visillo (47332243)"
     ]
    },
    {
@@ -2578,6 +2581,20 @@
    ],
    "comprobada_en": [],
    "resultado": "por comprobar en la ronda 12"
+  },
+  "libreria_con_cajones": {
+   "hecha_con": [
+    "47334906"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar"
+  },
+  "dos_suelos_de_verdad": {
+   "hecha_con": [
+    "43649794"
+   ],
+   "comprobada_en": [],
+   "resultado": "por comprobar"
   }
  },
  "examen_quitadas": {

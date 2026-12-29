@@ -1062,6 +1062,11 @@ def paredes_de_zona(t, esc, z):
     return tuple(np.median(np.array(L), 0) if len(L) >= 3 else None for L in C)
 
 
+def dos_de_verdad(a, b, acierto, trozos):
+    """(29 dic) la luz aclara, oscurece o calienta un suelo, pero no convierte una madera naranja en un gris neutro: el salón de roble de 43649794 se quedaba con el gris de la cocina"""
+    v = lambda c: (max(c) - min(c)) / max(1.0, max(c)); g, m = sorted((a, b), key=v); return bool(v(g) < 0.10 and v(m) > 0.40 and m[0] > m[1] > m[2] and min(g) > 60 and max(g) < 200 and acierto >= 0.90 and trozos >= 120)
+
+
 def suelos_por_zonas(t, esc, cams):
     """(24 dic) la cocina con baldosa y el salón con tarima en la misma planta: cada suelo con lo suyo. El principal se queda en esc["suelo"] y el otro en esc["suelo"]["zonas"]"""
     import suelos as su, materiales as ma
@@ -1092,6 +1097,7 @@ def suelos_por_zonas(t, esc, cams):
         if m_.sum() > 0.15 * px * px: S_["color"] = color_medio(im[m_]); S_["_n"] = int(m_.sum() / (0.35 * px) ** 2); S_.pop("_toda", None)
     suelo_de_verdad(t, esc, cams, zona=(z, True), S=S2, suf="2"); suelo_de_verdad(t, esc, cams, zona=(z, False))
     c1, c2 = np.array(esc["suelo"]["color"], float), np.array(S2["color"], float)
+    if esc["suelo"]["tipo"] == S2["tipo"] and CFG.get("gris_y_madera", True) and dos_de_verdad(c1, c2, r["acierto"], r["trozos"]): t.log(f"  uno es gris y el otro de madera ({c1.astype(int).tolist()} y {c2.astype(int).tolist()}): son dos suelos"); return
     if esc["suelo"]["tipo"] == S2["tipo"] and (S2["tipo"] != "pieza" or np.abs(c1 - c2).max() < 26): esc["suelo"].clear(); esc["suelo"].update(copia); t.log(f"  mirados de cerca son el mismo suelo ({S2['tipo']} {c1.astype(int).tolist()} y {c2.astype(int).tolist()}): cambia la luz, no el suelo"); return      # (24 dic) dos tarimas distintas pegadas casi no existen; la misma con sol y con bombilla, en todas las casas
     if esc["suelo"]["tipo"] == S2["tipo"]:
         p2, p1 = paredes_de_zona(t, esc, z); lz = solo_es_la_luz(c1, c2, p1, p2); t.log(f"  suelo {c1.astype(int).tolist()} y {c2.astype(int).tolist()}; paredes {None if p1 is None else p1.astype(int).tolist()} y {None if p2 is None else p2.astype(int).tolist()}: " + ("el mismo suelo con otra luz" if lz else "son dos"))
@@ -2355,6 +2361,9 @@ def ejecutar(t, esc, cams, crudo):
             if tp == "estanteria" and P and CFG.get("estanteria_ordenada", True):
                 n_ = len(P); P = frentes.estanteria_ordenada(P, b["sx"] if fr[0] == "y" else b["sy"], al)
                 if len(P) != n_: t.log(f"  {o.get('nombre')}: montantes y baldas de lado a lado, {n_} trozos → {len(P)}")
+            if tp in ("armario", "mueble_bajo") and P and CFG.get("estanteria_ordenada", True):
+                n_ = P; P = frentes.libreria_con_cajones(P, b["sx"] if fr[0] == "y" else b["sy"], al)
+                if P is not n_: t.log(f"  {o.get('nombre')}: librería con cajones: {sum(p['tipo'] == 'hueco' for p in n_)} huecos sueltos → {sum(p['tipo'] == 'hueco' for p in P)} estantes en orden")
             if P:
                 o["paneles"] = P; fr_ = [p for p in P if p["tipo"] != "hueco"]
                 if cob > 0.45 and CFG.get("hilo_madera", True):               # (25 dic) en los cajones la veta va tumbada, salvo que se vea de pie
