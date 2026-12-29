@@ -207,7 +207,10 @@ def trineo(t, o, M, F):
     d = o["cama"]; p = float(plantas._por_foto(M, F, TRINEO)[:, 0].mean())
     if p < 0.8: return False
     q = plantas._notas(M, F, PANEL); w = plantas._notas(M, F, {k: v[1] for k, v in CAOBA.items()}); k = max(w, key=w.get); pi = d.get("piecero") if isinstance(d.get("piecero"), (int, float)) else None
-    d.update(clase="trineo", con_piecero=True, con_cabecero=True, panel=max(q, key=q.get), color_armazon=list(CAOBA[k][0])); d.pop("costado_n", None); d.pop("costado_p", None)
+    d.update(clase="trineo", con_piecero=True, con_cabecero=True, panel=max(q, key=q.get), color_armazon=list(CAOBA[k][0]));
+    me = next((d[c_] for c_ in ("color_brazos", "color_base") if d.get(c_) and d[c_][0] > 1.12 * d[c_][1] > 1.2 * d[c_][2]), None)      # lo medido en la nube, si es de madera, sabe más que el nombre
+    if me and k != "blanca": d["color_armazon"] = [int(0.9 * me[0]), int(0.75 * me[1]), int(0.68 * me[2])] if k in ("rojiza", "oscura") or sum(me) < 330 else list(me)
+    d.pop("costado_n", None); d.pop("costado_p", None)
     if pi: d["alto_piecero"] = float(pi)
     t.log(f"cama: de trineo ({p:.2f}), {k} ({w[k]:.2f}), con {d['panel']} en medio ({q[d['panel']]:.2f}); cabecero {d.get('alto_cabecero')}, piecero {pi}"); return True
 

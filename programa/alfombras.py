@@ -109,6 +109,7 @@ def segun_arriba(k, d, contraste):
     """k: la clase por las fotos sueltas (o None); d: notas de la foto enderezada → la clase buena, o "suelo" si no es una alfombra"""
     pd, liso = d["dibujo"] + d["persa"], d["lisa"] + d["peluda"] + d["oveja"]; de = "persa" if d["persa"] > d["dibujo"] else "dibujo"
     if d["suelo"] > 0.70 and pd < 0.10 and liso < 0.22: return "suelo"
+    if k is None and CFG.get("alfombra_de_verdad", True) and pd + liso < 0.35: return "suelo"      # (29 dic) nadie la vio en las fotos sueltas y desde arriba es suelo con sillas: salía una de pelo marrón en la cocina
     if k is None: return de if pd > 0.5 and contraste > 0.42 else max(("lisa", "peluda", "oveja"), key=d.get)
     if k in ("lisa", "oveja", "yute") and pd > 0.60 and contraste > 0.42: return de
     if k == "peluda" and (pd > 0.60 and contraste > 0.42 or pd > 0.35 and contraste > 0.85): return "peluda con dibujo"      # (26 dic) con rayas blancas sobre marrón, el pelo tira de la nota (0,56) pero el contraste no engaña (1,14; las de un solo color, con patas encima y todo, no juntan las dos cosas)
@@ -152,12 +153,19 @@ def _con(t, o, d):
     b = o["caja"]; d = dict(d); c0 = o.get("color") or (150, 150, 150); area = b["sx"] * b["sy"]
     if max(b["sx"], b["sy"]) > 1.9 or max(c0) < 120: d["peluda"] = d.get("peluda", 0) + (d.pop("oveja", 0) if max(c0) >= 120 else 0 * d.pop("oveja", 0))      # una piel de oveja ni es negra ni mide dos metros
     k = max(d, key=d.get)
-    if k in ("lisa", "peluda") and d.get("dibujo", 0) + d.get("persa", 0) < 0.35: k = "peluda" if d.get("peluda", 0) > (0.55 if o.get("irregular") else 1.0) * d.get("lisa", 0) and not (area < 0.6 and d.get("peluda", 0) < 0.5) else "lisa"      # de un solo color pero desigual de cerca: es el pelo
+    if k in ("lisa", "peluda") and d.get("dibujo", 0) + d.get("persa", 0) < 0.35: k = "peluda" if d.get("peluda", 0) > (0.55 if o.get("irregular") and (d.get("peluda", 0) > 0.36 or not CFG.get("alfombra_de_verdad", True)) else 1.0) * d.get("lisa", 0) and not (area < 0.6 and d.get("peluda", 0) < 0.5) else "lisa"      # de un solo color pero desigual de cerca: es el pelo
     o["clase"] = k; c = o.get("color")
     if k in ("peluda", "lisa", "yute", "oveja"): (o.get("texturas") or {}).pop("arriba", None)
     if k == "oveja" and c and max(c) - min(c) > 0.2 * max(c): m = sum(c) / 3; o["color"] = [int(m + (v - m) * 0.4) for v in c]
     if k == "peluda": o["caja"]["z1"] = 0.035
     t.log(f"{o.get('nombre', 'alfombra')}: {k}{', redonda' if o.get('forma') == 'redonda' else ''} (" + ", ".join(f"{a_} {x:.2f}" for a_, x in sorted(d.items(), key=lambda q: -q[1])[:3]) + ")"); return k
+
+
+def como_la_moqueta(o, suelo, tope=16.0):
+    """(29 dic) una alfombra sin dibujo del mismo color que la moqueta es la propia moqueta, a la sombra de un mueble o donde le da el sol"""
+    if o["tipo"] != "alfombra" or o.get("clase") not in ("lisa", "peluda", None) or (suelo or {}).get("tipo") != "moqueta" or not suelo.get("color") or not o.get("color"): return False
+    from colores_vistos import lab
+    return float(np.linalg.norm(np.array(lab(np.array(o["color"][:3], float)), float) - np.array(lab(np.array(suelo["color"][:3], float)), float))) < tope
 
 
 def buena(q, px, area):

@@ -310,8 +310,20 @@
      "47430949",
      "44796744"
     ],
-    "estado": "lanzada",
-    "fallos": []
+    "estado": "mirada (44796744, repetida, aún en marcha)",
+    "fallos": [
+     "dos alfombras de pelo marrones inventadas (47334669, 43649408)",
+     "póster tomado por tele (47334148)",
+     "nevera en dos trozos y la placa con cazuelas como horno (47334669)",
+     "cabecero con el borde a ondas (47334148)",
+     "cocina turquesa en blanco (48017950)",
+     "baldas de pared sin dibujar (47334148)",
+     "armario del dormitorio en dos trozos (47429729)",
+     "árbol para gatos como escalera (43649408)",
+     "árbol de Navidad y repisa con patas sin dibujar (42899795)",
+     "flexo como lámpara de pantalla (47334148)",
+     "mantel sin su dibujo y mesa de cristal inventada (48017950)"
+    ]
    }
   ]
  },
@@ -2118,6 +2130,56 @@
    ],
    "comprobada_en": [],
    "resultado": "ni paso ni chimenea debajo de una ventana: en 29 chimeneas, solo esa"
+  },
+  "alfombra_de_verdad": {
+   "hecha_con": [
+    "47334669",
+    "43649408"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 5 alfombras sobre moqueta solo quita la inventada"
+  },
+  "poster_no_tele": {
+   "hecha_con": [
+    "47334148"
+   ],
+   "comprobada_en": [],
+   "resultado": "en 23 teles, el póster da 0,99 y las de verdad 0,28 como mucho"
+  },
+  "nevera_partida": {
+   "hecha_con": [
+    "47334669"
+   ],
+   "comprobada_en": [],
+   "resultado": "solo probada con sus medidas"
+  },
+  "cabecero_sin_ondas": {
+   "hecha_con": [
+    "47334148"
+   ],
+   "comprobada_en": [],
+   "resultado": "recto, o un arco igual por los dos lados"
+  },
+  "cocina_de_color": {
+   "hecha_con": [
+    "48017950"
+   ],
+   "comprobada_en": [],
+   "resultado": "en once cocinas, solo la turquesa"
+  },
+  "baldas_en_la_pared": {
+   "hecha_con": [
+    "47334148"
+   ],
+   "comprobada_en": [],
+   "resultado": "en cinco casas mirada: pone una de las dos y no confunde la repisa de la chimenea, el espejo ni el armario"
+  },
+  "pintura_clara_igual": {
+   "hecha_con": [
+    "45662908"
+   ],
+   "comprobada_en": [],
+   "resultado": "en trece casas solo cambia una"
   }
  },
  "examen_quitadas": {

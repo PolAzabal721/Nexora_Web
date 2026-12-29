@@ -123,12 +123,15 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
         if r is None: continue
         q, k = r; l = np.log(q); cr = float(np.abs(l - l.mean()).max()); cl = float(np.exp(l.mean())); pa = parece(cams, o, X) if cl > 0.75 or not COC and CFG.get("madera_o_pintado", True) else {}; cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > (0.80 if COC else 0.90) or md < 0.05 and cla > 0.5 and cl > 0.85 and cr < 0.10 or not COC and cl > 0.80 and cr < 0.075 and cla > max(0.5, 1.3 * md)      # (un roble claro junto a una pared crema sale igual: lo decide SigLIP)
         if ok and cl <= 0.75: ok = parece(cams, o, X, CON_GRIS).get("claro", 0.0) > 0.6      # (29 dic) tan a la sombra, que no sea gris
+        cl0 = cla if md < 0.05 else 0.0                                       # (29 dic) lo claro que parece, antes de preguntar si es gris
         if not ok and not COC and 0.60 < cl < 1.2 and cr < 0.05:                # (25 dic) la mesilla blanca del rincón, más abajo que la pared y a la sombra de la cama, sale una cuarta parte más oscura, pero sin color: se pregunta si es blanca o gris
             pa = parece(cams, o, X, CON_GRIS); cla, md = pa.get("claro", 0.0), pa.get("madera", 1.0); ok = cla > 0.62 and md < 0.06 and cla > 2.5 * pa.get("gris", 1.0)
         t.log(f"{o.get('nombre')}: junto a la pared sale × {[round(float(v), 2) for v in q]} ({k} fotos)" + (f", claro {pa['claro']:.2f}, madera {pa['madera']:.2f}" if pa else "") + (": pintado de claro, no es madera" if ok else ""))
         if pa and not COC and CFG.get("madera_o_pintado", True):
             v_ = madera_o_pintado(o, pa)
             if v_: t.log(f"{o.get('nombre')}: " + ("es de madera, se le ve la veta" if v_ == "madera" else f"va pintado, no es de madera (madera {md:.2f})"))
+        if not ok and not COC and CFG.get("madera_o_pintado", True) and cl0 > 0.70 and max(c0) < 190:      # pintado de claro pero no blanco (gris perla, verde agua): en su rincón medía gris oscuro
+            m = np.array(c0, float); z = (0.45 * m + 0.55 * m.mean()) * 178 / m.mean(); _pintar(o, z); o["_pintado"] = True; t.log(f"  pintado de claro ({cl0:.2f}), sin ser blanco: {[int(v) for v in c0]} → {o['color']}"); continue
         if not ok: continue
         n += 1
         try: tapa_oscura(t, cams, o, [q_["caja"] for q_ in esc["objetos"] if q_ is not o and q_["tipo"] not in ("alfombra", "cuadro", "lampara_techo")])

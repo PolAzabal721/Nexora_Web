@@ -123,6 +123,21 @@ def oscuras(t, esc, cams, medidas=None):
     t.log(f"pintura oscura: {int(ig.sum())} paredes, cada una con su luz, dicen lo mismo contra el rodapié blanco: {z} (" + "; ".join(f"{w['nombre']} {r['color']}" for w, r in B) + ")"); return n
 
 
+def claras(t, esc, cams, medidas=None):
+    """(29 dic) una pared salía gris y la de al lado crema, y es la misma pintura con otra luz: contra su rodapié, las dos dan lo mismo. Se quedan con un color entre los dos (el rodapié, a la sombra, no sirve para decir cuál) → cuántas cambia"""
+    W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo"))]; la = lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1])
+    ro = (esc.get("rodapie") or {}).get("color")
+    if ro and min(ro) < 200 or len({tuple(w["color_liso"]) for w in W}) < 2: return 0
+    M = [(w, (medidas or con_el_rodapie)(esc, cams, w)) for w in W if np.mean(w["color_liso"]) > 140]; B = [(w, r) for w, r in M if r and r["fotos"] >= 5 and r["dispersion"] <= 0.20 and np.mean(r["color"]) > 170]
+    if len(B) < 2: return 0
+    C = np.array([w["color_liso"] for w, _ in B], float); Q = np.log(np.maximum(1e-3, lineal([r["color"] for _, r in B])))
+    if np.ptp(Q, 0).max() > 0.16 or np.ptp(np.log(C.mean(1))) < 0.12: return 0      # contra el rodapié no dan lo mismo, o ya van iguales
+    z = [int(v) for v in np.exp(np.average(np.log(C), axis=0, weights=[la(w) for w, _ in B]))]; J = {tuple(w["color_liso"]) for w, _ in B}; n = 0
+    for w in W:
+        if tuple(w["color_liso"]) in J: w["color_liso"] = list(z); n += 1
+    t.log(f"misma pintura: {len(B)} paredes dan lo mismo contra su rodapié y salían de {len(J)} colores {sorted(J)}: {z}"); return n
+
+
 def medir_puntos(cams, A, R, lejos=3.0, tope=90):
     """lo mismo con un mueble: A, sus puntos; R, los trozos blancos de alrededor (blancos()) → dict(color, fotos, dispersion, blanco) o None"""
     cen = A.mean(0); R = [r for r in R if np.linalg.norm(np.median(r[0], 0) - cen) < lejos]

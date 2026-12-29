@@ -28,7 +28,7 @@ def apoyos(esc):
     S = []
     for o in esc["objetos"]:
         b = o["caja"]
-        if o["tipo"] in ("mueble_bajo", "armario", "estanteria", "mesa", "mesita") and 0.2 < b["z1"] < 1.65 and not o.get("bajo_encimera"): S.append(dict(cx=b["cx"], cy=b["cy"], sx=b["sx"], sy=b["sy"], yaw=b["yaw"], z=b["z1"], de=o["id"], tras={"y0": (0, 1), "y1": (0, -1), "x0": (1, 0), "x1": (-1, 0)}.get(o.get("frente")) if o["tipo"] not in ("mesa", "mesita") or o.get("estilo") == "escritorio" else None))
+        if o["tipo"] in ("mueble_bajo", "armario", "estanteria", "mesa", "mesita") and 0.2 < b["z1"] < (2.25 if o.get("balda") and o.get("desde_fotos") else 1.65) and not o.get("bajo_encimera"): S.append(dict(cx=b["cx"], cy=b["cy"], sx=b["sx"], sy=b["sy"], yaw=b["yaw"], z=b["z1"], de=o["id"], tras={"y0": (0, 1), "y1": (0, -1), "x0": (1, 0), "x1": (-1, 0)}.get(o.get("frente")) if o["tipo"] not in ("mesa", "mesita") or o.get("estilo") == "escritorio" else None))
     for i, e in enumerate(esc.get("encimeras") or []):
         w = next((w for w in esc["paredes"] if w["nombre"] == e["pared"]), None)
         if not w: continue

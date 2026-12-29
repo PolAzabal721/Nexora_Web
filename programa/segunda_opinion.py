@@ -107,6 +107,21 @@ def carga(t, objs, cams, X, notas=None):
     return n
 
 
+CRISTAL = {"tele": ["a flat screen television on a wall", "a television that is turned off", "a TV screen", "a computer monitor"], "cuadro": ["a framed poster on a wall", "a framed picture behind glass", "a movie poster", "a mirror on a wall"], "otro": ["a window", "a cabinet", "a speaker"]}
+
+
+def poster_no_tele(t, objs, cams, X, notas=None):
+    """(29 dic) un póster oscuro con su cristal, colgado, salía como una segunda tele. En 23 teles, él da 0,99 de cuadro y las de verdad, 0,28 como mucho. Se quita la tele, y el cuadro lo encuentra luego la pared → cuántas"""
+    import plantas, verificador
+    n = 0
+    for o in [o for o in objs if o["tipo"] == "tele"]:
+        F = [q[0] for q in verificador.recortes(cams, o, X, n=4)]
+        if not F: continue
+        p = float(np.asarray((notas or (lambda I, D: plantas._por_foto(verificador._siglip(), I, D)))(F, CRISTAL)).mean(0)[1])
+        if p > 0.8: objs[:] = [q for q in objs if q is not o]; n += 1; t.log(f"{o.get('nombre')}: es un cuadro o un póster ({p:.2f}), no una tele")
+    return n
+
+
 PANTALLA = {"tele": ["a small television on a table", "a computer monitor", "a tablet or a digital photo frame"], "altavoz": ["a black wireless speaker on a table", "a loudspeaker with a fabric grille", "a hifi speaker"], "otro": ["a cardboard box", "a microwave oven", "a framed picture", "a radio alarm clock"]}
 
 

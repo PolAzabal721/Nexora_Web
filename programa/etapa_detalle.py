@@ -2106,6 +2106,14 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"cojines: {e_}")
     if CFG.get("cocina", True):
         import cocina
+        if CFG.get("poster_no_tele", True):
+            try:
+                import segunda_opinion
+                segunda_opinion.poster_no_tele(t, objs, cams, X)
+            except Exception as e_: t.log(f"tele o póster: {e_}")
+        if CFG.get("nevera_partida", True):
+            try: cocina.nevera_partida(t, objs, est)
+            except Exception as e_: t.log(f"nevera partida: {e_}")
         try: cocina.aparatos(t, objs, cams, cajas_en_frente, cara_frente, B)
         except Exception as e_: t.log(f"aparatos: {e_}")
         if CFG.get("segunda_opinion", True) and CFG.get("menudo", True) and any(o["tipo"] == "electrodomestico" for o in objs):
@@ -2486,6 +2494,11 @@ def ejecutar(t, esc, cams, crudo):
             campanas.poner(t, esc, cams, X, cajas_en_frente)
         except Exception as e_: t.log(f"campanas: {e_}")
     if CFG.get("cocina_a_juego", True): cocina_a_juego(t, esc)
+    if CFG.get("cocina_de_color", True) and cams is not None:
+        try:
+            import cocina
+            cocina.cocina_de_color(t, esc, cams, X)
+        except Exception as e_: t.log(f"cocina de color: {type(e_).__name__} {e_}")
     if CFG.get("lados_vistos", True):
         try: lados_vistos(t, esc, cams)
         except Exception as e_: t.log(f"costados: {e_}")
@@ -3017,6 +3030,11 @@ def ejecutar(t, esc, cams, crudo):
                     import segunda_opinion
                     AL_ = segunda_opinion.altavoces(t, esc, cams, X)
                 except Exception as e_: t.log(f"altavoces: {type(e_).__name__} {e_}")
+            if CFG.get("baldas_en_la_pared", True):                           # (29 dic) las baldas, para que los libros y las cajas tengan dónde apoyarse
+                try:
+                    import baldas
+                    baldas.poner(t, esc, cams, X, cajas_en_frente)
+                except Exception as e_: t.log(f"baldas: {type(e_).__name__} {e_}")
             cosas.poner(t, esc, cams, cajas_en_frente)
             if AL_: segunda_opinion.poner_altavoces(t, esc, cams, AL_)
             if CFG.get("tapas_de_mesa", True):                                # (25 dic) y su foto, quitando lo que tiene encima: los tablones, el ganchillo
@@ -3150,6 +3168,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import pared_blanco
             if not (CFG.get("pintura_oscura", True) and pared_blanco.oscuras(t, esc, cams)): pared_blanco.aplicar(t, esc, cams)
+            if CFG.get("pintura_clara_igual", True): pared_blanco.claras(t, esc, cams)
             if CFG.get("muebles_y_blanco", True): pared_blanco.muebles(t, esc, cams, X, IX)
             if CFG.get("suelo_blanco", True):                                 # (25 dic) y el suelo, con el rodapié
                 import suelo_blanco
@@ -3221,6 +3240,11 @@ def ejecutar(t, esc, cams, crudo):
             import comprobar
             comprobar.objetos(t, objs, cams, suelo=esc["suelo"].get("tipo"))
         except Exception as e_: t.log(f"comprobar: {e_}")
+    if CFG.get("alfombra_de_verdad", True):
+        try:
+            import alfombras
+            for o in [o for o in objs if alfombras.como_la_moqueta(o, esc["suelo"])]: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: del color de la moqueta ({o['color']} y {esc['suelo']['color']}) y sin dibujo: es la moqueta, fuera")
+        except Exception as e_: t.log(f"alfombra y moqueta: {e_}")
     if CFG.get("choques", True):                                              # (24 dic, Pol: «papeleras atravesando objetos») nada atraviesa nada
         try:
             import choques

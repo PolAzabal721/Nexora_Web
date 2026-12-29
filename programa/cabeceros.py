@@ -70,6 +70,15 @@ def contorno(M, px, u0, u1):
     h = np.interp(np.arange(len(h)), np.flatnonzero(ok), h[ok]); h = ndimage.median_filter(h, max(3, int(0.05 * px)) | 1); k = np.linspace(0, len(h) - 1, 25).astype(int); return [(float((x0 + i) / px), float(h[i] / px)) for i in k]
 
 
+def borde_de_fabrica(per, recto=0.05):
+    """(29 dic) un cabecero es recto o hace un arco igual por los dos lados; lo demás del contorno (los libros y la lámpara de detrás) son ondas que no existen: salía con el canto como una sierra → el contorno limpio, o None si es recto"""
+    P = np.array(per, float); x = P[:, 0]; m = (x[0] + x[-1]) / 2; u = (x - m) / max(1e-6, (x[-1] - x[0]) / 2); A = np.c_[np.ones(len(u)), u ** 2, u ** 6]; w = np.ones(len(u))
+    for _ in range(12): c = np.linalg.lstsq(A * w[:, None], P[:, 1] * w, rcond=None)[0]; w = 1 / np.sqrt(np.maximum(0.01, np.abs(A @ c - P[:, 1])))
+    z = A @ c
+    if np.ptp(z) < recto: return None
+    return [(float(a), float(b)) for a, b in zip(x, z)]
+
+
 def mirar(t, o, cams, detectar, X=None):
     """→ dict(tipo, u, an, alto (sobre el suelo), perfil, paso, color, voto) o None si no tiene (o no se ve)"""
     import plantas, siluetas
@@ -102,6 +111,8 @@ def mirar(t, o, cams, detectar, X=None):
     elif tipo in ("liso", "madera") and not fijo: r["tipo"] = "madera" if es_de_madera(r["color"]) else "liso" if n.get("liso", 0) + n.get("canales", 0) + n.get("capitone", 0) > n.get("madera", 0) else "madera"
     elif tipo == "canales" and se < 0.25: r["tipo"] = "liso"                  # sin costuras a la misma distancia no son canales
     elif tipo == "estante": r["tipo"] = "madera"
+    if per and CFG.get("cabecero_sin_ondas", True):
+        al_ = float(np.median([z for _, z in per])); per = borde_de_fabrica(per); r["alto"] = round((al_ if per is None else max(z for _, z in per)) + zc - 0.10, 3)
     if per: r["perfil"] = [(round(x - W / 2, 3), round(v + zc - 0.10, 3)) for x, v in per]
     if se > 0.25 and paso: r["paso"] = round(paso, 4); r["se"] = round(se, 2)
     if sev > 0.25 and pasov: r["pasov"] = round(pasov, 4); r["sev"] = round(sev, 2)

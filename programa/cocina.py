@@ -349,6 +349,29 @@ def copete(im, v, tapa, px=360, z0=0.02):
 LADRILLO = {"ladrillo": ["a kitchen wall with red bricks above the countertop", "brick wallpaper behind a kitchen worktop"], "azulejo": ["ceramic tiles above a kitchen countertop"], "liso": ["a plain painted wall above a kitchen countertop", "a plain glass or stone splashback"]}
 
 
+COLOR_COCINA = {k: [f"a kitchen with {k} cabinets", f"a {k} kitchen cabinet door"] for k in ("white", "cream", "grey", "black", "light wood", "dark brown wood", "turquoise blue", "dark blue", "green", "red", "yellow")}
+VIVOS = {"turquoise blue": [128, 186, 190], "green": [128, 164, 122], "dark blue": [52, 78, 122]}
+
+
+def cocina_de_color(t, esc, cams, X, notas=None):
+    """(29 dic) una cocina turquesa salía blanca: con la luz de la ventana el tono se lava y al igualar los frentes se perdía del todo. En once cocinas, la turquesa junta 0,6 entre azules y verdes; las demás no los nombran entre las cuatro primeras.
+    Los rojos y los amarillos no cuentan: eso lo hace la bombilla → True si la pinta"""
+    import plantas, verificador
+    O = [o for o in esc["objetos"] if o["tipo"] in ("armario", "mueble_bajo") and (o.get("bajo_encimera") or o.get("isla") or o.get("de_cocina") or o["caja"]["z0"] > 0.9)]
+    if not esc.get("encimeras") or len(O) < 3: return False
+    F = [q[0] for o in O[:8] for q in verificador.recortes(cams, o, X, n=2)] if notas is None else []
+    r = np.asarray((notas or (lambda I, D: plantas._por_foto(verificador._siglip(), I, D)))(F, COLOR_COCINA)).mean(0) if F or notas else None
+    if r is None: return False
+    n = dict(zip(COLOR_COCINA, r)); s = sum(n[k] for k in VIVOS); k = max(VIVOS, key=n.get)
+    if s < 0.50 or n[k] < 0.35: return False
+    R = [p for o in O for p in o.get("paneles") or [] if p.get("color") and p["tipo"] in ("puerta", "cajon")]; L = [np.mean(p["color"]) for p in R] or [np.mean(VIVOS[k])]; v = np.array(VIVOS[k], float); c = [int(x) for x in np.clip(v * float(np.clip(np.median(L) / v.mean(), 0.75, 1.15)), 0, 240)]
+    for o in O:
+        o["color_frente"] = list(c); o["madera"] = False; o["color"] = list(c)
+        for p in o.get("paneles") or []:
+            if p.get("color") and p["tipo"] in ("puerta", "cajon"): p["color"] = list(c); p["madera"] = False
+    t.log(f"cocina de color: {k} ({n[k]:.2f}; entre azules y verdes, {s:.2f}): {c}"); return True
+
+
 def encima_de(a, b, n=7):
     """qué parte de la planta de la caja a cae dentro de la de b"""
     ca, sa, cb, sb = math.cos(a["yaw"]), math.sin(a["yaw"]), math.cos(b["yaw"]), math.sin(b["yaw"]); d = 0
@@ -356,6 +379,18 @@ def encima_de(a, b, n=7):
         for j in range(n):
             u, v = ((i + 0.5) / n - 0.5) * a["sx"], ((j + 0.5) / n - 0.5) * a["sy"]; x, y = a["cx"] + ca * u - sa * v - b["cx"], a["cy"] + sa * u + ca * v - b["cy"]; d += abs(x * cb + y * sb) < b["sx"] / 2 + 0.03 and abs(-x * sb + y * cb) < b["sy"] / 2 + 0.03
     return d / n / n
+
+
+def nevera_partida(t, objs, est):
+    """(29 dic) una nevera medida en dos trozos, uno encima de otro, salía como un lavavajillas con un horno flotando encima. Si el de arriba (o el de abajo) se reconoce como nevera y ocupan el mismo sitio, es una sola → cuántas"""
+    n = 0; E = [o for o in objs if o["tipo"] == "electrodomestico"]
+    for a in E:
+        for b in E:
+            A, B = a["caja"], b["caja"]
+            if a is b or not any(a is o for o in objs) or not any(b is o for o in objs) or A["z0"] > 0.2 or not 1.1 < B["z1"] < 2.2 or not A["z1"] - 0.15 < B["z0"] < A["z1"] + 0.45: continue
+            if max((est.get(o["id"]) or {}).get("nevera", 0) for o in (a, b)) < 0.5 or min(encima_de(A, B), encima_de(B, A)) < 0.55: continue
+            B["z0"] = 0.0; est[b["id"]] = dict(nevera=1.0); b["estilo"] = "nevera"; objs[:] = [o for o in objs if o is not a]; n += 1; t.log(f"{b.get('nombre')} y {a.get('nombre')}: son la misma nevera, medida en dos trozos: de 0 a {B['z1']:.2f} m")
+    return n
 
 
 def frente_de_ladrillo(E_, paredes, cams, X):
@@ -601,7 +636,7 @@ def encimeras(t, esc, cams, cajas=None):
             e["_z1"] = z1
             if cob > 0.12: AZU.append((im, g.ULTIMA_MASCARA.copy())); e["_tira"] = len(AZU) - 1
     if CFG.get("placa_con_cazuelas", True):                                   # (29 dic) la placa con sus cazuelas, dada por otro aparato: salía una caja de cristal encima de la cocina
-        for o in [o for o in objs if o["tipo"] == "electrodomestico" and o.get("estilo") in ("horno", "cocina") and not o.get("bajo_encimera") and o["caja"]["z0"] > 0.6 and o["caja"]["z1"] < 1.3]:
+        for o in [o for o in objs if o["tipo"] == "electrodomestico" and o.get("estilo") in ("horno", "cocina", None) and not o.get("bajo_encimera") and o["caja"]["z0"] > 0.6 and o["caja"]["z1"] < 1.3]:
             d_ = next((q for q in objs if q is not o and q["tipo"] == "electrodomestico" and q.get("bajo_encimera") and abs(q["caja"]["z1"] - o["caja"]["z0"]) < 0.3 and encima_de(o["caja"], q["caja"]) > 0.5), None)
             if d_: objs[:] = [q for q in objs if q is not o]; t.log(f"{o.get('nombre')}: es la placa de {d_.get('nombre')} con lo que tiene encima: fuera")
     sobra = [o for o in nuevos if not o.get("bajo_encimera")]                 # los del rincón que se quedaron sin encimera no existen
