@@ -139,6 +139,17 @@ def pintura(c, notas):
     return [238, 237, 233] if notas["blanco"] > 0.47 and notas["blanco"] > 1.5 * notas["color"] else c
 
 
+TOALLERO = {"cromado": ["a shiny chrome towel radiator", "a polished metal heated towel rail"], "blanco": ["a white towel radiator", "a white heated towel rail"], "negro": ["a black towel radiator", "a dark grey towel radiator"]}
+
+
+def toallero(t, o, n, proporcion=0.85):
+    """(30 dic) de qué es, y no más ancho que alto: en un baño pequeño se junta con lo que refleja"""
+    b = o["caja"]; k = max(n, key=n.get); e = "sx" if b["sx"] >= b["sy"] else "sy"; al = b["z1"] - b["z0"]; v = b[e]
+    if n[k] > 0.55 and k != "blanco": o["color"] = {"cromado": [186, 188, 192], "negro": [36, 36, 38]}[k]
+    if v > al: b[e] = float(max(0.40, min(v, proporcion * al)))
+    t.log(f"{o.get('nombre')}: toallero {k} ({n[k]:.2f})" + (f", {v:.2f} → {b[e]:.2f} m de ancho" if b[e] != v else ""))
+
+
 def poner(t, esc, cams, X, detectar):
     for o in esc["objetos"]:
         if o["tipo"] != "radiador": continue
@@ -152,7 +163,7 @@ def poner(t, esc, cams, X, detectar):
         if me:
             r = medir(o, cams, me[1], detectar, tapan=g.estorban(esc["objetos"], menos=(o,)))
             if r:
-                a, eu, nor, L = me[1]; an, viejo = r[1] - r[0], 2 * max(b["sx"], b["sy"]) / 2; z0, z1 = float(np.clip(r[2], 0.03, 0.45)), float(np.clip(r[3], 0.3, 2.0))
+                a, eu, nor, L = me[1]; an, viejo = r[1] - r[0], 2 * max(b["sx"], b["sy"]) / 2; z0, z1 = float(np.clip(r[2], 0.03, 0.45 if r[2] < 0.58 else 1.3)), float(np.clip(r[3], 0.3, 2.1))      # (30 dic) un toallero va colgado, a media pared
                 if (an < 0.82 * viejo or an > 1.18 * viejo) and z1 - z0 > 0.2:
                     p = a + eu * (r[0] + r[1]) / 2 + nor * max(me[0], 0.05); b["cx"], b["cy"] = float(p[0]), float(p[1]); b["sx" if b["sx"] >= b["sy"] else "sy"] = float(an); b["z0"], b["z1"] = z0, z1; t.log(f"{o.get('nombre')}: {viejo:.2f} → {an:.2f} m de largo, de {z0:.2f} a {z1:.2f} m de alto ({r[4]} fotos)")
             if ALTO_ and b["z1"] > ALTO_ - 0.05: k_ = b["z1"] - (ALTO_ - 0.06); b["z1"] = float(b["z1"] - k_); b["z0"] = float(max(0.08, b["z0"] - k_))      # debajo de la repisa
@@ -171,5 +182,6 @@ def poner(t, esc, cams, X, detectar):
                     if pa_: o["paso"] = pa_
                 if o.get("hondo", 0) > 0.13 and k in ("panel", "liso"): k = "liso"; q[k] = 1.0
                 if q[k] > 0.45: o["clase"] = k
+                if o.get("clase") == "toallero" and CFG.get("toallero_cromado", True): toallero(t, o, plantas._notas(ve._siglip(), F, TOALLERO))
                 t.log(f"{o.get('nombre')}: de {k} ({q[k]:.2f}){inf}")
         except Exception as e_: t.log(f"clase de radiador: {e_}")

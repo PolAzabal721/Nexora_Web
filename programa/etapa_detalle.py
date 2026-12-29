@@ -2141,6 +2141,11 @@ def ejecutar(t, esc, cams, crudo):
             import cojines
             cojines.poner(t, objs, cams, X, cajas_en_frente)
         except Exception as e_: t.log(f"cojines: {e_}")
+    if CFG.get("piano_de_pared", True):
+        try:
+            import segunda_opinion
+            segunda_opinion.piano_de_pared(t, objs, cams, X)
+        except Exception as e_: t.log(f"piano de pared: {type(e_).__name__} {e_}")
     if CFG.get("cocina", True):
         import cocina
         if CFG.get("poster_no_tele", True):
@@ -2415,6 +2420,11 @@ def ejecutar(t, esc, cams, crudo):
             import colores_vistos
             colores_vistos.poner(t, objs, cams, X)
         except Exception as e_: t.log(f"color por su nombre: {e_}")
+    if CFG.get("asiento_visto", True) and any(o["tipo"] == "silla" for o in objs):
+        try:
+            import asiento_visto
+            asiento_visto.poner(t, objs, X, N, C)
+        except Exception as e_: t.log(f"asiento visto: {type(e_).__name__} {e_}")
     if CFG.get("telas", True):
         try:
             import telas

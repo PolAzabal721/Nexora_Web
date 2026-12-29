@@ -505,10 +505,10 @@ def silla_oficina(o, ex, ey, z0, z1):
 
 
 def taburete_pro(o, ex, ey, z0, z1):
-    nm = f"obj{o['id']}"; MA = acabado(nm + "_m", o["color"]); r = max(0.14, min(ex, ey, 0.21)); P = [torno(nm + "_asiento", [(0, 0), (r * 0.94, 0), (r, 0.008), (r, 0.026), (r * 0.95, 0.034), (0, 0.030)], MA, c=(0, 0, z1 - 0.034), seg=48)]
+    nm = f"obj{o['id']}"; MA = acabado(nm + "_m", o["color"]); PA = acabado(nm + "_patas", o["color_patas"]) if o.get("color_patas") else MA; r = max(0.14, min(ex, ey, 0.21)); P = [torno(nm + "_asiento", [(0, 0), (r * 0.94, 0), (r, 0.008), (r, 0.026), (r * 0.95, 0.034), (0, 0.030)], MA, c=(0, 0, z1 - 0.034), seg=48)]
     for k in range(4):
-        a = math.pi / 4 + k * math.pi / 2; c, s = math.cos(a), math.sin(a); P.append(cil(nm + "_pata", (c * r * 0.68, s * r * 0.68, z1 - 0.03), (c * r * 1.02, s * r * 1.02, z0), 0.017, MA, r1=0.012))
-        b = a + math.pi / 2; h = z0 + (z1 - z0) * (0.33 if k % 2 else 0.4); q = r * (1.02 - 0.34 * (h - z0) / (z1 - z0)); P.append(cil(nm + "_trav", (c * q, s * q, h), (math.cos(b) * q, math.sin(b) * q, h), 0.009, MA))
+        a = math.pi / 4 + k * math.pi / 2; c, s = math.cos(a), math.sin(a); P.append(cil(nm + "_pata", (c * r * 0.68, s * r * 0.68, z1 - 0.03), (c * r * 1.02, s * r * 1.02, z0), 0.017, PA, r1=0.012))
+        b = a + math.pi / 2; h = z0 + (z1 - z0) * (0.33 if k % 2 else 0.4); q = r * (1.02 - 0.34 * (h - z0) / (z1 - z0)); P.append(cil(nm + "_trav", (c * q, s * q, h), (math.cos(b) * q, math.sin(b) * q, h), 0.009, PA))
     return P
 
 

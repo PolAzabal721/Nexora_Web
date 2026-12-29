@@ -427,7 +427,9 @@
     "estado": "lanzada",
     "fallos": [
      "puertas blancas macizas dibujadas con cristales, toallero cromado dibujado blanco y muy ancho (42899550)",
-     "piano como un mueble colgado y chimenea de ladrillo que falta (47669907)"
+     "piano como un mueble colgado y chimenea de ladrillo que falta (47669907)",
+     "taburete blanco de patas verdes dibujado negro (47334698)",
+     "cortina de flores dibujada lisa y oscura, y sillas de respaldo de pala como de barrotes (41392198)"
     ]
    }
   ]
@@ -2645,6 +2647,27 @@
    ],
    "comprobada_en": [],
    "resultado": "16 puertas locales: 7 macizas y 9 con cristal, vidrio o sin hoja, sin fallos"
+  },
+  "asiento_visto": {
+   "hecha_con": [
+    "47334698"
+   ],
+   "comprobada_en": [],
+   "resultado": "salta en 7 sillas de 40 casas"
+  },
+  "piano_de_pared": {
+   "hecha_con": [
+    "47669907"
+   ],
+   "comprobada_en": [],
+   "resultado": "0,999 en su recorte; ninguno falso en 5 casas locales"
+  },
+  "toallero_cromado": {
+   "hecha_con": [
+    "42899550"
+   ],
+   "comprobada_en": [],
+   "resultado": "0,97 cromado en su recorte"
   }
  },
  "examen_quitadas": {

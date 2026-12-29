@@ -178,3 +178,25 @@ def poner_altavoces(t, esc, cams, F):
         L[:] = [q for q in L if not (abs(q["z"] - s["z"]) < 0.05 and math.hypot(q["x"] - p[0], q["y"] - p[1]) < 0.45 * an and q["tipo"] in ("altavoz", "monitor", "portatil", "caja", "telefono", "marco", "impresora", "microondas"))]
         L.append(dict(tipo="altavoz", x=float(p[0]), y=float(p[1]), z=float(s["z"]), an=round(float(an), 3), al=round(float(max(0.08, b["z1"] - s["z"])), 3), fo=round(float(max(fo, 0.45 * an, 0.08)), 3), yaw=float(yaw), color=list(o["color"]), de=s["de"], veces=int(o.get("detecciones", 3)), voto=0.8, que="altavoz", aparato="caja", acabado="negro" if max(o["color"]) < 90 else None)); n += 1; t.log(f"altavoz de {an:.2f} × {b['z1'] - s['z']:.2f} m donde salía una tele")
     return n
+
+
+PIANO = {"piano": ["an upright piano", "a wooden upright piano against a wall", "a piano keyboard with its lid closed"], "otro": ["a sideboard", "a chest of drawers", "a desk", "a bookcase", "a wall cabinet", "a kitchen cabinet"]}
+
+
+def piano_de_pared(t, objs, cams, X, notas=None):
+    """(30 dic) un piano de pared mide siempre lo mismo (1,4-1,55 m de ancho, 1-1,35 de alto) y se decía que era un mueble; como solo se ve bien lo de arriba, un mueble colgado → cuántos"""
+    n = 0
+    for o in objs:
+        b = o["caja"]; an, ho = max(b["sx"], b["sy"]), min(b["sx"], b["sy"])
+        if o["tipo"] not in ("armario", "mueble_bajo", "mesa") or o.get("bajo_encimera") or o.get("de_cocina") or not 1.2 < an < 1.72 or ho > 0.80 or not 0.95 < b["z1"] < 1.42: continue
+        if notas: q = notas(o)
+        else:
+            import plantas, verificador
+            F = [f[0] for f in verificador.recortes(cams, dict(o, caja=dict(b, z0=0.0)), X, n=4)]; q = plantas._notas(verificador._siglip(), F, PIANO) if F else None
+        if not q: continue
+        if q["piano"] > 0.25: t.log(f"{o.get('nombre')}: ¿un piano de pared? {q['piano']:.2f}")
+        if q["piano"] < 0.70: continue
+        a = b["yaw"] + (math.pi / 2 if b["sx"] >= b["sy"] else 0.0); nv = np.array([math.cos(a), math.sin(a)]); c = np.array([b["cx"], b["cy"]]); ce = np.mean([np.asarray(q_.C)[:2] for q_ in cams], 0); nv = nv if (ce - c) @ nv > 0 else -nv; k = max(0.0, 0.60 - ho) / 2      # se midió hasta el mueble de arriba: el teclado sale por delante, hacia la sala
+        b.update(cx=float(c[0] + nv[0] * k), cy=float(c[1] + nv[1] * k), sx=1.48, sy=float(max(0.60, min(ho, 0.68))), yaw=float(math.atan2(nv[0], -nv[1])))      # el modelo mira a -y
+        b["z0"] = 0.0; o["tipo"] = "piano"; o["nombre"] = "piano"; [o.pop(k_, None) for k_ in ("paneles", "con_marco", "tirador", "texturas", "patas")]; n += 1
+    return n
