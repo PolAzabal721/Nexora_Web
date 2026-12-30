@@ -2924,6 +2924,54 @@
         "47670150"
       ],
       "resultado": "1,77 veces más claro en el suyo; de 0,85 a 1,38 en los demás: no salta"
+    },
+    "no_tan_clara": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "44796744",
+        "45662987",
+        "44358693",
+        "48458202",
+        "44796579",
+        "47204522",
+        "42898212",
+        "42447258",
+        "41069076",
+        "44358112"
+      ],
+      "resultado": "mirada en 60 casas: solo cambia la suya (verde azulado que salía blanco); las claras dan de 180 para arriba"
+    },
+    "sin_cabeceros": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [],
+      "resultado": "el acolchado del cabecero ya no sale por las paredes"
+    },
+    "asiento_mas_claro": {
+      "hecha_con": [
+        "45662884"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "42444474",
+        "42447258",
+        "44358112",
+        "44358518",
+        "47430800",
+        "47670150",
+        "47670295"
+      ],
+      "resultado": "solo cambia el juego crema del suyo"
+    },
+    "asiento_granate": {
+      "hecha_con": [
+        "45662884"
+      ],
+      "comprobada_en": [],
+      "resultado": "el constructor cambiaba el granate por gris de relleno, por ser igual de oscuro que la caoba"
     }
   },
   "examen_quitadas": {

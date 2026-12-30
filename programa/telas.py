@@ -280,6 +280,16 @@ def con_su_luz(G, c, color):
     o = np.clip(0.75 * a * k + 0.25 * ((a @ lu) / (m @ lu))[..., None] * d, 0, 1); o = np.where(o > 0.0031308, 1.055 * o ** (1 / 2.4) - 0.055, 12.92 * o); G2 = (np.clip(o, 0, 1) * 255).astype(np.uint8); return G2, [int(v) for v in np.median(G2.reshape(-1, 3), 0)]
 
 
+def asiento_mas_claro(T, color):
+    """(30 dic) unas sillas de caoba con el asiento crema salían con el asiento casi negro: su color se tomaba de los puntos, mezclado con la madera y la sombra. Si los trozos de asiento de tres fotos o más dicen el mismo tono y es mucho más claro, es ese → color o None"""
+    F = {}
+    for q in T: F.setdefault(q[3], []).append(np.median(np.asarray(q[0]).reshape(-1, 3), 0))
+    if len(T) < 8 or len(F) < 3: return None
+    A = np.array([np.median(v, 0) for v in F.values()]); m = np.median(A, 0); c = A / np.maximum(1, A.sum(1, keepdims=True)); l = np.log(np.maximum(1, A.sum(1)) / max(1, m.sum()))
+    if np.median(np.abs(c - np.median(c, 0)).max(1)) > 0.02 or np.median(np.abs(l)) > 0.15 or m.sum() < 1.5 * max(30, float(np.sum(color))): return None
+    return [int(v) for v in m]
+
+
 def asientos(t, objs, cams, X=None, px=400, estilos=("clasica", "madera", "palillos", "cruz", "rejilla"), notas=None, mirar_silla=None):
     """(25 dic) la tela de las sillas de madera con el asiento tapizado (de comedor, a rayas o con flores): el asiento se ve desde arriba y casi siempre a trozos, entre la mesa y el respaldo; se juntan los de todas las sillas del juego → cuántas sillas"""
     J = {}; hechas = 0
@@ -295,9 +305,13 @@ def asientos(t, objs, cams, X=None, px=400, estilos=("clasica", "madera", "palil
             M_ = verificador._siglip(); notas = lambda I: plantas._por_foto(M_, [Image.fromarray(np.ascontiguousarray(z)) for z in I], QUE_ASIENTO)
         P = np.asarray(notas([q[0] for q in T])); B = [q for q, p in zip(T, P) if p[0] > 0.55]; li = sum(p[1] > 0.55 for p in P); no = G[0].get("nombre")
         t.log(f"asientos de {len(G)} silla(s) como {no}: {len(T)} trozos, {len(B)} con dibujo, {li} lisos")
+        cl = asiento_mas_claro(T, G[0]["color"][:3]) if CFG.get("asiento_mas_claro", True) else None
+        if cl:
+            t.log(f"  el asiento se ve mucho más claro que {G[0]['color'][:3]}: {cl}")
+            for o in G: o["color"] = list(cl); hechas += 1
         if len(B) < 3 or len({q[3] for q in B}) < 2 or li > 1.5 * len(B):      # los trozos son pequeños y salen movidos: por sí solos no parecen nada. Vale si las rayas se repiten igual en dos fotos o más y las sillas enteras parecen tapizadas con dibujo
             r = rayada([q[0] for q in T], px)
-            if li > 1.5 * len(B) + 2 or not r or len({T[k][3] for k, _ in r[2]}) < 2: continue
+            if li > 1.5 * len(B) + 2 or not r or len({T[k][3] for k, _ in r[2]}) < 2 or len(r[2]) < CFG.get("rayas_trozos", 3): continue      # (30 dic) con dos trozos de diez, unos asientos granates de lunares salían a rayas verdes
             if mirar_silla is None:
                 import plantas, verificador
                 v_ = [plantas._notas(verificador._siglip(), F, QUE_SILLA)["dibujo"] for F in ([f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=3)] for o in G[:5]) if F]

@@ -123,6 +123,21 @@ def oscuras(t, esc, cams, medidas=None):
     t.log(f"pintura oscura: {int(ig.sum())} paredes, cada una con su luz, dicen lo mismo contra el rodapié blanco: {z} (" + "; ".join(f"{w['nombre']} {r['color']}" for w, r in B) + ")"); return n
 
 
+def no_tan_clara(t, esc, cams, medidas=None):
+    """(30 dic) un dormitorio verde azulado salía BLANCO: su rodapié, medio tapado por la moqueta, parecía igual de claro que la pared. Mirado pared a pared y por tramos, tres daban el mismo verde azulado contra lo blanco que tienen al lado (el rodapié o el radiador).
+    En 60 casas, las claras dan de 180 para arriba y solo tres dan menos de 165, y las tres son oscuras de verdad → cuántas paredes cambia"""
+    W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo"))]
+    if len(W) < 3 or np.max([np.mean(w["color_liso"]) for w in W]) < 150: return 0
+    M = [(w["nombre"], r) for w in W for f in ((medidas,) if medidas else (con_el_rodapie, medir)) for r in (f(esc, cams, w),) if r and r["fotos"] >= 3 and r["dispersion"] <= 0.36]
+    if len({n for n, _ in M}) < 3: return 0
+    z = np.median([r["color"] for _, r in M], 0); me = float(z.mean())
+    if me >= 165 or max(np.mean(r["color"]) for _, r in M) > 185: return 0      # con que una sola salga clara, ya no es seguro
+    L = [w for w in W if np.mean(w["color_liso"]) > 1.25 * me]; de = sorted({tuple(w["color_liso"]) for w in L})
+    for w in L: w["color_liso"] = [int(round(v)) for v in z]
+    if L: t.log(f"paredes {de}: contra lo blanco que tienen al lado, {len({n for n, _ in M})} paredes dicen que no son claras (" + "; ".join(f"{n} {r['color']}" for n, r in M) + f"): {L[0]['color_liso']}")
+    return len(L)
+
+
 def claras(t, esc, cams, medidas=None):
     """(29 dic) una pared salía gris y la de al lado crema, y es la misma pintura con otra luz: contra su rodapié, las dos dan lo mismo. Se quedan con un color entre los dos (el rodapié, a la sombra, no sirve para decir cuál) → cuántas cambia"""
     W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo"))]; la = lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1])

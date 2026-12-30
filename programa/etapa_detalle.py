@@ -3321,7 +3321,7 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("pared_blanco", True):                                         # (25 dic) y con el radiador o el cerco de la puerta, que son blancos y tienen su misma luz
         try:
             import pared_blanco
-            if not (CFG.get("pintura_oscura", True) and pared_blanco.oscuras(t, esc, cams)): pared_blanco.aplicar(t, esc, cams)
+            if not (CFG.get("pintura_oscura", True) and pared_blanco.oscuras(t, esc, cams)) and not (CFG.get("no_tan_clara", True) and pared_blanco.no_tan_clara(t, esc, cams)): pared_blanco.aplicar(t, esc, cams)
             if CFG.get("pintura_clara_igual", True): pared_blanco.claras(t, esc, cams)
             if CFG.get("blanca_como_su_rodapie", True): pared_blanco.blanca_como_su_rodapie(t, esc, cams)
             if CFG.get("muebles_y_blanco", True): pared_blanco.muebles(t, esc, cams, X, IX)
@@ -3387,7 +3387,7 @@ def ejecutar(t, esc, cams, crudo):
     if AGUAS and CFG.get("aguas", True):                                      # (24 dic) estucados, esponjados y papeles lisos: su dibujo suave encima del color
         try:
             import aguas
-            aguas.paredes(t, esc, cams, AGUAS)
+            aguas.sin_cabeceros(esc, AGUAS); aguas.paredes(t, esc, cams, AGUAS)
         except Exception as e_: t.log(f"aguas: {e_}")
     esc["techo"].pop("_medido", None)
     if CFG.get("comprobar", True):                                            # lo que ha añadido el detalle (lámparas del techo, cortinas, alfombras, radiadores): ¿está?

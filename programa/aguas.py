@@ -91,6 +91,22 @@ def medir(cams, origen, eu, ev, an, al, nor, im, libre, px, minimo):
     a = repetible(a); return (f, v, a, a.shape[0] / px)
 
 
+def sin_cabeceros(esc, AG):
+    """(30 dic) los botones de un cabecero acolchado salieron repetidos por las paredes de todo el dormitorio: lo que tapa el cabecero no es pared, aunque esté pegado a ella → cuántos quita"""
+    import camas
+    n = 0
+    for w in esc["paredes"]:
+        if w["nombre"] not in AG: continue
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(1e-6, L); no = np.array([e[1], -e[0]]); _, li, px = AG[w["nombre"]]
+        for o in esc["objetos"]:
+            c = o.get("cama")
+            if o["tipo"] != "cama" or not c or not c.get("con_cabecero"): continue
+            q0, p, q, lo, an = camas.ejes(o); q0 = q0 - p * lo
+            if abs(q @ e) < 0.9 or abs((q0 - a) @ no) > 0.45: continue
+            m = max(float(an), float((c.get("cabecero") or {}).get("ancho") or 0) / 2) + 0.12; u = float((q0 - a) @ e); z = float(c.get("alto_cabecero") or 1.3) + 0.15; li[max(0, li.shape[0] - int(z * px)):, max(0, int((u - m) * px)):max(0, int((u + m) * px))] = False; n += 1
+    return n
+
+
 def paredes(t, esc, cams, AG):
     """AG: {pared: (imagen enderezada, dónde está libre, px)}; las del mismo color comparten las aguas"""
     P = [w for w in esc["paredes"] if w["nombre"] in AG and w.get("color_liso") and not w.get("pieza")]; hechas = []

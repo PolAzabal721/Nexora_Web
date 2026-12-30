@@ -581,6 +581,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Madera a oscuras** (`suelo_blanco.madera_a_oscuras`): de noche un parquet miel se medía marrón oscuro.
 - 47333838 en dos fotos: parecido 42,4 → 51,3 y 40,8 → 50,7; color 12,4 → 46,6 y 40,7 → 47,1.
 - La ronda 14 salió ANTES de esto.
+- **Dormitorio verde azulado empapelado con su cabecero** (44796291, nueva de la ronda 14): dos fallos. `aguas.sin_cabeceros` y `pared_blanco.no_tan_clara` (pared por pared contra su rodapié; mirado en 60 casas).
+- **Asientos** (45662884): eran DOS juegos, uno granate de lunares y otro crema. `telas.asiento_mas_claro`; las rayas piden tres trozos; y `modelos_mesas.es_tela_y_no_madera`: el granate se tomaba por caoba y salía gris.
+- Ronda 14, nuevas hechas: 47332698 100 de acierto y 42,2 de parecido; 47430402 89,5 y 41,3; 44796291 79,1 y 30,0. Fallos vistos: suelo de baño a rayas rojas y toalla que tapa la lavadora (47332698); fregadero que sale lavabo y suelo de baldosa que sale madera en media cocina (47430402); chimenea de piedra, vigas y armario de espejos partido en dos (44796291).
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

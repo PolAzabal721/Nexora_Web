@@ -48,9 +48,15 @@ def con_mantel(o, ex, ey, z0, z1):
     fs.append(tuple(range(n))[::-1] if gi > 0 else tuple(range(n))); m_ = malla(nm + "_mantel", vs, fs, [T_], suave=True); q = m_.modifiers.new("g", "SOLIDIFY"); q.thickness = 0.0016; P.append(m_); return P
 
 
+def es_tela_y_no_madera(c, cp):
+    """¿el color medido en el asiento es suyo, o el de la madera de al lado? (30 dic) unos asientos granates, igual de oscuros que la caoba, salían grises: también cuenta el tono. La madera tira a naranja (más verde que azul); el granate y el morado, no"""
+    if abs(sum(c) - sum(cp)) > 90: return True
+    a, b = [v / max(1, sum(c)) for v in c], [v / max(1, sum(cp)) for v in cp]; return sum(c) > 90 and c[0] > 1.25 * c[1] and c[1] < 1.2 * c[2] and a[2] - a[1] > b[2] - b[1] + 0.04
+
+
 def silla_clasica(o, ex, ey, z0, z1):
     """la inglesa de comedor: caoba, respaldo de copete curvo con pala calada, asiento tapizado y patas rectas"""
-    nm = f"obj{o['id']}"; cp = o.get("color_patas") or [84, 44, 30]; cp = cp if sum(cp) < 330 and cp[0] > cp[2] else [84, 44, 30]; MA = acabado(nm + "_m", cp, madera=True); c = o["color"]; c = c if abs(sum(c) - sum(cp)) > 90 else [186, 172, 146]; T_ = tejido(dict(o, tipo="silla"), nm + "_asiento", c)
+    nm = f"obj{o['id']}"; cp = o.get("color_patas") or [84, 44, 30]; cp = cp if sum(cp) < 330 and cp[0] > cp[2] else [84, 44, 30]; MA = acabado(nm + "_m", cp, madera=True); c = o["color"]; c = c if es_tela_y_no_madera(c, cp) else [186, 172, 146]; T_ = tejido(dict(o, tipo="silla"), nm + "_asiento", c)
     w, f = min(0.25, max(0.215, ex)), min(0.235, max(0.20, ey)); hs = z0 + 0.465; H = min(z0 + 1.02, max(z1, z0 + 0.93)); wb = w * 0.82; P = []
     for sx in (-1, 1):
         if o.get("patas_estilo") == "curvas": P += pata_de_forma(nm + "_pata", "curvas", sx * (w - 0.030), -f + 0.034, z0, hs - 0.012, MA, sx, -1, gr=0.022) + [torno(nm + "_garra", [(0, z0), (0.020, z0), (0.029, z0 + 0.014), (0.027, z0 + 0.034), (0.014, z0 + 0.048)], MA, c=(sx * (w - 0.030), -f + 0.034, 0), seg=20)]      # (30 dic) cabriolé, con su garra
