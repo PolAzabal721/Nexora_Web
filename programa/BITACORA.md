@@ -650,8 +650,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Probado y descartado: preguntar a las fotos si el zócalo es de piedra; no lo distingue.
 - Pendiente ahí: la bañera de obra que no sale, el azulejo de travertino de la bañera y del lavabo, el sifón cromado y la pared gris del fondo.
 
-### 30 dic, 20:45 UTC — la pared de acento oscura y las sillas de oficina (entrarán en la ronda 17)
+### 30 dic, 20:03 UTC — la pared de acento oscura y las sillas de oficina (entrarán en la ronda 17)
 - **Ronda 16, primera nueva:** 40958748, acierto 94,9, parecido 52,7, color 53,5. Falla: pared azul marino en beige, una pared oscura como puerta, escritorio de patas finas de metal como mesa blanca de cajón, butaca capitoné lisa, radiador de columnas como panel (uno de los dos), apliques de la cama.
+- **Otras dos nuevas de la 16:** 48018872, acierto 83,0 y parecido 49,0; 47431046, 56,1 y 50,7 (la más floja; por mirar).
 - **Pared de acento oscura** (`pared_blanco.acento_oscuro`): contra su rodapié blanco sale (49, 52, 55) y las otras, claras. Al principio se medía oscura y luego se igualaba con las demás; no he encontrado en qué paso, así que se comprueba al final. En 57 casas solo cambia esa.
 - **Silla de oficina de malla** (`sillas.de_malla`, `respaldo_de_malla`): 0,71 y 0,78 las dos que lo son; 0,31 o menos las otras cinco. Se ve a través.
 - **Silla de despacho alta** (48458221): pasaba a silla de madera por no verle las ruedas. Si mide más de 1,10 m y las fotos dicen oficina (> 0,60), se queda. El dibujo local lleva la clase y los colores puestos a mano; el camino entero se verá en la 17.
