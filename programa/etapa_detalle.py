@@ -2091,6 +2091,11 @@ def ejecutar(t, esc, cams, crudo):
                 import vigas
                 vigas.poner(t, esc, cams, X.astype(float), N.astype(float))
             except Exception as e_: t.log(f"vigas: {type(e_).__name__} {e_}")
+    if CFG.get("silla_de_malla", True):
+        try:
+            import sillas
+            sillas.de_malla(t, esc["objetos"], cams, X.astype(float))
+        except Exception as e_: t.log(f"sillas de malla: {type(e_).__name__} {e_}")
     if CFG.get("cocina_crema", True) and esc.get("encimeras"):
         try:
             import cocina as co_
@@ -3384,6 +3389,11 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"suelo con su zócalo: {type(e_).__name__} {e_}")
         esc["rodapie"].update(color=[int(v) for v in esc["suelo"]["color"]], baldosa=True)
     misma_pintura(esc["paredes"])
+    if CFG.get("acento_oscuro", True):
+        try:
+            import pared_blanco
+            [AGUAS.pop(n_, None) for n_ in pared_blanco.acento_oscuro(t, esc, cams)]
+        except Exception as e_: t.log(f"pared de acento: {type(e_).__name__} {e_}")
     if CFG.get("muebles_claros", True):
         try:
             import blancos

@@ -128,6 +128,20 @@ def oscuras(t, esc, cams, medidas=None):
     t.log(f"pintura oscura: {int(ig.sum())} paredes, cada una con su luz, dicen lo mismo contra el rodapié blanco: {z} (" + "; ".join(f"{w['nombre']} {r['color']}" for w, r in B) + ")"); return n
 
 
+def acento_oscuro(t, esc, cams, medidas=None):
+    """(30 dic) una sola pared azul marino en una habitación crema se igualaba con las demás y salía beige (40958748). Contra su rodapié blanco es oscurísima y las otras, contra el suyo, claras: es otra pintura. Se pasa al final del todo → [paredes cambiadas]"""
+    ro = (esc.get("rodapie") or {}).get("color")
+    if not ro or min(ro) < 200: return []
+    W = [w for w in esc["paredes"] if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo", "franja"))]; lu = lambda c: float(np.array(c, float) @ [0.3, 0.59, 0.11]); de = lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1])
+    f = medidas or (lambda e, c, w: (con_el_rodapie(e, c, w), medir(e, c, w))); M = [(w, *f(esc, cams, w)) for w in W if de(w) > 0.8]; ve = lambda r: bool(r) and r["fotos"] >= 5
+    if not any(ve(r) and lu(r["color"]) > 165 for _, a, b in M for r in (a, b)): return []      # ninguna otra se ve clara: puede ser la luz
+    S = []
+    for w, a, b in M:
+        if ve(a) and a["dispersion"] <= 0.55 and lu(a["color"]) < 92 and (not ve(b) or lu(b["color"]) < 125) and lu(w["color_liso"]) > 1.35 * lu(a["color"]):
+            z = [int(v) for v in a["color"]]; t.log(f"{w['nombre']} {w['color_liso']}: contra su rodapié blanco es oscura ({a['fotos']} fotos, ± {a['dispersion']}) y otras paredes son claras: pared de otro color, {z}"); w["color_liso"] = z; S.append(w["nombre"])
+    return S
+
+
 def no_tan_clara(t, esc, cams, medidas=None):
     """(30 dic) un dormitorio verde azulado salía BLANCO: su rodapié, medio tapado por la moqueta, parecía igual de claro que la pared. Mirado pared a pared y por tramos, tres daban el mismo verde azulado contra lo blanco que tienen al lado (el rodapié o el radiador).
     En 60 casas, las claras dan de 180 para arriba y solo tres dan menos de 165, y las tres son oscuras de verdad → cuántas paredes cambia"""

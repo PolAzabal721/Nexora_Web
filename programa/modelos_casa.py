@@ -492,6 +492,21 @@ def silla_madera(o, ex, ey, z0, z1):
     return P
 
 
+def respaldo_de_malla(o, nm, w, hs, z1, NE, CR, BA):
+    """(30 dic) el respaldo de malla tensada: un marco fino que se curva, la malla (se ve a través), su soporte y los brazos en arco"""
+    al = z1 - hs; c = [v / 255 for v in o["color"][:3]]; MA = mat(nm + "_malla", o["color"], rough=0.8, alpha=0.80); P = []; z0r, z1r = hs + 0.09, z1; ny = lambda v: w * 0.92 + 0.02 + 0.10 * v ** 1.6 - 0.030 * math.sin(math.pi * min(1, v * 1.6)); wx = lambda v: w * (0.80 + 0.20 * math.sin(math.pi * (0.15 + 0.70 * v)))
+    def cara(u, v): return Vector((u * wx(v), ny(v) + 0.045 * (1 - u * u) - 0.02, z0r + (z1r - z0r) * v))
+    n, m = 14, 16; vs = [tuple(cara(-1 + 2 * i / n, j / m)) for j in range(m + 1) for i in range(n + 1)]; fs = [(j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i) for j in range(m) for i in range(n)]; P.append(malla(nm + "_tejido", vs, fs, [MA], suave=True))
+    bo = [cara(-1, j / m) for j in range(m + 1)] + [cara(-1 + 2 * i / n, 1) for i in range(1, n)] + [cara(1, 1 - j / m) for j in range(m + 1)] + [cara(1 - 2 * i / n, 0) for i in range(1, n)]
+    P += [cil(nm + "_marco", tuple(a), tuple(b), 0.0105, NE, seg=12) for a, b in zip(bo, bo[1:] + bo[:1])]
+    P += [cil(nm + "_soporte", (0, w * 0.4, hs - 0.06), (0, w + 0.06, hs + 0.02), 0.020, BA), cil(nm + "_soporte", (0, w + 0.06, hs + 0.02), (0, ny(0.35) + 0.045, z0r + 0.35 * (z1r - z0r)), 0.018, BA)]
+    if not o.get("sin_brazos", True):
+        for s in (-1, 1):
+            x = s * (w + 0.040); A = [(x, w * 0.75 - 1.05 * w * k / 12, hs + 0.215 - 0.24 * math.sin(math.pi / 2 * k / 12) ** 3) for k in range(13)] + [(s * w * 0.55, -w * 0.18, hs - 0.055)]; P += [cil(nm + "_arco", a, b, 0.0115, CR, seg=14) for a, b in zip(A, A[1:])]
+            P += [cil(nm + "_arco", (x, w * 0.75, hs + 0.215), (s * wx(0.3), ny(0.3), z0r + 0.3 * (z1r - z0r)), 0.0115, CR, seg=14), blando_pro(nm + "_codo", x - 0.036, x + 0.036, -w * 0.55, w * 0.62, hs + 0.222, hs + 0.250, NE, 0.012, 0.0)]
+    return P
+
+
 def silla_oficina(o, ex, ey, z0, z1):
     """giratoria de cinco ruedas; (24 dic) con brazos si los lleva, con reposacabezas si es alta, de piel o de tela, y la base negra o de aluminio según se vea"""
     nm = f"obj{o['id']}"; T_ = piel(nm + "_piel", o["color"], brillo=o.get("brillo", 0.4)) if o.get("material") == "piel" else mat(nm + "_tela", o["color"], rough=0.95, sheen=0.4, pbr="tela_cojin", pbr_color=True, pbr_tile=0.2, pbr_normal=0.7); cp = o.get("color_patas") or (30, 30, 32)
@@ -504,6 +519,7 @@ def silla_oficina(o, ex, ey, z0, z1):
         for s in (-1, 1):
             dx, dy = -math.sin(a) * 0.014 * s, math.cos(a) * 0.014 * s; P.append(cil(nm + "_rueda", (x + dx * 0.35, y + dy * 0.35, z0 + 0.028), (x + dx, y + dy, z0 + 0.028), 0.028, NE, seg=20))
     P.append(blando_pro(nm + "_asiento", -w, w, -w, w * 0.92, hs - 0.05, hs + 0.045, T_, 0.05, 0.004, 0.08)); P.append(caja(nm + "_bajo", -w * 0.6, w * 0.6, -w * 0.6, w * 0.6, hs - 0.075, hs - 0.045, NE, bev=0.01))
+    if o.get("respaldo_red"): return P + respaldo_de_malla(o, nm, w, hs, z1, NE, CR if BA is not NE else NE, BA)
     alto = z1 - hs; cab = z1 - z0 > 1.16; hr = alto * (0.40 if not cab else 0.34); r = blando_pro(nm + "_resp", -w * 0.92, w * 0.92, -0.035, 0.035, -hr, hr, T_, 0.05, 0.004, 0.08); r.location = (0, w + 0.03, hs + 0.07 + hr); r.rotation_euler = (math.radians(-9), 0, 0); P.append(r)
     if cab: q = blando_pro(nm + "_cabeza", -w * 0.70, w * 0.70, -0.04, 0.04, -alto * 0.10, alto * 0.10, T_, 0.05, 0.004, 0.05); q.location = (0, w + 0.03 + 0.16 * alto, z1 - alto * 0.10); q.rotation_euler = (math.radians(-9), 0, 0); P += [q, cil(nm + "_soporte", (0, w + 0.05 + 0.08 * alto, hs + 0.07 + 1.5 * hr), (0, w + 0.05 + 0.15 * alto, z1 - alto * 0.12), 0.016, NE)]
     P += [cil(nm + "_soporte", (0, w * 0.5, hs - 0.06), (0, w + 0.05, hs - 0.02), 0.018, NE), cil(nm + "_soporte", (0, w + 0.05, hs - 0.03), (0, w + 0.075, hs + alto * 0.5), 0.018, NE)]

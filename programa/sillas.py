@@ -59,6 +59,28 @@ def alta_de_madera(t, g, cams, X, notas=None):
     t.log(f"sillas altas de madera ({d['madera']:.2f}), respaldo de {r}" + (", con cojín atado" if c else "")); return r
 
 
+RESPALDO_OFICINA = {"malla": ["an office chair with a black mesh back", "an ergonomic chair with a see-through net backrest"], "acolchada": ["an office chair with a padded fabric back", "a leather executive office chair", "a gaming chair"], "otra": ["a wooden chair", "a plastic chair"]}
+
+
+def de_malla(t, objs, cams, X, notas=None):
+    """(30 dic) la de oficina con el respaldo de malla salía gris y acolchada: por la malla se ve lo de detrás y ese era su color. En siete, las dos de malla dan 0,71 y 0,78; las otras, 0,31 o menos → cuántas"""
+    n = 0
+    for o in objs:
+        if o["tipo"] != "silla" or o.get("estilo") != "oficina" or "respaldo_red" in o: continue
+        if notas is None:
+            import plantas, verificador
+            F = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=4)]
+            if not F: continue
+            p = plantas._notas(verificador._siglip(), F, RESPALDO_OFICINA)["malla"]
+        else: p = notas(o)
+        o["respaldo_red"] = bool(p > 0.55)
+        if o["respaldo_red"]:
+            n += 1
+            if max(o["color"]) < 140 and max(o["color"]) - min(o["color"]) < 45: o["color"] = [34, 34, 36]
+            t.log(f"{o.get('nombre')}: respaldo de malla ({p:.2f}), color {o['color']}")
+    return n
+
+
 def grupos(objs):
     """las sillas de cada mesa: [[silla…]…]; las sueltas, cada una en su grupo"""
     S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6 or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
@@ -91,7 +113,8 @@ def mirar(t, S, cams, X, vistas=4):
         if I_: out[o["id"]] = (plantas._notas(M, I_, QUE), plantas._notas(M, I_, ACOLCHADA), len(I_)); d = out[o["id"]][0]
         if max(d, key=d.get) == "oficina":
             r = plantas._notas(M, I_, RUEDAS)["ruedas"]; t.log(f"{o.get('nombre')}: ¿con ruedas? {r:.2f}")
-            if r < 0.5: d["oficina"] *= 0.1 if r < 0.25 else 0.4; s_ = sum(d.values()); d.update({k: v / s_ for k, v in d.items()})
+            if r < 0.5 and not (CFG.get("oficina_alta", True) and v["caja"]["z1"] > 1.10 and d["oficina"] > 0.60):      # (30 dic) una de despacho de 1,16 m, con los pies detrás de la mesa, pasaba a silla de comedor; de esa altura casi no hay otras
+                d["oficina"] *= 0.1 if r < 0.25 else 0.4; s_ = sum(d.values()); d.update({k: v / s_ for k, v in d.items()})
     return out
 
 
