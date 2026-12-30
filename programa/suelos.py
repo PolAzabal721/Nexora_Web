@@ -353,3 +353,14 @@ def _como_es(im, li, m, f, px, an, al, a, sg, c, ruido, k):
     g_ = float(a) if a <= 45 else float(a - 90)
     if a > 45: an, al = al, an
     return dict(ancho=round(float(an), 3), alto=round(float(al), 3), giro=0.0 if abs(g_) < 2.5 else -g_, junta=[int(v) for v in ju], color=[int(v) for v in co], claridad=round(c, 3), sobre_ruido=round(c / max(1e-6, ruido), 1), ventanas=k, signo=sg, grueso=round(gr, 4), varia=round(va, 3))
+
+
+def misma_pieza(a, b):
+    """(30 dic) media cocina salía con el suelo de madera: a contraluz, las baldosas de 29 cm puestas en diagonal se leyeron como «tablas de 29 cm» en la misma diagonal. Si las tablas de una zona miden y van giradas como las baldosas de la otra, es el mismo suelo → el de las baldosas, o None"""
+    for p, q in ((a, b), (b, a)):
+        d, l = p.get("baldosa"), (q.get("tablas") or {}).get("ancho")
+        if not d or not l or q.get("baldosa"): continue
+        if min(abs(l - d["an"]), abs(l - d["al"])) > 0.08 * l: continue
+        g_ = abs((float(d.get("giro") or p.get("giro") or 0) - float(q.get("giro") or 0) + 45) % 90 - 45)
+        if g_ < 4: return p
+    return None

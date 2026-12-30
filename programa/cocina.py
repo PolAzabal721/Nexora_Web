@@ -582,7 +582,8 @@ def encimeras(t, esc, cams, cajas=None):
                 v_ = [cocinero(q[3]) for q in T_ if not any(q[3] is n_ for n_ in nuevos)]; es_coc = bool(v_) and float(np.mean(v_)) > 0.6; t.log(f"{w['nombre']}: ¿{', '.join(str(q[3].get('nombre')) for q in T_)} de cocina? {float(np.mean(v_)) if v_ else 0:.2f}")
                 if SIN_AP and not (colg and es_coc and float(np.mean(v_)) > 0.7): es_coc = False
                 if not es_coc: continue
-            if sum(q[1] - q[0] for q in T_) < (0.5 if es_coc else 0.8): continue
+            pila = CFG.get("pila_sola", True) and any(o["tipo"] == "electrodomestico" and o.get("estilo") in ("horno", "cocina", "lavavajillas", "nevera") for o in objs) and not any(o["tipo"] in ("inodoro", "banera") for o in objs) and any(o["tipo"] == "lavabo" and abs((np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a) @ nor) < 0.7 and T_[0][0] < (np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a) @ eu < T_[-1][1] for o in objs)      # (30 dic) el fregadero en su propio mueble de 79 cm: salía un lavabo de porcelana encima de un armario
+            if sum(q[1] - q[0] for q in T_) < (0.5 if es_coc or pila else 0.8): continue
             hs = [q[3]["caja"]["z1"] for q in T_ if q[3]["tipo"] != "electrodomestico"] or [0.92]; zt = float(np.clip(np.median(hs), 0.84, 0.97)); u0, u1 = T_[0][0], max(q[1] for q in T_); fr_ = frente_real(a, eu, nor, u0, u1); pr = float(np.clip(fr_ + 0.02 if fr_ else np.median([q[2] for q in T_]), 0.52, 0.80))   # (24 dic) la encimera sobresale 2 cm de las puertas
             esq = {q_[0] for q_ in fin[2:]}; u0 = fin[0] if u0 < (fin[0] + 0.05 if fin[0] else (0.65 if 0 in esq else 0.35)) else u0; u1 = fin[1] if L - u1 < (L - fin[1] + 0.05 if fin[1] < L else (0.65 if 1 in esq else 0.35)) else u1
             for o in objs:                                                    # (24 dic) contra una columna (nevera, horno en alto) la encimera acaba justo en su costado

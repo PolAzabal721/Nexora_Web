@@ -595,6 +595,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Brillos** (47334963): un reflejo solo SUMA luz. Pared negra satinada que salía gris y con nubes (`pared_blanco.oscura_con_brillo`): contra el blanco de al lado cambia de foto en foto, ± 0,7-0,9, y vale lo más oscuro. Mesa oscura barnizada (`tapas.sin_reflejo`): madera en unas fotos y gris azulado en otras. Descartado: decidirlo por lo luminosas que son las fotos (oscurecía una mesilla y un escritorio blancos).
 - **Pared de pizarra** con tizas (`comprobar.es_pizarra`): salía blanca; ahora va con su foto.
 - Para la lista: en 47334963 la tele va colgada de la pared y se dibuja sobre el mueble; el sofá en L sale como dos.
+- **Mesa de alas** (41159856): un camino de tela encima pasaba por mantel (`mesas.solo_un_tapete`), y las alas plegadas se dibujan colgando (`mesas.ALAS`, `mesa_con_patas`). Comprobado en la casa entera.
+- **Escrito y SIN ver dibujado** (se verá en la ronda 15): suelo de baldosa leído como tablas (`suelos.misma_pieza`, 47430402), fregadero en su propio mueble de menos de 80 cm (`cocina`, `pila_sola`, 47430402) y baldosa «con dibujo» de trozos que no se parecen (acuerdo < 0,30, 47332698).
+- **La nota de una sola casa baila** unos 10 puntos: 47333973 pasa de 89,5 a 78,9 sin haber tocado el reconocimiento. Con la misma nube, el detector da 309 recuadros en vez de 316 según el ordenador, y un mueble de pared sale en una caja o en varias. Solo valen las medias.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

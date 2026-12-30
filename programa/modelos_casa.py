@@ -643,6 +643,10 @@ def mesa_con_patas(o, ex, ey, z0, z1):
             if todo: P.append(caja(nm + "_travesano", -x, x, -l_ * 0.8, l_ * 0.8, zv, zv + 1.7 * l_, MA, bev=0.003))      # (30 dic) en H: uno a cada lado y otro que los une
         for z in o.get("baldas") or []:
             if 0.05 < z < zt - 0.06: P.append(caja(nm + "_balda", -x - 0.2 * l_, x + 0.2 * l_, -y - 0.2 * l_, y + 0.2 * l_, z - 0.018, z, MA if not claro or q == "madera" else TA, bev=0.002))
+    if o.get("alas"):                                                         # (30 dic) alas plegadas: cuelgan de los lados largos, con las esquinas de abajo redondas
+        ha = float(min(0.56 * zt, 0.42)); xa = W - 0.004; r = min(0.24, 0.8 * ha, 0.6 * xa); K = [(-xa, zt + 0.004), (xa, zt + 0.004)] + [(xa - r + r * math.cos(t), z1 - ha + r - r * math.sin(t)) for t in np.linspace(0, math.pi / 2, 10)] + [(-xa + r - r * math.sin(t), z1 - ha + r - r * math.cos(t)) for t in np.linspace(0, math.pi / 2, 10)]; n_ = len(K)
+        for sy in (-1, 1):
+            ya, yb = sorted((sy * (F + 0.002), sy * (F + 0.021))); vs = [(x, z - zt, -ya) for x, z in K] + [(x, z - zt, -yb) for x, z in K]; fs = [tuple(range(n_)), tuple(range(2 * n_ - 1, n_ - 1, -1))] + [(k, k + n_, (k + 1) % n_ + n_, (k + 1) % n_) for k in range(n_)]; ob = malla(nm + "_ala", vs, fs, [TA]); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free(); q_ = ob.modifiers.new("b", "BEVEL"); q_.width = 0.003; q_.segments = 3; q_.limit_method = "ANGLE"; ob.matrix_world = Matrix.Translation((0, 0, zt)) @ Matrix.Rotation(math.pi / 2, 4, "X"); P.append(ob)      # (tumbada, para que la veta vaya a lo largo, como la del tablero)
     if giro:
         bpy.context.view_layer.update(); R = Matrix.Rotation(math.pi / 2, 4, "Z")
         for p in P: p.matrix_world = R @ p.matrix_world

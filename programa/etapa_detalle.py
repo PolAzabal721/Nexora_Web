@@ -966,6 +966,7 @@ def suelo(t, esc, cams):
             import baldosas
             i2, c2 = g.textura_nitida(cams, np.array([B["x0"], B["y0"], 0.0]), ex, ey, W, D, normal=up, px_m=360, max_cams=14, tapan=ES_); v2 = g.ULTIMA_MASCARA.copy(); h2 = v2.shape[0]
             pz = baldosas.pieza(i2, v2, 360)
+            if pz and pz.get("acuerdo", 1.0) < 0.30: t.log(f"suelo: algo se repite, pero sus {pz.get('piezas')} trozos no se parecen entre sí ({pz['acuerdo']}): no es baldosa con dibujo"); pz = None      # (30 dic) un parquet de cuadros viejo salía a rayas rojas; en las paredes ya se pedía
             if pz:                                                            # lo que lleva el mismo dibujo no es una alfombra
                 for q in list(alf):
                     rr = slice(max(0, int(h2 - q["y1"] * 360)), max(0, int(h2 - q["y0"] * 360))), slice(max(0, int(q["x0"] * 360)), int(q["x1"] * 360)); z_ = baldosas.pieza(i2[rr], v2[rr], 360) if v2[rr].size else None
@@ -1111,6 +1112,11 @@ def suelos_por_zonas(t, esc, cams):
             if m_.sum() > 0.15 * px * px: S_["color"] = color_medio(im[m_]); S_["_n"] = int(m_.sum() / (0.35 * px) ** 2); S_.pop("_toda", None)
         suelo_de_verdad(t, esc, cams, zona=(z, True), S=S2, suf="2"); suelo_de_verdad(t, esc, cams, zona=(z, False))
     mirar(z)
+    ig_ = su.misma_pieza(esc["suelo"], S2) if CFG.get("misma_pieza", True) else None
+    if ig_:
+        t.log("  las tablas de uno miden y van giradas como las baldosas del otro: es el mismo suelo de baldosa")
+        if ig_ is S2: S2 = dict(S2); esc["suelo"].clear(); esc["suelo"].update(S2)
+        return
     c1, c2 = np.array(esc["suelo"]["color"], float), np.array(S2["color"], float)
     if esc["suelo"]["tipo"] == S2["tipo"] and CFG.get("gris_y_madera", True) and dos_de_verdad(c1, c2, r["acierto"], r["trozos"]):
         t.log(f"  uno es gris y el otro de madera ({c1.astype(int).tolist()} y {c2.astype(int).tolist()}): son dos suelos"); Z_ = np.load(t.ruta("nube.npz"))

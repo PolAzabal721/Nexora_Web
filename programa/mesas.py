@@ -102,7 +102,11 @@ def poner(t, objs, cams, X, IX=None, vistas=4):
         else:
             if o.get("estilo") in ("cristal", "redonda"): o.pop("estilo"); o.pop("redonda", None)
             if q in ("redonda", "ovalada") and o.get("estilo") != "escritorio": o["estilo"] = "redonda"
+            if m == "mantel" and tb[m] > 0.5 and CFG.get("mantel_cuelga", True) and solo_un_tapete(plantas._notas(M, I_, CAE)): t.log(f"{o.get('nombre', o['tipo'])}: lleva un tapete encima, no un mantel que cuelgue"); m = "madera"
             if m in ("piedra", "mantel") and tb[m] > 0.5: o["tablero_que"] = m
+            if m == "madera" and o.get("estilo") is None and o["caja"]["z1"] > 0.6 and min(o["caja"]["sx"], o["caja"]["sy"]) < 1.0 and CFG.get("alas", True):
+                al_ = plantas._notas(M, I_, ALAS)["alas"]
+                if al_ > 0.85: o["alas"] = True; t.log(f"{o.get('nombre', o['tipo'])}: con las alas plegadas a los lados ({al_:.2f})")
             elif m == "blanco" and not (o.get("desde_fotos") or o.get("sin_puntos")) and tb[m] > 0.36 and tb[m] > 1.3 * tb["madera"] and CFG.get("mesa_blanca", True):
                 o["tablero_que"] = "blanco"; pa = plantas._notas(M, I_, PATAS_BLANCA); k_ = max(pa, key=pa.get); o["_patas_blanca"] = k_ if pa[k_] > 0.45 else None
         t.log(f"{o.get('nombre', o['tipo'])}: {q} ({f2[q]:.2f}), tablero {m} ({tb[m]:.2f}); antes {antes}")
@@ -113,6 +117,18 @@ def blanquear(c, claro=86.0, q=0.35):
     from colores_vistos import lab
     from luz import a_rgb
     L, a, b = [float(v) for v in lab(np.array(c, float))]; return [int(v) for v in np.clip(a_rgb(max(L, claro), q * a, q * b), 0, 244)]
+
+
+ALAS = {"alas": ["a wooden drop-leaf table with its leaves folded down hanging at the sides", "a gateleg table with folded leaves hanging down"], "fija": ["a wooden dining table with four legs", "a coffee table", "a writing desk with drawers", "a side table", "a table covered with a tablecloth"]}      # (30 dic) en 48 mesas, la que las tiene da 0,91 y las demás, 0,78 como mucho
+
+
+CAE = {"cuelga": ["a table covered with a tablecloth hanging down over the sides", "a table fully covered by a large cloth that drapes over the edges"], "encima": ["a bare wooden table with a small runner or placemat on top", "a wooden drop-leaf table with a cloth on top", "a table with a runner in the middle showing its wooden top"],
+       "desnuda": ["a bare table without any cloth", "a wooden table"]}
+
+
+def solo_un_tapete(n):
+    """(30 dic) una mesa de alas de madera, con un camino navideño encima, salía con un mantel marrón hasta media pata. En siete mesas: las de mantel dan 0,44-0,60 en «cuelga»; la del camino y la del tapete de ganchillo, 0,14 y 0,17"""
+    return n["encima"] > 0.5 and n["encima"] > 2.5 * n["cuelga"]
 
 
 def rematar(t, objs):

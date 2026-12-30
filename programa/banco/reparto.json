@@ -3070,6 +3070,49 @@
         "47430236"
       ],
       "resultado": "1,00 la suya; ninguna otra pared pasa de 0,15"
+    },
+    "mantel_cuelga": {
+      "hecha_con": [
+        "41159856"
+      ],
+      "comprobada_en": [
+        "47430800",
+        "42898212",
+        "41392198",
+        "44358112",
+        "48018188"
+      ],
+      "resultado": "cuelga 0,14 el suyo; 47430800 (tapete de ganchillo) 0,17; los manteles de verdad, 0,44-0,60"
+    },
+    "alas": {
+      "hecha_con": [
+        "41159856"
+      ],
+      "comprobada_en": [
+        "47334963",
+        "45662884",
+        "48017950",
+        "44796744",
+        "44358112",
+        "41392198",
+        "42898212",
+        "47670150"
+      ],
+      "resultado": "0,91 la suya; en otras 47 mesas, 0,78 como mucho"
+    },
+    "misma_pieza": {
+      "hecha_con": [
+        "47430402"
+      ],
+      "comprobada_en": [],
+      "resultado": "tablas de 29 cm a 45° que eran las baldosas de 29,6 a 44°; por ver en la ronda 15"
+    },
+    "pila_sola": {
+      "hecha_con": [
+        "47430402"
+      ],
+      "comprobada_en": [],
+      "resultado": "mueble de fregadero de 79 cm sin encimera; por ver en la ronda 15"
     }
   },
   "examen_quitadas": {
