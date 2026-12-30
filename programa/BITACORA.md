@@ -677,6 +677,16 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Chimenea:** el detector de paredes busca nueve cosas a la vez y no la daba. `chimeneas.hundido` mira en qué paredes se hunde el muro y `chimeneas.preguntar` pregunta ahí solo por ella (0,30), con la boca y la viga de los puntos para confirmarla.
 - Comprobado con la escena de la ronda 16: 17 vigas y la chimenea en pared_n. Falta verlo en una ronda entera: 44796291 va en la 17.
 
+### 30 dic 23:32 UTC — La cocina de la izquierda de la nevera (Pol)
+
+- **Lo que vio Pol:** al lado de la nevera los muebles no salían iguales, les faltaba el marco. En la 47334597 había además media fila cortada y casi todos los muebles altos sin hacer.
+- `filas.py`: sigue el frente de los muebles por la pared con la nube y hace la fila entera. Abajo, de 0,94 a 2,06 m; arriba, de 0,77 a 2,13 m. Salen las seis puertas con sus seis cajones y las seis de arriba. Duda: en la 42444474 la fila de arriba cruza la campana.
+- `filetes.py`: el marco oscuro de las puertas, medido en la foto de cada hoja. Solo en los muebles donde se ve; ninguno inventado en las demás casas guardadas. Las puertas con el mismo marco llevan la misma madera.
+- Un pomo del que no se ve el sitio se dibujaba como una barra larga: ahora es un pomo.
+- `cocina.encimeras_de_madera`: cada encimera mirada sola. La de la nevera es de madera clara (0,65) y salía gris por juntarla con la de enfrente. También acierta en la 47333040 (0,54), que salía gris. Unas tablas de cortar (47670150, 0,47) quedan fuera.
+- Un mueble sin la foto de su frente tumbaba el paso de las chapas de toda la casa: ahora se salta solo ese.
+- **Comprobado:** filas y marco se ejecutan en la cadena entera (47334597, corrida aquí). La encimera, la madera igual y no poner el marco enfrente se han probado sobre esa escena ya acabada, no en una ronda. Entran en la 17.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

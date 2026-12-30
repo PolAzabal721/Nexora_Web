@@ -295,6 +295,21 @@ TONO_TAPA = {"negra": ["a shiny black granite kitchen worktop", "a polished blac
              "madera": ["a wooden kitchen worktop", "a butcher block countertop"], "color": ["a green kitchen worktop", "a blue kitchen worktop"]}
 
 
+def las_de_madera(N, M):
+    """(31 dic) N: [(de qué es, tono)] de cada encimera mirada sola; M: su color medido → cuáles son de madera. La cocina puede tener dos distintas: la mirada de conjunto las hacía grises a todas. Vista en 11 cocinas: las dos de madera dan 0,54 y 0,65 (tono 0,43 y 0,40); unas tablas de cortar sobre piedra, 0,47. Las demás del mismo tinte que una de madera también lo son (un mismo tablero que da la vuelta)"""
+    ti = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c))); K = [i for i, (q, s) in enumerate(N) if q and s and M[i] and q["madera"] >= 0.5 and s["madera"] >= 0.38 and M[i][0] >= M[i][1] >= M[i][2] and M[i][0] - M[i][2] > 0.15 * M[i][0]]
+    return K + [i for i, (q, s) in enumerate(N) if i not in K and q and s and M[i] and q["madera"] >= 0.1 and s["madera"] >= 0.2 and any(np.abs(ti(M[i]) - ti(M[k])).max() < 0.05 for k in K)]
+
+
+def encimeras_de_madera(t, esc, cams, X):
+    """al final, cuando ya se han decidido las demás cosas de la encimera"""
+    E = esc.get("encimeras") or []; W = {w["nombre"]: w for w in esc["paredes"]}
+    if not E or any(e.get("negra") or e.get("que") == "madera" for e in E): return 0
+    N = [(de_que_es_la_encimera([e], esc["paredes"], cams, X), tono_de_tapa(cams, X, [caja_de_encimera(e, W[e["pared"]])])) if e.get("medido") else (None, None) for e in E]; K = las_de_madera(N, [e.get("medido") for e in E])
+    for i in K: E[i].update(que="madera", color=list(E[i]["medido"])); E[i].pop("material", None); t.log(f"  encimera de {E[i]['pared']}: mirada sola es de madera ({N[i][0]['madera']:.2f}, tono {N[i][1]['madera']:.2f}), color {E[i]['color']}")
+    return len(K)
+
+
 def un_hueco(t, E, W, objs):
     """(30 dic) el fregadero del rincón contaba para las dos encimeras: cada una le abría su hueco y el seno solo caía en uno. Se queda la que lo tiene de verdad, y la otra acaba donde empieza ella → cuántas se han recortado"""
     n = 0
@@ -783,6 +798,7 @@ def encimeras(t, esc, cams, cajas=None):
                 if p_: [e.update(material=dict(p_[1], id=p_[0])) for e in E_]; t.log(f"  encimera de {p_[0]} ({dict(c_).get(p_[0], 0):.2f}; grano {gr:.1f}), color {col}")
             except Exception as e__: t.log(f"  encimera: {e__}")
         MED_ = [list(e["color"]) for e in E_]
+        for e in E_: e["medido"] = list(e["color"])
         for e in E_: e["color"] = list(col)
     if E_ and X_ is not None and CFG.get("placa_en_fotos", True):
         try: buscar_placa(t, esc, cams, X_, objs)

@@ -420,6 +420,9 @@ def frentes_pro(o, ex, ey, z0, z1):
             for h_, q in enumerate(((X0, X1, Z0, za_), (X0, X1, zb_, Z1), (X0, xa, za_, zb_), (xb, X1, za_, zb_))): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FH if h_ < 2 else FM, bev=0.002))
             for q in ((xa, xb, za_, za_ + mo), (xa, xb, zb_ - mo, zb_), (xa, xa + mo, za_ + mo, zb_ - mo), (xb - mo, xb, za_ + mo, zb_ - mo)): P.append(caja(f"{nm}_moldura{k}", q[0], q[1], fc + 0.003, fc + 0.011, q[2], q[3], FM, bev=0.003))
             uu = lambda x: (p["u0"] + (p["u1"] - p["u0"]) * (x - x0) / (x1 - x0)); vv = lambda z: (z - z0) / H_; yv = min(fc + 0.010, sy_ - 0.0022); P.append(malla(f"{nm}_vitrina{k}", [(xa, yv, za_), (xb, yv, za_), (xb, yv, zb_), (xa, yv, zb_)], [(0, 1, 2, 3)], [mat("espejo", (235, 238, 238), metal=1.0, rough=0.02) if p.get("espejo_dentro") else mat(f"{nm}_tras_cristal", c, img=foto, uv=True, rough=0.06, coat=1.0)], uvs=[(uu(xa), vv(za_)), (uu(xb), vv(za_)), (uu(xb), vv(zb_)), (uu(xa), vv(zb_))]))
+        elif p.get("filete") and min(x1 - x0, a1 - a0) > 0.16:                  # (30 dic) hoja lisa con su filete oscuro en relieve (filetes.py)
+            fi = p["filete"]; X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j; s_ = min(X1 - X0, Z1 - Z0); g1 = fi["margen"] * s_; g2 = g1 + float(np.clip(fi["ancho"] * s_, 0.010, 0.026)); MF = mat(nm + "_filete", tuple(fi["color"]), rough=0.45, coat=0.15); P.append(caja(f"{nm}_frente{k}", X0, X1, fc, yd - 0.001, Z0, Z1, FM, bev=0.0015))
+            for q in ((X0 + g1, X1 - g1, Z0 + g1, Z0 + g2), (X0 + g1, X1 - g1, Z1 - g2, Z1 - g1), (X0 + g1, X0 + g2, Z0 + g2, Z1 - g2), (X1 - g2, X1 - g1, Z0 + g2, Z1 - g2)): P.append(caja(f"{nm}_filete{k}", q[0], q[1], fc - 0.004, fc + 0.001, q[2], q[3], MF, bev=0.002))
         elif p.get("cuarteron") and min(x1 - x0, a1 - a0) > 0.16:               # bastidor de cuatro listones, moldura y tablero hundido
             mg = min(0.09, max(0.035, p["cuarteron"] * min(x1 - x0, a1 - a0))); X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j
             for h_, q in enumerate(((X0 + mg, X1 - mg, Z0, Z0 + mg), (X0 + mg, X1 - mg, Z1 - mg, Z1), (X0, X0 + mg, Z0, Z1), (X1 - mg, X1, Z0, Z1))): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FH if h_ < 2 else FM, bev=0.002))
@@ -438,6 +441,10 @@ def frentes_pro(o, ex, ey, z0, z1):
                         xp, zp = x0 + an * min(0.95, max(0.05, tu)), a0 + al * tv; P += [cil(nm + "_pomo", (xp, fc, zp), (xp, fc - 0.018, zp), 0.006, MET), cil(nm + "_pomo", (xp, fc - 0.016, zp), (xp, fc - 0.032, zp), 0.010, MET, r1=0.016)]; continue
                     lg = min(lg, (an if hor else al) - 0.05); P += tirador(nm, min(max(x0 + an * tu, x0 + 0.03 + lg / 2 * hor), x1 - 0.03 - lg / 2 * hor), -F, min(max(a0 + al * tv, a0 + 0.03 + lg / 2 * (not hor)), a1 - 0.03 - lg / 2 * (not hor)), lg, hor, MET)
                 continue
+            if o.get("tirador") == "pomo":                                    # (30 dic) sin verse dónde va, sigue siendo un pomo y no una barra
+                iz = p.get("bisagra", "i" if k % 2 == 0 else "d") == "i"; xp = (x0 + x1) / 2 if p["tipo"] == "cajon" else (x1 - 0.035 if iz else x0 + 0.035)
+                zp = (a0 + a1) / 2 if p["tipo"] == "cajon" else a0 + 0.07 if colgado else (a1 - 0.07 if a1 < 1.15 else min(a1 - 0.1, max(a0 + 0.1, 1.05)))
+                P += [cil(nm + "_pomo", (xp, fc, zp), (xp, fc - 0.018, zp), 0.006, MET), cil(nm + "_pomo", (xp, fc - 0.016, zp), (xp, fc - 0.032, zp), 0.010, MET, r1=0.016)]; continue
             if p["tipo"] == "cajon": P += tirador(nm, (x0 + x1) / 2, -F, a1 - min(0.05, al * 0.35) if al > 0.16 else (a0 + a1) / 2, min(0.16, an * 0.5), True, MET)
             else:
                 izq = p.get("bisagra", "i" if k % 2 == 0 else "d") == "i"; x = (x1 - 0.035) if izq else (x0 + 0.035)

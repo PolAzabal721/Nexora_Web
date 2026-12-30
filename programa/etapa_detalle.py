@@ -1309,6 +1309,7 @@ def chapas(t, esc):
     for o in esc["objetos"]:
         fr = (o.get("texturas") or {}).get(o.get("frente")); P = [p for p in o.get("paneles") or [] if p.get("madera") and p["tipo"] != "hueco"]
         if not fr or not P or not (o.get("madera") or o.get("con_marco")): continue
+        if not os.path.exists(t.ruta("texturas", fr)): t.log(f"  {o.get('nombre')}: sin la foto de su frente, va sin chapa propia"); continue      # (31 dic) uno sin foto tumbaba el paso de toda la casa
         im = np.asarray(Image.open(t.ruta("texturas", fr)).convert("RGB")); h, w = im.shape[:2]; li = np.zeros((h, w), bool); W_ = w / 400
         for p in P:                                                           # dentro de cada hoja, sin los bordes ni los tiradores
             x0, x1, y0, y1 = int(p["u0"] * w) + 10, int(p["u1"] * w) - 10, int((1 - p["v1"]) * h) + 10, int((1 - p["v0"]) * h) - 10
@@ -2212,6 +2213,11 @@ def ejecutar(t, esc, cams, crudo):
                 if CFG.get("lavadora_carga", True): segunda_opinion.carga(t, objs, cams, X)
             except Exception as e_: t.log(f"segunda opinión de los aparatos: {type(e_).__name__} {e_}")
         FOTOFR = {id(o): dict(o["caja"]) for o in objs}                       # la foto del frente se saca donde se midió el mueble, no donde queda alineado
+        if CFG.get("filas_de_cocina", True):                                  # (30 dic, Pol) la fila entera de muebles, no los trozos que dio el detector
+            try:
+                import filas
+                filas.completar(t, esc["objetos"], esc["paredes"], np.load(t.ruta("nube.npz"))["xyz"].astype(float))
+            except Exception as e_: t.log(f"filas de la cocina: {type(e_).__name__} {e_}")
         try: cocina.encimeras(t, esc, cams, cajas_en_frente)
         except Exception as e_:
             import traceback; t.log("encimeras: " + traceback.format_exc())
@@ -3393,6 +3399,16 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"pared por el techo: {type(e_).__name__} {e_}")
     misma_pintura(esc["paredes"])
     X_f = np.load(t.ruta("nube.npz"))["xyz"].astype(float)                    # (30 dic) estos van al final: necesitan las encimeras, los frentes y las ventanas ya puestos (estaban al principio y en la ronda 16 no hacían nada)
+    if CFG.get("encimeras_de_madera", True):                                  # (31 dic) después de quitar los reflejos, que las volvía grises
+        try:
+            import cocina as co_
+            co_.encimeras_de_madera(t, esc, cams, X_f)
+        except Exception as e_: t.log(f"encimeras de madera: {type(e_).__name__} {e_}")
+    if CFG.get("filetes", True):
+        try:
+            import filetes
+            filetes.poner(t, esc["objetos"], lambda f: np.asarray(Image.open(t.ruta("texturas", f)).convert("RGB")) if os.path.exists(t.ruta("texturas", f)) else None)
+        except Exception as e_: t.log(f"filetes: {type(e_).__name__} {e_}")
     if CFG.get("silla_de_malla", True):
         try:
             import sillas
