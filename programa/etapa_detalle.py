@@ -2443,6 +2443,11 @@ def ejecutar(t, esc, cams, crudo):
             import colores_vistos
             colores_vistos.poner(t, objs, cams, X)
         except Exception as e_: t.log(f"color por su nombre: {e_}")
+    if CFG.get("respaldos", True) and sum(o["tipo"] == "silla" for o in objs) >= 3:      # (30 dic) metidas debajo de la mesa, su recorte es casi todo mesa y suelo
+        try:
+            import respaldos
+            respaldos.poner(t, objs, cams, X, cajas_en_foto)
+        except Exception as e_: t.log(f"respaldos: {type(e_).__name__} {e_}")
     if CFG.get("asiento_visto", True) and any(o["tipo"] == "silla" for o in objs):
         try:
             import asiento_visto

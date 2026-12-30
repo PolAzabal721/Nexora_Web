@@ -50,6 +50,14 @@ def medir(esc, cams, tope=110, claro=140, zona=None, fuera=()):
     return dict(color=[int(round(x)) for x in pb.srgb(np.minimum(np.exp(m), 0.86))], fotos=len({v[2] for v in V}), tramos=len(K), dispersion=round(float(np.median(np.abs(T - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)], con="la pared" if pared else "el rodapié blanco" if ro.get("color") else "la pared blanca")
 
 
+def sin_enfriar(era, sale, tramos):
+    """(30 dic) el travertino beige de un baño con el rodapié de lo mismo: comparado con lo «blanco», salía gris azulado. Un suelo cálido que se vuelve frío con menos de diez tramos vistos se queda con su tono y solo cambia de claridad → color"""
+    from colores_vistos import lab
+    a, b = lab(np.array(era, np.float32)), lab(np.array(sale, np.float32))
+    if not (a[2] > 6 and b[2] < 0 and tramos < 10): return [int(v) for v in sale]
+    k = np.array(era, float); return [int(v) for v in np.clip(k * (sum(sale) / max(1.0, k.sum())), 3, 245)]
+
+
 def cuanto_fiarse(d):
     """d: cuánto se apartan (en logaritmo) lo que había y lo medido. De cerca, a medias; si están muy lejos, el malo es el de antes: manda lo medido"""
     return 0.65 + 0.25 * float(np.clip((d - 0.25) / 0.40, 0, 1))
@@ -65,6 +73,10 @@ def aplicar(t, esc, cams):
     if len(M) == 2 and all(M) and antes and not Z[0].get("seguro") and min(r["fotos"] for r in M) >= 5 and min(r["tramos"] for r in M) >= 4 and S0.get("tipo") == Z[0].get("tipo") and bool(S0.get("baldosa")) == bool(Z[0].get("baldosa")):      # dos trozos del mismo suelo, uno al sol y otro bajo los focos de la cocina, parecían dos suelos
         d = float(np.abs(np.log(np.maximum(5, M[0]["color"])) - np.log(np.maximum(5, M[1]["color"]))).max())
         if d < 0.12: t.log(f"los dos suelos, comparados con su pared, son el mismo: {M[0]['color']} y {M[1]['color']}"); S0.pop("zonas"); Z = []; M = M[:1]
+    for S, r in zip([S0] + Z, M):
+        if r and CFG.get("suelo_sin_enfriar", True):
+            c_ = sin_enfriar(S["color"], r["color"], r["tramos"])
+            if c_ != [int(v) for v in r["color"]]: t.log(f"suelo {[int(v) for v in S['color']]}: comparado sale frío {r['color']} con solo {r['tramos']} tramos; se queda su tono: {c_}"); r["color"] = c_
     for i, (S, r) in enumerate(zip([S0] + Z, M)):
         if r is None or r["fotos"] < 12 or r["tramos"] < 5 or r["dispersion"] > (0.60 if r["con"] == "la pared" else 0.75): continue
         a, b = (np.log(np.maximum(1e-3, pb.lineal(x))) for x in (S["color"], r["color"])); f = cuanto_fiarse(float(np.abs(np.log(np.maximum(5, S["color"])) - np.log(np.maximum(5, r["color"]))).max())) if antes else 0.65; n = [int(round(v)) for v in pb.srgb(np.exp(a + f * (b - a)))]; k = np.array(n, float) / np.maximum(3, np.array(S["color"], float))

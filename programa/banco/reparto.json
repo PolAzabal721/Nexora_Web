@@ -458,7 +458,12 @@
           "47333973"
         ],
         "estado": "lanzada dos veces: 41392198, 42899550 y 47669907 hechas en la primera; lo demás, relanzado",
-        "fallos": []
+        "fallos": [
+          "sillas de piel negra dibujadas beige, falda de la mesa gris, cortinas de cuadros recogidas dibujadas lisas y rectas, peluche partido en dos (47204522)",
+          "suelo y ducha de travertino beige dibujados en gris o blanco, inodoro colgado dibujado de pie (43896558)",
+          "aparador con plafones dibujado liso, mueble de la tele gris en vez de roble, tapete de ganchillo que falta (47430578)",
+          "cómoda de roble dibujada crema, radiador de hierro dibujado de panel (47430271)"
+        ]
       }
     ]
   },
@@ -2816,6 +2821,29 @@
       ],
       "comprobada_en": [],
       "resultado": "estampada 0,89, con su pareja al otro lado del hueco. Por comprobar en la casa entera"
+    },
+    "respaldos": {
+      "hecha_con": [
+        "47204522"
+      ],
+      "comprobada_en": [
+        "41159381",
+        "47670295",
+        "48017950",
+        "48018188",
+        "42444474"
+      ],
+      "resultado": "negro en 24 de 25; bien en 41159381 y 47670295; sin tocar en 48017950 y 48018188; las de concha, fuera"
+    },
+    "suelo_sin_enfriar": {
+      "hecha_con": [
+        "43896558"
+      ],
+      "comprobada_en": [
+        "44796311",
+        "44796428"
+      ],
+      "resultado": "de 29 suelos corregidos, solo salta en el suyo"
     }
   },
   "examen_quitadas": {

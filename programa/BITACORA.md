@@ -565,6 +565,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Cortinas por delante del hueco** (`cortinas.en_su_pared`): parecían dos trozos de pared; al reconocerlas se tiraban. Ahora van en su sitio con su tela.
 - Con las dos cosas, el comedor 41392198 pasa de 45,8 a 50,4 de parecido en cuatro fotos (medido aquí, antes y ahora con las mismas texturas).
 - Falta: la galería de flores de encima de la ventana.
+- **Sillas forradas** (`respaldos.py`): el color sale del centro del respaldo en las fotos, votando todas las iguales. Ocho de piel negra salían beige.
+- **Suelo cálido** (`suelo_blanco.sin_enfriar`): con menos de diez tramos, la comparación con el rodapié cambia la claridad, no el tono.
+- **Ojo con el «parecido»:** pasar esas sillas de beige a negro no lo mueve (47,5 → 47,0). Casi no mira el color: falta una medida de color aparte.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
