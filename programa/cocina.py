@@ -387,6 +387,11 @@ def de_color_crema(t, objs, cams, X, notas=None):
     t.log(f"cocina de color crema ({notas['crema']:.2f}): {n} muebles con su tono"); return n
 
 
+def es_negra(nota, color, medidos):
+    """medidos: el color de cada tramo. (30 dic) un tramo quemado por el sol (251, 234, 215) mandaba más que las fotos (negra 0,82) y que otros dos tramos casi negros: la encimera negra de 47669959 salía de granito gris"""
+    return nota > 0.55 and max(color) < 175 or nota > 0.75 and sum(max(c) < 60 for c in medidos) >= 1
+
+
 def tapa_de_madera(que, tono, c):
     """(30 dic) una de laminado con veta de madera se tomaba por una lisa y salía gris. De 19 cocinas, es la única con las dos cosas: 0,31 de madera (la siguiente, 0,21) y la madera como el tono que más se ve, 0,41 (0,22); y su color es el de la madera"""
     r, g_, b = c[:3]; return que["madera"] >= 0.25 and tono["madera"] >= 0.33 and tono["madera"] == max(tono.values()) and r >= g_ >= b and r - b > 0.2 * r
@@ -761,6 +766,7 @@ def encimeras(t, esc, cams, cajas=None):
     def moda(L):
         """el color que más se repite entre todos los trozos (lo demás son cosas puestas encima, sombras y reflejos)"""
         q = np.concatenate(L).astype(float); k = np.round(q / 14).astype(int); u, c = np.unique(k, axis=0, return_counts=True); m = (np.abs(k - u[c.argmax()]).max(1) <= 1); return [int(x) for x in np.median(q[m], 0)]
+    MED_ = []
     TR = []; me_ = max([e.get("_vale", 0) for e in E_] or [0])
     if TOPE and any(e.get("_vale", 0) < 0.25 * me_ for e in E_):              # (25 dic) la de debajo de la ventana, quemada casi entera, no dice nada: una de granito marrón salía blanca
         k_ = [e.get("_vale", 0) >= 0.25 * me_ for e in E_ if "_vale" in e]; TOPE = [q for q, s_ in zip(TOPE, k_) if s_]; [e.pop("_tr", None) for e in E_ if e.get("_vale", 1) < 0.25 * me_]
@@ -776,6 +782,7 @@ def encimeras(t, esc, cams, cajas=None):
                 p_ = catalogo.primero(c_) if c_ and gr > 3.0 else None
                 if p_: [e.update(material=dict(p_[1], id=p_[0])) for e in E_]; t.log(f"  encimera de {p_[0]} ({dict(c_).get(p_[0], 0):.2f}; grano {gr:.1f}), color {col}")
             except Exception as e__: t.log(f"  encimera: {e__}")
+        MED_ = [list(e["color"]) for e in E_]
         for e in E_: e["color"] = list(col)
     if E_ and X_ is not None and CFG.get("placa_en_fotos", True):
         try: buscar_placa(t, esc, cams, X_, objs)
@@ -793,7 +800,7 @@ def encimeras(t, esc, cams, cajas=None):
             if to_:
                 t.log("  tono de la encimera: " + ", ".join(f"{a} {b:.2f}" for a, b in sorted(to_.items(), key=lambda q: -q[1])[:3]))
                 if CFG.get("encimera_laminada", True) and tq and tapa_de_madera(tq, to_, E_[0]["color"]): [(e.update(que="madera"), e.pop("material", None)) for e in E_]; t.log(f"  encimera de laminado con veta de madera, color {E_[0]['color']}")
-                if to_["negra"] > 0.55 and max(E_[0]["color"]) < 175: c_ = color_de_negra(TOPE); [(e.update(color=list(c_), negra=True, que="piedra"), e.pop("material", None)) for e in E_]; t.log(f"  encimera negra y pulida: {c_}")
+                if es_negra(to_["negra"], E_[0]["color"], MED_): c_ = color_de_negra(TOPE); [(e.update(color=list(c_), negra=True, que="piedra"), e.pop("material", None)) for e in E_]; t.log(f"  encimera negra y pulida: {c_}")
         except Exception as e__: t.log(f"  tono de la encimera: {type(e__).__name__} {e__}")
     az = rejillas(AZU, 360) if AZU else None                                  # (24 dic) el mismo azulejo en todas las paredes: se mide con todas a la vez
     for e in E_: e["_z1"] = e.pop("_z1", e["z"] + 0.5)

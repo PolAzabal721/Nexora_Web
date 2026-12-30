@@ -128,6 +128,26 @@ def oscuras(t, esc, cams, medidas=None):
     t.log(f"pintura oscura: {int(ig.sum())} paredes, cada una con su luz, dicen lo mismo contra el rodapié blanco: {z} (" + "; ".join(f"{w['nombre']} {r['color']}" for w, r in B) + ")"); return n
 
 
+def por_el_techo(t, esc, crudo, techo, antes):
+    """(30 dic) sin rodapié blanco ni nada con que comparar, la pintura se quedaba con la claridad de la pared peor iluminada: paredes blancas en gris y una amarilla en verdoso (47334597). El techo es blanco y le da la misma luz. En las veinte casas que sí tenían referencia, esta cuenta se aparta 14 de 255.
+    crudo: {pared: su color en las fotos}; techo: el del techo en las fotos; antes: {pared: el color que tenía antes de compararla con lo blanco}. Solo aclara, y solo grupos de dos paredes o más que nadie haya corregido ya → [(antes, después)]"""
+    if not techo or min(techo) < 100: return []
+    T = np.array(techo, float); G = {}; de = lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]); S = []
+    if (T.max() - T.min()) / T.max() > 0.34: return []
+    for w in esc["paredes"]:
+        if w.get("color_liso") and not any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo", "franja")): G.setdefault(tuple(int(v) for v in w["color_liso"]), []).append(w)
+    for c, L in G.items():
+        V = [(w, np.array(crudo[w["nombre"]], float)) for w in L if crudo.get(w["nombre"])]
+        if len(V) < 2 or any(antes.get(w["nombre"]) and list(antes[w["nombre"]]) != list(w["color_liso"]) for w in L): continue
+        p = [de(w) for w, _ in V]; k = float(np.average([min(1.15, x.sum() / T.sum()) for _, x in V], weights=p)); me = 235 * 0.97 * min(1.0, k); a = np.array(c, float)
+        if k < 0.85 or me < 1.10 * a.mean(): continue
+        q = np.average([np.log(np.maximum(x, 6) / T) for _, x in V], axis=0, weights=p); tb, ta = float(q[0] - q[2]), float(np.log(max(6, a[0]) / max(6, a[2]))); n = a
+        if 0.22 < tb < 0.9 and tb > ta + 0.04: n = np.exp(q)                  # de color de verdad: con el tono que le saca al techo
+        n = n * me / n.mean(); n = n * min(1.0, 246 / n.max()); z = [int(v) for v in n]; S.append((list(c), z)); t.log(f"paredes {list(c)}: comparadas con el techo blanco ({', '.join(w['nombre'] for w, _ in V)}; × {k:.2f}) son más claras: {z}")
+        for w in L: w["color_liso"] = list(z)
+    return S
+
+
 def acento_oscuro(t, esc, cams, medidas=None):
     """(30 dic) una sola pared azul marino en una habitación crema se igualaba con las demás y salía beige (40958748). Contra su rodapié blanco es oscurísima y las otras, contra el suyo, claras: es otra pintura. Se pasa al final del todo → [paredes cambiadas]"""
     ro = (esc.get("rodapie") or {}).get("color")

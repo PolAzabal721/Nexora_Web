@@ -665,6 +665,12 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **La cama sin dueño** (`sin_dueno.cama`, 47431046): el bulto parecía cama (0,60 en 25 fotos) y se dejaba por no saber su medida. Se encaja un rectángulo de cama contra una pared: sale de 1,90 × 1,20 (Apple: 1,98 × 1,05). En todos los registros solo hay otro bulto así (48458221, un techo inclinado) y se descarta por su altura.
 - Pendiente en 47431046: horno y mueble de otra habitación, estantería y trastos de la pared, y el arcón de cajones.
 
+### 30 dic, 22:30 UTC — la claridad de las paredes por el techo y la encimera negra (entrarán en la ronda 17)
+- **Ronda 16, las seis nuevas completas:** acierto 83,9, parecido 56,5 (el más alto de una ronda de casas nuevas; la 15, 47,9), color 49,8. Las dos últimas: 47669959, 88,4 y 71,9; 47334597, 81,2 y 60,2.
+- **Pared por el techo** (`pared_blanco.por_el_techo`): sin rodapié blanco, la pintura se quedaba con la claridad de la pared peor iluminada. El techo hace de blanco. Comprobado con las 20 casas que tienen otra referencia: se aparta 14 de 255 (mediana). Solo aclara, en grupos de dos paredes o más con 0,85 de media o más. En los registros cambia seis casas: 42447202, 45662908, 47429729, 47331091, 47204449 y 47334597. Dibujada solo la última: clara y amarilla, algo más fría que en la foto. 47204449, por vigilar: sale muy tostada.
+- **Encimera negra** (`cocina.es_negra`): en 47669959 las fotos decían negra (0,82) y dos tramos salían casi negros, pero mandaba uno quemado por el sol. Sin dibujar todavía.
+- Pendiente de las nuevas: sofá con manta de cuadros que sale liso, visillos que salen de lamas, sillas con respaldo tallado, tablero de piedra como madera, tapete, suelo oscuro que sale claro (47669959), escritorio de madera que sale azul (48018872), sofá sin brazos (42445670).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

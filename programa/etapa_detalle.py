@@ -3093,6 +3093,7 @@ def ejecutar(t, esc, cams, crudo):
                 except Exception as e_: t.log(f"papel con retales: {type(e_).__name__} {e_}")
         except Exception as e_: t.log(f"papel pintado: {e_}")
     ENC_ = {q["pared"] for q in esc.get("encimeras", [])}                    # (24 dic) en la pared de la encimera apenas asoma pintura (azulejo, un panel oscuro, sombra de los muebles): cuenta menos
+    CR0_ = {w["nombre"]: list(w["_crudo"]) for w in esc["paredes"] if w.get("_crudo")}
     if CFG.get("repartir_pinturas", True): repartir_pinturas(esc["paredes"], lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]) * (0.3 if w["nombre"] in ENC_ else 1.0), esc.get("luz_fotos"))
     RZ_ = {w["nombre"]: sum(w["_crudo"]) / max(1.0, sum(esc["techo"]["_medido"])) for w in esc["paredes"] if w.get("_crudo")} if LUZ_TECHO[0] is not None else {}
     if LUZ_TECHO[0] is not None: t.log(f"luz de la casa, por el techo {[int(v) for v in esc['techo']['_medido']]}: × {np.round(LUZ_TECHO[0], 2).tolist()}; paredes " + ", ".join(sorted({str(w['color_liso']) for w in esc['paredes'] if w.get('color_liso')})))
@@ -3338,6 +3339,7 @@ def ejecutar(t, esc, cams, crudo):
                 if (o.get("cama") or {}).get(q): o["cama"][q] = up_(o["cama"][q])
         t.log(f"blanco de la casa: × {f:.2f}")
     if zocalos: t.log("rodapiés vistos: " + "; ".join(f"{r['pared']} {r['largo']:.2f} m {r['color']}" + (f" (× {r['claro']:.2f} su pared, tinte {r['tinte']:.2f})" if r.get("claro") else " (sin comparar)") for r in zocalos))
+    CP0_ = {w["nombre"]: list(w["color_liso"]) for w in esc["paredes"] if w.get("color_liso")}
     ZB_ = False
     if CFG.get("zocalo_de_baldosa", True) and zocalos and esc.get("rodapie"):
         try:
@@ -3373,6 +3375,11 @@ def ejecutar(t, esc, cams, crudo):
             if n_ != [int(v) for v in S_["color"]]: k_ = np.array(n_, float) / np.maximum(3, np.array(S_["color"], float)); t.log(f"  suelo {[int(v) for v in S_['color']]} → {n_}, con el tono de su zócalo junto a la pared blanca"); S_["color"] = n_; S_["baldosa"]["junta"] = [int(v) for v in np.clip(np.array(S_["baldosa"]["junta"], float) * k_, 0, 248)]; pintar_suelo(t, S_)
         except Exception as e_: t.log(f"suelo con su zócalo: {type(e_).__name__} {e_}")
         esc["rodapie"].update(color=[int(v) for v in esc["suelo"]["color"]], baldosa=True)
+    if CFG.get("pared_por_techo", True):
+        try:
+            import pared_blanco
+            pared_blanco.por_el_techo(t, esc, CR0_, TECHO_ME, CP0_)
+        except Exception as e_: t.log(f"pared por el techo: {type(e_).__name__} {e_}")
     misma_pintura(esc["paredes"])
     X_f = np.load(t.ruta("nube.npz"))["xyz"].astype(float)                    # (30 dic) estos van al final: necesitan las encimeras, los frentes y las ventanas ya puestos (estaban al principio y en la ronda 16 no hacían nada)
     if CFG.get("silla_de_malla", True):
