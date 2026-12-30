@@ -3146,6 +3146,34 @@
       ],
       "comprobada_en": [],
       "resultado": "mueble de fregadero de 79 cm sin encimera; por ver en la ronda 15"
+    },
+    "sofa_de_esquina": {
+      "hecha_con": [
+        "47334963"
+      ],
+      "comprobada_en": [
+        "42447258",
+        "44358693",
+        "44796744",
+        "48458202"
+      ],
+      "resultado": "de esquina 0,64, 0,56 y 0,42; sueltos en ángulo 0,07 y 0,00. En 83 casas solo se unen los de 47334963 y 44796744"
+    },
+    "tele_colgada": {
+      "hecha_con": [
+        "47334963"
+      ],
+      "comprobada_en": [
+        "42897600",
+        "43828572",
+        "42444751",
+        "47331771",
+        "47430271",
+        "47430800",
+        "43649794",
+        "47204449"
+      ],
+      "resultado": "45 teles: de pie, a menos de 17 cm del mueble; colgadas, a 23 o más"
     }
   },
   "examen_quitadas": {

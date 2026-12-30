@@ -601,6 +601,7 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Ronda 14, repetidas: 41392198 76,5 de acierto (igual) y parecido 51,1 → 58,1 (color 49,1; puerta doble y cortinas ya en el programa entero); 47333973 78,9 y 49,0. Faltan cuatro.
 - **Ronda 14 cerrada** (pasada 52719496064, sin fallos): nuevas 91,6 de acierto y 47,8 de parecido. Repetidas (parecido 13 → 14): 41392198 51,1 → 58,1; 47204522 52,4 → 52,2; 47333838 46,2 → 47,5; 43896558 55,1 → 54,9; 47333973 52,0 → 49,0; 48018616 46,4 → 47,2. Media 50,5 → 51,5. Bien en el programa entero: puerta doble, sillas negras, cuna, lavabo con seno, armario azul sin espejo.
 - **Ronda 15 lanzada** el 30 dic a las 14:25 con todo lo del día (13 casas).
+- **Sofá de esquina** (`sofas_esquina.py`, 47334963): salía como dos sofás con los brazos chocando en el rincón; se unen, con respaldo en la punta y sin brazos en medio. **Tele colgada** (`modelos_pro.donde_se_apoya`): a 36 cm del mueble bajaba a apoyarse con patas. Las dos, comprobadas en la casa entera, y las sillas de esa casa ya salen arrimadas. Subido DESPUÉS de lanzar la ronda 15.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

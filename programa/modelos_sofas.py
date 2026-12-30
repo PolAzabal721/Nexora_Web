@@ -97,8 +97,9 @@ def sofa_estilo(o, ex, ey, z0, z1):
     zs = z0 + min(0.36, max(zb - z0 + 0.12, d.get("z_asiento", min(0.30, alto * 0.33)))); za = min(z0 + 0.54, max(z0 + 0.40, zs + (0.17 if es == "mullido" else 0.14))); z_c = za; za = z0 + d["alto_asiento"] if d.get("alto_asiento") else za; zs = min(zs, za - 0.12); z1 = max(z1, za + 0.24)
     ab = d.get("brazo") or {"mullido": 0.25, "rollo": 0.17, "chester": 0.22, "recto": 0.17, "fino": 0.075, "madera": 0.06, "sin": 0.0}[es]; ab = min(ab, 0.24 * L); ha = {"mullido": z_c + 0.19, "rollo": z_c + 0.17, "chester": z1, "recto": z_c + 0.16, "fino": z_c + 0.15, "madera": z_c + 0.18, "sin": za}[es]; ha = min(ha, z1 - (0.0 if es == "chester" else 0.05)); ha = z0 + max(za - z0 + 0.05, min(z1 - z0 - 0.04, d["alto_brazo"])) if d.get("alto_brazo") and es not in ("chester", "sin", "madera") else ha if es == "sin" else max(ha, za + 0.05); P = []; re = 0.10 if es == "rollo" else 0.02
     P += [blando_pro(f"{nm}_faldon", -ex + 0.02, ex - 0.02, *Y(0.02, fondo - 0.03), zb, zs + 0.006, TELA, 0.018, 0.0015), blando_pro(f"{nm}_armazon", -ex + 0.02 + 0.3 * ab, ex - 0.02 - 0.3 * ab, *Y(0.0, 0.17), zb + 0.02, z1 - (0.03 if es != "chester" else 0.0), TELA, 0.055, 0.002)]
+    esq, pega = o.get("esquina"), o.get("sin_brazo")                          # (30 dic) sofá de esquina en dos piezas: la que llega al rincón, con respaldo en la punta; la otra, sin brazo por ese lado
     if es in ("mullido", "rollo", "recto", "chester", "fino"):
-        for sx in (-1, 1): P += _brazo_perfil(f"{nm}_brazo", sx, ex, ab, *Y(0.015, 0.74 * fondo if o.get("chaise") and es != "chester" and (sx > 0) == (o["chaise"][0] + o["chaise"][1] > 0) else fondo - re), zb + 0.01, ha, TELA, VI, "rollo" if es in ("rollo", "chester") else "mullido" if es == "mullido" else "recto", de)
+        for sx in [k for k in (-1, 1) if k not in (esq, pega)]: P += _brazo_perfil(f"{nm}_brazo", sx, ex, ab, *Y(0.015, 0.74 * fondo if o.get("chaise") and es != "chester" and (sx > 0) == (o["chaise"][0] + o["chaise"][1] > 0) else fondo - re), zb + 0.01, ha, TELA, VI, "rollo" if es in ("rollo", "chester") else "mullido" if es == "mullido" else "recto", de)
     elif es == "madera":
         MB = acabado(nm + "_brazo_mad", o.get("color_patas") or (168, 124, 82), madera=True)
         for sx in (-1, 1):
@@ -107,6 +108,9 @@ def sofa_estilo(o, ex, ey, z0, z1):
     if CH:
         c0_, c1_, vu = CH; der = c0_ + c1_ > 0; d = {k: v for k, v in d.items() if k not in ("juntas", "plazas")}; c0_, c1_ = (c0_, ex) if der else (-ex, c1_); P.append(blando_pro(f"{nm}_faldon_chaise", c0_ + 0.012, c1_ - 0.012, *Y(fondo - 0.10, fondo + vu - 0.02), zb, zs + 0.006, TELA, 0.022, 0.0015))
     J = d.get("juntas"); ai = ab if es != "mullido" else 0.93 * ab; nn = d.get("plazas") or max(1, round((L - 2 * ab) / 0.68)); C = [-ex + ai] + [min(ex - ab - 0.3, max(-ex + ab + 0.3, -ex + L * u)) for u in J] + [ex - ai] if J else [-ex + ai + (L - 2 * ai) * k / nn for k in range(nn + 1)]
+    if (esq or pega) and not CH:
+        ai_ = {k: 0.19 if k == esq else 0.004 if k == pega else ai for k in (-1, 1)}; nn = max(1, round((L - ai_[-1] - ai_[1]) / 0.72)); C = [-ex + ai_[-1] + (L - ai_[-1] - ai_[1]) * k / nn for k in range(nn + 1)]
+        if esq: xe = sorted((esq * ex, esq * (ex - 0.17))); P.append(blando_pro(f"{nm}_punta", *xe, *Y(0.0, fondo - 0.02), zb + 0.02, z1 - 0.03, TELA, 0.055, 0.002))
     if CH:                                                                    # la plaza de la chaise y las demás, repartidas
         a_, z_ = (-ex + ai, c0_) if der else (c1_, ex - ai); nn = max(1, round((z_ - a_) / 0.72)); C = [a_ + (z_ - a_) * k / nn for k in range(nn + 1)]; C = C + [ex - ai] if der else [-ex + ai] + C
     ab_ = {"mullido": 0.045, "rollo": 0.030, "chester": 0.022, "recto": 0.016, "fino": 0.014}.get(es, 0.018)
@@ -117,6 +121,12 @@ def sofa_estilo(o, ex, ey, z0, z1):
         if es == "chester": continue
         hr = z1 - (za - 0.02); q = cojin_cosido(f"{nm}_respaldo{k}", a + 0.003, b - 0.003, -0.5 * hr, 0.5 * hr, -0.085, 0.085 if es == "mullido" else 0.07, TELA, 0.07, ab_ * 1.35, 0.02 if es == "mullido" else 0.010, VI, 0.006 if de_piel else 0.004, s_ + 5)
         yr = sum(Y(0.10, 0.31)) / 2; T_ = Matrix.Translation((0, yr, za - 0.02 + 0.5 * hr)) @ Matrix.Rotation(math.radians(12 * sgn * -1), 4, "X") @ Matrix.Rotation(math.radians(90 * (1 if sgn > 0 else -1)), 4, "X")
+        bpy.context.view_layer.update()
+        for p in q: p.matrix_world = T_ @ p.matrix_world
+        P += q
+    if esq and es != "chester":                                               # el cojín de respaldo de la punta, mirando a lo largo
+        hr = z1 - (za - 0.02); an_ = fondo - 0.36; q = cojin_cosido(f"{nm}_respaldo_punta", -an_ / 2, an_ / 2, -0.5 * hr, 0.5 * hr, -0.085, 0.07, TELA, 0.07, ab_ * 1.35, 0.012, VI, 0.004, o["id"] * 11 + 9); yc_ = sum(Y(0.34, fondo - 0.02)) / 2
+        T_ = Matrix.Translation((esq * (ex - 0.205), yc_, za - 0.02 + 0.5 * hr)) @ Matrix.Rotation(math.radians(-90 * esq * (1 if sgn > 0 else -1)), 4, "Z") @ Matrix.Rotation(math.radians(12 * sgn * -1), 4, "X") @ Matrix.Rotation(math.radians(90 * (1 if sgn > 0 else -1)), 4, "X")
         bpy.context.view_layer.update()
         for p in q: p.matrix_world = T_ @ p.matrix_world
         P += q

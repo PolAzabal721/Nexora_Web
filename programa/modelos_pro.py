@@ -314,13 +314,13 @@ def lampara_techo_pro(o, ex, ey, z0, z1, H):
 
 # ------------------------------------------------------------------ tele plana con marco, pantalla brillante y pies
 def donde_se_apoya(o, z0):
-    """altura de la tapa del mueble que tiene debajo (None: cuelga de la pared)"""
+    """altura de la tapa del mueble que tiene debajo (None: cuelga de la pared). (30 dic) en 45 teles, las de pie empiezan a menos de 17 cm del mueble y las colgadas, a 23 o más: con 40 de margen, las colgadas bajaban a apoyarse"""
     b = o["caja"]; me = None
     for q in E.get("objetos") or []:
         c = q["caja"]
         if q is o or q.get("id") == o.get("id") or q["tipo"] not in ("mueble_bajo", "mesa", "mesita", "estanteria", "armario", "otro"): continue
         dx, dy = b["cx"] - c["cx"], b["cy"] - c["cy"]; co, si = math.cos(c["yaw"]), math.sin(c["yaw"])
-        if abs(dx * co + dy * si) < c["sx"] / 2 + 0.05 and abs(-dx * si + dy * co) < c["sy"] / 2 + 0.15 and -0.15 < z0 - c["z1"] < 0.4: me = max(me or -9.0, float(c["z1"]))
+        if abs(dx * co + dy * si) < c["sx"] / 2 + 0.05 and abs(-dx * si + dy * co) < c["sy"] / 2 + 0.15 and -0.15 < z0 - c["z1"] < (0.22 if max(b["sx"], b["sy"]) > 0.75 else 0.4): me = max(me or -9.0, float(c["z1"]))
     return me
 
 

@@ -3446,6 +3446,11 @@ def ejecutar(t, esc, cams, crudo):
             R_ = sitio.rayos(cams, 90); M_ = esc.get("medidas") or {}
             if len(R_[0]) > 5000: sin_dueno.poner(t, objs, R_, cams, [(w["a"], w["b"]) for w in esc["paredes"]], M_.get("planta"), M_.get("alto") or 2.5, sin_dueno.TARDE)
         except Exception as e_: t.log(f"sin dueño: {type(e_).__name__} {e_}")
+    if CFG.get("sofa_de_esquina", True):                                      # (30 dic)
+        try:
+            import sofas_esquina
+            sofas_esquina.poner(t, objs, cams, X)
+        except Exception as e_: t.log(f"sofá de esquina: {type(e_).__name__} {e_}")
     if CFG.get("sillas_donde_se_vieron", True):                               # (30 dic, Pol: «no se acaban de poner bien ajustadas a la mesa»)
         try:
             import sillas_sitio
