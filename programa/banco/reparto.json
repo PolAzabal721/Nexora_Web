@@ -453,9 +453,11 @@
           "45662884",
           "48018616",
           "42899550",
-          "47669907"
+          "47669907",
+          "43649794",
+          "47333973"
         ],
-        "estado": "lanzada",
+        "estado": "lanzada dos veces: 41392198, 42899550 y 47669907 hechas en la primera; lo demás, relanzado",
         "fallos": []
       }
     ]
@@ -2672,7 +2674,7 @@
         "42899550"
       ],
       "comprobada_en": [],
-      "resultado": "16 puertas locales: 7 macizas y 9 con cristal, vidrio o sin hoja, sin fallos"
+      "resultado": "16 puertas locales: 7 macizas y 9 con cristal, vidrio o sin hoja, sin fallos. Bien en la casa entera (42899550)"
     },
     "asiento_visto": {
       "hecha_con": [
@@ -2686,14 +2688,14 @@
         "47669907"
       ],
       "comprobada_en": [],
-      "resultado": "0,999 en su recorte; ninguno falso en 5 casas locales"
+      "resultado": "entero en la casa entera (47669907): parecido de esa foto 61,0 → 66,9"
     },
     "toallero_cromado": {
       "hecha_con": [
         "42899550"
       ],
       "comprobada_en": [],
-      "resultado": "0,97 cromado en su recorte"
+      "resultado": "en la casa entera (42899550) ya no sale tan ancho, pero sigue blanco"
     },
     "tela_de_las_sueltas": {
       "hecha_con": [
@@ -2713,7 +2715,7 @@
         "45662908",
         "47670150"
       ],
-      "resultado": "13 avisos en 60 casas locales mirados a ojo: 1 falso claro (42898212, con una silla delante) y uno con patas más cortas (47670150). Casa entera pendiente: 41392198 en la ronda 13"
+      "resultado": "aparador sobre patas curvas en la casa entera (41392198). La mesita no: la mitad de las fotos enseñaban la puerta cerrada; arreglado con se_ve, y el travesaño en aspa"
     },
     "pie_de_garras": {
       "hecha_con": [
@@ -2755,6 +2757,38 @@
         "41126330"
       ],
       "resultado": "solo si toca la cocina; el mueble de la tele, fuera"
+    },
+    "dos_tonos_con_contraste": {
+      "hecha_con": [
+        "47333973"
+      ],
+      "comprobada_en": [
+        "47430949",
+        "41048172"
+      ],
+      "resultado": "4 muebles de 47333973 y la cómoda por ser del juego; en 267 frentes locales, ninguno falso nuevo"
+    },
+    "cosas_encima": {
+      "hecha_con": [
+        "47333973"
+      ],
+      "comprobada_en": [
+        "48018361",
+        "47331696",
+        "47332187"
+      ],
+      "resultado": "1,00 y 0,96 los falsos; 0,37 y 0,02 los de verdad"
+    },
+    "espejo_entero": {
+      "hecha_con": [
+        "47333973"
+      ],
+      "comprobada_en": [
+        "44796311",
+        "47115379",
+        "48018361"
+      ],
+      "resultado": "de verdad 0,85-1,00; falsos 0,04 y 0,22"
     }
   },
   "examen_quitadas": {

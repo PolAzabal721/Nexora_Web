@@ -628,8 +628,11 @@ def mesa_con_patas(o, ex, ey, z0, z1):
         for sy in (-1, 1): P.append(caja(nm + "_falda", -x, x, sy * y - t_, sy * y + t_, zt - fa, zt, MA, bev=0.002))
         for sx in (-1, 1): P.append(caja(nm + "_falda", sx * x - t_, sx * x + t_, -y, y, zt - fa, zt, MA, bev=0.002))
         if o.get("patas_travesano"):
-            todo = o["patas_travesano"] == "todo"; zv = 0.16 * zt if todo else 0.05
-            for sx in (-1, 1): P.append(caja(nm + "_travesano", sx * x - l_ * 0.8, sx * x + l_ * 0.8, -y, y, zv, zv + 1.7 * l_, MA, bev=0.003))
+            todo = o["patas_travesano"] == "todo"; zv = 0.16 * zt if todo else 0.05; aspa = o["patas_travesano"] == "aspa"
+            if aspa:                                                          # (30 dic) cruzados de pata a pata
+                L_, an_ = math.hypot(2 * x, 2 * y), math.atan2(y, x); zv = 0.26 * zt
+                for k_ in (-1, 1): q_ = caja(nm + "_travesano", -L_ / 2, L_ / 2, -l_ * 0.55, l_ * 0.55, -l_ * 0.55, l_ * 0.55, MA, bev=0.003); q_.matrix_world = Matrix.Translation((0, 0, zv + k_ * 0.0008)) @ Matrix.Rotation(k_ * an_, 4, "Z"); P.append(q_)
+            for sx in (-1, 1) if not aspa else (): P.append(caja(nm + "_travesano", sx * x - l_ * 0.8, sx * x + l_ * 0.8, -y, y, zv, zv + 1.7 * l_, MA, bev=0.003))
             if todo: P.append(caja(nm + "_travesano", -x, x, -l_ * 0.8, l_ * 0.8, zv, zv + 1.7 * l_, MA, bev=0.003))      # (30 dic) en H: uno a cada lado y otro que los une
         for z in o.get("baldas") or []:
             if 0.05 < z < zt - 0.06: P.append(caja(nm + "_balda", -x - 0.2 * l_, x + 0.2 * l_, -y - 0.2 * l_, y + 0.2 * l_, z - 0.018, z, MA if not claro or q == "madera" else TA, bev=0.002))

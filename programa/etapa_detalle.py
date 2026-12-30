@@ -2309,7 +2309,8 @@ def ejecutar(t, esc, cams, crudo):
                     try: ES_ = frentes.espejos(cajas_en_frente(Image.fromarray(img), ("mirror. sliding mirror door.",)), an, al)
                     except Exception as e_: t.log(f"espejos: {e_}")
                     if ES_ and CFG.get("espejo_mirado", True):
-                        v_ = frentes.es_espejo(img, ES_)
+                        v_ = frentes.es_espejo(img, ES_); e_ = frentes.es_espejo(img, [(0.0, 1.0, 0.0, 1.0)]) if v_ >= 0.5 else 1.0
+                        if e_ < 0.35: t.log(f"{o.get('nombre')}: un trozo parecía espejo ({v_:.2f}), pero el frente entero no ({e_:.2f})"); ES_ = []; v_ = 1.0      # (30 dic) un armario azul de brillo reflejaba la habitación entera
                         if v_ < 0.5: t.log(f"{o.get('nombre')}: parecía de espejo, pero de cerca no lo es ({v_:.2f})"); ES_ = []
                     if ES_ and sum(q[1] - q[0] for q in ES_) > 0.4:
                         k_ = max(len(ES_), round(an / 0.95)); P = [dict(u0=i / k_, u1=(i + 1) / k_, v0=0.0, v1=1.0, tipo="espejo", color=[200, 204, 204], tirador=False) for i in range(k_)]; u0, u1 = 0.0, 1.0; hj_ = frentes.hojas_de_espejo(img, ES_, an, al) if CFG.get("perfil_espejo", True) else None
@@ -2417,6 +2418,9 @@ def ejecutar(t, esc, cams, crudo):
                             if l_: p["listones"] = l_
                         if dt_["pomo"]: o["tirador"], o["tirador_de"] = "pomo", "listones"
                         t.log(f"  {o.get('nombre')}: de dos tonos, con listones {dt_['color']} alrededor de las hojas ({dt_['lados']} lados)" + ("; los pomos, iguales" if dt_["pomo"] else ""))
+                    elif CFG.get("del_juego", True):
+                        dt_ = dos_tonos.medir(img, P, b["sx"] if fr[0] == "y" else b["sy"], al, flojo=True)
+                        if dt_: o["_tono_flojo"] = dt_
                 except Exception as e_: t.log(f"dos tonos: {type(e_).__name__} {e_}")
             t.log(f"{o.get('nombre', tp)}: frente {fr}, vista {cob:.0%}, " + (", ".join(p["tipo"] for p in P) if P else "sin juntas claras"))
     if CFG.get("butaca_brazos", True):
@@ -2451,7 +2455,10 @@ def ejecutar(t, esc, cams, crudo):
         if c_: o["color_lados"] = o["color_frente"] = [int(v) for v in np.median(c_, 0)]
     if any(o.get("dos_tonos") for o in objs):
         import dos_tonos
+        try: dos_tonos.del_juego(objs, t.log)
+        except Exception as e_: t.log(f"del mismo juego: {type(e_).__name__} {e_}")
         dos_tonos.cuerpos(objs)
+    for o in objs: o.pop("_tono_flojo", None)
     for o in objs:                                                            # (24 dic) la tapa, mirada desde arriba: el color que más se repite (encima hay cosas)
         if o["tipo"] not in ("mueble_bajo", "armario") or o.get("bajo_encimera") or o.get("isla") or o.get("color_tapa") or not o.get("color_frente") or not 0.3 < o["caja"]["z1"] < 1.35: continue
         try: c_ = color_de_tapa(cams, o)

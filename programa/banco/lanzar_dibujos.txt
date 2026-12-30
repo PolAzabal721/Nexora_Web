@@ -11,6 +11,8 @@
 # 29 dic, ronda 9: la cama a la pared y de trineo, cortinas de flores, madera o pintado, alfombras y teles que no lo son, cocinas de color y baldas (las seis primeras, nuevas; las dos últimas, repetidas)
 # 29 dic, ronda 10: cada cosa en su sitio (espejo por tramos, cortinas abiertas), lo que se vio y nadie dibujaba, sillas separadas y cocinas sin aparatos (las cinco primeras, nuevas; las tres últimas, repetidas)
 # 29 dic, ronda 12: barra de bar, dos tonos, armarios hasta el suelo, espiga, cercos blancos, sofás medidos, lavabo en su mueble y morados, pasos a salvo y torres con estante, librerías con cajones, dos suelos, encimera que falta y pared detrás del mueble (las seis primeras, nuevas; las seis últimas, repetidas)
-41392198 43828572 47334698 42899550 47669907 41126330 44358295 47333973 48018616 47332769 42444998 43649794
+# lanzada: 41392198 43828572 47334698 42899550 47669907 41126330 44358295 47333973 48018616 47332769 42444998 43649794
 # 30 dic, ronda 13: lo de debajo de los muebles (patas, baldas y travesaños), pie de garras, sillas de patas curvas y hueco del lavabo (las seis primeras, nuevas; las cinco últimas, repetidas)
-47430578 47204522 43896558 47430271 42899340 47333838 41392198 45662884 48018616 42899550 47669907
+# lanzada: 47430578 47204522 43896558 47430271 42899340 47333838 41392198 45662884 48018616 42899550 47669907
+# 30 dic, ronda 13 (relanzada: solo cuenta la línea sin almohadilla): patas, travesaños en aspa, listones de pino, dos suelos, tapa de la isla, hueco del lavabo, espejos falsos y cosas encima
+47430578 47204522 43896558 47430271 42899340 47333838 45662884 48018616 43649794 47333973 41392198

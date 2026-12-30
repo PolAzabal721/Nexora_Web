@@ -557,6 +557,10 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Dos suelos:** `suelos_por_zonas` decía «son dos suelos» y salía sin guardar el segundo (fallo del 29 dic). Arreglado, y la línea entre los dos sale de los colores de la nube (`suelos.linea_gris_y_madera`).
 - **Tapa de la isla:** con menos de 300 puntos se quedaba blanca; ahora bastan 80 si toca la cocina.
 - **Ronda 13 mal lanzada:** `lanzar_dibujos.txt` lee TODAS las líneas sin almohadilla y se añadió la nueva sin quitar la vieja: 23 casas en vez de 11. Al lanzar hay que SUSTITUIR la línea.
+- **Primeras tres de la ronda 13:** 41392198 50,3 → 50,5 · 42899550 60,3 → 61,3 · 47669907 64,0 → 65,5 de parecido.
+- **Muebles de dos tonos** (`dos_tonos.py`): bastan menos lados si el contraste es muy fuerte; la pieza borrosa coge los listones de otra del mismo juego.
+- **Fotos tapadas** (`debajo.se_ve`): no votan las fotos donde el mueble queda detrás de una puerta. Travesaños en aspa.
+- **Armarios:** las mochilas de encima ya no los alargan (`frentes.cosas_encima`) y el espejo tiene que parecerlo mirando el frente entero.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

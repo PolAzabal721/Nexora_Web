@@ -57,3 +57,14 @@ def test_las_sillas_del_juego_votan_juntas():
     X = np.zeros((5, 3)); S = [dict(tipo="silla", estilo="clasica", nombre=str(i), caja=dict(cx=i, cy=0.0, sx=.5, sy=.5, yaw=0.0, z0=0.0, z1=1.0)) for i in range(3)]; V = {"0": .95, "1": .9, "2": .6}
     d.poner(_T(), S, None, X, X, lambda o, C, abajo=False: {c: V[o["nombre"]] if c == "curvas" else 0.02 for c in C}); assert all(s["patas_estilo"] == "curvas" for s in S)
     S = [dict(s) for s in S]; [s.pop("patas_estilo") for s in S]; V = {"0": .95, "1": .5, "2": .5}; d.poner(_T(), S, None, X, X, lambda o, C, abajo=False: {c: V[o["nombre"]] if c == "curvas" else 0.02 for c in C}); assert not any("patas_estilo" in s for s in S)
+
+
+def test_las_fotos_con_la_puerta_delante_no_votan():
+    """(30 dic) comedor 41392198: dos de cuatro fotos de la mesita enseñaban la puerta cerrada"""
+    import debajo as d
+    V = dict(a=.8, b=.1); n = lambda f, C: dict(mesa=V[f], mueble=.05, silla=.05, tapado=.9 - V[f]); assert d.se_ve(_mesa(), ["a", "b", "a"], n) == ["a", "a"] and d.se_ve(_mesa(), ["b"], n) == ["b"]
+
+
+def test_travesanos_en_aspa():
+    import debajo as d
+    X = np.zeros((5, 3)); o = _mesa(); d.poner(_T(), [o], None, X, X, NOTA(torneadas=.8, travesano=.5, equis=.42, hache=.33)); assert o["patas_travesano"] == "aspa"

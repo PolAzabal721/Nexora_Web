@@ -4,6 +4,7 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 from alfombras import _lab
+from comun import CFG
 
 
 def tiradores_vistos(img, P, W, H):
@@ -318,6 +319,18 @@ def es_pared(X, b, fr, z0, z1):
     return bool((d < -0.72 * fo).mean() > 0.6 and (d > -0.08).mean() < 0.12)
 
 
+ENCIMA = {"mueble": ["shelves of a bookcase with books", "cabinet doors", "the upper part of a tall cabinet"], "encima": ["bags and boxes piled on top of a wardrobe", "things standing on top of a piece of furniture against a wall", "a wall above a chest of drawers with ornaments"]}
+
+
+def cosas_encima(im, notas=None):
+    """(30 dic) las mochilas y cajas de encima de un armario parecían estantes, y el armario crecía medio metro → probabilidad de que sean cosas apoyadas"""
+    if min(im.shape[:2]) < 12: return 0.0
+    if notas is None:
+        import plantas, verificador
+        notas = lambda F: plantas._notas(verificador._siglip(), F, ENCIMA)
+    return float(notas([Image.fromarray(np.ascontiguousarray(im))])["encima"])
+
+
 def crecer(t, o, cams, fr, H, objs, detectar, X=None):
     """(24 dic) un mueble de obra (vitrina arriba, estantes, armario abajo) salía a trozos: la nube solo coge los estantes con libros. Se endereza su frente hasta el techo y se sigue mientras haya
     puertas o estantes pegados; y si por abajo hay otro mueble, empieza donde acaba ese → True si cambia"""
@@ -342,6 +355,9 @@ def crecer(t, o, cams, fr, H, objs, detectar, X=None):
     TO = [q[3] * al + b["z0"] for e_, s_, *q in D if s_ > 0.38 and any(x in e_ for x in ("wardrobe", "sideboard", "cabinet")) and "door" not in e_ and q[1] - q[0] > 0.8 and q[3] < 0.985 and q[2] < 0.35]
     if TO and top + 0.02 < max(TO) < top + 0.22 and top > b["z1"] + 0.06: top = max(TO)                        # la cornisa
     if top < b["z1"] + 0.12: return ha
+    if CFG.get("cosas_encima", True):
+        e_ = cosas_encima(im[max(0, int((zt - top) * 300)):max(8, k)])
+        if e_ > 0.75: t.log(f"{o.get('nombre')}: lo de encima, hasta {top:.2f} m, son cosas apoyadas ({e_:.2f}), no el mueble"); return ha
     t.log(f"{o.get('nombre')}: sigue por arriba hasta {top:.2f} m (antes {b['z1']:.2f})"); b["z1"] = float(min(H - 0.01, top + 0.02)); return True
 
 

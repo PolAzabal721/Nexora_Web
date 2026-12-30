@@ -51,11 +51,21 @@ def _tapado(o, objs):
         if -0.2 < a < 0.35 and l < 0.75 * L: return True
     return False
 
+CRUCE = {"equis": ["a table with an X shaped crossed stretcher joining its legs", "a table with diagonal crossbars between the legs"], "hache": ["a table with an H shaped stretcher between its legs", "a table with straight parallel bars between the legs"], "nada": ["a table with nothing between its legs"]}
+
+
+VISTO = {"mesa": ["a wooden table", "a small side table", "a dining table with a tablecloth"], "mueble": ["a wooden cabinet", "a chest of drawers", "a sideboard"], "silla": ["a chair"], "tapado": ["a closed white door", "a plain wall", "a door panel close up", "a curtain", "a carpet"]}
+
+
+def se_ve(o, F, nota):
+    """(30 dic) las fotos donde el mueble sale de verdad: la puerta del comedor de 41392198, cerrada delante de la mesita, ponía la mitad de las fotos y la mitad de los votos. Si no queda ninguna, todas"""
+    k = {"mesa": "mesa", "mesita": "mesa", "silla": "silla"}.get(o["tipo"], "mueble"); N = [nota(f, VISTO) for f in F]; S = [f for f, n in zip(F, N) if max(n[k], n["mueble"] if k == "mesa" else 0, n["mesa"] if k == "mueble" else 0) > n["tapado"]]; return S or F
+
 
 def _notas(cams, o, X, C, abajo=False):
     """las notas de cada cosa en las fotos: del mueble entero y de su mitad de abajo"""
     import plantas, verificador
-    F = [f[0].convert("RGB") for f in verificador.recortes(cams, o, X, n=4)]
+    F = [f[0].convert("RGB") for f in verificador.recortes(cams, o, X, n=6)]; F = se_ve(o, F, lambda f, C_: plantas._notas(verificador._siglip(), [f], C_))[:4]
     if not F: return None
     G = [f.crop((0, int(0.45 * f.height), f.width, f.height)) for f in F if f.height > 40]; a, b = plantas._notas(verificador._siglip(), F, C), plantas._notas(verificador._siglip(), G or F, C); return b if abajo else {k: (a[k] + b[k]) / 2 for k in C}
 
@@ -98,7 +108,8 @@ def poner(t, objs, cams, X, N, notas=None):
                 if not S and o.get("tablero_que") != "mantel" and o.get("patas_que") in ("madera", "blancas") and o.get("estilo") != "cristal":
                     q = notas(o, UNION)
                     if o.get("patas_estilo") == "torneadas": q = notas(o, UNION, True) or q      # las de alas, con sus patas torneadas, casi siempre los llevan
-                    if q and q["travesano"] > 0.40 and q["travesano"] > q["balda"]: o["patas_travesano"] = "todo"; n += 1; t.log(f"{no}: con travesaños entre las patas ({q['travesano']:.2f})")
+                    if q and q["travesano"] > 0.40 and q["travesano"] > q["balda"]: 
+                        e_ = notas(o, CRUCE, True) or {}; o["patas_travesano"] = "aspa" if e_.get("equis", 0) > e_.get("hache", 0) + 0.05 else "todo"; n += 1; t.log(f"{no}: con travesaños entre las patas ({q['travesano']:.2f}), {'en aspa' if o['patas_travesano'] == 'aspa' else 'en hache'} ({e_.get('equis', 0):.2f} y {e_.get('hache', 0):.2f})")
     G = {}                                                                    # las sillas del mismo juego votan juntas: a una suelta la tapa la mesa
     for o in objs:
         if o["tipo"] == "silla" and o.get("estilo") == "clasica": q = notas(o, SILLA, True); G.setdefault(o["estilo"], []).append((o, q)) if q else None

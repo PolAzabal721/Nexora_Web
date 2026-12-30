@@ -23,3 +23,15 @@ def test_listones_de_pino():
 def test_una_junta_oscura_no_es_un_liston():
     import dos_tonos
     assert dos_tonos.medir(_frente((60, 56, 48), True), P, 1.0, 1.2) is None and dos_tonos.medir(_frente((68, 81, 118)), P, 1.0, 1.2) is None
+
+
+def test_una_hoja_cortada_fuera_de_sitio_no_lo_esconde():
+    """(30 dic) armario verde de 47333973: la junta del medio, seis centímetros corrida"""
+    import dos_tonos
+    I = _frente((205, 140, 70)); Q = [dict(P[0], u1=0.56, v0=0.0, v1=0.90), dict(P[1], u0=0.56, v0=0.0, v1=0.90)]; m = dos_tonos.medir(I, Q, 1.0, 1.2); assert m and np.abs(np.array(m["color"]) - (205, 140, 70)).max() < 25, m
+
+
+def test_la_comoda_borrosa_del_mismo_juego():
+    import dos_tonos
+    f = dict(color=[110, 100, 112], listones=[[.02] * 4] * 2); a = dict(nombre="a", color=[68, 81, 118], dos_tonos=dict(color=[190, 140, 90]), paneles=[]); b = dict(nombre="b", color=[72, 84, 116], _tono_flojo=f, paneles=[dict(), dict()]); c = dict(nombre="c", color=[200, 200, 195], _tono_flojo=f, paneles=[dict(), dict()])
+    assert dos_tonos.del_juego([a, b, c], lambda *x: None) == 1 and b["dos_tonos"]["color"] == [190, 140, 90] and b["paneles"][0]["listones"] and "dos_tonos" not in c
