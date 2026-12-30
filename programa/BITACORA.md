@@ -617,8 +617,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Bien: colocación de la mesa, las sillas y el aparador, cortina de flores, pared a rayas, puerta con cristales, botellero.
 - Falla: el mantel blanco (dibuja una mesa lacada), la silla de oficina de malla negra (sale gris y acolchada), la vitrina (puerta de cristal solo abajo), el respaldo tapizado de las sillas de comedor, el altavoz con sus cables, el espejo dorado y los relieves del aparador.
 
-### 30 dic, 18 h UTC — la cocina crema, el fregadero del rincón y las molduras inventadas (entrarán en la ronda 16)
+### 30 dic, 16:50 UTC — la cocina crema, el fregadero del rincón y las molduras inventadas (entrarán en la ronda 16)
 - **Ronda 15, dos nuevas más:** 44358222 acierto 93,5 y parecido 53,1; 47333040, 93,1 y 51,7. Las seis nuevas: 87,9 y 47,9.
+- **Repetidas de la 15, las dos primeras** (parecido): 44796291, 30,0 → 45,8; 45662884, 63,7 (ronda 13) → 67,1. Acierto igual en las dos (79,1 y 96,4). La 44796291 todavía sin vigas ni chimenea.
 - **Fregadero del rincón** (`cocina.un_hueco`): contaba para las dos encimeras, cada una abría su hueco y el seno caía en la que no era. Ahora se queda donde lo vio la cámara y la otra encimera acaba antes. `cocina.fregaderos`: el seno cabe en su mueble, es de acero, crema, blanco o negro según las fotos (≥ 0,60) y la repisa de la ventana no lo pisa.
 - **Encimera de laminado con veta de madera** (`tapa_de_madera`): salía gris. De 19 cocinas, solo esta cumple.
 - **Cocina crema** (`de_color_crema`): el ajuste de colores la tomaba por gris con luz de bombilla. Pide 0,59; esta da 0,62 y la siguiente, de madera clara, 0,56: margen corto.
