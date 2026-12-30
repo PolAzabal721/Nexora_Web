@@ -248,3 +248,40 @@ def color_de_madera(o, X, C, madera, era_cristal=False):
     a = [float(v) for v in (o.get("color_tablero") or o["color"])[:3]]; sat = (max(a) - min(a)) / max(1.0, max(a)); su = (r[0][0] - r[0][2]) / r[0][0]
     if era_cristal: return r[0] if r[1] >= 0.12 and su > 0.30 else None
     return r[0] if madera > 0.35 and r[1] >= 0.22 and sat < 0.22 and max(a) > 120 else None
+
+
+def _vistas_de_la_tapa(o, cams, tope=90):
+    """el color mediano de la tapa en cada foto donde se ve de verdad → [(r, g, b)]"""
+    b = o["caja"]; c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); P = np.array([[b["cx"] + c * x - s * y, b["cy"] + s * x + c * y, b["z1"]] for x in np.linspace(-.42, .42, 17) * b["sx"] for y in np.linspace(-.42, .42, 13) * b["sy"]]); V = []
+    for k in cams[::max(1, len(cams) // tope)]:
+        u, v, z = k.proyectar(P); D = k.profundidad(); ok = (z > .3) & (u > 2) & (u < k.w - 3) & (v > 2) & (v < k.h - 3)
+        if D is None or ok.sum() < 30: k.libre(); continue
+        i = np.where(ok)[0]; e = D[(v[i] * D.shape[0] / k.h).astype(int), (u[i] * D.shape[1] / k.w).astype(int)]; i = i[(e > 0) & (np.abs(e - z[i]) < .04 + .01 * z[i])]
+        if len(i) >= 25: V.append(np.median(k.imagen()[v[i].astype(int), u[i].astype(int)].astype(float), 0))
+        k.libre()
+    return V
+
+
+def color_sin_reflejo(V):
+    """(30 dic) una mesa de madera oscura barnizada, junto al ventanal: en unas fotos se ve marrón y en otras gris azulado, que es el cielo reflejado; salía clara. El tono lo dice: si en las vistas oscuras es de madera y en general ha perdido el color, manda el de las oscuras → color o None.
+    (Por lo claras que son las fotos no vale: habría oscurecido una mesilla y un escritorio blancos)"""
+    if len(V) < 8: return None
+    V = np.asarray(V, float); j = np.argsort(V.mean(1)); a, m = np.median(V[j[:max(2, len(j) // 4)]], 0), np.median(V, 0); sa = lambda c: (max(c) - min(c)) / max(1.0, max(c))
+    if not (a[0] > a[1] > a[2] and sa(a) > 0.38 and a.mean() > 15): return None
+    return [int(v) for v in a] if m.mean() > 1.5 * a.mean() and (sa(m) < 0.6 * sa(a) or m[2] >= m[0]) else None
+
+
+def sin_reflejo(t, objs, cams):
+    """→ cuántas mesas cambian de color"""
+    from PIL import Image
+    n = 0
+    for o in objs:
+        if o["tipo"] not in ("mesa", "mesita") or o.get("mantel") or o.get("estilo") == "cristal": continue
+        c = color_sin_reflejo(_vistas_de_la_tapa(o, cams)); a = np.array(o.get("color_tablero") or o["color"], float)
+        if not c or a.mean() < 1.15 * np.mean(c): continue
+        k = np.array(c, float) / np.maximum(1, a); q = o.get("tapa_foto")
+        if q:
+            r = t.ruta("texturas", q["img"]); Image.fromarray(np.clip(np.asarray(Image.open(r).convert("RGB")).astype(float) * k, 0, 250).astype(np.uint8)).save(r, quality=93)
+        t.log(f"{o.get('nombre')}: su tapa brilla, y {[int(v) for v in a]} era el reflejo de la ventana: {c}"); o["color_tablero"] = c; n += 1
+        if np.mean(o["color"]) > 1.15 * np.mean(c): o["color"] = list(c)
+    return n

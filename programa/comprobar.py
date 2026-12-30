@@ -174,6 +174,19 @@ def pared_con_dibujo(cams, w, H):
     return plantas._notas(verificador._siglip(), F, CON_DIBUJO)["dibujo"] if F else None
 
 
+PIZARRA = {"pizarra": ["a chalkboard wall covered with white chalk writing and drawings", "a blackboard with chalk handwriting"], "otra": ["a plain dark painted wall", "a dark wardrobe or cupboard door", "a dark wall with pictures and shelves", "a wallpapered wall", "a window at night"]}
+
+
+def es_pizarra(im, vista, notas=None):
+    """(30 dic) una pared pintada de pizarra, llena de tizas, salía blanca: no tenía ni un trozo liso y en las fotos no era papel ni ladrillo. im: la pared enderezada → probabilidad (0 si no es oscura)"""
+    if vista.mean() < 0.6 or np.median(im[vista].mean(1)) > 110: return 0.0
+    if notas is None:
+        import plantas, verificador
+        from PIL import Image
+        notas = plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im))], PIZARRA)
+    return float(notas["pizarra"])
+
+
 def cajas_de_moldura(esc, z, alto=0.10, largo=1.1):
     """trozos de pared de un metro a la altura de la moldura"""
     out = []

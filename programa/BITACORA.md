@@ -592,6 +592,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
   La tela empezaba a caer DENTRO del bulto y salía a picos: ahora empieza por encima (`modelos_casa._rampa_colcha`).
 - **Ronda 14, las seis nuevas** (acierto / parecido): 41159856 100/52,8; 47332698 100/42,2; 47334963 81,2/64,3; 47430402 89,5/41,3; 44796291 79,1/30,0; 42446595 100/56,1 → medias 91,6 y 47,8. Faltan las seis repetidas. Todo lo del 30 dic desde el parquet de cuadros va DESPUÉS de esta pasada.
 - Fallos vistos: pared negra lisa que sale con nubes grises y mesas oscuras que salen claras (47334963); mesa plegable de madera que sale con mantel marrón, asiento tapizado de dibujo y paso que sale blanco (41159856); viga del techo, celosía del radiador y patas torneadas gordas (42446595).
+- **Brillos** (47334963): un reflejo solo SUMA luz. Pared negra satinada que salía gris y con nubes (`pared_blanco.oscura_con_brillo`): contra el blanco de al lado cambia de foto en foto, ± 0,7-0,9, y vale lo más oscuro. Mesa oscura barnizada (`tapas.sin_reflejo`): madera en unas fotos y gris azulado en otras. Descartado: decidirlo por lo luminosas que son las fotos (oscurecía una mesilla y un escritorio blancos).
+- **Pared de pizarra** con tizas (`comprobar.es_pizarra`): salía blanca; ahora va con su foto.
+- Para la lista: en 47334963 la tele va colgada de la pared y se dibuja sobre el mueble; el sofá en L sale como dos.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

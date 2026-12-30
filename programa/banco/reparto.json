@@ -3027,6 +3027,49 @@
         "47333838"
       ],
       "resultado": "solo cambia la suya"
+    },
+    "oscura_con_brillo": {
+      "hecha_con": [
+        "47334963"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "41392198",
+        "45662884",
+        "44796744",
+        "45662987",
+        "47430949",
+        "47670270",
+        "44796311"
+      ],
+      "resultado": "pared negra satinada: gris 130 -> [54,60,68]; mirada en 49 casas, solo cambia la suya"
+    },
+    "tapa_sin_reflejo": {
+      "hecha_con": [
+        "47334963"
+      ],
+      "comprobada_en": [
+        "47334148",
+        "44796744",
+        "44796311",
+        "48018838",
+        "42898212",
+        "45662816"
+      ],
+      "resultado": "mesa oscura barnizada; el escritorio negro de 47334148 también mejora; los blancos no se tocan"
+    },
+    "pizarra": {
+      "hecha_con": [
+        "47334963"
+      ],
+      "comprobada_en": [
+        "44796744",
+        "44796311",
+        "45662884",
+        "47333973",
+        "47430236"
+      ],
+      "resultado": "1,00 la suya; ninguna otra pared pasa de 0,15"
     }
   },
   "examen_quitadas": {

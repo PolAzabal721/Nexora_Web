@@ -2964,6 +2964,9 @@ def ejecutar(t, esc, cams, crudo):
                 try:
                     import comprobar
                     p_ = comprobar.pared_con_dibujo(cams, w, H)
+                    if p_ is not None and p_ < 0.5 and CFG.get("pizarra", True):
+                        z_ = comprobar.es_pizarra(im, vista)
+                        if z_ > 0.8: p_ = z_; t.log(f"{w['nombre']}: es una pizarra ({z_:.2f}), se dibuja con su foto")
                     if p_ is not None and p_ < 0.5: col = []; t.log(f"{w['nombre']}: parecía tener dibujo, pero en las fotos es una pared lisa con cosas delante ({p_:.2f})")
                 except Exception as e_: t.log(f"pared con dibujo: {e_}")
             if w.get("piedra") and w["piedra"]["u1"] - w["piedra"]["u0"] > 0.8 * L: col = []      # (25 dic) no tiene pintura que medir
@@ -3331,6 +3334,7 @@ def ejecutar(t, esc, cams, crudo):
             if not (CFG.get("pintura_oscura", True) and pared_blanco.oscuras(t, esc, cams)) and not (CFG.get("no_tan_clara", True) and pared_blanco.no_tan_clara(t, esc, cams)): pared_blanco.aplicar(t, esc, cams)
             if CFG.get("pintura_clara_igual", True): pared_blanco.claras(t, esc, cams)
             if CFG.get("blanca_como_su_rodapie", True): pared_blanco.blanca_como_su_rodapie(t, esc, cams)
+            if CFG.get("oscura_con_brillo", True): [AGUAS.pop(n_, None) for n_ in pared_blanco.oscura_con_brillo(t, esc, cams)]
             if CFG.get("muebles_y_blanco", True): pared_blanco.muebles(t, esc, cams, X, IX)
             if CFG.get("suelo_blanco", True):                                 # (25 dic) y el suelo, con el rodapié
                 import suelo_blanco
@@ -3343,6 +3347,9 @@ def ejecutar(t, esc, cams, crudo):
             blancos.rematar(t, esc)
             import mesas
             mesas.rematar(t, objs)
+            if CFG.get("tapa_sin_reflejo", True):                             # (30 dic)
+                import tapas
+                tapas.sin_reflejo(t, objs, cams)
             if esc.get("luz_fotos"):
                 import luz
                 luz.maderas(t, objs)

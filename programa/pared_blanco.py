@@ -60,7 +60,12 @@ def medir(esc, cams, w, cerca=0.75, tope=60):
         c.libre()
         if len(V) >= tope: break
     if len({v[3] for v in V}) < 3: return None
-    Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); m = np.median(Q, 0); di = float(np.median(np.abs(Q - m).max(1))); lum = np.exp(m) * BLANCO; return dict(color=[int(round(x)) for x in srgb(np.minimum(lum, 0.92))], fotos=len({v[3] for v in V}), dispersion=round(di, 2), blanco=[int(x) for x in np.median([v[2] for v in V], 0)])
+    Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); m = np.median(Q, 0); di = float(np.median(np.abs(Q - m).max(1))); lum = np.exp(m) * BLANCO; return dict(color=[int(round(x)) for x in srgb(np.minimum(lum, 0.92))], fotos=len({v[3] for v in V}), dispersion=round(di, 2), blanco=[int(x) for x in np.median([v[2] for v in V], 0)], bajo=_bajo(Q))
+
+
+def _bajo(Q):
+    """(30 dic) el color en las vistas sin brillo: el reflejo de una ventana solo puede aclarar"""
+    k = np.argsort(Q.sum(1))[:max(2, int(0.25 * len(Q)))]; return [int(round(x)) for x in srgb(np.minimum(np.exp(np.median(Q[k], 0)) * BLANCO, 0.92))]
 
 
 def buena(r): return bool(r) and r["fotos"] >= 5 and r["dispersion"] <= 0.30 and max(r["blanco"]) >= 175      # visto en cinco fotos que dicen lo mismo, y con el blanco bien iluminado: contra una ventana, el cerco sale gris y la pared, demasiado clara
@@ -101,7 +106,7 @@ def con_el_rodapie(esc, cams, w, claro=110):
             if max(x) > 250 or max(x) < claro or (max(x) - min(x)) / max(x) > 0.45 or min(y) < 4: continue
             V.append((lineal(y) / np.maximum(1e-4, lineal(x)), x, c.nombre))
     if len({v[2] for v in V}) < 3: return None
-    Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); m = np.median(Q, 0); return dict(color=[int(round(x)) for x in srgb(np.minimum(np.exp(m) * BLANCO, 0.92))], fotos=len({v[2] for v in V}), dispersion=round(float(np.median(np.abs(Q - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)])
+    Q = np.log(np.maximum(1e-3, np.array([v[0] for v in V]))); m = np.median(Q, 0); return dict(color=[int(round(x)) for x in srgb(np.minimum(np.exp(m) * BLANCO, 0.92))], fotos=len({v[2] for v in V}), dispersion=round(float(np.median(np.abs(Q - m).max(1))), 2), blanco=[int(x) for x in np.median([v[1] for v in V], 0)], bajo=_bajo(Q))
 
 
 def oscuras(t, esc, cams, medidas=None):
@@ -136,6 +141,19 @@ def no_tan_clara(t, esc, cams, medidas=None):
     for w in L: w["color_liso"] = [int(round(v)) for v in z]
     if L: t.log(f"paredes {de}: contra lo blanco que tienen al lado, {len({n for n, _ in M})} paredes dicen que no son claras (" + "; ".join(f"{n} {r['color']}" for n, r in M) + f"): {L[0]['color_liso']}")
     return len(L)
+
+
+def oscura_con_brillo(t, esc, cams, medidas=None):
+    """(30 dic) una pared negra satinada, enfrente del ventanal, salía gris y con nubes: su reflejo. Contra el blanco de al lado, una pared mate da siempre lo mismo; esta, de una foto a otra, muy distinto (± 0,7 a 0,9). El reflejo solo suma luz: su color es el de las fotos en que no lo hay → nombres de las que cambia"""
+    R = []
+    for w in esc["paredes"]:
+        if not w.get("color_liso") or any(w.get(k) for k in ("papel", "alicatado", "piedra", "ladrillo")): continue
+        V = [r for f in ((medidas,) if medidas else (con_el_rodapie, medir)) for r in (f(esc, cams, w),) if r and r["fotos"] >= 12 and r["dispersion"] > 0.5 and r.get("bajo")]
+        if not V or max(np.mean(r["bajo"]) for r in V) > 75 or max(np.mean(r["color"]) for r in V) > 145: continue
+        z = [int(round(v)) for v in np.mean([r["bajo"] for r in V], 0)]
+        if np.mean(w["color_liso"]) < 1.3 * np.mean(z): continue
+        t.log(f"{w['nombre']} {w['color_liso']}: oscura y con brillo, según la foto sale de {V[0]['bajo']} a más de {V[0]['color']} contra lo blanco: {z}"); w["color_liso"] = z; w["satinada"] = True; R.append(w["nombre"])
+    return R
 
 
 def claras(t, esc, cams, medidas=None):

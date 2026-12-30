@@ -26,3 +26,9 @@ def test_el_cabecero_no_es_pared():
     E = dict(paredes=[dict(nombre="n", a=[0.0, 0.0], b=[4.0, 0.0])], objetos=[dict(tipo="cama", frente="y0", caja=dict(cx=2.0, cy=-1.0, sx=1.5, sy=2.0, z0=0, z1=.6, yaw=0.0), cama=dict(con_cabecero=True, alto_cabecero=1.5))])
     li = np.ones((250, 400), bool); n = aguas.sin_cabeceros(E, {"n": (None, li, 100)})
     assert n == 1 and not li[120:, 140:260].any() and li[:80].all() and li[:, :100].all()
+
+
+def test_pared_negra_satinada():
+    E = _casa((130, 131, 129)); r = dict(color=[95, 95, 103], bajo=[50, 57, 67], fotos=19, dispersion=.89, blanco=[187] * 3); f = lambda e, c, w: r if w["nombre"] == "p2" else None
+    assert pb.oscura_con_brillo(T(), E, [], f) == ["p2"] and E["paredes"][2]["color_liso"] == [50, 57, 67] and E["paredes"][0]["color_liso"] == [130, 131, 129]
+    for k in (dict(dispersion=.3), dict(fotos=6), dict(bajo=[92, 89, 67]), dict(color=[193, 195, 205])): E = _casa((130, 131, 129)); assert pb.oscura_con_brillo(T(), E, [], lambda e, c, w: dict(r, **k)) == []
