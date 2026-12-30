@@ -49,6 +49,21 @@ def camas(esc):
     return [dict(cx=o["caja"]["cx"], cy=o["caja"]["cy"], sx=o["caja"]["sx"] - 0.10, sy=o["caja"]["sy"] - 0.10, yaw=o["caja"]["yaw"], z=float(max(0.32, min(0.72, o["cama"]["alto_colchon"]))) + 0.032, de=o["id"], tras=None, solo=EN_CAMA, holgura=0.10) for o in esc["objetos"] if o["tipo"] == "cama" and (o.get("cama") or {}).get("alto_colchon")]
 
 
+def al_borde(cosas, objs):
+    """(30 dic) el jabón y el vaso que se ven en un lavabo están en su borde, no flotando sobre el seno: a la repisa de atrás, sin chocar con el grifo ni entre ellos → cuántas"""
+    n = 0
+    for o in objs:
+        if o["tipo"] != "lavabo" or not o.get("sobre"): continue
+        b = o["caja"]; fr = o.get("frente") or "y0"; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); g = -1 if fr[1] == "0" else 1; at = -np.array([-s, c] if fr[0] == "y" else [c, s]) * g; la = np.array([at[1], -at[0]]); W, F = (b["sx"], b["sy"]) if fr[0] == "y" else (b["sy"], b["sx"]); W, F = W / 2, F / 2; ya = []
+        for d in cosas:
+            p = np.array([d["x"], d["y"]]) - [b["cx"], b["cy"]]; u, v = float(p @ la), float(p @ at)
+            if abs(u) > W or abs(v) > F or abs(d["z"] - b["z1"]) > 0.10: continue
+            r = min(0.05, d["an"] / 2); u = (1 if u >= 0 else -1) * float(np.clip(abs(u), 0.07 + r, max(0.07 + r, W - 0.02 - r)))
+            while any(abs(u - x) < r + y + 0.01 for x, y in ya) and abs(u) < W: u += 0.02 if u >= 0 else -0.02
+            ya.append((u, r)); q = np.array([b["cx"], b["cy"]]) + la * u + at * (F - 0.055); d["x"], d["y"], d["z"] = float(q[0]), float(q[1]), float(b["z1"]); n += 1
+    return n
+
+
 def local(s, p): c, q = math.cos(s["yaw"]), math.sin(s["yaw"]); d = np.asarray(p, float)[..., :2] - [s["cx"], s["cy"]]; return d[..., 0] * c + d[..., 1] * q, -d[..., 0] * q + d[..., 1] * c
 
 
@@ -404,4 +419,6 @@ def poner(t, esc, cams, detectar):
                 if M_: d["marco_ancho"], d["color"], d["marco_metal"] = round(M_["ancho"], 3), M_["color"], M_["metal"]; k_ = int(M_["ancho"] * e_) + 1; q["foto"] = r_[k_:-k_, k_:-k_] if min(r_.shape[:2]) > 3 * k_ else r_
         if q["tipo"] in ("microondas", "cafetera", "impresora", "marco", "reloj", "caja", "altavoz", "libros", "tostadora") and q["lado"] >= 34: d["img"] = f"cosa{n}.jpg"; Image.fromarray(np.ascontiguousarray(q["foto"])).resize((256, 256), Image.LANCZOS).save(t.ruta("texturas", d["img"]), quality=92)
         esc["cosas"].append(d)
+    n_ = al_borde(esc["cosas"], esc["objetos"])
+    if n_: t.log(f"  {n_} cosa(s) del lavabo, del seno a su repisa")
     t.log(f"cosas encima de los muebles: {len(esc['cosas'])} de {len(C)} ({len(I)} fotos): " + ", ".join(f"{d['tipo']} {100 * d['an']:.0f}×{100 * d['al']:.0f} cm" for d in esc["cosas"]))

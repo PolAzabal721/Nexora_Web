@@ -153,6 +153,14 @@ def es_espejo(im, E):
     h, w = im.shape[:2]; F = [Image.fromarray(np.ascontiguousarray(im[int((1 - v1) * h):int((1 - v0) * h), int(u0 * w):int(u1 * w)])) for u0, u1, v0, v1 in E]; return float(np.mean([plantas._notas(verificador._siglip(), [f], ESPEJO)["espejo"] for f in F if min(f.size) > 20] or [0.0]))
 
 
+def liso_de_color(im, E, vivo=18.0, lleno=0.70):
+    """(30 dic) una hoja de un color vivo y todo igual no es un espejo: en un espejo se ve la habitación. (Los de verdad: viveza 10-13)"""
+    h, w = im.shape[:2]; P = np.concatenate([im[int((1 - v1 + 0.04 * (v1 - v0)) * h):int((1 - v0 - 0.04 * (v1 - v0)) * h):6, int((u0 + 0.05 * (u1 - u0)) * w):int((u1 - 0.05 * (u1 - u0)) * w):6].reshape(-1, 3) for u0, u1, v0, v1 in E]).astype(np.float32)
+    if len(P) < 40: return False
+    import cv2
+    L = cv2.cvtColor(P.reshape(1, -1, 3) / 255, cv2.COLOR_RGB2LAB)[0]; m = np.median(L, 0); return bool(np.hypot(m[1], m[2]) > vivo and (np.linalg.norm((L - m) * [0.4, 1, 1], axis=1) < 13).mean() > lleno)
+
+
 def hojas_de_espejo(im, E, W, H):
     """(25 dic) las hojas de un armario de correderas con espejo, por donde se ven, y de qué es su perfil → (paneles, u0, u1). El perfil: cuatro centímetros y medio, del color que hay justo en las juntas"""
     h, w = im.shape[:2]; E = sorted(E); u0, u1 = E[0][0], E[-1][1]; an = sum(q[1] - q[0] for q in E); y = slice(int(0.15 * h), int(0.85 * h)); T = []

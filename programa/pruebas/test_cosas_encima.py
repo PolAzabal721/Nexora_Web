@@ -20,3 +20,9 @@ def test_las_mochilas_no_alargan_el_armario(monkeypatch):
 def test_un_trozo_minimo_no_se_mira():
     import frentes as f
     assert f.cosas_encima(np.zeros((5, 200, 3), np.uint8)) == 0.0 and f.cosas_encima(np.zeros((50, 200, 3), np.uint8), lambda F: dict(encima=.8)) == .8
+
+
+def test_una_puerta_azul_lisa_no_es_un_espejo():
+    import frentes as f
+    r = np.random.default_rng(0); I = np.clip(np.full((600, 400, 3), (48, 52, 110), float) + r.normal(0, 6, (600, 400, 3)), 0, 255); I[:, 195:201] = (200, 170, 110); I = I.astype(np.uint8); E = [(0.0, 1.0, 0.0, 1.0)]; assert f.liso_de_color(I, E)
+    J = I.copy(); J[:200] = (190, 185, 170); J[200:380, :200] = (120, 90, 60); J[380:] = (150, 130, 110); assert not f.liso_de_color(J, E) and not f.liso_de_color(np.full((600, 400, 3), 205, np.uint8), E)

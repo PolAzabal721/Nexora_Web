@@ -46,9 +46,10 @@ def inodoro_de(o, ex, ey, z0, z1):
 
 def seno_de_loza(nm, W, F, zt, forma, alto, LO, CR, borde=0.030, repisa=0.105, hondo=0.115):
     """la pieza de loza del lavabo: por fuera, recta o con barriga; por dentro, el seno, con su desagüe y su rebosadero. alto: lo que se le ve por delante; repisa: donde va el grifo"""
+    # (30 dic) si por fuera se ve menos de lo que baja el seno, sin fondo: lo cruzaba y salía un lavabo macizo
     re = forma == "recto"; ef, eb = (16.0, 16.0) if re else (2.35, 14.0); f = lambda z, d, k=1.0: _anillo(z, (W - d) * k, -F + d, F - d * (0.0 if d > 0.02 else 1.0), ef, eb); R = [f(zt - alto, 0.016 if re else 0.075), f(zt - alto + 0.012, 0.004 if re else 0.050)] + ([] if re else [f(zt - 0.62 * alto, 0.018), f(zt - 0.30 * alto, 0.003)]) + [f(zt - 0.009, 0.0), f(zt - 0.003, 0.002), f(zt, 0.008)]
     yb = F - repisa; e1, e2 = (6.0, 6.0) if re else (2.3, 3.2); b = borde if re else borde * 0.85; g_ = lambda z, d, h=1.0: _anillo(z, W - b - d, -F + b + d * h, yb - d * 0.7, e1, e2)
-    R += [g_(zt, 0.0), g_(zt - 0.006, 0.005), g_(zt - 0.35 * hondo, 0.014), g_(zt - 0.70 * hondo, 0.030 if re else 0.045), g_(zt - 0.93 * hondo, 0.060 if re else 0.080), g_(zt - hondo, min(0.11, 0.42 * (W - b)))]; P = [_de_anillos(nm + "_seno", R, LO, True, True)]; ym = (-F + b + yb) / 2 + 0.012
+    R += [g_(zt, 0.0), g_(zt - 0.006, 0.005), g_(zt - 0.35 * hondo, 0.014), g_(zt - 0.70 * hondo, 0.030 if re else 0.045), g_(zt - 0.93 * hondo, 0.060 if re else 0.080), g_(zt - hondo, min(0.11, 0.42 * (W - b)))]; P = [_de_anillos(nm + "_seno", R, LO, alto > hondo + 0.01, True)]; ym = (-F + b + yb) / 2 + 0.012
     P += [torno(nm + "_desague", [(0, 0), (0.021, 0), (0.021, 0.003), (0.015, 0.0045), (0, 0.0045)], CR, c=(0, ym, zt - hondo), seg=32), torno(nm + "_tapon", [(0, 0), (0.0135, 0), (0.012, 0.0035), (0, 0.004)], CR, c=(0, ym, zt - hondo + 0.0045), seg=32), cil(nm + "_rebosadero", (0, yb - 0.012, zt - 0.042), (0, yb - 0.0165, zt - 0.0415), 0.0105, CR, seg=24)]
     return P + grifo(nm, F - 0.055, zt - 0.001, CR, largo=min(0.135, 0.36 * F + 0.05), alto=0.125)
 

@@ -2316,6 +2316,7 @@ def ejecutar(t, esc, cams, crudo):
                 if tp == "armario" and al > 1.25 and CFG.get("frente_espejo", True):       # (24 dic) armario de correderas con espejos: lo que se ve en él es la habitación, no sus puertas
                     try: ES_ = frentes.espejos(cajas_en_frente(Image.fromarray(img), ("mirror. sliding mirror door.",)), an, al)
                     except Exception as e_: t.log(f"espejos: {e_}")
+                    if ES_ and CFG.get("espejo_liso", True) and frentes.liso_de_color(img, ES_): t.log(f"{o.get('nombre')}: parecía de espejo, pero es todo de un color vivo: puertas pintadas"); ES_ = []
                     if ES_ and CFG.get("espejo_mirado", True):
                         v_ = frentes.es_espejo(img, ES_); e_ = frentes.es_espejo(img, [(0.0, 1.0, 0.0, 1.0)]) if v_ >= 0.5 else 1.0
                         if e_ < 0.35: t.log(f"{o.get('nombre')}: un trozo parecía espejo ({v_:.2f}), pero el frente entero no ({e_:.2f})"); ES_ = []; v_ = 1.0      # (30 dic) un armario azul de brillo reflejaba la habitación entera

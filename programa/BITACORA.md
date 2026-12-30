@@ -571,6 +571,10 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Cunas** (`cunas.py`, `cuna_pro`): una cama de 1,20 × 0,60 ya no se alarga; si las fotos dicen que es cuna, se dibuja con sus barrotes.
 - **Nota de color** (`parecido.nota_color`, en `informe.json` como `color`): 0 = otra casa, 100 = los mismos tonos. Distingue la casa propia de otra en el 99 % de 105 fotos. Media de las rondas 12 y 13, unos 46.
 - **45662884 con el programa entero:** 56,5 (ronda 5) → 63,7. La mesa barnizada ya no sale de cristal.
+- **Repetidas de la ronda 13:** 47333973 50,0 → 52,0 (marcos de pino y altura bien; el armario azul seguía de espejo) · 48018616 46,4 → 46,4 (el lavabo seguía macizo: el primer arreglo no era la causa).
+- **Lavabo:** el fondo de la propia loza cruzaba el seno (`seno_de_loza`). El jabón y el vaso van a la repisa (`cosas.al_borde`).
+- **Espejos falsos** (`frentes.liso_de_color`): una hoja de un color vivo y todo igual no es un espejo.
+- Lección: un arreglo de dibujo se comprueba en la escena entera de esa casa, no en una sala de pruebas.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

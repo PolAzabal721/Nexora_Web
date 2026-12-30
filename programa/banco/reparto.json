@@ -2752,7 +2752,7 @@
         "48018616"
       ],
       "comprobada_en": [],
-      "resultado": "visto suelto; por comprobar en la ronda 13"
+      "resultado": "en la ronda 13 seguía macizo (dibujo idéntico): lo tapaba el fondo de la propia loza. Arreglado en seno_de_loza y comprobado con rayos en la escena entera"
     },
     "isla_poco_vista": {
       "hecha_con": [
@@ -2773,7 +2773,7 @@
         "47430949",
         "41048172"
       ],
-      "resultado": "4 muebles de 47333973 y la cómoda por ser del juego; en 267 frentes locales, ninguno falso nuevo"
+      "resultado": "4 muebles de 47333973 y la cómoda por ser del juego; en 267 frentes locales, ninguno falso nuevo. Bien en la casa entera (ronda 13)"
     },
     "cosas_encima": {
       "hecha_con": [
@@ -2784,7 +2784,7 @@
         "47331696",
         "47332187"
       ],
-      "resultado": "1,00 y 0,96 los falsos; 0,37 y 0,02 los de verdad"
+      "resultado": "1,00 y 0,96 los falsos; 0,37 y 0,02 los de verdad. En la casa entera el armario ya no crece"
     },
     "espejo_entero": {
       "hecha_con": [
@@ -2795,7 +2795,7 @@
         "47115379",
         "48018361"
       ],
-      "resultado": "de verdad 0,85-1,00; falsos 0,04 y 0,22"
+      "resultado": "no bastó en la casa entera (0,42 y 0,32 sobre azul oscuro de brillo)"
     },
     "puerta_doble": {
       "hecha_con": [
@@ -2853,6 +2853,24 @@
       ],
       "comprobada_en": [],
       "resultado": "cuna 1,00 en sus cinco fotos; la cama grande, 0,00. Vista en la casa con el dibujo de aquí"
+    },
+    "espejo_liso": {
+      "hecha_con": [
+        "47333973"
+      ],
+      "comprobada_en": [
+        "44796311",
+        "47115379",
+        "48018361"
+      ],
+      "resultado": "los tres espejos de verdad lo siguen siendo; el armario azul, no"
+    },
+    "cosas_al_borde": {
+      "hecha_con": [
+        "48018616"
+      ],
+      "comprobada_en": [],
+      "resultado": "jabón y vaso a la repisa del lavabo"
     }
   },
   "examen_quitadas": {
