@@ -2090,6 +2090,11 @@ def ejecutar(t, esc, cams, crudo):
                 import vigas
                 vigas.poner(t, esc, cams, X.astype(float), N.astype(float))
             except Exception as e_: t.log(f"vigas: {type(e_).__name__} {e_}")
+    if CFG.get("espejados", True):                                            # (30 dic) la cajonera de frentes de espejo
+        try:
+            import espejados
+            espejados.poner(t, esc["objetos"], cams, X.astype(float))
+        except Exception as e_: t.log(f"espejados: {type(e_).__name__} {e_}")
     al_ras(esc); lamparas(t, esc)
     if CFG.get("lamparas_techo", True):                                       # (24 dic) las que cuelgan del techo casi nunca se enfocan: se buscan aparte
         try:
@@ -2889,13 +2894,19 @@ def ejecutar(t, esc, cams, crudo):
             den = [z for z in ch_ if z is not q and z["voto"] >= 0.29 and max(0, min(q["u1"], z["u1"]) - max(q["u0"], z["u0"])) * max(0, min(q["z1"], z["z1"]) - max(q["z0"], z["z0"])) > 0.8 * (z["u1"] - z["u0"]) * (z["z1"] - z["z0"])]
             if len(den) >= 2 and q["voto"] >= 0.3: q["voto"] = max(q["voto"], min(0.6, 1 - (1 - q["voto"]) * 0.88 ** len(den)))
         for q in sorted(ch_, key=lambda q: -q["voto"]):    # solo si se ve bien, llega al suelo y tiene medida de chimenea
-            if q["voto"] < 0.38 or not (0.7 < q["u1"] - q["u0"] < 2.2 and 0.6 < q["z1"] < 1.7 and q["z0"] < 0.35) or q["lleno"] < 0.55 or chi: continue
+            gr_ = False
+            if CFG.get("chimenea_grande", True) and not chi and not (q["u1"] - q["u0"] < 2.2 and q["z1"] < 1.7):
+                import chimeneas
+                gr_ = chimeneas.grande(q, X, a, eu[:2], nor[:2])
+                if gr_: t.log(f"{w['nombre']}: chimenea de las grandes, {q['u1'] - q['u0']:.2f} × {q['z1']:.2f} m; la boca, de {q['boca'][0]:.2f} a {q['boca'][1]:.2f} m y {q['boca'][2]:.2f} de alto")
+            if not gr_ and (q["voto"] < 0.38 or not (0.7 < q["u1"] - q["u0"] < 2.2 and 0.6 < q["z1"] < 1.7 and q["z0"] < 0.35) or q["lleno"] < 0.55 or chi): continue
             tv_ = sum(max(0.0, min(q["u1"], z[1]) - max(q["u0"], z[0])) * max(0.0, min(q["z1"], z[3]) - max(0.0, z[2])) for z in tapa if z[5] == "tele") / max(0.05, (q["u1"] - q["u0"]) * q["z1"])
             if tv_ > 0.30: t.log(f"{w['nombre']}: la «chimenea» es la tele con su mueble ({100 * tv_:.0f} % tapada por ella)"); continue      # (25 dic) la pantalla negra parecía el hogar
             if chimenea_es_radiador(q, tapa): t.log(f"{w['nombre']}: la «chimenea» de {q['u1'] - q['u0']:.2f} × {q['z1']:.2f} m es el radiador"); continue      # (25 dic)
             if CFG.get("chimenea_en_saliente", True) and any(z["z0"] > 0.6 and min(q["u1"], z["u1"]) - max(q["u0"], z["u0"]) > 0.7 * (q["u1"] - q["u0"]) for z in ven): t.log(f"{w['nombre']}: la «chimenea» de {q['u1'] - q['u0']:.2f} × {q['z1']:.2f} m está debajo de una ventana: es el hueco del radiador"); continue      # (29 dic) en 29 chimeneas, ninguna
             q["z0"] = 0.0; im, v = recorte(q, px=400)
-            if v < 0.5: continue
+            if v < (0.35 if gr_ else 0.5): continue
+            if gr_ and q.get("viga"): q["viga"]["color"] = chimeneas.color_de_viga(cams, a, eu[:2], nor[:2], q["viga"])
             q["textura"] = f"{w['nombre']}_chimenea.jpg"; Image.fromarray(im).save(t.ruta("texturas", q["textura"]), quality=94); bd = max(4, int(0.08 * im.shape[1])); q["color"] = tono([int(x) for x in np.percentile(im[int(0.05 * im.shape[0]):int(0.16 * im.shape[0]), im.shape[1] // 4:-im.shape[1] // 4].reshape(-1, 3), 60, axis=0)], 0.5); chi.append(q); t.log(f"chimenea en {w['nombre']}: {q['u1'] - q['u0']:.2f} × {q['z1']:.2f} m")
             try:
                 q["losa"] = losa_de_chimenea(cams, a, eu, nor, q, X, N); lo_ = q["losa"]; t.log(f"  losa de {lo_['fondo']:.2f} m, {lo_['alto'] * 100:.0f} cm de alto, color {lo_['color']}" if lo_ else "  sin losa delante")

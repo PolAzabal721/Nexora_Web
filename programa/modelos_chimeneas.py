@@ -34,7 +34,12 @@ def chimenea_obra(n, q, m_pared):
          caja(n + "_suelo", u0 - x, u1 + x, -0.002, f + 0.01, 0.0, al, LO)]
     if lo: P.append(caja(n + "_losa", u0 - 0.10, u1 + 0.10, -max(0.22, lo["fondo"]), 0.0, 0.0, al, LO, bev=0.004))
     v = q.get("viga")
-    if v: P.append(caja(n + "_viga", v["u0"], v["u1"], -0.115, 0.0, v["z0"], v["z1"], acabado(n + "_viga", v["color"], madera=True) if es_madera(v["color"]) else acabado(n + "_viga", v["color"]), bev=0.007))
+    if q.get("jambas") and q.get("textura"):                                  # (30 dic) las de piedra vieja: sus jambas, con su foto, salen un dedo del muro
+        j0, j1, jz = q["jambas"]; zj = max(zt + 0.02, v["z0"] + 0.01) if v else zt + 0.12; PI = mat(n + "_jamba", img=q["textura"], uv=True, rough=0.9, bump=0.4); f0, f1, fz = q["foto_de"]; uu = lambda x: (x - f0) / (f1 - f0)
+        for a, b, c, d in ((j0, u0, 0.0, zj), (u1, j1, 0.0, zj), (u0, u1, zt, zj)):
+            if b - a < 0.05 or d - c < 0.03: continue
+            y = -0.035; vs = [(a, y, c), (b, y, c), (b, y, d), (a, y, d), (a, 0, c), (b, 0, c), (b, 0, d), (a, 0, d)]; fs = [(0, 1, 2, 3), (4, 0, 3, 7), (1, 5, 6, 2), (3, 2, 6, 7), (4, 5, 1, 0)]; P.append(malla(n + "_jambas", vs, fs, [PI], uvs=[(uu(vs[k][0]), vs[k][2] / fz) for f_ in fs for k in f_]))
+    if v: P.append(caja(n + "_viga", v["u0"], v["u1"], -v.get("sale", 0.115), 0.0, v["z0"], v["z1"], acabado(n + "_viga", v["color"], madera=True) if es_madera(v["color"]) else acabado(n + "_viga", v["color"]), bev=0.007))
     if q.get("estufa"):
         e = q["estufa"]; y = f - 0.06 - (min(0.25, e["an"] / 2) if e.get("forma") == "redonda" else 0.17); S = estufa(n + "_estufa", e, zt, f); bpy.context.view_layer.update(); M = Matrix.Translation((e["u"], min(y, f - 0.2), al))
         for p in S: p.matrix_world = M @ p.matrix_world

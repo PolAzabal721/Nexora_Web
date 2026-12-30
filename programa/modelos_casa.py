@@ -23,11 +23,13 @@ def es_madera(c):
     r, g_, b = c[:3]; return max(c[:3]) - min(c[:3]) > max(22, 0.165 * max(c[:3])) and r >= g_ >= b and (g_ - b) >= 0.22 * (r - b)
 
 
+ESPEJADOS = {str(o_["id"]) for o_ in E["objetos"] if o_.get("espejado")}
 CHAPA = {o_["id"]: o_["chapa"] for o_ in E["objetos"] if o_.get("chapa")}; BIB.update(E.get("materiales") or {})
 
 
 def acabado(n, c, rough=0.38, madera=None):
     """material de un mueble por su color medido: chapa de madera teñida o lacado"""
+    if n.startswith("obj") and n[3:].split("_")[0] in ESPEJADOS: return mat(n + "_espejado", (212, 213, 212), rough=0.05, metal=1.0)      # (30 dic) espejados.py
     if es_madera(c) if madera is None else madera:
         lum = sum(c[:3]) / 3; k = n[3:].split("_")[0] if n.startswith("obj") else ""; k = CHAPA.get(int(k)) if k.isdigit() else None; k = k and f"cat:{k}|{'h' if n.endswith(('_tapa', '_tab')) else 'v'}"
         if k in BIB: return mat(n + "_mad", c, rough=0.45, pbr=k, pbr_color=True, pbr_tile=BIB[k].get("m", 1.0), pbr_normal=0.35)   # la chapa del catálogo que más se parece a la de la foto

@@ -19,14 +19,14 @@ def en_el_saliente(D, L, alto):
     p, u0, u1, z0, z1 = max(C, key=lambda c: (c[2] - c[1]) * (c[4] - c[3])); return dict(u0=round(max(0.0, u0), 3), u1=round(min(L, u1), 3), z0=round(z0, 3), z1=round(z1, 3), voto=0.6, lleno=1.0)
 
 
-def viga(im, vista, px, q, pared):
+def viga(im, vista, px, q, pared, alta=0.34):
     """la repisa de encima del hueco, buscada en la pared enderezada (im, px por metro, fila 0 arriba): una franja seguida de otro color que la pared, de 6 a 34 cm de alto → dict(u0, u1, z0, z1, color) o None"""
     h, w = vista.shape; f = im.astype(np.float32); d = np.abs(f - np.asarray(pared, np.float32)).max(2); L = q["u1"] - q["u0"]; fila = lambda z: int(np.clip(h - z * px, 0, h - 1)); c0, c1 = max(0, int((q["u0"] + 0.12 * L) * px)), min(w, int((q["u1"] - 0.12 * L) * px)); t, b = fila(q["z1"] + 0.45), fila(max(0.4, q["z1"] - 0.30))
     if c1 - c0 < 0.3 * px or b - t < 0.2 * px: return None
     v = vista[t:b, c0:c1]; s = np.array([np.median(d[t + i, c0:c1][v[i]]) if v[i].mean() > 0.6 else np.nan for i in range(b - t)]); o = s > 26; l, n = ndimage.label(np.nan_to_num(o)); me = None
     for k in range(1, n + 1):
         I = np.where(l == k)[0]; al = len(I) / px; m = np.median(f[t + I[0] + 2:t + I[-1] - 1, c0:c1].reshape(-1, 3), 0) if len(I) > 5 else None
-        if m is None or not 0.06 < al < 0.34 or I[0] == 0 or m.max() < 45: continue      # lo negro es la boca del hueco
+        if m is None or not 0.06 < al < alta or I[0] == 0 or m.max() < 45: continue      # lo negro es la boca del hueco
         co = np.array([np.median(d[t + I[0] + 2:t + I[-1] - 1, x]) for x in range(w)]) > 22; x0 = (c0 + c1) // 2; a = x0
         while a > 0 and co[max(0, a - int(0.03 * px)):a].any(): a -= 1
         e = x0
@@ -42,26 +42,94 @@ def hondo(X, a, eu, nor, q):
     return 0.0 if m.sum() < 60 else float(np.clip(-np.percentile(d[m], 12), 0.0, 0.6)) if (d[m] < -0.10).mean() > 0.22 else 0.0
 
 
+def boca(X, a, eu, nor, q, paso=0.06):
+    """(30 dic) una chimenea antigua, de las de sentarse dentro (2,05 × 1,85 m), no salía: se pedía menos de 1,70 de alto. Si en ese trozo el muro se mete 25 cm o más, es una de verdad, y por dónde se mete es la boca → (u0, u1, z1) o None"""
+    d, u, z = (X[:, :2] - a) @ nor, (X[:, :2] - a) @ eu, X[:, 2]; m = (u > q["u0"]) & (u < q["u1"]) & (z > 0.05) & (z < q["z1"]) & (d > -1.3) & (d < 0.10); n, k = int((q["u1"] - q["u0"]) / paso), int(q["z1"] / paso)
+    if m.sum() < 400 or n < 8: return None
+    i, j = np.minimum(((u[m] - q["u0"]) / paso).astype(int), n - 1), np.minimum((z[m] / paso).astype(int), k - 1); T, F = np.zeros((k, n)), np.zeros((k, n)); np.add.at(T, (j, i), 1); np.add.at(F, (j, i), d[m] < -0.25); M = ndimage.binary_closing(np.pad((T > 3) & (F > 0.42 * T), 12), np.ones((3, 11)))[12:-12, 12:-12]; L, c = ndimage.label(M)
+    if not c: return None
+    s = ndimage.find_objects(L)[int(np.argmax(np.bincount(L.ravel())[1:]))]; Z = L[s] > 0; C = np.where(Z.mean(0) > 0.3)[0]; R = np.where(Z.mean(1) > 0.35)[0]
+    if len(C) < 6 or len(R) < 6: return None
+    u0, u1, z1 = q["u0"] + (s[1].start + C[0]) * paso, q["u0"] + (s[1].start + C[-1] + 1) * paso, (s[0].start + R[-1] + 1) * paso; return (float(u0), float(u1), float(z1)) if u1 - u0 > 0.5 and 0.6 < z1 < 1.8 and s[0].start * paso < 0.7 else None
+
+
+def viga_que_sale(X, a, eu, nor, q, b, paso=0.03):
+    """la viga vieja de encima de la boca sale del muro más de 8 cm: la foto enderezada la borra, pero los puntos la ven. b: la boca → dict(u0, u1, z0, z1, sale) o None"""
+    d, u, z = (X[:, :2] - a) @ nor, (X[:, :2] - a) @ eu, X[:, 2]; k0 = (u > b[0]) & (u < b[1]) & (d > -0.2) & (d < 0.45); Z = np.arange(b[2] - 0.12, b[2] + 0.75, paso); S = []
+    for z0 in Z:
+        m = k0 & (z > z0) & (z < z0 + paso); S.append(m.sum() > 25 and np.median(d[m]) > 0.08)
+    l, n = ndimage.label(ndimage.binary_closing(np.pad(S, 2), iterations=1)[2:-2])
+    for k in range(1, n + 1):
+        I = np.where(l == k)[0]; z0, z1 = Z[I[0]], Z[I[-1]] + paso
+        if not 0.09 < z1 - z0 < 0.5: continue
+        m = (z > z0 + 0.02) & (z < z1 - 0.02) & (d > 0.08) & (d < 0.45); sale = float(np.median(d[m & (u > b[0]) & (u < b[1])])); U = np.arange(b[0] - 0.75, b[1] + 0.75, 0.05); T = np.array([(m & (u >= x) & (u < x + 0.05) & (np.abs(d - sale) < 0.07)).sum() > 6 for x in U]); T = ndimage.binary_closing(np.pad(T, 4), iterations=2)[4:-4]; e, c = ndimage.label(T); i = e[len(U) // 2]
+        if i and (e == i).sum() * 0.05 > 0.8 * (b[1] - b[0]): J = np.where(e == i)[0]; return dict(u0=round(float(U[J[0]]), 3), u1=round(float(U[J[-1]] + 0.05), 3), z0=round(float(z0), 3), z1=round(float(z1), 3), sale=round(sale, 3))
+    return None
+
+
+def color_de_viga(cams, a, eu, nor, v):
+    """el color de la viga, enderezada donde está de verdad (fuera del muro)"""
+    import geometria as g
+    im, c = g.textura_nitida(cams, np.array([*(a + eu * v["u0"] + nor * v["sale"]), v["z0"]]), np.array([*eu, 0.0]), np.array([0, 0, 1.0]), v["u1"] - v["u0"], v["z1"] - v["z0"], normal=np.array([*nor, 0.0]), px_m=200, max_cams=6); M = g.ULTIMA_MASCARA
+    if M.mean() < 0.3: return [95, 68, 42]
+    k = np.percentile(im[M], 55, axis=0); return [int(x) for x in k * max(1.0, 95 / max(20.0, k.max()))]      # a la sombra sale casi negra, y un marrón tan oscuro se dibuja granate
+
+
+def jambas_de_piedra(im, vista, px, b):
+    """hasta dónde llega la piedra a cada lado de la boca. Se compara el tono (no la luz, que ahí cambia mucho) con el de la pared de 35 a 55 cm más allá → (u0, u1)"""
+    H, W = vista.shape; z = slice(max(0, int(H - 0.85 * b[2] * px)), max(1, int(H - 0.35 * b[2] * px))); l = np.log(im[z].astype(np.float32) + 12); l -= l.mean(2, keepdims=True); an = max(2, int(0.025 * px)); R = []
+    def tono(k0, k1):
+        k0, k1 = max(0, min(k0, k1)), min(W, max(k0, k1)); m = vista[z, k0:k1]; return np.median(l[:, k0:k1][m], 0) if m.sum() > 30 else None
+    LA = ((int(b[0] * px), -1), (int(b[1] * px), 1)); O = [o for o in (tono(x + p * int(0.35 * px), x + p * int(0.55 * px)) for x, p in LA) if o is not None]      # a un lado puede haber un cabecero marrón como la piedra: vale la que más se aparte de ella
+    for x, p in LA:
+        e = tono(x + p * int(0.05 * px), x + p * int(0.13 * px)); o = max(O, key=lambda o: np.abs(o - e).max()) if O and e is not None else None; n = int(0.04 * px)
+        while o is not None and n < 0.5 * px:
+            c = tono(x + p * n, x + p * (n + an))
+            if c is None or np.abs(c - o).max() < 0.08: break
+            n += an
+        R.append(n / px if o is not None and n > 0.07 * px else 0.0)
+    return b[0] - R[0], b[1] + R[1]
+
+
+def grande(q, X, a, eu, nor):
+    """¿una más grande de lo normal, con su boca medida? Le pone q["boca"] y q["jambas"] → True/False"""
+    if q["voto"] < 0.28 or not (0.9 < q["u1"] - q["u0"] < 3.0 and 0.9 < q["z1"] < 2.2) or q["z0"] > 0.35: return False
+    b = boca(X, a, eu, nor, q)
+    if b is None: return False
+    v = viga_que_sale(X, a, eu, nor, q, b)                                    # un hueco cualquiera del muro no lleva encima una viga que sale: con ella basta menos nota
+    if v is None and q["voto"] < 0.42: return False
+    if v: q["viga"] = v
+    b = (b[0], b[1], min(b[2], v["z0"])) if v else b; q["boca"] = [round(x, 3) for x in b]; q["jambas"] = [round(float(q["u0"]), 3), round(float(q["u1"]), 3), round(float(q["z1"]), 3)]; q["foto_de"] = list(q["jambas"]); return True
+
+
 def mirar(t, q, crop, im, vista, px, pared, X, a, eu, nor, detectar, notas=None):
     """q: la chimenea encontrada (u0, u1, z1); crop: su foto enderezada; im, vista, px: la pared entera. Si es de obra, le pone q["hueco"], q["fondo"], q["viga"], q["estufa"] y q["ladrillo"]"""
     if notas is None:
         import verificador, plantas
         M = verificador._siglip(); notas = lambda D: plantas._notas(M, [Image.fromarray(np.ascontiguousarray(crop))], D)
     p = notas(TIPO); k = max(p, key=p.get); f = hondo(X, a, eu, nor, q); t.log("  chimenea: " + ", ".join(f"{n} {v:.2f}" for n, v in sorted(p.items(), key=lambda q: -q[1])) + f"; se mete {f:.2f} m")
-    if k == "marco" or p[k] < 0.5 or f < 0.08 and p[k] < 0.8: return None
-    q["hueco"] = True; q["fondo"] = round(max(0.28, min(0.5, f)), 2); v = viga(im, vista, px, q, pared)
+    if q.get("boca"):                                                         # (30 dic) la boca, de los puntos; el recuadro llevaba también las jambas y la viga
+        if k == "marco": k = "estufa" if p.get("estufa", 0) > 0.35 else next((n for n in p if n not in ("marco", "estufa")), "hueco")
+        q["u0"], q["u1"], q["z1"] = q["boca"]; f = hondo(X, a, eu, nor, q); c0, c1 = q["jambas"][:2]; h_, w_ = crop.shape[:2]; crop = crop[max(0, int(h_ * (1 - q["z1"] / q["jambas"][2]))):, int(w_ * (q["u0"] - c0) / (c1 - c0)):max(1, int(w_ * (q["u1"] - c0) / (c1 - c0)))]
+    elif k == "marco" or p[k] < 0.5 or f < 0.08 and p[k] < 0.8: return None
+    q["hueco"] = True; q["fondo"] = round(max(0.28, min(0.65 if q.get("boca") else 0.5, f)), 2); v = None if q.get("viga") else viga(im, vista, px, q, pared, 0.46 if q.get("boca") else 0.34)
     if v:
         q["viga"] = v
         if v["z0"] < q["z1"]: q["z1"] = max(0.5, v["z0"] - 0.03)              # el recuadro cogía también la viga
         t.log(f"  viga de {v['u1'] - v['u0']:.2f} × {v['z1'] - v['z0']:.2f} m a {v['z0']:.2f} del suelo, color {v['color']}")
+    if q.get("boca"):
+        j = jambas_de_piedra(im, vista, px, q["boca"]); q["jambas"][:2] = [round(float(x), 3) for x in j]; t.log(f"  de obra, con jambas de {q['boca'][0] - j[0]:.2f} y {j[1] - q['boca'][1]:.2f} m" + (f" y una viga de {q['viga']['u1'] - q['viga']['u0']:.2f} × {q['viga']['z1'] - q['viga']['z0']:.2f} m que sale {q['viga']['sale']:.2f}" if q.get("viga") else ""))
     h, w = crop.shape[:2]; W, H = q["u1"] - q["u0"], q["z1"]; es = None
+    if k == "estufa" and q.get("boca"):                                       # (30 dic) una cajonera de espejo metida en la boca se tomaba por una estufa
+        D = detectar(Image.fromarray(np.ascontiguousarray(crop)), ("wood stove.", "chest of drawers.")); m = lambda c: max([x[1] for x in D if c in x[0]] or [0]); t.log(f"  dentro: estufa {m('stove'):.2f}, cajonera {m('drawers'):.2f}")
+        if m("drawers") > m("stove") or m("stove") < 0.3: k = "hueco"
     if k == "estufa":
         for et, s, u0, u1, v0, v1 in detectar(Image.fromarray(np.ascontiguousarray(crop)), ("wood stove.",)):
             if s > 0.3 and 0.18 < u1 - u0 < 0.8 and v1 - v0 > 0.4 and v0 < 0.25 and (es is None or s > es[0]): es = (s, u0, u1, v1)
         _, u0, u1, v1 = es or (0, 0.30, 0.70, 0.80); fo = notas(FORMA); r = max(fo, key=fo.get); an = float(np.clip((u1 - u0) * W, 0.34, min(0.75, 0.8 * W))); q["estufa"] = dict(u=round(q["u0"] + (u0 + u1) / 2 * W, 3), an=round(an, 3), al=round(float(np.clip(v1 * H, 0.42, H - 0.06)), 3), forma=r); t.log(f"  estufa {r} ({fo[r]:.2f}) de {an:.2f} × {q['estufa']['al']:.2f} m")
     d = notas(DENTRO); z = np.asarray(crop).astype(np.float32); m = np.ones((h, w), bool); m[int(0.62 * h):] = False
     if es: m[:, int(es[1] * w):int(es[2] * w)] = False
-    c = np.percentile(z[m], 62, axis=0) if m.sum() > 400 else np.array([110, 84, 66.0]); q["ladrillo"] = bool(d["ladrillo"] > 0.5); c = np.clip(c * max(1.0, 104 / max(30.0, c.mean())), 0, 225); q["color_dentro"] = [int(x) for x in c]; t.log(f"  por dentro, {'ladrillo' if q['ladrillo'] else 'liso'} ({d['ladrillo']:.2f}) {q['color_dentro']}"); return k
+    c = np.percentile(z[m], 62, axis=0) if m.sum() > 400 else np.array([110, 84, 66.0]); q["ladrillo"] = bool(d["ladrillo"] > 0.5); c = np.clip(c * max(1.0, (80 if q.get("boca") else 104) / max(30.0, c.mean())), 0, 225); q["color_dentro"] = [int(x) for x in c]; t.log(f"  por dentro, {'ladrillo' if q['ladrillo'] else 'liso'} ({d['ladrillo']:.2f}) {q['color_dentro']}"); return k
 
 
 MUEBLE = {"madera": ["a varnished dark wood fireplace surround", "an oak fireplace mantelpiece"], "pintada": ["a white painted fireplace surround", "a cream painted wooden mantelpiece"], "marmol": ["a marble fireplace surround"], "piedra": ["a carved stone fireplace surround"], "ladrillo": ["a brick fireplace surround", "a fireplace in a brick chimney breast"],

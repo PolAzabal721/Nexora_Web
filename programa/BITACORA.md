@@ -606,6 +606,13 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Vigas del techo** (`vigas.py`): una de cada diez casas las tiene y el techo salía liso (las grandes, a veces, como un «dintel» del color de la pared). Si las hay lo dicen las fotos que miran al techo; dónde van, el mapa de alturas de la nube (4 cm bastan para ver las viguetas, por repetirse); el color, la foto. Comprobado en dos casas enteras (44796291 y 42446595). Posterior a la ronda 15.
 - **Ronda 15, primeras nuevas** (acierto / parecido / color): 47331188 77,5/44,4/59,8; 42899567 100/50,6/41,0; 48458221 71,4/38,0/49,6. Fallos: inodoro colgado con su cajón de obra, armario de baño que sale cortado, toallero inventado (47331188); árbol de Navidad que falta, cortina recogida rara, adorno de ramas en la pared (42899567); escritorio curvo de patas azules con balda, silla de oficina que sale de madera, batería y bolsas que faltan, ladrillo pintado con nubes (48458221).
 
+### 30 dic, 15:35 UTC — la chimenea antigua de piedra y la cajonera de espejo (entrarán en la ronda 16)
+- **Chimenea grande** (`chimeneas.grande`): las antiguas, de más de 1,70 m de alto o 2,20 de ancho, no se dibujaban. Ahora valen si los puntos ven que el muro se mete 25 cm o más, y si encima hay una viga que sale (sin viga se pide más nota). La boca y la viga se miden con los puntos; la piedra de los lados, por el tono de la foto.
+- En 44796291: boca de 1,20 × 1,53 m, viga de 1,85 × 0,21 m que sale 19 cm, piedra de 19 y 16 cm. Al buscarla en las otras casas salió una más, y al mirar la foto es de verdad (41048172, con estufa): tampoco se dibujaba. Faltan casas por repasar. La de 41048172 aún no se ha visto dibujada.
+- **Cajonera de espejo** (`espejados.py`): salía de madera clara y 45 cm más alta. Nota de espejo 0,98; de otros 19 muebles, el que más 0,25. También se tomaba por una estufa dentro de la chimenea.
+- **Color de la viga** (`calibrar.py`): el ajuste contra las fotos la ponía granate; ahora lleva tope.
+- Pendiente ahí: tiradores algo gordos y peana de la cajonera, el fondo de piedra de la boca (sale liso), los elefantes y libros de la repisa, la moldura blanca que no existe, la forma de la piedra bajo la viga y las rosas del cabecero.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
