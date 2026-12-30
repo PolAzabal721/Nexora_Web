@@ -25,7 +25,9 @@ def con_mantel(o, ex, ey, z0, z1):
     """la mesa con el mantel puesto: cae unos 22 cm por los lados, con sus pliegues, y las patas asoman debajo"""
     nm = f"obj{o['id']}"; c = o.get("color_tablero") or o["color"]; T_ = mat(nm + "_mantel", c, rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.35, pbr_normal=0.35); MA = acabado(nm + "_p", o.get("color_patas") or [96, 66, 44]); cae = min(0.24, 0.35 * z1); P = []; mx, my = meter_patas(o, ex, ey, 0.10)
     for sx in (-1, 1):
-        for sy in (-1, 1): P.append(caja(nm + "_pata", sx * (ex - mx) - 0.032, sx * (ex - mx) + 0.032, sy * (ey - my) - 0.032, sy * (ey - my) + 0.032, 0.0, z1 - 0.03, MA, bev=0.004))
+        for sy in (-1, 1):
+            if o.get("patas_estilo"): P += pata_de_forma(nm + "_pata", o["patas_estilo"], sx * (ex - mx), sy * (ey - my), 0.0, z1 - 0.03, MA, sx, sy, gr=0.036); continue      # (30 dic)
+            P.append(caja(nm + "_pata", sx * (ex - mx) - 0.032, sx * (ex - mx) + 0.032, sy * (ey - my) - 0.032, sy * (ey - my) + 0.032, 0.0, z1 - 0.03, MA, bev=0.004))
     P.append(tablero(o, nm + "_tabla", ex - 0.012, ey - 0.012, z1 - 0.028, z1 - 0.004, MA, bev=0.003))
     C = contorno_tapa(o, ex, ey) if o.get("tapa_forma") else _contorno(ex, ey, 0.03, 7); L = [0.0]
     for a, b in zip(C, C[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
@@ -51,11 +53,12 @@ def silla_clasica(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; cp = o.get("color_patas") or [84, 44, 30]; cp = cp if sum(cp) < 330 and cp[0] > cp[2] else [84, 44, 30]; MA = acabado(nm + "_m", cp, madera=True); c = o["color"]; c = c if abs(sum(c) - sum(cp)) > 90 else [186, 172, 146]; T_ = tejido(dict(o, tipo="silla"), nm + "_asiento", c)
     w, f = min(0.25, max(0.215, ex)), min(0.235, max(0.20, ey)); hs = z0 + 0.465; H = min(z0 + 1.02, max(z1, z0 + 0.93)); wb = w * 0.82; P = []
     for sx in (-1, 1):
-        P.append(loft(nm + "_pata", [(z0, sx * (w - 0.022), -f + 0.026, 0.0135, 0.0135, 8), (hs - 0.06, sx * (w - 0.024), -f + 0.028, 0.0195, 0.0195, 8), (hs - 0.012, sx * (w - 0.024), -f + 0.028, 0.0195, 0.0195, 8)], MA, seg=24, exp=8))
+        if o.get("patas_estilo") == "curvas": P += pata_de_forma(nm + "_pata", "curvas", sx * (w - 0.030), -f + 0.034, z0, hs - 0.012, MA, sx, -1, gr=0.022) + [torno(nm + "_garra", [(0, z0), (0.020, z0), (0.029, z0 + 0.014), (0.027, z0 + 0.034), (0.014, z0 + 0.048)], MA, c=(sx * (w - 0.030), -f + 0.034, 0), seg=20)]      # (30 dic) cabriolé, con su garra
+        else: P.append(loft(nm + "_pata", [(z0, sx * (w - 0.022), -f + 0.026, 0.0135, 0.0135, 8), (hs - 0.06, sx * (w - 0.024), -f + 0.028, 0.0195, 0.0195, 8), (hs - 0.012, sx * (w - 0.024), -f + 0.028, 0.0195, 0.0195, 8)], MA, seg=24, exp=8))
         P.append(loft(nm + "_pata", [(z0, sx * (wb - 0.012), f + 0.052, 0.0135, 0.0135, 8), (z0 + 0.20, sx * (wb - 0.018), f + 0.012, 0.0155, 0.0165, 8), (hs - 0.04, sx * (wb - 0.020), f - 0.022, 0.0175, 0.0195, 8), (hs + 0.03, sx * (wb - 0.020), f - 0.022, 0.0155, 0.0165, 8)], MA, seg=24, exp=8))
         P.append(caja(nm + "_travesano", sx * (w - 0.034) - 0.011, sx * (w - 0.034) + 0.011, -f + 0.03, f - 0.03, hs - 0.066, hs - 0.008, MA, bev=0.002))
-        P.append(cil(nm + "_barra", (sx * (w - 0.026), -f + 0.03, z0 + 0.17), (sx * (wb - 0.017), f + 0.012, z0 + 0.17), 0.0085, MA))
-    P += [caja(nm + "_travesano", -w + 0.03, w - 0.03, -f + 0.016, -f + 0.038, hs - 0.066, hs - 0.008, MA, bev=0.002), caja(nm + "_travesano", -wb + 0.02, wb - 0.02, f - 0.034, f - 0.012, hs - 0.066, hs - 0.004, MA, bev=0.002), cil(nm + "_barra", (-w + 0.03, 0.02, z0 + 0.17), (w - 0.03, 0.02, z0 + 0.17), 0.0085, MA)]
+        if o.get("patas_estilo") != "curvas": P.append(cil(nm + "_barra", (sx * (w - 0.026), -f + 0.03, z0 + 0.17), (sx * (wb - 0.017), f + 0.012, z0 + 0.17), 0.0085, MA))
+    P += [caja(nm + "_travesano", -w + 0.03, w - 0.03, -f + 0.016, -f + 0.038, hs - 0.066, hs - 0.008, MA, bev=0.002), caja(nm + "_travesano", -wb + 0.02, wb - 0.02, f - 0.034, f - 0.012, hs - 0.066, hs - 0.004, MA, bev=0.002)]; P += [] if o.get("patas_estilo") == "curvas" else [cil(nm + "_barra", (-w + 0.03, 0.02, z0 + 0.17), (w - 0.03, 0.02, z0 + 0.17), 0.0085, MA)]
     P += (cojin_cosido(nm + "_asiento", -w + 0.012, w - 0.012, -f + 0.012, f - 0.030, hs - 0.012, hs + 0.012, T_, r=0.03, abomba=0.020, lado=0.004, arruga=0.0006, semilla=o["id"]))
     al = H - hs; y_ = lambda z: f - 0.022 + 0.085 * ((z - hs) / al) ** 1.25     # el respaldo se va hacia atrás
     def pt(x, h): z = hs + h * al; return (x, y_(z), z)

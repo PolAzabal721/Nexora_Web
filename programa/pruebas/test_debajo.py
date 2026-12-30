@@ -43,3 +43,17 @@ def test_balda_y_travesano():
     r = np.random.default_rng(0); X = np.c_[r.uniform(-.28, .28, 4000), r.uniform(-.23, .23, 4000), r.normal(.2, .004, 4000)]; N = np.tile([0, 0, 1.0], (4000, 1)); o = _mesa(); d.poner(_T(), [o], None, X, N, NOTA(balda=.8)); assert len(o["baldas"]) == 1 and abs(o["baldas"][0] - .2) < .02
     o = _mesa(); d.poner(_T(), [o], None, X, N, NOTA(nada=.9)); assert "baldas" not in o      # un cajón de plástico
     o = _mesa(); d.poner(_T(), [o], None, X[:5], N[:5], NOTA(torneadas=.8, travesano=.5)); assert o["patas_estilo"] == "torneadas" and o["patas_travesano"] == "todo"
+
+
+def test_pie_central_de_garras_solo_si_esta_muy_claro():
+    import debajo as d
+    X = np.zeros((5, 3)); o = _mesa(estilo="patas"); d.poner(_T(), [o], None, X, X, NOTA(garras=.96)); assert o["patas_forma"] == "garras"
+    o = _mesa(estilo="patas", patas_que="blancas", color=[100, 50, 30], color_patas=[210, 210, 205]); d.poner(_T(), [o], None, X, X, NOTA(garras=.96)); assert o["patas_que"] == "madera" and o["color_patas"] == [80, 40, 24]
+    o = _mesa(estilo="patas"); d.poner(_T(), [o], None, X, X, NOTA(garras=.74)); assert o["patas_forma"] == "cuatro"
+
+
+def test_las_sillas_del_juego_votan_juntas():
+    import debajo as d
+    X = np.zeros((5, 3)); S = [dict(tipo="silla", estilo="clasica", nombre=str(i), caja=dict(cx=i, cy=0.0, sx=.5, sy=.5, yaw=0.0, z0=0.0, z1=1.0)) for i in range(3)]; V = {"0": .95, "1": .9, "2": .6}
+    d.poner(_T(), S, None, X, X, lambda o, C, abajo=False: {c: V[o["nombre"]] if c == "curvas" else 0.02 for c in C}); assert all(s["patas_estilo"] == "curvas" for s in S)
+    S = [dict(s) for s in S]; [s.pop("patas_estilo") for s in S]; V = {"0": .95, "1": .5, "2": .5}; d.poner(_T(), S, None, X, X, lambda o, C, abajo=False: {c: V[o["nombre"]] if c == "curvas" else 0.02 for c in C}); assert not any("patas_estilo" in s for s in S)

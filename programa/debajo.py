@@ -9,6 +9,9 @@ PATA = {"suelo": ["furniture that goes straight down to the floor without legs",
         "curvas": ["antique furniture with curved cabriole legs", "furniture on short curved feet"], "bola": ["a chest of drawers on bun feet", "furniture on small round feet"]}
 UNION = {"nada": ["a table with nothing between its legs", "an empty space under the table"], "balda": ["a table with a lower shelf between its legs", "a side table with shelves"], "travesano": ["a table with wooden stretcher bars connecting the legs near the floor", "a table with crossbars between the legs"]}
 
+PIE = {"garras": ["a pedestal table with curved splayed claw feet", "an antique drop leaf table on a central pedestal with four curved legs", "a tripod table with three curved feet"], "cuatro": ["a table with four legs, one at each corner"], "columna": ["a table with one column and a round flat base"], "otro": ["a desk with drawers", "a cabinet"]}
+SILLA = {"curvas": ["an antique chair with curved cabriole front legs", "a chair with ball and claw feet"], "rectas": ["a chair with straight square legs"], "torneadas": ["a chair with turned rounded wooden legs"]}
+
 
 def _local(b, X):
     c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = X[:, :2] - [b["cx"], b["cy"]]; return d @ [c, s], d @ [-s, c]
@@ -80,6 +83,10 @@ def poner(t, objs, cams, X, N, notas=None):
             if k and hu:                                                      # ese «estante abierto» era el aire entre las patas
                 c_ = max(p["v1"] for p in hu); o["paneles"] = [dict(p, v0=max(0.0, (p["v0"] - c_) / (1 - c_)), v1=(p["v1"] - c_) / (1 - c_)) for p in o["paneles"] if p["v1"] > c_ + 0.02]
         elif o["tipo"] in ("mesa", "mesita") and o.get("estilo") in (None, "patas", "redonda", "cristal", "escritorio") and not o.get("cajones"):
+            q = notas(o, PIE) if o.get("patas_que") in ("madera", "blancas", None) and o.get("estilo") in (None, "patas", "redonda") and o.get("tablero_que") != "mantel" and b["z1"] > 0.45 else None
+            if q and q["garras"] > 0.85:
+                if o.get("patas_que") != "madera": o["color_patas"] = [int(0.8 * v) for v in (o.get("color_tablero") or o["color"])[:3]]      # por el brillo del barniz las daba por blancas
+                o["patas_forma"], o["patas_que"] = "garras", "madera"; o.pop("patas_estilo", None); n += 1; t.log(f"{no}: un pie en el centro con garras ({q['garras']:.2f})"); continue      # las de patas curvas se quedan en 0,72
             S = baldas(o, X, N, objs)
             if S and (o.get("estilo") == "redonda" or b["z1"] - b["z0"] < 0.3): S = []
             if S:
@@ -92,4 +99,12 @@ def poner(t, objs, cams, X, N, notas=None):
                     q = notas(o, UNION)
                     if o.get("patas_estilo") == "torneadas": q = notas(o, UNION, True) or q      # las de alas, con sus patas torneadas, casi siempre los llevan
                     if q and q["travesano"] > 0.40 and q["travesano"] > q["balda"]: o["patas_travesano"] = "todo"; n += 1; t.log(f"{no}: con travesaños entre las patas ({q['travesano']:.2f})")
+    G = {}                                                                    # las sillas del mismo juego votan juntas: a una suelta la tapa la mesa
+    for o in objs:
+        if o["tipo"] == "silla" and o.get("estilo") == "clasica": q = notas(o, SILLA, True); G.setdefault(o["estilo"], []).append((o, q)) if q else None
+    for S in G.values():
+        m = float(np.mean([q["curvas"] for _, q in S]))
+        if m > 0.75:
+            for o, _ in S: o["patas_estilo"] = "curvas"
+            n += len(S); t.log(f"{len(S)} sillas con las patas de delante curvas ({m:.2f})")
     return n

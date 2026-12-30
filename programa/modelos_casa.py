@@ -603,6 +603,9 @@ def mesa_con_patas(o, ex, ey, z0, z1):
             P.append(caja(nm + "_travesano", s_ * x - 0.03, s_ * x + 0.03, -F + 0.05, F - 0.05, zt - 0.04, zt, MA, bev=0.004))
             for y in (-F + 0.09, F - 0.09): P += [cil(nm + "_pata", (s_ * x + k * 0.02, y, zt - 0.02), (s_ * x + k * 0.19, y * 1.04, 0.0), r, MA, seg=20) for k in (-1, 1)]
             P += [cil(nm + "_barra", (s_ * x + k * 0.125, -F + 0.09, 0.27), (s_ * x + k * 0.125, F - 0.09, 0.27), r * 0.75, MA, seg=16) for k in (-1, 1)]
+    elif f == "garras":                                                       # (30 dic) las antiguas de alas: una columna y cuatro patas arqueadas; en las largas, dos
+        for x in ([0.0] if W < 1.9 * F else [-0.5 * W, 0.5 * W]): P += pie_de_garras(nm, zt - 0.09, min(0.42, 0.86 * F), MA, c=(x, 0))
+        P.append(caja(nm + "_falda", -0.86 * W, 0.86 * W, -0.80 * F, 0.80 * F, zt - 0.095, zt, MA, bev=0.003))
     elif f == "pedestal":
         r = min(0.42 * F * 2, 0.36) if W < 1.6 * F else 0.8 * F; k = [0.0] if W < 1.7 * F else [-0.5 * W, 0.5 * W]
         for x in k: P += [torno(nm + "_pie", [(0, 0), (r, 0), (r, 0.010), (r * 0.94, 0.018), (0.055, 0.032), (0.034, 0.07), (0.031, zt - 0.10), (0.055, zt - 0.03), (0.16 if zt > 0.5 else 0.1, zt - 0.012), (0.16 if zt > 0.5 else 0.1, zt), (0, zt)], MA, c=(x, 0, 0), seg=56)]

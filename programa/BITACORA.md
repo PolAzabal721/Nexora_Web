@@ -548,6 +548,13 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Kaggle (cuenta demasiado nueva) y Lightning (sin créditos) quedaron sin usar.
 - En su PC queda E:\nexora_entreno\rtdetr_afinado (modelo afinado) y E:\nexora_entreno\afinado (programa y registro).
 
+### 30 dic, madrugada — ronda 12 cerrada y lo de debajo de los muebles (Pol: «no coge las patas… ni las conexiones entre ellas»)
+- Ronda 12, seis nuevas: 84,8 de acierto y 53,7 de parecido (la 11: 64,4 y 47,3; son otras casas). Ningún paso roto.
+- Repetidas, parecido: 44358295 49,0 → 52,7 · 47333973 47,5 → 50,0 · 48018616 45,1 → 46,4 · 47332769 35,2 → 46,3 · 42444998 48,4 → 48,8 · 43649794 58,3 → 56,0 (baja: la madera naranja sale beige).
+- `debajo.py`: a qué altura empieza el mueble, forma de las patas, baldas y travesaños; pie central de garras; sillas del juego con patas curvas; la mesa con mantel lleva la forma de sus patas.
+- El seno del lavabo salía macizo porque la tapa del mueble lo cruzaba: `huecos_de_lavabo` se lo abre.
+- Descartado: distinguir el respaldo de pala maciza del calado; SigLIP los confunde (en el comedor de palas macizas da 0,12-0,71).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

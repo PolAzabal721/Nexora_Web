@@ -832,6 +832,29 @@ APAGADA[0] = False
 H = H_ALTO
 
 
+def huecos_de_lavabo():
+    """(30 dic) el seno baja unos diez centímetros dentro de su mueble: sin abrirle el hueco, la tapa del mueble lo cruzaba y el lavabo salía macizo"""
+    for o in E["objetos"]:
+        if o["tipo"] != "lavabo" or not o.get("sobre") or o.get("mueble") is None: continue
+        S = [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith(f"obj{o['id']}_seno")]; M_ = [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith(f"obj{o['mueble']}_")]
+        if not S or not M_: continue
+        bpy.context.view_layer.update(); b = o["caja"]; R = Matrix.Translation((b["cx"], b["cy"], 0)) @ Matrix.Rotation(b["yaw"], 4, "Z"); I = R.inverted(); V = [I @ (q.matrix_world @ v.co) for q in S for v in q.data.vertices]
+        x0, x1, y0, y1, z0, z1 = (g(v[k] for v in V) for k in range(3) for g in (min, max)); m = 0.032
+        if x1 - x0 < 0.2 or y1 - y0 < 0.2: continue
+        c = caja("tmp_hueco", x0 + m, x1 - m, y0 + m, y1 - m, z0 - 0.012, z1 + 0.02, None, bev=0); c.matrix_world = R; bpy.context.view_layer.update()
+        for q in M_:
+            W_ = [I @ (q.matrix_world @ Vector(k)) for k in q.bound_box]
+            if max(p[2] for p in W_) < z0 - 0.012 or max(p[0] for p in W_) < x0 + m or min(p[0] for p in W_) > x1 - m or max(p[1] for p in W_) < y0 + m or min(p[1] for p in W_) > y1 - m: continue
+            d = q.modifiers.new("hueco", "BOOLEAN"); d.operation = "DIFFERENCE"; d.object = c; d.solver = "EXACT"; bpy.context.view_layer.objects.active = q
+            with bpy.context.temp_override(object=q, active_object=q, selected_objects=[q]):
+                for k in [k.name for k in q.modifiers]: bpy.ops.object.modifier_apply(modifier=k)
+        bpy.data.objects.remove(c, do_unlink=True)
+
+
+try: huecos_de_lavabo()
+except Exception as ex_: print("FALLO huecos_de_lavabo", ex_)
+
+
 def piezas_sueltas():
     """(26 dic) una pieza que un modelo crea y no devuelve se queda sin colocar, en el centro de la casa: el cuerpo de un horno tapaba media habitación. La que está lejos de su mueble, fuera"""
     import re

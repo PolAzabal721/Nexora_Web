@@ -1,2698 +1,2753 @@
 {
- "normas": [
-  "Una vivienda está en un solo grupo (lo comprueba pruebas/test_reparto.py).",
-  "Enseñar y medir: el revisor aprende con unas y se mide en las otras, por turnos; la nota que se da es siempre la de casas que no se usaron para aprender.",
-  "Examen (38 casas): no se usa para ajustar nada. Se mira una sola vez, al final. Eran 40: el 24 de diciembre se sacaron dos que se habían usado para probar el dibujo.",
-  "Dibujo: seis casas nuevas por ronda, en el orden de lista_dibujo.json. Primero se dibujan y se apuntan los fallos sin tocar nada; luego se arregla la causa; y se comprueba en la ronda siguiente, con otras seis. Una casa mirada queda gastada.",
-  "Una regla nueva no se enciende hasta que mejora en casas distintas de las que sirvieron para hacerla; aquí se apunta con cuáles se hizo y en cuáles se comprobó."
- ],
- "grupos": {
-  "enseñar_y_medir": [
-   "lista.json",
-   "lista_val2.json",
-   "lista_val3.json"
+  "normas": [
+    "Una vivienda está en un solo grupo (lo comprueba pruebas/test_reparto.py).",
+    "Enseñar y medir: el revisor aprende con unas y se mide en las otras, por turnos; la nota que se da es siempre la de casas que no se usaron para aprender.",
+    "Examen (38 casas): no se usa para ajustar nada. Se mira una sola vez, al final. Eran 40: el 24 de diciembre se sacaron dos que se habían usado para probar el dibujo.",
+    "Dibujo: seis casas nuevas por ronda, en el orden de lista_dibujo.json. Primero se dibujan y se apuntan los fallos sin tocar nada; luego se arregla la causa; y se comprueba en la ronda siguiente, con otras seis. Una casa mirada queda gastada.",
+    "Una regla nueva no se enciende hasta que mejora en casas distintas de las que sirvieron para hacerla; aquí se apunta con cuáles se hizo y en cuáles se comprobó."
   ],
-  "examen": [
-   "lista_val.json"
-  ],
-  "dibujo": [
-   "lista_dibujo.json"
-  ]
- },
- "dibujo": {
-  "gastadas_antes_del_plan": [
-   "42899714",
-   "44358518",
-   "45662987",
-   "42899486",
-   "47333927",
-   "47895739",
-   "48018361",
-   "41125696",
-   "44358498",
-   "42445991",
-   "42898862",
-   "45260856",
-   "45662970",
-   "47331972",
-   "47333456",
-   "47430483",
-   "48458456",
-   "47895783"
-  ],
-  "rondas": [
-   {
-    "ronda": 1,
-    "fecha": "2026-12-24",
-    "casas": [
-     "44358693",
-     "47430800",
-     "48018399",
-     "42898212",
-     "41069076",
-     "42447258"
+  "grupos": {
+    "enseñar_y_medir": [
+      "lista.json",
+      "lista_val2.json",
+      "lista_val3.json"
     ],
-    "estado": "mirada y gastada (código c18f4f6)",
-    "fallos": [
-     "Suelo: en 4 de 6 casas no se reconocía (se quedaba a parches o salía otro). Causa: en un suelo grande ninguna foto ve ni el 12 % y se descartaban todas. Arreglado en geometria.textura_nitida (elige las fotos que entre todas lo cubren): de 0 % a 50-60 % visto.",
-     "El detalle se cortaba a medias en 3 de 6 (casas sin cocina): una línea de la encimera estaba dentro del bucle de los muebles. Sin suelo, sin blanco de la casa y sin choques. Arreglado.",
-     "Cosas inventadas: una escalera delante de una chimenea (era la del recibidor), otra en un dormitorio, un radiador en una ventana, una cortina que era un árbol de Navidad, molduras que eran la cenefa del azulejo, rayas blancas a media pared, una alfombra donde daba la luz. Arreglado con comprobar.py (se mira en las fotos si está) y blancos.salto_en.",
-     "Rodapiés de 37 cm: el límite de lo que se buscaba. Arreglado: si no se le ve el borde, 11-12 cm.",
-     "Apliques de pared dibujados como lámparas de techo colgadas de un hilo. Arreglado (comprobar.lamparas_de_pared).",
-     "Sillas y sofás: 10 de 29 sillas y 5 de 11 sofás miraban a otro lado en las casas de antes. Arreglado con orientacion.py.",
-     "Reposapiés con respaldo y mecedoras como sillas de comedor. Arreglado (sillas.bajas_y_anchas).",
-     "Ventanas con manchas rosas y a cuadros. Arreglado (lo quemado sigue blanco; lo no visto, difuminado).",
-     "Pared morada que salía blanca por no tener ni un trozo limpio. Arreglado (blancos.color_en_fotos).",
-     "SIN ARREGLAR: puertas (de cristal, abiertas), chimenea con estufa, espejo redondo, pantallas de lámpara azules que salen blancas, piano, vitrina partida en dos alturas, azulejo del baño, sofá con funda estampada, dos cortinas distintas en la misma ventana."
+    "examen": [
+      "lista_val.json"
     ],
-    "medida": {
-     "puestos": "45 de 67, el 67 % (cinco casas; en el baño Apple no apunta muebles)",
-     "nota": "se ha repasado con repaso.py contra las cajas de Apple"
+    "dibujo": [
+      "lista_dibujo.json"
+    ]
+  },
+  "dibujo": {
+    "gastadas_antes_del_plan": [
+      "42899714",
+      "44358518",
+      "45662987",
+      "42899486",
+      "47333927",
+      "47895739",
+      "48018361",
+      "41125696",
+      "44358498",
+      "42445991",
+      "42898862",
+      "45260856",
+      "45662970",
+      "47331972",
+      "47333456",
+      "47430483",
+      "48458456",
+      "47895783"
+    ],
+    "rondas": [
+      {
+        "ronda": 1,
+        "fecha": "2026-12-24",
+        "casas": [
+          "44358693",
+          "47430800",
+          "48018399",
+          "42898212",
+          "41069076",
+          "42447258"
+        ],
+        "estado": "mirada y gastada (código c18f4f6)",
+        "fallos": [
+          "Suelo: en 4 de 6 casas no se reconocía (se quedaba a parches o salía otro). Causa: en un suelo grande ninguna foto ve ni el 12 % y se descartaban todas. Arreglado en geometria.textura_nitida (elige las fotos que entre todas lo cubren): de 0 % a 50-60 % visto.",
+          "El detalle se cortaba a medias en 3 de 6 (casas sin cocina): una línea de la encimera estaba dentro del bucle de los muebles. Sin suelo, sin blanco de la casa y sin choques. Arreglado.",
+          "Cosas inventadas: una escalera delante de una chimenea (era la del recibidor), otra en un dormitorio, un radiador en una ventana, una cortina que era un árbol de Navidad, molduras que eran la cenefa del azulejo, rayas blancas a media pared, una alfombra donde daba la luz. Arreglado con comprobar.py (se mira en las fotos si está) y blancos.salto_en.",
+          "Rodapiés de 37 cm: el límite de lo que se buscaba. Arreglado: si no se le ve el borde, 11-12 cm.",
+          "Apliques de pared dibujados como lámparas de techo colgadas de un hilo. Arreglado (comprobar.lamparas_de_pared).",
+          "Sillas y sofás: 10 de 29 sillas y 5 de 11 sofás miraban a otro lado en las casas de antes. Arreglado con orientacion.py.",
+          "Reposapiés con respaldo y mecedoras como sillas de comedor. Arreglado (sillas.bajas_y_anchas).",
+          "Ventanas con manchas rosas y a cuadros. Arreglado (lo quemado sigue blanco; lo no visto, difuminado).",
+          "Pared morada que salía blanca por no tener ni un trozo limpio. Arreglado (blancos.color_en_fotos).",
+          "SIN ARREGLAR: puertas (de cristal, abiertas), chimenea con estufa, espejo redondo, pantallas de lámpara azules que salen blancas, piano, vitrina partida en dos alturas, azulejo del baño, sofá con funda estampada, dos cortinas distintas en la misma ventana."
+        ],
+        "medida": {
+          "puestos": "45 de 67, el 67 % (cinco casas; en el baño Apple no apunta muebles)",
+          "nota": "se ha repasado con repaso.py contra las cajas de Apple"
+        }
+      },
+      {
+        "ronda": 2,
+        "fecha": "2026-12-24",
+        "casas": [
+          "47670150",
+          "48018838",
+          "44358112",
+          "47430236",
+          "41159465",
+          "47334395"
+        ],
+        "estado": "mirada (código e01324f): 5 de 6 casas; falta 47670150",
+        "fallos": [
+          "47430236 (baño): las paredes de azulejo salen pintadas de naranja; no salen el váter, el armario de espejo, el toallero ni el espejo ovalado; un albornoz colgado sale como cortina roja; el frente de la bañera, torcido y blanco (es de azulejo).",
+          "47334395 (cocina y pasillo): la nevera sale partida en dos (un armario abajo y un horno encima); el azulejo de la cocina no sale; el friso de madera del pasillo sale como pintura marrón; la puerta de lamas, lisa; las sillas redondas de tubo, como sillas de despacho; todo lo oscuro, más oscuro que en la foto.",
+          "44358112 (comedor): un murete falso debajo de la ventana; un armario empotrado donde hay una puerta abierta; una mesita y una silla que son un reflejo en la puerta de cristal; un arcón sale como una silla; la pared verde claro sale crema; el jarrón, sin sus flores; los asientos de las sillas del mismo juego, de colores distintos; un cuadro estirado que coge un trozo de pared.",
+          "48018838 (dormitorio): la cama sale con brazos de sofá y cabecero que no tiene, y la colcha a manchas (foto quemada); el monitor, encima de un palo de un metro; los armarios archivadores, sin cajones; la cortina blanca, marrón oscuro.",
+          "41159465 (salón): la pared granate lisa sale con un dibujo de ladrillos; otro murete falso; otro armario donde hay una puerta abierta; el rodapié de madera sale blanco; la pareja de cortinas, de dos colores; la alfombra persa, con manchas de lo que la tapa; los cojines, deformados.",
+          "47670150 (salón, comedor y cocina; nota 93,7, puestos 23 de 31, sobran 10): el papel pintado de pájaros sale pintado de crema; dos suelos distintos (espiga oscura y pizarra) salen como uno; la pared del salón, casi negra y con una sola ventana de las cuatro; las sillas del mismo juego, de cuatro colores; la encimera de granito, blanca; faltan un aparador y ventanas.",
+          "De todas: el revelado oscurecía y avivaba lo oscuro; los cuadros, corridos hasta 9 cm; las vitrinas, cortadas por la repisa o con puertas macizas; una columna que era el costado de un armario; una mesa de tapa inclinada (pupitre) dibujada plana y con la silla dentro (Pol, 25 dic)."
+        ]
+      },
+      {
+        "ronda": 3,
+        "fecha": "2026-12-25",
+        "casas": [
+          "47332187",
+          "47332522",
+          "42447202",
+          "48458452",
+          "42444474",
+          "42899220"
+        ],
+        "estado": "mirada y gastada (código c72763d, pasada 51718583863)",
+        "fallos": [
+          "42899220 (dormitorio de noche): paredes, camas y muebles de color calabaza. Causa: nadie corregía la luz de las bombillas. Arreglado con luz.py (25 dic) y afinado por la mañana: foto a foto y punto a punto.",
+          "47332187: la pared a rayas salía lisa. Arreglado con rayas.py: cada cuánto se repiten, su color y hasta qué altura.",
+          "47670150 (ronda 2) y otras: dos suelos distintos salían como uno. Arreglado con suelos.partir_por_material.",
+          "Sillas de colegio (tubo y contrachapado) dibujadas como sillas de comedor. Arreglado con sillas «tubo» y silla_tubo.",
+          "48458452: moqueta gris clara con el tono de la bombilla, lirios de otro color, cortinas a contraluz oscuras y una estantería estrecha que no salía. Arreglado (color_del_suelo, color_flor, cortinas.a_contraluz, estantería estrecha que no se toma por balda).",
+          "Lámpara de mesa flotando: su mesilla no se veía en el vídeo. Arreglado (mesita_de_la_lampara).",
+          "Pupitres inventados en 2 de las 6 casas (fallo mío de la noche). Arreglado: se compara con escritorios modernos; el de verdad saca 0,97 y los inventados 0,51 → 0,26.",
+          "Cojín de la bandera hecho una mancha y cojines de dibujo entero repetidos. Arreglado (cojines «entero» y enderezar).",
+          "Cortinas recogidas con alzapaño dibujadas rectas. Arreglado (cortinas.recogida).",
+          "Sillas de oficina rosas con la base blanca que salían grises con la base cromada. Arreglado (colores_vistos).",
+          "Mesa de comedor de cristal a la altura de una mesita. Arreglado (alturas: no baja).",
+          "Toallas dobladas tomadas por almohadas y cama dibujada al revés; colcha y escritorio blancos dibujados marrones; espejo redondo dibujado cuadrado. Arreglado el 25 dic por la mañana; falta comprobarlo en casas nuevas.",
+          "42444474: sofá claro dibujado oscuro por la manta que tiene encima. Arreglado (calibrar._lo_suyo); falta comprobarlo.",
+          "42447202 (baño): azulejo blanco sin dibujar, váter que falta y una estantería inventada. SIN ARREGLAR.",
+          "SIN ARREGLAR: techo inclinado, sillón mariposa, tabla de planchar y tendedero, impresora, puerta de más junto a un ventanal, barandilla de cristal."
+        ],
+        "medida": {
+          "nota": {
+            "47332187": 100,
+            "42899220": 100,
+            "48458452": 90.9,
+            "42444474": 89.5,
+            "47332522": 85.7,
+            "42447202": 54.4
+          },
+          "que": "nota de Apple de cada casa entera, con el revisor de antes"
+        }
+      },
+      {
+        "ronda": 4,
+        "fecha": "2026-12-25",
+        "casas": [
+          "41048172",
+          "42445884",
+          "48018538",
+          "45662816",
+          "47115379",
+          "45662884"
+        ],
+        "estado": "mirada (pasada 51761496581, código d62c7f0)",
+        "fallos": [
+          "48018538 (nota 65; parecido 56): las teles que elige el revisor salían dos veces (la del detector no pasaba por él). Causa arreglada (revisor.grupo, sin_teles_dobles).",
+          "48018538: una chimenea inventada detrás de la tele: la pantalla negra con su mueble parecía el hogar. Arreglado: si la tele tapa más del 30 %, no lo es.",
+          "48018538: un cajón colgado en medio del techo: era una lámpara de araña. Arreglado: una viga o un falso techo toca alguna pared (techos_bajos._toca_pared).",
+          "48018538: un asiento bajo sin respaldo (puf de media luna) salía como butaca: otro paso le cambiaba el estilo. Arreglado (_baja).",
+          "48018538: un velador de caoba con tapete blanco salía todo blanco. Arreglado: la columna, del color de sus puntos (patas.pie_por_puntos).",
+          "48018538: sin arreglar, el sofá curvo de media circunferencia (Apple lo parte en cinco sofás; de ahí la nota) y el tapete de encaje.",
+          "45662816: el fregadero de lado (el mueble del rincón cogía la pared del vecino). Arreglado (cocina.es_suya).",
+          "45662816: una nevera baja tomada por lavadora (0,35) y blancos que salen grises. Arreglado con la segunda opinión (segunda_opinion.aparatos) y la pared comparada con el blanco de al lado (pared_blanco).",
+          "45662816: sin arreglar, silla y mesa inventadas donde hay abrigos sobre una caja, y el visillo dibujado como dos tiras.",
+          "42445884: el baño (lavabo como mueble de madera, suelo, azulejo): arreglado con banos.py y suelos.juntas_suelo, por comprobar en el dibujo.",
+          "45662884: mesa de caoba dibujada de cristal, patas blancas, asientos a rayas a medias, pared verde beis. Arreglados (mesas.tapa_vista, patas_cerca, telas, pared_blanco).",
+          "41048172: suelo de barro a 45°, sillas pintadas, patas, alfombra y lámpara. Arreglados (suelos.juntas_suelo, sillas.color_de_la_madera, alfombras_vistas, lamparas_vistas).",
+          "41048172: sin arreglar, la balda de pino dibujada como caja con cajones y la chimenea de piedra en blanco.",
+          "47115379: el armario de espejo alargaba el dormitorio tres metros y metía muebles que no existen. Arreglado (espejos_grandes).",
+          "47115379: sin cabecero el cabecero tapizado de canales. Arreglado (cabeceros).",
+          "47115379: mesillas blancas de color gris y con tapa de madera, sin patas, con pomos de acero; moqueta oscura; murete falso bajo la ventana (era por el espejo). Arreglados (blancos, bases, frentes.tono_del_tirador, suelo_blanco).",
+          "47115379: sin arreglar, la colcha rosada sale blanca, una balda dorada redonda sale de espejo, un altavoz sale de tele y la butaca de concha, de butaca corriente."
+        ],
+        "resultados": {
+          "48018538": {
+            "nota": 65.0,
+            "parecido": 56.2
+          },
+          "45662816": {
+            "nota": 77.2,
+            "parecido": 49.0
+          },
+          "42445884": {
+            "nota": 70.7,
+            "parecido": 34.7
+          },
+          "45662884": {
+            "nota": 96.4,
+            "parecido": 55.3
+          },
+          "41048172": {
+            "nota": 70.2,
+            "parecido": 35.2
+          },
+          "47115379": {
+            "nota": 73.9
+          }
+        }
+      },
+      {
+        "ronda": 5,
+        "fecha": "2026-12-25",
+        "casas": [
+          "47331696",
+          "44796428",
+          "41159381",
+          "41125972",
+          "47670295",
+          "47670011"
+        ],
+        "repetidas": [
+          "47115379",
+          "45662884",
+          "41048172",
+          "42445884"
+        ],
+        "estado": "mirada (código 95fb5c0): las 6 nuevas y las 4 repetidas",
+        "fallos": [
+          "47331696 (baño): azulejos verdes y blancos con cenefa de mariposas dibujados de un crema liso; tres ventanas al suelo que eran azulejo y mampara; inodoro y lavabo de otro modelo; un bidé que era la tapa. Arreglado (azulejo_dibujo.py, cristaleras.py, modelos_aseo.py). SIN ARREGLAR: toallero corto, puerta empotrada con pomos, pasillo oscuro.",
+          "44796428 (salón): se borraba la alfombra roja, un ramo macizo, las rayas de los radiadores. Arreglado. SIN ARREGLAR: paso falso de 0,60 m, sillón de bola, futbolín, marco dorado del espejo, cojines de más, mueble de la tele.",
+          "45662884 (repetida): moqueta como tablas, arreglado. SIN ARREGLAR: caoba demasiado oscura, alfombra persa con zonas quemadas.",
+          "41048172 (repetida): la mesa de tablones, lisa; las sillas verde menta, blancas; un acumulador que salía además de chimenea. Arreglado. SIN ARREGLAR: rinconera, pilar y chimenea de piedra, lámpara de arco, baldas de pino.",
+          "41125972 (dormitorio): las lamas de la ventana, azules (son grises: el azul es de la calle); el taburete redondo, cuadrado; el armario de tres puertas con la de en medio de espejo, con una; la cómoda de cuatro cajones, con dos puertas y la tapa rosa (es un paño); una moldura que era la repisa de la ventana. Arreglado. SIN ARREGLAR: el cabecero acolchado sale de barrotes.",
+          "47670295 (despacho): muy parecido. La mesa de roble sale blanca y juntada con la consola de cristal de al lado (son dos). SIN ARREGLAR: respaldo con rulo, tono del suelo.",
+          "41159381 (salón, comedor y cocina): la mesa de comedor de pino sale blanca; el suelo de pizarra, de mármol blanco; la isla con encimera de granito negro, sin ella; las cenefas de tela a rayas de las ventanas, un cajón negro; una silla de otro color. SIN ARREGLAR.",
+          "47670011 (salón con chimenea): tarima de color miel por el sol del suelo; alfombra de pelo sin sus rayas; chimenea gris y plana; papel de damasco hecho manchas; sillón y puf a rayas, grises lisos; estantería baja tomada por una mesa y pintada de verde lima (notas adhesivas); espejo sin su marco; una lámpara de pie que era la jamba de la chimenea. Arreglado. SIN ARREGLAR: el abanico de la pared, la persiana recogida, apliques con pantalla marrón, cortinas recogidas con alzapaños."
+        ],
+        "medida": {
+          "nota": {
+            "41125972": 100.0,
+            "44796428": 92.6,
+            "47331696": 47.1,
+            "47115379": 81.6,
+            "45662884": 96.4,
+            "42445884": 70.7,
+            "41048172": 70.2,
+            "41159381": 91.2,
+            "47670295": 85.7,
+            "47670011": 94.9
+          },
+          "parecido": "nuevas: 47670011 59,2; 41159381 57,9; 47670295 53,2; 41125972 51,4; 44796428 48,7; 47331696 47,8 (media 53,0). Repetidas: 47115379 53,0 → 64,0; 45662884 55,3 → 56,5; 41048172 35,2 → 42,5; 42445884 34,7 → 38,0"
+        }
+      },
+      {
+        "ronda": 6,
+        "fecha": "2026-12-25",
+        "casas": [
+          "42444751",
+          "44796311",
+          "47670270",
+          "48458202",
+          "48018188",
+          "44796579"
+        ],
+        "repetidas": [
+          "47331696",
+          "41048172",
+          "42445884",
+          "47115379"
+        ],
+        "estado": "mirada (código 483239d): las 6 nuevas y las 4 repetidas. Nota: 42444751 86,7; 44796311 100 (sin dibujar: se cayó en las teles); 44796579 87,5; 47670270 77,8; 48018188 57,0; 48458202 59,6; repetidas 47331696 54,4, 41048172 70,2, 42445884 100, 47115379 86,6. Parecido: 52,1; –; 59,3; 55,1; 35,7; 54,3; 63,4; 51,3; 43,6",
+        "fallos": [
+          "44796579 (dormitorio): una cortina cerrada de dos metros donde hay dos hojas recogidas; chimenea de hierro con la boca en arco, dibujada de madera marrón; espejo octogonal, rectangular; sin piecero; a la cómoda le faltaba un cajón; el cuarto de detrás de la puerta, una foto estirada; lámparas encendidas que estaban apagadas; radiador metido en la pared; el arcón y el armario, más claros que el resto del juego; la puerta abierta, sin hoja. Arreglado, y vuelta a dibujar aquí: parecido 59,3 → 69,3. SIN ARREGLAR: baldas con libros, abrigos colgados de la puerta, una almohada en vez de dos.",
+          "42444751 (cocina): hornos en columna, copete, campana de pirámide, taburetes de enea y lámparas de cúpula y de jaula. Arreglado. SIN ARREGLAR: mesa alta con su pedestal.",
+          "47670270 (cocina y comedor): la puerta de cristales, de madera y ciega; fregadero de dos senos; una pared pintada, de azulejo. Arreglado.",
+          "48018188 (cocina): SIN ARREGLAR: nevera sin poner (candidata a 0,234), granito de la encimera liso, mantel de ganchillo, ventana con plantas y visillo.",
+          "48458202 (comedor): dos puertas abiertas sin hoja. Arreglado (hojas.py). Sin dibujar lo que se ve por ellas en la pasada de GitHub.",
+          "41048172 (repetida): SIN ARREGLAR: librería como armario, butaca Windsor sin brazos, rinconera sin su parte alta. Las sillas verde menta, blancas: arreglado.",
+          "42445884 (repetida, baño): SIN ARREGLAR: azulejo y suelo oscuros, el grifo de la bañera en otro sitio. El mueble del lavabo, una tabla dentro del seno, y las toallas, cortinas: arreglado.",
+          "47331696 (repetida, baño): SIN ARREGLAR: un armario inventado junto a la lavadora.",
+          "47115379 (repetida, dormitorio): butaca de concha, armario de espejo y altavoz, ya como son. La calle, por la ventana, oscura y naranja: arreglado (vista_con_su_luz). SIN ARREGLAR: la colcha sin arrugas, la planta colgante."
+        ]
+      },
+      {
+        "ronda": 7,
+        "fecha": "2026-12-28",
+        "casas": [
+          "41048264",
+          "47430949",
+          "43896539",
+          "44796744",
+          "47334685",
+          "45662908"
+        ],
+        "repetidas": [
+          "44796311",
+          "48458202"
+        ],
+        "estado": "mirada",
+        "fallos": [
+          "cama de hierro negra dibujada en blanco",
+          "chimenea de un saliente sin dibujar",
+          "moqueta lisa dibujada como cemento",
+          "frente de ladrillo como azulejo",
+          "sofá de flores grandes liso",
+          "pieza baja del sofá modular con respaldo y brazos",
+          "pintura oscura distinta en cada pared",
+          "tarima amarilla y cerco dorado por la luz del pasillo",
+          "muebles curvos, techo inventado delante y cortinas granate en rosa (47334685)",
+          "cama de trineo como caja, cómoda clara en oscuro, espejo de pie como trípode (45662908)",
+          "manta y cojines de la cama sin dibujar, perchero de barra (43896539)",
+          "butaca de cuadros con madera y tela cambiadas, alfombra verde del color del suelo (41048264)"
+        ]
+      },
+      {
+        "ronda": 8,
+        "fecha": "2026-12-29",
+        "casas": [
+          "42899795",
+          "48017950",
+          "47334148",
+          "43649408",
+          "47334669",
+          "47429729"
+        ],
+        "repetidas": [
+          "47430949",
+          "44796744"
+        ],
+        "estado": "mirada",
+        "fallos": [
+          "dos alfombras de pelo marrones inventadas (47334669, 43649408)",
+          "póster tomado por tele (47334148)",
+          "nevera en dos trozos y la placa con cazuelas como horno (47334669)",
+          "cabecero con el borde a ondas (47334148)",
+          "cocina turquesa en blanco (48017950)",
+          "baldas de pared sin dibujar (47334148)",
+          "armario del dormitorio en dos trozos (47429729)",
+          "árbol para gatos como escalera (43649408)",
+          "árbol de Navidad y repisa con patas sin dibujar (42899795)",
+          "flexo como lámpara de pantalla (47334148)",
+          "mantel sin su dibujo y mesa de cristal inventada (48017950)"
+        ]
+      },
+      {
+        "ronda": 9,
+        "fecha": "2026-12-29",
+        "casas": [
+          "42897600",
+          "42898651",
+          "47332243",
+          "42898024",
+          "42446444",
+          "42444866"
+        ],
+        "repetidas": [
+          "47334669",
+          "44796311"
+        ],
+        "estado": "mirada",
+        "fallos": [
+          "cocina sin montar, sofá gris en beis y alfombra sin dibujo (42898651)",
+          "dos sillas fundidas en un banco (47332243, 42444866, 42446444)",
+          "árbol de Navidad sin dibujar, ventilador y sofá inventados, cristales de puerta (42444866)",
+          "suelo de baldosa como tarima, armarios oscuros y pared de ladrillo sin ladrillo (42446444)",
+          "visillo bordado como cortina lisa y sillas con respaldo tapizado (47332243)",
+          "una pared entera tomada por espejo: la habitación, 57 cm más estrecha (44796311)",
+          "cortinas abiertas dibujadas cerradas, y puertas abiertas, radiadores y bancos que se ven y no se dibujan (casi todas)"
+        ]
+      },
+      {
+        "ronda": 10,
+        "fecha": "2026-12-29",
+        "casas": [
+          "47204449",
+          "47331771",
+          "47331091",
+          "47334906",
+          "47670100"
+        ],
+        "repetidas": [
+          "44796311",
+          "42898024",
+          "42446444"
+        ],
+        "estado": "mirada",
+        "fallos": [
+          "ventanas del mirador sin dibujar, inodoro inventado y papel pintado borroso (47670100)",
+          "tres paredes en diagonal dibujadas a cuadros (47334906)",
+          "dos inodoros inventados en un dormitorio y la moqueta como cemento y vinilo (44796311)",
+          "una puerta abierta inventada, por una foto mal medida, delante de un armario (47331771)",
+          "estantería abierta con tabiques que no tiene (47331771)",
+          "puerta delante de la estantería de los juguetes (47331091)",
+          "chapa de la chimenea fuera de sitio y dos sillas donde hay un comedor (47204449)"
+        ]
+      },
+      {
+        "ronda": 11,
+        "fecha": "2026-12-29",
+        "casas": [
+          "42444998",
+          "43649794",
+          "47333973",
+          "44358295",
+          "48018616",
+          "47332769"
+        ],
+        "repetidas": [
+          "47334906",
+          "47332243"
+        ],
+        "estado": "mirada",
+        "fallos": [
+          "barra de bar dibujada como dos mesas con patas, y suelo de espiga como tarima (44358295)",
+          "armarios azules sin sus listones de madera, y un armario medido solo por arriba, con otro inventado debajo (47333973)",
+          "mirador de tres caras cerrado en recto y la tele atravesada por una esquina (42444998)",
+          "la mesa del ordenador corta, un armario de libros sin hacer y la alfombra de pelo que falta (47332769)",
+          "seno del lavabo tapado por su mueble, azulejo morado en gris y una lavadora de dos (48018616)",
+          "el detalle se rompió a la mitad por un mueble con el alto del revés: sin suelo, ventanas ni paredes lisas (47332769)",
+          "roble del salón con el gris de la cocina, cocina crema en blanco y la península sin hacer (43649794)",
+          "librería con los huecos en escalera (47334906)",
+          "radiador enorme delante del visillo (47332243)"
+        ]
+      },
+      {
+        "ronda": 12,
+        "fecha": "2026-12-29",
+        "casas": [
+          "41392198",
+          "43828572",
+          "47334698",
+          "42899550",
+          "47669907",
+          "41126330"
+        ],
+        "repetidas": [
+          "44358295",
+          "47333973",
+          "48018616",
+          "47332769",
+          "42444998",
+          "43649794"
+        ],
+        "estado": "cerrada: media de las seis nuevas 84,8 de acierto y 53,7 de parecido",
+        "fallos": [
+          "puertas blancas macizas dibujadas con cristales, toallero cromado dibujado blanco y muy ancho (42899550)",
+          "piano como un mueble colgado y chimenea de ladrillo que falta (47669907)",
+          "taburete blanco de patas verdes dibujado negro (47334698)",
+          "cortina de flores dibujada lisa y oscura, y sillas de respaldo de pala como de barrotes (41392198)",
+          "(Pol) aparador de patas curvas dibujado hasta el suelo, y mesita de patas torneadas sin sus travesaños (41392198)",
+          "cocina de madera con los frentes sin su arco, lavavajillas sin mandos, sillas de madera como tapizadas, isla dibujada como mesa (41126330)",
+          "el suelo de madera naranja sale beige claro y la encimera oscura de la isla, blanca (43649794)",
+          "armarios verdes sin su marco de madera (47333973)",
+          "lavabo macizo: la tapa del mueble cruzaba el seno (48018616)"
+        ]
+      },
+      {
+        "ronda": 13,
+        "fecha": "2026-12-30",
+        "casas": [
+          "47430578",
+          "47204522",
+          "43896558",
+          "47430271",
+          "42899340",
+          "47333838"
+        ],
+        "repetidas": [
+          "41392198",
+          "45662884",
+          "48018616",
+          "42899550",
+          "47669907"
+        ],
+        "estado": "lanzada",
+        "fallos": []
+      }
+    ]
+  },
+  "reglas": {
+    "alturas": {
+      "hecha_con": [
+        "40776204",
+        "41069080",
+        "41069162",
+        "41159586",
+        "41159850",
+        "41254555",
+        "42897939",
+        "42898714",
+        "42898728",
+        "42898752",
+        "42899139",
+        "42899486",
+        "43649614",
+        "43649681",
+        "43828250",
+        "43896354",
+        "44358368",
+        "44358397",
+        "45261289",
+        "45663218",
+        "47115358",
+        "47204757",
+        "47204820",
+        "47331423",
+        "47334489",
+        "47429788",
+        "47429799",
+        "47430251",
+        "47669925",
+        "47670291",
+        "47670315",
+        "48018243",
+        "48018508"
+      ],
+      "comprobada_en": [
+        "42445935",
+        "45261323",
+        "47204566",
+        "47332397",
+        "47332624",
+        "48018010"
+      ],
+      "resultado": "tapa a más de 12 cm: 35 % → 11 % en las de hacerla, 38 % → 21 % en las nuevas (24 muebles)"
+    },
+    "sofa_por_puntos": {
+      "hecha_con": [],
+      "comprobada_en": [
+        "las 32 casas con la dirección apuntada por Apple"
+      ],
+      "resultado": "sofás bien orientados 22 → 23 de 25"
+    },
+    "choques": {
+      "hecha_con": [
+        "las casas gastadas antes del plan"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta: ronda 1"
+    },
+    "rumbos": {
+      "hecha_con": [
+        "40776204",
+        "41254555",
+        "42898752",
+        "42899139",
+        "42899486",
+        "44358397",
+        "47429788",
+        "47670315"
+      ],
+      "comprobada_en": [],
+      "resultado": "sillas 81 % solo con fotos, 95 % con la mesa; armarios 83 → 88 % (dejando fuera la casa que se mide); sofás 25 de 25. Falta: ronda 2"
+    },
+    "comprobar": {
+      "hecha_con": [
+        "44358693",
+        "48018399",
+        "42898212",
+        "41069076",
+        "42447258",
+        "47430800",
+        "44358518",
+        "45662987",
+        "47895739",
+        "48018361",
+        "42899714",
+        "44358498"
+      ],
+      "comprobada_en": [],
+      "resultado": "quita lo inventado que se había visto y no quita nada de lo que está. Falta: ronda 2"
+    },
+    "suelo_grande": {
+      "hecha_con": [
+        "42447258",
+        "47430800"
+      ],
+      "comprobada_en": [
+        "44358693",
+        "42898212",
+        "41069076",
+        "44358498"
+      ],
+      "resultado": "moqueta, espiga, tarima, moqueta, baldosa y tarima con baldosa: los seis bien"
+    },
+    "teles": {
+      "hecha_con": [
+        "44358498",
+        "40776204"
+      ],
+      "comprobada_en": [
+        "las 35 casas con tele apuntada por Apple (se afinó mirándolas: falta verla en casas nuevas)"
+      ],
+      "resultado": "bien puestas 19 → 22 de 23, a 13 → 6 cm, ancho ±6 cm. Falta: ronda 3"
+    },
+    "tapa_oscura": {
+      "hecha_con": [
+        "44358498"
+      ],
+      "comprobada_en": [],
+      "resultado": "la tapa negra de la isla y la mesita de madera ya no salen blancas. Falta: ronda 3"
+    },
+    "tableros": {
+      "hecha_con": [
+        "44358498"
+      ],
+      "comprobada_en": [
+        "14 mesas de 8 casas"
+      ],
+      "resultado": "sale en la que tiene mantel de cuadros y en ninguna más. Falta: ronda 3"
+    },
+    "puertas_fotos": {
+      "hecha_con": [
+        "44358498"
+      ],
+      "comprobada_en": [
+        "12 casas"
+      ],
+      "resultado": "añade 1 puerta de verdad y ninguna falsa. Falta: ronda 3"
+    },
+    "tablas": {
+      "hecha_con": [
+        "44358498"
+      ],
+      "comprobada_en": [
+        "44358693",
+        "19 maderas del catálogo"
+      ],
+      "resultado": "24,1 cm en la de hacerla; 16 de 19 maderas; en la otra no se mide y se queda la del catálogo. Falta: ronda 3"
+    },
+    "chimenea_obra": {
+      "hecha_con": [
+        "44358498"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "cortar_por_la_pared": {
+      "hecha_con": [
+        "44358498"
+      ],
+      "comprobada_en": [
+        "48 casas contra Apple"
+      ],
+      "resultado": "sofás, camas y mesas: 7 de 7 mejoran; armarios no (a esos no se les toca)"
+    },
+    "escala_puertas": {
+      "hecha_con": [
+        "44358112",
+        "44358693",
+        "42898212"
+      ],
+      "comprobada_en": [],
+      "resultado": "las tres puertas claras miden 2,00, 2,00 y 1,98 m de verdad; el error de tamaño baja del 6,3 % al 1,2 %. Falta: más casas"
+    },
+    "puerta_a_medida": {
+      "hecha_con": [
+        "42898212",
+        "42899486",
+        "44358112",
+        "44358693"
+      ],
+      "comprobada_en": [],
+      "resultado": "cristales y plafones, los que son en las cuatro. Falta: ronda 3"
+    },
+    "puerta_que_es": {
+      "hecha_con": [
+        "47430800",
+        "47334395",
+        "44358518"
+      ],
+      "comprobada_en": [],
+      "resultado": "dos pasos abiertos y un trozo de pared dejan de ser puertas; las seis puertas de verdad siguen. Falta: ronda 3"
+    },
+    "cortinas_tela": {
+      "hecha_con": [
+        "41159465",
+        "44358112",
+        "42447258",
+        "45662987",
+        "47430800",
+        "48018361",
+        "48018399"
+      ],
+      "comprobada_en": [],
+      "resultado": "rayas y hojas en las dos parejas que las tienen y en ninguna más. Falta: ronda 3"
+    },
+    "techos_bajos": {
+      "hecha_con": [
+        "44358498",
+        "47895739",
+        "47430800"
+      ],
+      "comprobada_en": [],
+      "resultado": "15 casas miradas: todos de verdad menos dos dudosos junto a una ventana. Falta: ronda 3"
+    },
+    "alicatado": {
+      "hecha_con": [
+        "47430236",
+        "44358518"
+      ],
+      "comprobada_en": [],
+      "resultado": "15 casas miradas: sale en las 2 que lo tienen y en ninguna más. Falta: ronda 3"
+    },
+    "muretes_de_verdad": {
+      "hecha_con": [
+        "44358112",
+        "41159465",
+        "44358498"
+      ],
+      "comprobada_en": [],
+      "resultado": "tres falsos fuera (0,01-0,13) y tres buenos dentro (0,62-0,98). Falta: ronda 3"
+    },
+    "salientes_puerta_abierta": {
+      "hecha_con": [
+        "44358112",
+        "41159465",
+        "47334395"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "cama_sin_inventos": {
+      "hecha_con": [
+        "48018838",
+        "48018361"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "cojines_tela": {
+      "hecha_con": [
+        "41159465",
+        "42899714",
+        "45662987"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "arcon": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "jarron_con_flores": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "calibrar_sin_revelar": {
+      "hecha_con": [
+        "44358498",
+        "45662987"
+      ],
+      "comprobada_en": [],
+      "resultado": "claridad 9,3 → 7,7 y 9,8 → 8,8 (cuanto menos, más igual que la foto). Falta: ronda 3"
+    },
+    "nevera_en_dos": {
+      "hecha_con": [
+        "47334395"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "aparatos_repetidos": {
+      "hecha_con": [
+        "44358498"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "pared_por_el_techo": {
+      "hecha_con": [
+        "41159465",
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "granate y verde salvia ya no se destiñen. Falta: ronda 3"
+    },
+    "revelado_fiel": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "recorte_en_su_sitio": {
+      "hecha_con": [
+        "44358112",
+        "44358498"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "puerta_cantos": {
+      "hecha_con": [
+        "44358112",
+        "47334395",
+        "44358693",
+        "42899486"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "dos_cuerpos": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "vitrina_mirada": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "columna_comprobada": {
+      "hecha_con": [
+        "44358112",
+        "47430236"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "encimera_quemada": {
+      "hecha_con": [
+        "47670150"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "papel_pintado": {
+      "hecha_con": [
+        "47670150"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "inclinados": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "meter_bien": {
+      "hecha_con": [
+        "44358112",
+        "42447258"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "patas_misma_madera": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "barra_por_ventana": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "fuera_de_la_pared": {
+      "hecha_con": [
+        "44358112",
+        "48018399",
+        "47430800",
+        "44358693"
+      ],
+      "comprobada_en": [],
+      "resultado": "mirado en 20 casas, sin dibujar. Falta: ronda 3"
+    },
+    "asientos": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "madera_de_silla_viva": {
+      "hecha_con": [
+        "44358112"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 3"
+    },
+    "luz_de_la_casa": {
+      "hecha_con": [
+        "42899220",
+        "42898212",
+        "47430236",
+        "41159465",
+        "42447202"
+      ],
+      "comprobada_en": [
+        "41069076",
+        "47332187"
+      ],
+      "resultado": "corrige las cinco que tiraban a naranja y no toca las otras dos. Falta: ronda 4"
+    },
+    "paredes_a_rayas": {
+      "hecha_con": [
+        "47332187"
+      ],
+      "comprobada_en": [],
+      "resultado": "rayas de 12 cm hasta 1,92 m, como en las fotos. Falta: ronda 4"
+    },
+    "dos_suelos": {
+      "hecha_con": [
+        "47670150"
+      ],
+      "comprobada_en": [],
+      "resultado": "separa tarima y pizarra (96 % de 144 palmos). Falta: ronda 4"
+    },
+    "caras_planas": {
+      "hecha_con": [],
+      "comprobada_en": [
+        "prueba suelta de muebles"
+      ],
+      "resultado": "las caras grandes, de 10,6° (46° las redondas) torcidas a 0"
+    },
+    "blanco_lo_blanco": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "colcha y mesa blancas aunque se vean con bombilla. Falta: ronda 4"
+    },
+    "almohada_o_toalla": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 4"
+    },
+    "espejo_redondo": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "Falta: ronda 4"
+    },
+    "techo_inclinado": {
+      "hecha_con": [
+        "42899220",
+        "47332187"
+      ],
+      "comprobada_en": [
+        "42447202",
+        "48018361",
+        "44358693",
+        "42898212",
+        "41069076",
+        "47430236",
+        "41159465"
+      ],
+      "resultado": "sale en las dos que lo tienen y no toca las otras siete. Falta: ronda 4"
+    },
+    "aclarar_huecos": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "dos ventanas de noche recuperadas y una puerta que salía como ventana. Falta: ronda 4"
+    },
+    "colcha_por_su_tela": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [
+        "47332187",
+        "47430800",
+        "48018361",
+        "48018399",
+        "48018838"
+      ],
+      "resultado": "separa las cuatro blancas de las cuatro que no"
+    },
+    "estores": {
+      "hecha_con": [
+        "42899220",
+        "42899486",
+        "44358498",
+        "44358518",
+        "44358112",
+        "45662987",
+        "47670150",
+        "48018361",
+        "42899714",
+        "47332187",
+        "47430236"
+      ],
+      "comprobada_en": [],
+      "resultado": "8 estores y persianas bien en 4 casas, ninguno inventado y uno sin ver (recogido del todo)"
+    },
+    "lo_que_asoma": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "un radiador detrás de la cama: de 0,09 a 0,93"
+    },
+    "papelera_bajo_la_mesa": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "vista en 2 fotos y descartada por estar «dentro» de la mesa"
+    },
+    "almohadas_apiladas": {
+      "hecha_con": [
+        "42899220",
+        "47332187"
+      ],
+      "comprobada_en": [],
+      "resultado": "dos cuando la cabecera sube 18 cm o más"
+    },
+    "mesilla_de_la_lampara_vista": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "una lámpara de un metro junto a la cama, sin base a la vista, está en su mesilla"
+    },
+    "moqueta_pareja": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "las zonas claras de la muestra, de 1,7 % a 0,1 %"
+    },
+    "aguas_sin_dientes": {
+      "hecha_con": [
+        "42899220",
+        "47332187"
+      ],
+      "comprobada_en": [],
+      "resultado": "de 135 escaloncitos a 0"
+    },
+    "banos": {
+      "hecha_con": [
+        "42447202",
+        "41069051",
+        "41125763",
+        "41142281",
+        "41159508",
+        "42444954",
+        "42446535",
+        "42899723",
+        "42899726",
+        "42899699"
+      ],
+      "comprobada_en": [],
+      "resultado": "clase de lavabo bien en 10 de 10; bañera, grifo, ducha y cortina bien en el que se tiene entero"
+    },
+    "teles_dobles": {
+      "hecha_con": [
+        "48018538"
+      ],
+      "comprobada_en": [],
+      "resultado": "las teles pasan por el revisor como los demás muebles"
+    },
+    "viga_que_toca_pared": {
+      "hecha_con": [
+        "48018538"
+      ],
+      "comprobada_en": [],
+      "resultado": "un trozo suelto en medio del techo es una lámpara"
+    },
+    "menudo": {
+      "hecha_con": [
+        "47670150",
+        "44358693",
+        "44358112",
+        "45662987"
+      ],
+      "comprobada_en": [],
+      "resultado": "cosas puestas: 15 → 38, 7 → 29, 2 → 5 y 1 → 3"
+    },
+    "juntas_suelo": {
+      "hecha_con": [
+        "41048172",
+        "42445884",
+        "41069076",
+        "42899699"
+      ],
+      "comprobada_en": [],
+      "resultado": "barro a 45°, baldosa a 4° y tarimas por sus tablas; ninguna moqueta ni vinilo con juntas"
+    },
+    "pared_blanco": {
+      "hecha_con": [
+        "45662884",
+        "42898212",
+        "47430800",
+        "45662987"
+      ],
+      "comprobada_en": [],
+      "resultado": "la pintura comparada con el blanco de al lado: bien en las cuatro"
+    },
+    "patas_cerca": {
+      "hecha_con": [
+        "45662884"
+      ],
+      "comprobada_en": [],
+      "resultado": "caoba y pino donde SigLIP decía blancas"
+    },
+    "espejos_grandes": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [
+        "47430800",
+        "42445884",
+        "42899220",
+        "42899699",
+        "44358693",
+        "45662987",
+        "47895739",
+        "48018361",
+        "48458452",
+        "47670150",
+        "45662884",
+        "41125696"
+      ],
+      "resultado": "encuentra los dos espejos grandes que hay (0,99 y 1,00) y ninguno inventado (0,59 como mucho)"
+    },
+    "cabeceros": {
+      "hecha_con": [
+        "47115379",
+        "42899220",
+        "47332187",
+        "47430800",
+        "48018361",
+        "48018399",
+        "48018838"
+      ],
+      "comprobada_en": [],
+      "resultado": "nueve camas: los cuatro que se ven bien, puestos; ninguno inventado"
+    },
+    "inventados": {
+      "hecha_con": [
+        "41048172",
+        "41159465",
+        "42445884",
+        "42447258",
+        "42898212",
+        "42899220",
+        "44358112",
+        "44358498",
+        "44358518",
+        "44358693",
+        "45662816",
+        "45662884",
+        "45662987",
+        "47115379",
+        "47334395",
+        "47430236",
+        "47430800",
+        "47670150",
+        "48018361",
+        "48018399",
+        "48018838",
+        "41069076"
+      ],
+      "comprobada_en": [],
+      "resultado": "sillas y armarios que el otro detector no ve: quita 4 de 15 y 4 de 9 inventados sin perder ninguno de 38 y 28 buenos"
+    },
+    "acabados": {
+      "hecha_con": [
+        "42899486",
+        "42899714",
+        "44358498",
+        "45662816",
+        "47334395",
+        "47430236",
+        "47670150",
+        "47895739"
+      ],
+      "comprobada_en": [],
+      "resultado": "blanco, acero o negro: los once aparatos que decide, bien"
+    },
+    "suelo_blanco": {
+      "hecha_con": [
+        "47115379",
+        "42447258",
+        "42898212",
+        "42899220",
+        "44358112",
+        "44358498",
+        "44358518",
+        "44358693",
+        "45662884",
+        "45662987",
+        "47334395",
+        "47670150",
+        "48018361",
+        "48018838",
+        "42899714",
+        "41069076"
+      ],
+      "comprobada_en": [],
+      "resultado": "el suelo comparado con el rodapié blanco: mejor en once, igual en cinco y peor en una (vista en cuatro fotos; ahora se piden doce)"
+    },
+    "bases": {
+      "hecha_con": [
+        "47115379",
+        "45662987",
+        "44358112",
+        "48018838",
+        "45662884",
+        "41159465",
+        "47430800",
+        "47332187",
+        "44358498",
+        "44358693",
+        "42447258",
+        "48018399",
+        "47670150",
+        "48018361"
+      ],
+      "comprobada_en": [],
+      "resultado": "14 muebles con sus patas o sus pies; lo que no se ve claro se queda con el zócalo de siempre"
+    },
+    "tono_del_tirador": {
+      "hecha_con": [
+        "47115379",
+        "45662987",
+        "44358112",
+        "48018838",
+        "45662884",
+        "41159465",
+        "47430800",
+        "47332187",
+        "44358498",
+        "44358693",
+        "47670150",
+        "48018361",
+        "42899486",
+        "48018399"
+      ],
+      "comprobada_en": [],
+      "resultado": "negros, de bronce, de acero o como la hoja: a ojo, bien en casi todos"
+    },
+    "marco_visto": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "cajones metidos en su marco: de 35 frentes sale en los 5 que lo tienen y en ninguno más"
+    },
+    "hilo_madera": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "la veta, tumbada en cajones y listones y de pie en puertas y montantes"
+    },
+    "perfil_espejo": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "armario de correderas con espejo: cada hoja en su sitio"
+    },
+    "sillon_concha": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "butaca de concha"
+    },
+    "enchufes_vistos": {
+      "hecha_con": [
+        "41048172",
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "foto a foto: 10 más en 8 casas"
+    },
+    "toallas": {
+      "hecha_con": [
+        "42445884",
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "de 28 «toallas» del detector, 13 lo son; solo si aquello de lo que cuelgan está dibujado"
+    },
+    "altavoces": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "una pantalla de menos de medio metro se vuelve a mirar: 0,93 altavoz; un monitor de verdad, 0,87 tele"
+    },
+    "piedra": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [],
+      "resultado": "sale en la única pared que lo es"
+    },
+    "suelo_toda": {
+      "hecha_con": [
+        "41048172",
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "la mediana de todos los trozos del suelo"
+    },
+    "sin_quemar": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "de dos fotos igual de buenas, la que no tiene esa superficie quemada"
+    },
+    "cosas_en_la_cama": {
+      "hecha_con": [
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "lo que hay encima de la cama"
+    },
+    "tapas_de_mesa": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [
+        "42898212",
+        "44358112",
+        "47430800"
+      ],
+      "resultado": "forma, medida y foto de la tapa: 47430800 redondeada, 42898212 y 44358112 rectangulares"
+    },
+    "cristaleras_de_verdad": {
+      "hecha_con": [
+        "47331696"
+      ],
+      "comprobada_en": [],
+      "resultado": "de 15 ventanas al suelo, 8 no lo eran"
+    },
+    "juntas_de_cerca": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [],
+      "resultado": "color y grueso de la junta del suelo, foto a foto"
+    },
+    "tablas_creibles": {
+      "hecha_con": [
+        "45662884"
+      ],
+      "comprobada_en": [],
+      "resultado": "rayas flojas en una moqueta no son tablas (0,10 a 99°); las de verdad, 0,145 y 0,148"
+    },
+    "silla_sin_luz": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [],
+      "resultado": "el color de la silla pintada donde le da la luz"
+    },
+    "asiento_aparte": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [],
+      "resultado": "el asiento de otro material"
+    },
+    "tablillas": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [],
+      "resultado": "respaldo de tablas de pie"
+    },
+    "radiador_repetido": {
+      "hecha_con": [
+        "44796428"
+      ],
+      "comprobada_en": [],
+      "resultado": "el mueble que era el propio radiador"
+    },
+    "rayas_radiador": {
+      "hecha_con": [
+        "41048172",
+        "44796428"
+      ],
+      "comprobada_en": [],
+      "resultado": "liso, de panel o de aluminio, por sus rayas"
+    },
+    "chimenea_es_radiador": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [],
+      "resultado": "un acumulador salía además de chimenea"
+    },
+    "alfombra_comprobada": {
+      "hecha_con": [
+        "44796428"
+      ],
+      "comprobada_en": [],
+      "resultado": "la alfombra vista en varias fotos no se borra"
+    },
+    "inodoro_como_es": {
+      "hecha_con": [
+        "47331696"
+      ],
+      "comprobada_en": [],
+      "resultado": "tapa levantada o bajada: 28 de 31 en 128 casas (de enseñar y de medir)"
+    },
+    "lavabo_de_loza": {
+      "hecha_con": [
+        "47331696"
+      ],
+      "comprobada_en": [],
+      "resultado": "de pie, de mueble o colgado"
+    },
+    "lavadora_carga": {
+      "hecha_con": [
+        "42445884"
+      ],
+      "comprobada_en": [],
+      "resultado": "de carga superior"
+    },
+    "azulejo_con_dibujo": {
+      "hecha_con": [
+        "41069076",
+        "47331696"
+      ],
+      "comprobada_en": [],
+      "resultado": "las juntas buscadas en todas las paredes a la vez, la cenefa y la pared montada pieza a pieza con sus fotos"
+    },
+    "azulejo_por_juntas": {
+      "hecha_con": [
+        "42445884"
+      ],
+      "comprobada_en": [],
+      "resultado": "un azulejo grande y mate que de cerca parecía pintura; en 42899699 (blanco con ondas) no se le ven y se queda con el de antes"
+    },
+    "estor_sin_azul": {
+      "hecha_con": [
+        "41125972"
+      ],
+      "comprobada_en": [],
+      "resultado": "las lamas grises que salían azules"
+    },
+    "escabel_redondo": {
+      "hecha_con": [
+        "41125972"
+      ],
+      "comprobada_en": [],
+      "resultado": "redondo o cuadrado"
+    },
+    "revisor_ojos": {
+      "hecha_con": [],
+      "comprobada_en": [],
+      "resultado": "el segundo detector al elegir muebles: por turnos en 122 casas de enseñar y de medir, 76,71 → 77,42 (77,40 en las 83 que no vio el primer detector)"
+    },
+    "hojas_por_tiradores": {
+      "hecha_con": [
+        "41125972"
+      ],
+      "comprobada_en": [],
+      "resultado": "sin una junta a la vista, los tiradores dicen qué cajones o puertas hay"
+    },
+    "armario_de_lado": {
+      "hecha_con": [
+        "41125972"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "41159465",
+        "42899220",
+        "42899486",
+        "42899714",
+        "44358112",
+        "44358498",
+        "47115379",
+        "47331696",
+        "47332187",
+        "47334395",
+        "47430800",
+        "47670150",
+        "47895739"
+      ],
+      "resultado": "de 0,58 a 1,47 m (Apple, 1,40); en otras catorce casas no toca ninguno"
+    },
+    "raya_de_alfeizar": {
+      "hecha_con": [
+        "41125972"
+      ],
+      "comprobada_en": [
+        "41069076",
+        "42898212"
+      ],
+      "resultado": "la repisa de una ventana no es una moldura; las tres de verdad se quedan"
+    },
+    "tapa_con_pano": {
+      "hecha_con": [
+        "41125972"
+      ],
+      "comprobada_en": [],
+      "resultado": "si más de la quinta parte de la tapa es del color del frente, lo demás es lo que tiene encima"
+    },
+    "suelo_sin_sol": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "42898212",
+        "44358693",
+        "45662816",
+        "y otras 15 sin sol"
+      ],
+      "resultado": "solo cambia donde da el sol; en las demás, el mismo color"
+    },
+    "alfombra_de_arriba": {
+      "hecha_con": [
+        "47670011",
+        "41048172"
+      ],
+      "comprobada_en": [
+        "42899714",
+        "48018399",
+        "41159381",
+        "42899699",
+        "44358498",
+        "47430236",
+        "45662884"
+      ],
+      "resultado": "16 alfombras: acierta 14; saca dos que eran suelo y un kilim que salía liso"
+    },
+    "alfombra_se_repite": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [
+        "41159465",
+        "47430236",
+        "42899714"
+      ],
+      "resultado": "lo tapado se completa con la propia alfombra; con la primera versión, una cenefa en medio de la persa (arreglado)"
+    },
+    "chimenea_mueble": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "42898212",
+        "44358518",
+        "45662884",
+        "45662987",
+        "41159465"
+      ],
+      "resultado": "6 de 6 con su mueble, su hogar y su material"
+    },
+    "papel_media_caida": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "la pieza de damasco, igual que la foto; falta verla en otra casa"
+    },
+    "espejo_con_marco": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "41069076",
+        "44358498",
+        "45662816",
+        "45662884",
+        "45662987",
+        "47331696",
+        "47430800",
+        "47895739",
+        "48018838"
+      ],
+      "resultado": "marco bien en 7 de 9 con marco; ninguno inventado en el que no lo tiene"
+    },
+    "asientos_a_rayas": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "45662884",
+        "45662987",
+        "47430800",
+        "44358112",
+        "44358518",
+        "42447258",
+        "41159381"
+      ],
+      "resultado": "los tres a rayas, y ninguno de los otros 38"
+    },
+    "mesas_que_no": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "las 28 casas montadas"
+      ],
+      "resultado": "3 de 80 cambian, los tres con razón"
+    },
+    "puf_macizo": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verlo en otra casa"
+    },
+    "dibujo_en_baldosa": {
+      "hecha_con": [
+        "47331696"
+      ],
+      "comprobada_en": [
+        "41048172"
+      ],
+      "resultado": "el gres liso deja de parecer mármol; el barro casi no cambia"
+    },
+    "suelo_con_pared": {
+      "hecha_con": [
+        "41159381"
+      ],
+      "comprobada_en": [
+        "41048172"
+      ],
+      "resultado": "la pizarra pasa de blanca a gris; el barro, algo más oscuro"
+    },
+    "mesas_de_verdad_dos": {
+      "hecha_con": [
+        "47670295"
+      ],
+      "comprobada_en": [],
+      "resultado": "dos mesas distintas ya no se juntan; falta verla en otra casa"
+    },
+    "tablero_madera": {
+      "hecha_con": [
+        "47670295",
+        "41159381"
+      ],
+      "comprobada_en": [
+        "42898212",
+        "45662884",
+        "48018838",
+        "42899220"
+      ],
+      "resultado": "las blancas de verdad no cambian"
+    },
+    "adornos_pared": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "45662884",
+        "47430800",
+        "44358112",
+        "48018838",
+        "47115379"
+      ],
+      "resultado": "encuentra el abanico; ninguno inventado en las otras cinco"
+    },
+    "aplique_por_miradas": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en otra casa"
+    },
+    "aplique_oscuro": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en otra casa"
+    },
+    "cortina_en_escalon": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en otra casa"
+    },
+    "cortina_oscura": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en otra casa; la prueba guarda también la dorada clara, que sí se aclara"
+    },
+    "baldosa_con_sus_piezas": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [
+        "41069076"
+      ],
+      "resultado": "el suelo de barro sale montado con 21 baldosas suyas; en 41069076 solo se ven 5 limpias y se queda con el catálogo"
+    },
+    "encimera_negra": {
+      "hecha_con": [
+        "41159381"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en otra casa"
+    },
+    "alfombra_de_pelo_libre": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "41159465",
+        "47430236",
+        "45662884",
+        "41048172",
+        "42899714",
+        "48018838",
+        "42899699"
+      ],
+      "resultado": "las rayas vuelven; las persas y el kilim salen enteros en vez de a trozos; las lisas siguen lisas"
+    },
+    "adorno_macizo": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "sin el recuadro gris de alrededor; falta verla en otra casa"
+    },
+    "tapa_chillona": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "las notas adhesivas ya no pintan de lima la tapa de una estantería; prueba con diez colores"
+    },
+    "papel_crecido": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "41159465",
+        "42898212",
+        "44358518",
+        "45662884",
+        "45662987"
+      ],
+      "resultado": "encuentra el damasco oscuro de 47670011 (0,34 × 0,50 m a media caída); en las otras seis paredes, que no llevan papel, no inventa ninguno"
+    },
+    "papel_por_ventanas": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "41159465",
+        "42898212",
+        "44358518",
+        "45662884",
+        "45662987"
+      ],
+      "resultado": "encuentra el damasco oscuro de 47670011 (0,34 × 0,50 m a media caída); en las otras seis paredes, que no llevan papel, no inventa ninguno"
+    },
+    "cosas_del_hogar": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "42898212",
+        "44358518",
+        "45662884",
+        "47670150"
+      ],
+      "resultado": "quita el panel de azulejos y el cestillo de la lumbre; en las otras cuatro con chimenea no quita nada"
+    },
+    "cosas_en_la_losa": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en otra casa"
+    },
+    "blanco_es_blanco": {
+      "hecha_con": [
+        "47670011",
+        "47331696"
+      ],
+      "comprobada_en": [
+        "47115379"
+      ],
+      "resultado": "el rodapié, los cercos, el radiador y la loza dejan de salir grises; parecido 64,4 → 64,7 en 47670011 y 66,4 → 66,3 en 47115379, que ya los tenía bien"
+    },
+    "suelo_sin_reflejo": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [
+        "47115379"
+      ],
+      "resultado": "el suelo que brilla sale algo más oscuro; una moqueta no se toca"
+    },
+    "como_el_movil": {
+      "hecha_con": [
+        "130 fotos de 22 casas"
+      ],
+      "comprobada_en": [
+        "47670011"
+      ],
+      "resultado": "la luz de cada toma se queda a 0,27 pasos de la foto en vez de a 0,41; parecido 68,6 → 69,3 en 47670011"
+    },
+    "hasta_el_canto": {
+      "hecha_con": [
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "una mesilla de caoba de 40 cm salía de 28; ahora 35. Falta verla en otra casa"
+    },
+    "revisor_segunda_vuelta": {
+      "hecha_con": [
+        "122 casas, por turnos"
+      ],
+      "comprobada_en": [],
+      "resultado": "77,4 → 78,2"
+    },
+    "hojas_de_paso": {
+      "hecha_con": [
+        "44796579",
+        "47670270",
+        "48458202",
+        "41048172",
+        "42444751",
+        "47670011"
+      ],
+      "comprobada_en": [
+        "41125972",
+        "41159381",
+        "42898212",
+        "42899220",
+        "44358112",
+        "44358518",
+        "44358693",
+        "45662816",
+        "45662884",
+        "45662987",
+        "47115379",
+        "47670295",
+        "48018361",
+        "48018399"
+      ],
+      "resultado": "la hoja de cada puerta abierta: 5 → 21, y las 21 son puertas; cuatro paredes y tres cosas más que se le parecían, fuera"
+    },
+    "reparto_de_hoja": {
+      "hecha_con": [
+        "36 puertas de 22 casas"
+      ],
+      "comprobada_en": [],
+      "resultado": "las filas y columnas de plafones y cristales, todas de una vez: bien en 23 de las 30 puertas que se ven, casi en 4 y mal en 3; de las 21 hojas abiertas, 14 (antes, 7)"
+    },
+    "puerta_blanca": {
+      "hecha_con": [
+        "21 hojas de 19 casas"
+      ],
+      "comprobada_en": [],
+      "resultado": "las blancas, 0,71 o más; las de madera y las negras, 0,14 o menos"
+    },
+    "cerco_mirado": {
+      "hecha_con": [
+        "52 huecos de 35 casas"
+      ],
+      "comprobada_en": [],
+      "resultado": "siete cercos blancos que salían de madera gris, y un paso de piedra que no lleva"
+    },
+    "radiador_delante": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [
+        "41159465"
+      ],
+      "resultado": "los dos estaban entre 4 y 7 cm por detrás del plano de su pared"
+    },
+    "pintura_a_juego": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "siete muebles del mismo juego, de cinco grises a uno; en las otras 36 casas no cambia nada"
+    },
+    "tono_de_colcha": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "carmesí en vez de bermellón"
+    },
+    "tela_sin_raros": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "los brillos de la ventana, repetidos por toda la cortina"
+    },
+    "vista_con_su_luz": {
+      "hecha_con": [
+        "47115379",
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "la calle ya no sale oscura, pero en 44796579 sale quemada del todo: a medias"
+    },
+    "sin_agujeros": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "un cajón y media puerta de armario que faltaban"
+    },
+    "chimenea_hierro": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "de hierro y en arco, no de madera marrón"
+    },
+    "losa_de_azulejo": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "piezas de 10 × 10 cm"
+    },
+    "espejo_con_su_forma": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "octogonal, no rectangular"
+    },
+    "cortina_abierta": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "dos hojas recogidas y su estor"
+    },
+    "pieceros": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "de barrotes, con su alto"
+    },
+    "almohada_con_dibujo": {
+      "hecha_con": [
+        "44796579"
+      ],
+      "comprobada_en": [],
+      "resultado": "con su dibujo"
+    },
+    "aparato_hasta_el_suelo": {
+      "hecha_con": [
+        "47670270"
+      ],
+      "comprobada_en": [],
+      "resultado": "la cocina exenta llega al suelo"
+    },
+    "hoja_abierta": {
+      "hecha_con": [
+        "47670270"
+      ],
+      "comprobada_en": [],
+      "resultado": "blanca y con cristales, no de madera y ciega"
+    },
+    "rejilla_de_cristales": {
+      "hecha_con": [
+        "47670270"
+      ],
+      "comprobada_en": [],
+      "resultado": "ocho cristales por sus listones"
+    },
+    "silla_pastel": {
+      "hecha_con": [
+        "41048172"
+      ],
+      "comprobada_en": [],
+      "resultado": "verde menta, no blancas"
+    },
+    "columna_de_hornos": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "del suelo al techo"
+    },
+    "copete": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "el de la encimera"
+    },
+    "panel_mirado": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "lisos los que lo son"
+    },
+    "salpicadero": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "de acero, detrás de la placa"
+    },
+    "acabado_campana": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "de acero"
+    },
+    "placa_del_revisor": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "la dibuja la encimera"
+    },
+    "luz_bajo_mueble": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "un foco, no una lamparita"
+    },
+    "pie_del_taburete": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "de columna o de cuatro patas"
+    },
+    "asiento_de_taburete": {
+      "hecha_con": [
+        "42444751"
+      ],
+      "comprobada_en": [],
+      "resultado": "de enea, de madera o acolchado"
+    },
+    "cuarto_de_detras": {
+      "hecha_con": [
+        "44796579",
+        "47670270"
+      ],
+      "comprobada_en": [
+        "48458202",
+        "41048172",
+        "42899220"
+      ],
+      "resultado": "la habitación de detrás, en caja; vuelta a mirar desde las fotos casi no se distingue"
+    },
+    "paso_afinado": {
+      "hecha_con": [
+        "44796579",
+        "47670270"
+      ],
+      "comprobada_en": [
+        "48458202",
+        "41048172",
+        "42899220"
+      ],
+      "resultado": "el hueco, por donde siguen las líneas de vista (salía corrido hasta 30 cm)"
+    },
+    "lampara_encendida": {
+      "hecha_con": [
+        "33 lámparas de 9 casas"
+      ],
+      "comprobada_en": [],
+      "resultado": "24 estaban apagadas; acierta 31"
+    },
+    "azulejo_comprobado": {
+      "hecha_con": [
+        "casas de las rondas 4 a 6"
+      ],
+      "comprobada_en": [],
+      "resultado": "una pared pintada ya no sale de azulejo por los listones del radiador"
+    },
+    "comprobar_lamparas": {
+      "hecha_con": [
+        "casas de las rondas 4 a 6"
+      ],
+      "comprobada_en": [],
+      "resultado": "fuera un marco de fotos, cuatro puertas y tres faroles"
+    },
+    "estanteria_baja": {
+      "hecha_con": [
+        "casas de las rondas 4 a 6"
+      ],
+      "comprobada_en": [],
+      "resultado": "la mesa que era una estantería"
+    },
+    "cojin_de_frente": {
+      "hecha_con": [
+        "casas de las rondas 4 a 6"
+      ],
+      "comprobada_en": [],
+      "resultado": "apoyado en el respaldo"
+    },
+    "cojin_ladeado": {
+      "hecha_con": [
+        "casas de las rondas 4 a 6"
+      ],
+      "comprobada_en": [],
+      "resultado": "con su giro"
+    },
+    "cojin_sin_orejas": {
+      "hecha_con": [
+        "casas de las rondas 4 a 6"
+      ],
+      "comprobada_en": [],
+      "resultado": "sin esquinas en punta"
+    },
+    "reloj_de_sobremesa": {
+      "hecha_con": [
+        "casas de las rondas 4 a 6"
+      ],
+      "comprobada_en": [],
+      "resultado": "una caja con su esfera"
+    },
+    "colcha_arrugada": {
+      "hecha_con": [
+        "11 camas de 9 casas"
+      ],
+      "comprobada_en": [],
+      "resultado": "las estiradas, 0,27-0,31; las demás, 0,41-0,66"
+    },
+    "radiador_blanco": {
+      "hecha_con": [
+        "11 radiadores de 10 casas"
+      ],
+      "comprobada_en": [],
+      "resultado": "blancos cuatro que salían de color madera; el dorado se queda"
+    },
+    "moqueta_mirada": {
+      "hecha_con": [
+        "44796311",
+        "44358518"
+      ],
+      "comprobada_en": [],
+      "resultado": "12 moquetas dan 0,93 o más y 3 vinilos 0,63 o menos"
+    },
+    "chimenea_en_saliente": {
+      "hecha_con": [
+        "43896539"
+      ],
+      "comprobada_en": [],
+      "resultado": "seis chimeneas de verdad, 0,40 o más; lo demás, 0,31 o menos. En 43896539 el parecido sube de 57,7 a 64,6"
+    },
+    "forja_negra": {
+      "hecha_con": [
+        "43896539"
+      ],
+      "comprobada_en": [],
+      "resultado": "la cama negra sale negra, con sus bolas de latón"
+    },
+    "frente_de_ladrillo": {
+      "hecha_con": [
+        "47430949"
+      ],
+      "comprobada_en": [],
+      "resultado": "0,71 la que lo tiene; las otras 12, 0,39 o menos"
+    },
+    "tela_de_flores": {
+      "hecha_con": [
+        "41048264"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 37 asientos solo la lleva uno (0,97); el siguiente, a rayas, 0,71"
+    },
+    "sin_respaldo": {
+      "hecha_con": [
+        "44796744",
+        "41159381"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 39 asientos, dos sin respaldo (hasta 0,52 m por los bordes); el siguiente llega a 0,61"
+    },
+    "pintura_oscura": {
+      "hecha_con": [
+        "44796744",
+        "45662987"
+      ],
+      "comprobada_en": [],
+      "resultado": "siete paredes con luz distinta dan el mismo gris azulado contra el rodapié blanco; con las claras no actúa"
+    },
+    "madera_creible": {
+      "hecha_con": [
+        "43896539"
+      ],
+      "comprobada_en": [],
+      "resultado": "solo cambia una tarima amarilla y un cerco dorado"
+    },
+    "cama_a_la_pared": {
+      "hecha_con": [
+        "44796311",
+        "43896539"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 27 camas, dos con los pies contra la pared, y las dos estaban del revés"
+    },
+    "cama_trineo": {
+      "hecha_con": [
+        "45662908"
+      ],
+      "comprobada_en": [],
+      "resultado": "en doce camas, 0,95 la que lo es y 0,52 la siguiente. Falta verla en la casa"
+    },
+    "madera_o_pintado": {
+      "hecha_con": [
+        "45662908",
+        "42447258",
+        "44796311"
+      ],
+      "comprobada_en": [],
+      "resultado": "88 muebles de 27 casas: 7 pintados que salían de madera y 13 de madera que salían lisos"
+    },
+    "cortina_de_flores": {
+      "hecha_con": [
+        "44796311"
+      ],
+      "comprobada_en": [],
+      "resultado": "la de flores ya da su tela; falta verla en la casa"
+    },
+    "cortina_que_se_ve": {
+      "hecha_con": [
+        "47334685"
+      ],
+      "comprobada_en": [],
+      "resultado": "manda la hoja que se reconoce como cortina. Falta verla en la casa"
+    },
+    "brazos_de_madera": {
+      "hecha_con": [
+        "41048264"
+      ],
+      "comprobada_en": [],
+      "resultado": "ocho butacas: tono orientativo, algo lavado"
+    },
+    "tela_de_foto_fija": {
+      "hecha_con": [
+        "41048264"
+      ],
+      "comprobada_en": [],
+      "resultado": "la butaca celeste salía naranja al ajustar el color. Falta verla en la casa"
+    },
+    "aguas_sin_cosas": {
+      "hecha_con": [
+        "47430949"
+      ],
+      "comprobada_en": [],
+      "resultado": "un aplique repetido como papel de manchas"
+    },
+    "paso_en_ventana": {
+      "hecha_con": [
+        "47430949"
+      ],
+      "comprobada_en": [],
+      "resultado": "ni paso ni chimenea debajo de una ventana: en 29 chimeneas, solo esa"
+    },
+    "alfombra_de_verdad": {
+      "hecha_con": [
+        "47334669",
+        "43649408"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 5 alfombras sobre moqueta solo quita la inventada"
+    },
+    "poster_no_tele": {
+      "hecha_con": [
+        "47334148"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 23 teles, el póster da 0,99 y las de verdad 0,28 como mucho"
+    },
+    "nevera_partida": {
+      "hecha_con": [
+        "47334669"
+      ],
+      "comprobada_en": [],
+      "resultado": "solo probada con sus medidas"
+    },
+    "cabecero_sin_ondas": {
+      "hecha_con": [
+        "47334148"
+      ],
+      "comprobada_en": [],
+      "resultado": "recto, o un arco igual por los dos lados"
+    },
+    "cocina_de_color": {
+      "hecha_con": [
+        "48017950"
+      ],
+      "comprobada_en": [],
+      "resultado": "en once cocinas, solo la turquesa"
+    },
+    "baldas_en_la_pared": {
+      "hecha_con": [
+        "47334148"
+      ],
+      "comprobada_en": [],
+      "resultado": "en cinco casas mirada: pone una de las dos y no confunde la repisa de la chimenea, el espejo ni el armario"
+    },
+    "pintura_clara_igual": {
+      "hecha_con": [
+        "45662908"
+      ],
+      "comprobada_en": [],
+      "resultado": "en trece casas solo cambia una"
+    },
+    "escaleras_de_verdad": {
+      "hecha_con": [
+        "43649408",
+        "44796744"
+      ],
+      "comprobada_en": [],
+      "resultado": "seis escaleras de cinco casas: la de verdad 0,95; tres pasos, una estufa y un árbol para gatos, 0,08 como mucho"
+    },
+    "armario_partido": {
+      "hecha_con": [
+        "47429729"
+      ],
+      "comprobada_en": [],
+      "resultado": "solo probada con sus medidas"
+    },
+    "cocina_sin_aparatos": {
+      "hecha_con": [
+        "42898651"
+      ],
+      "comprobada_en": [],
+      "resultado": "0,93 y 0,77 en la que es cocina; en otras cuatro casas con armarios colgados, 0,15 como mucho"
+    },
+    "sillas_con_aire": {
+      "hecha_con": [
+        "47332243",
+        "42444866",
+        "42446444"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en la casa"
+    },
+    "sillas_forradas": {
+      "hecha_con": [
+        "42898651"
+      ],
+      "comprobada_en": [],
+      "resultado": "falta verla en la casa"
+    },
+    "espejo_por_tramos": {
+      "hecha_con": [
+        "44796311",
+        "47115379"
+      ],
+      "comprobada_en": [],
+      "resultado": "en el espejo de verdad, el 71 % o más de lo de detrás tiene su pareja delante; en la pared pintada, el 35 % o menos donde pasan más miradas En la pasada, 44796311 sube de 52,4 a 58,6 de parecido"
+    },
+    "en_su_sitio": {
+      "hecha_con": [
+        "41048264",
+        "42444751",
+        "43896539",
+        "44358112",
+        "44796744",
+        "45662908",
+        "45662987",
+        "47670011",
+        "47670150",
+        "48018361",
+        "47115379",
+        "47430949",
+        "47334148",
+        "47895739",
+        "48017950"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 17 casas parte dos cortinas abiertas y lleva un armario colgado 50 cm atrás; nada más se mueve"
+    },
+    "sin_dueno": {
+      "hecha_con": [
+        "41048264",
+        "42444751",
+        "43896539",
+        "44358112",
+        "44796744",
+        "45662908",
+        "45662987",
+        "47670011",
+        "47670150",
+        "48018361",
+        "47115379",
+        "47430949"
+      ],
+      "comprobada_en": [],
+      "resultado": "12 cosas puestas en 12 casas, las 12 de verdad: 7 puertas abiertas, 3 radiadores, una lámpara de pie y un banco de ventana"
+    },
+    "pasos_a_la_vista": {
+      "hecha_con": [
+        "45662908",
+        "45662987"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 24 casas añade dos pasos, los dos de verdad y en su sitio; 22 de los que ya había salen también por esta vía"
+    },
+    "alfombra_de_una": {
+      "hecha_con": [
+        "41048264"
+      ],
+      "comprobada_en": [],
+      "resultado": "de 3,95 × 3,09 m a 2,04 × 1,28, la de verdad; las otras cinco casas miradas, igual que estaban"
+    },
+    "blanca_como_su_rodapie": {
+      "hecha_con": [
+        "45662908"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 24 casas solo cambia una"
+    },
+    "silla_a_su_bulto": {
+      "hecha_con": [
+        "47334148",
+        "43896539"
+      ],
+      "comprobada_en": [],
+      "resultado": "dos sillas corridas 34 y 29 cm"
+    },
+    "piano_y_espejo_de_pie": {
+      "hecha_con": [
+        "44796744",
+        "45662908"
+      ],
+      "comprobada_en": [],
+      "resultado": "el piano encaja con su teclado hacia la banqueta; el espejo salía como lámpara de trípode"
+    },
+    "visillo_se_ve": {
+      "hecha_con": [
+        "47332243"
+      ],
+      "comprobada_en": [],
+      "resultado": "probado el material aparte; falta verlo en la casa"
+    },
+    "placa_con_cazuelas_alta": {
+      "hecha_con": [
+        "47334669"
+      ],
+      "comprobada_en": [],
+      "resultado": "el horno que flotaba encima de la placa; falta verlo en la casa"
+    },
+    "barra_de_dos_hojas": {
+      "hecha_con": [
+        "47332243"
+      ],
+      "comprobada_en": [],
+      "resultado": "la barra de dos cortinas separadas se borraba por pieza suelta (cinco dibujos)"
+    },
+    "paredes_diagonales": {
+      "hecha_con": [
+        "47334906"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 59 casas solo corta la que las tiene (3,55 y 1,63 m)"
+    },
+    "inodoro_en_su_bano": {
+      "hecha_con": [
+        "44796311",
+        "47670100"
+      ],
+      "comprobada_en": [],
+      "resultado": "de seis casas con inodoro, los dos de verdad tienen lavabo y bañera; los cuatro inventados, cama o sofá"
+    },
+    "bulto_que_no_se_atraviesa": {
+      "hecha_con": [
+        "47331771"
+      ],
+      "comprobada_en": [],
+      "resultado": "no quita ninguna de las tres puertas de verdad comprobadas"
+    },
+    "moqueta_en_dormitorio": {
+      "hecha_con": [
+        "44796311",
+        "42899486"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 16 casas solo cambia esa"
+    },
+    "ventanas_vistas": {
+      "hecha_con": [
+        "47670100",
+        "45662908",
+        "41048172",
+        "42444751",
+        "43896539",
+        "44796579",
+        "47670011"
+      ],
+      "comprobada_en": [],
+      "resultado": "en seis casas, las ventanas que ya salían caen en su sitio (5-10 cm) y ninguna inventada pasa los frenos"
+    },
+    "alfombra_entera": {
+      "hecha_con": [
+        "42898024"
+      ],
+      "comprobada_en": [],
+      "resultado": "la de pelo beis sobre moqueta beis ya no se quita; la inventada de 43649408 (llena 0,71) sigue fuera"
+    },
+    "estanteria_ordenada": {
+      "hecha_con": [
+        "47331771",
+        "43896539",
+        "43649408",
+        "47429729",
+        "47334685",
+        "47334906"
+      ],
+      "comprobada_en": [],
+      "resultado": "14 estanterías: montantes de arriba abajo y baldas de lado a lado; la de cubos sale de 4 × 4, como es. Falta verla dibujada"
+    },
+    "papel_con_retales": {
+      "hecha_con": [
+        "47670011",
+        "47670150",
+        "47670100"
+      ],
+      "comprobada_en": [],
+      "resultado": "el damasco y el de pájaros, completos; falta verlo en la casa"
+    },
+    "puertas_de_mueble": {
+      "hecha_con": [
+        "47331091"
+      ],
+      "comprobada_en": [],
+      "resultado": "de 37 puertas, quita solo la que era el frente de una estantería"
+    },
+    "largo_de_sofa": {
+      "hecha_con": [
+        "44358518"
+      ],
+      "comprobada_en": [],
+      "resultado": "en diez casas recorta uno, de 2,09 a 1,89 m; justo donde deja de pasar la vista (0,73 → 0)"
+    },
+    "brazos_de_verdad": {
+      "hecha_con": [
+        "44796744"
+      ],
+      "comprobada_en": [],
+      "resultado": "en diez casas quita dos brazos, los dos en mitad de un rinconero"
+    },
+    "barras": {
+      "hecha_con": [
+        "44358295"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "dos_tonos": {
+      "hecha_con": [
+        "47333973"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "hasta_el_suelo": {
+      "hecha_con": [
+        "47333973"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "espiga_mirada": {
+      "hecha_con": [
+        "44358295"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "cerco_pintado": {
+      "hecha_con": [
+        "44358295"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "sofa_medido": {
+      "hecha_con": [
+        "42444998"
+      ],
+      "comprobada_en": [
+        "41048264"
+      ],
+      "resultado": "41048264: parecido 54,3 → 55,2"
+    },
+    "morados": {
+      "hecha_con": [
+        "48018616"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "lavabo_en_su_mueble": {
+      "hecha_con": [
+        "48018616"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "a_salvo": {
+      "hecha_con": [
+        "47332769"
+      ],
+      "comprobada_en": [],
+      "resultado": "47332769 entera en la ronda 12: parecido 35,2 → 46,3"
+    },
+    "libreria_con_cajones": {
+      "hecha_con": [
+        "47334906"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar"
+    },
+    "dos_suelos_de_verdad": {
+      "hecha_con": [
+        "43649794"
+      ],
+      "comprobada_en": [],
+      "resultado": "43649794 en la ronda 12: separa los dos suelos, pero la madera naranja sale beige"
+    },
+    "encimeras_vistas": {
+      "hecha_con": [
+        "43649794"
+      ],
+      "comprobada_en": [],
+      "resultado": "43649794 en la ronda 12: sale la isla, con la encimera blanca en vez de oscura"
+    },
+    "detras_del_mueble": {
+      "hecha_con": [
+        "42444998",
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "cortina_delante": {
+      "hecha_con": [
+        "47332243"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar en la ronda 12"
+    },
+    "sillas_juntas": {
+      "hecha_con": [
+        "42444474"
+      ],
+      "comprobada_en": [],
+      "resultado": "por comprobar"
+    },
+    "cristalera_entera": {
+      "hecha_con": [
+        "42444474"
+      ],
+      "comprobada_en": [
+        "44358693"
+      ],
+      "resultado": "44358693: puertas dobles, no la une"
+    },
+    "puerta_ciega": {
+      "hecha_con": [
+        "42899550"
+      ],
+      "comprobada_en": [],
+      "resultado": "16 puertas locales: 7 macizas y 9 con cristal, vidrio o sin hoja, sin fallos"
+    },
+    "asiento_visto": {
+      "hecha_con": [
+        "47334698"
+      ],
+      "comprobada_en": [],
+      "resultado": "salta en 7 sillas de 40 casas"
+    },
+    "piano_de_pared": {
+      "hecha_con": [
+        "47669907"
+      ],
+      "comprobada_en": [],
+      "resultado": "0,999 en su recorte; ninguno falso en 5 casas locales"
+    },
+    "toallero_cromado": {
+      "hecha_con": [
+        "42899550"
+      ],
+      "comprobada_en": [],
+      "resultado": "0,97 cromado en su recorte"
+    },
+    "tela_de_las_sueltas": {
+      "hecha_con": [
+        "41392198"
+      ],
+      "comprobada_en": [],
+      "resultado": "en 12 casas locales solo cambia el color de cuatro; por comprobar en 41392198"
+    },
+    "debajo_de_los_muebles": {
+      "hecha_con": [
+        "41392198"
+      ],
+      "comprobada_en": [
+        "42899220",
+        "44796311",
+        "45662884",
+        "45662908",
+        "47670150"
+      ],
+      "resultado": "13 avisos en 60 casas locales mirados a ojo: 1 falso claro (42898212, con una silla delante) y uno con patas más cortas (47670150). Casa entera pendiente: 41392198 en la ronda 13"
+    },
+    "pie_de_garras": {
+      "hecha_con": [
+        "45662884"
+      ],
+      "comprobada_en": [
+        "42898212",
+        "44358112",
+        "44796744",
+        "47430800",
+        "48458202"
+      ],
+      "resultado": "0,95 la buena; de las otras diez mesas ninguna pasa de 0,72. Bien en la casa entera"
+    },
+    "sillas_de_patas_curvas": {
+      "hecha_con": [
+        "45662884"
+      ],
+      "comprobada_en": [
+        "42898212",
+        "44358112"
+      ],
+      "resultado": "las ocho votan juntas: 0,83; en las dos casas de patas rectas, 0,62 y 0,45"
+    },
+    "hueco_del_lavabo": {
+      "hecha_con": [
+        "48018616"
+      ],
+      "comprobada_en": [],
+      "resultado": "visto suelto; por comprobar en la ronda 13"
     }
-   },
-   {
-    "ronda": 2,
-    "fecha": "2026-12-24",
-    "casas": [
-     "47670150",
-     "48018838",
-     "44358112",
-     "47430236",
-     "41159465",
-     "47334395"
-    ],
-    "estado": "mirada (código e01324f): 5 de 6 casas; falta 47670150",
-    "fallos": [
-     "47430236 (baño): las paredes de azulejo salen pintadas de naranja; no salen el váter, el armario de espejo, el toallero ni el espejo ovalado; un albornoz colgado sale como cortina roja; el frente de la bañera, torcido y blanco (es de azulejo).",
-     "47334395 (cocina y pasillo): la nevera sale partida en dos (un armario abajo y un horno encima); el azulejo de la cocina no sale; el friso de madera del pasillo sale como pintura marrón; la puerta de lamas, lisa; las sillas redondas de tubo, como sillas de despacho; todo lo oscuro, más oscuro que en la foto.",
-     "44358112 (comedor): un murete falso debajo de la ventana; un armario empotrado donde hay una puerta abierta; una mesita y una silla que son un reflejo en la puerta de cristal; un arcón sale como una silla; la pared verde claro sale crema; el jarrón, sin sus flores; los asientos de las sillas del mismo juego, de colores distintos; un cuadro estirado que coge un trozo de pared.",
-     "48018838 (dormitorio): la cama sale con brazos de sofá y cabecero que no tiene, y la colcha a manchas (foto quemada); el monitor, encima de un palo de un metro; los armarios archivadores, sin cajones; la cortina blanca, marrón oscuro.",
-     "41159465 (salón): la pared granate lisa sale con un dibujo de ladrillos; otro murete falso; otro armario donde hay una puerta abierta; el rodapié de madera sale blanco; la pareja de cortinas, de dos colores; la alfombra persa, con manchas de lo que la tapa; los cojines, deformados.",
-     "47670150 (salón, comedor y cocina; nota 93,7, puestos 23 de 31, sobran 10): el papel pintado de pájaros sale pintado de crema; dos suelos distintos (espiga oscura y pizarra) salen como uno; la pared del salón, casi negra y con una sola ventana de las cuatro; las sillas del mismo juego, de cuatro colores; la encimera de granito, blanca; faltan un aparador y ventanas.",
-     "De todas: el revelado oscurecía y avivaba lo oscuro; los cuadros, corridos hasta 9 cm; las vitrinas, cortadas por la repisa o con puertas macizas; una columna que era el costado de un armario; una mesa de tapa inclinada (pupitre) dibujada plana y con la silla dentro (Pol, 25 dic)."
-    ]
-   },
-   {
-    "ronda": 3,
-    "fecha": "2026-12-25",
-    "casas": [
-     "47332187",
-     "47332522",
-     "42447202",
-     "48458452",
-     "42444474",
-     "42899220"
-    ],
-    "estado": "mirada y gastada (código c72763d, pasada 51718583863)",
-    "fallos": [
-     "42899220 (dormitorio de noche): paredes, camas y muebles de color calabaza. Causa: nadie corregía la luz de las bombillas. Arreglado con luz.py (25 dic) y afinado por la mañana: foto a foto y punto a punto.",
-     "47332187: la pared a rayas salía lisa. Arreglado con rayas.py: cada cuánto se repiten, su color y hasta qué altura.",
-     "47670150 (ronda 2) y otras: dos suelos distintos salían como uno. Arreglado con suelos.partir_por_material.",
-     "Sillas de colegio (tubo y contrachapado) dibujadas como sillas de comedor. Arreglado con sillas «tubo» y silla_tubo.",
-     "48458452: moqueta gris clara con el tono de la bombilla, lirios de otro color, cortinas a contraluz oscuras y una estantería estrecha que no salía. Arreglado (color_del_suelo, color_flor, cortinas.a_contraluz, estantería estrecha que no se toma por balda).",
-     "Lámpara de mesa flotando: su mesilla no se veía en el vídeo. Arreglado (mesita_de_la_lampara).",
-     "Pupitres inventados en 2 de las 6 casas (fallo mío de la noche). Arreglado: se compara con escritorios modernos; el de verdad saca 0,97 y los inventados 0,51 → 0,26.",
-     "Cojín de la bandera hecho una mancha y cojines de dibujo entero repetidos. Arreglado (cojines «entero» y enderezar).",
-     "Cortinas recogidas con alzapaño dibujadas rectas. Arreglado (cortinas.recogida).",
-     "Sillas de oficina rosas con la base blanca que salían grises con la base cromada. Arreglado (colores_vistos).",
-     "Mesa de comedor de cristal a la altura de una mesita. Arreglado (alturas: no baja).",
-     "Toallas dobladas tomadas por almohadas y cama dibujada al revés; colcha y escritorio blancos dibujados marrones; espejo redondo dibujado cuadrado. Arreglado el 25 dic por la mañana; falta comprobarlo en casas nuevas.",
-     "42444474: sofá claro dibujado oscuro por la manta que tiene encima. Arreglado (calibrar._lo_suyo); falta comprobarlo.",
-     "42447202 (baño): azulejo blanco sin dibujar, váter que falta y una estantería inventada. SIN ARREGLAR.",
-     "SIN ARREGLAR: techo inclinado, sillón mariposa, tabla de planchar y tendedero, impresora, puerta de más junto a un ventanal, barandilla de cristal."
-    ],
-    "medida": {
-     "nota": {
-      "47332187": 100,
-      "42899220": 100,
-      "48458452": 90.9,
-      "42444474": 89.5,
-      "47332522": 85.7,
-      "42447202": 54.4
-     },
-     "que": "nota de Apple de cada casa entera, con el revisor de antes"
-    }
-   },
-   {
-    "ronda": 4,
-    "fecha": "2026-12-25",
-    "casas": [
-     "41048172",
-     "42445884",
-     "48018538",
-     "45662816",
-     "47115379",
-     "45662884"
-    ],
-    "estado": "mirada (pasada 51761496581, código d62c7f0)",
-    "fallos": [
-     "48018538 (nota 65; parecido 56): las teles que elige el revisor salían dos veces (la del detector no pasaba por él). Causa arreglada (revisor.grupo, sin_teles_dobles).",
-     "48018538: una chimenea inventada detrás de la tele: la pantalla negra con su mueble parecía el hogar. Arreglado: si la tele tapa más del 30 %, no lo es.",
-     "48018538: un cajón colgado en medio del techo: era una lámpara de araña. Arreglado: una viga o un falso techo toca alguna pared (techos_bajos._toca_pared).",
-     "48018538: un asiento bajo sin respaldo (puf de media luna) salía como butaca: otro paso le cambiaba el estilo. Arreglado (_baja).",
-     "48018538: un velador de caoba con tapete blanco salía todo blanco. Arreglado: la columna, del color de sus puntos (patas.pie_por_puntos).",
-     "48018538: sin arreglar, el sofá curvo de media circunferencia (Apple lo parte en cinco sofás; de ahí la nota) y el tapete de encaje.",
-     "45662816: el fregadero de lado (el mueble del rincón cogía la pared del vecino). Arreglado (cocina.es_suya).",
-     "45662816: una nevera baja tomada por lavadora (0,35) y blancos que salen grises. Arreglado con la segunda opinión (segunda_opinion.aparatos) y la pared comparada con el blanco de al lado (pared_blanco).",
-     "45662816: sin arreglar, silla y mesa inventadas donde hay abrigos sobre una caja, y el visillo dibujado como dos tiras.",
-     "42445884: el baño (lavabo como mueble de madera, suelo, azulejo): arreglado con banos.py y suelos.juntas_suelo, por comprobar en el dibujo.",
-     "45662884: mesa de caoba dibujada de cristal, patas blancas, asientos a rayas a medias, pared verde beis. Arreglados (mesas.tapa_vista, patas_cerca, telas, pared_blanco).",
-     "41048172: suelo de barro a 45°, sillas pintadas, patas, alfombra y lámpara. Arreglados (suelos.juntas_suelo, sillas.color_de_la_madera, alfombras_vistas, lamparas_vistas).",
-     "41048172: sin arreglar, la balda de pino dibujada como caja con cajones y la chimenea de piedra en blanco.",
-     "47115379: el armario de espejo alargaba el dormitorio tres metros y metía muebles que no existen. Arreglado (espejos_grandes).",
-     "47115379: sin cabecero el cabecero tapizado de canales. Arreglado (cabeceros).",
-     "47115379: mesillas blancas de color gris y con tapa de madera, sin patas, con pomos de acero; moqueta oscura; murete falso bajo la ventana (era por el espejo). Arreglados (blancos, bases, frentes.tono_del_tirador, suelo_blanco).",
-     "47115379: sin arreglar, la colcha rosada sale blanca, una balda dorada redonda sale de espejo, un altavoz sale de tele y la butaca de concha, de butaca corriente."
-    ],
-    "resultados": {
-     "48018538": {
-      "nota": 65.0,
-      "parecido": 56.2
-     },
-     "45662816": {
-      "nota": 77.2,
-      "parecido": 49.0
-     },
-     "42445884": {
-      "nota": 70.7,
-      "parecido": 34.7
-     },
-     "45662884": {
-      "nota": 96.4,
-      "parecido": 55.3
-     },
-     "41048172": {
-      "nota": 70.2,
-      "parecido": 35.2
-     },
-     "47115379": {
-      "nota": 73.9
-     }
-    }
-   },
-   {
-    "ronda": 5,
-    "fecha": "2026-12-25",
-    "casas": [
-     "47331696",
-     "44796428",
-     "41159381",
-     "41125972",
-     "47670295",
-     "47670011"
-    ],
-    "repetidas": [
-     "47115379",
-     "45662884",
-     "41048172",
-     "42445884"
-    ],
-    "estado": "mirada (código 95fb5c0): las 6 nuevas y las 4 repetidas",
-    "fallos": [
-     "47331696 (baño): azulejos verdes y blancos con cenefa de mariposas dibujados de un crema liso; tres ventanas al suelo que eran azulejo y mampara; inodoro y lavabo de otro modelo; un bidé que era la tapa. Arreglado (azulejo_dibujo.py, cristaleras.py, modelos_aseo.py). SIN ARREGLAR: toallero corto, puerta empotrada con pomos, pasillo oscuro.",
-     "44796428 (salón): se borraba la alfombra roja, un ramo macizo, las rayas de los radiadores. Arreglado. SIN ARREGLAR: paso falso de 0,60 m, sillón de bola, futbolín, marco dorado del espejo, cojines de más, mueble de la tele.",
-     "45662884 (repetida): moqueta como tablas, arreglado. SIN ARREGLAR: caoba demasiado oscura, alfombra persa con zonas quemadas.",
-     "41048172 (repetida): la mesa de tablones, lisa; las sillas verde menta, blancas; un acumulador que salía además de chimenea. Arreglado. SIN ARREGLAR: rinconera, pilar y chimenea de piedra, lámpara de arco, baldas de pino.",
-     "41125972 (dormitorio): las lamas de la ventana, azules (son grises: el azul es de la calle); el taburete redondo, cuadrado; el armario de tres puertas con la de en medio de espejo, con una; la cómoda de cuatro cajones, con dos puertas y la tapa rosa (es un paño); una moldura que era la repisa de la ventana. Arreglado. SIN ARREGLAR: el cabecero acolchado sale de barrotes.",
-     "47670295 (despacho): muy parecido. La mesa de roble sale blanca y juntada con la consola de cristal de al lado (son dos). SIN ARREGLAR: respaldo con rulo, tono del suelo.",
-     "41159381 (salón, comedor y cocina): la mesa de comedor de pino sale blanca; el suelo de pizarra, de mármol blanco; la isla con encimera de granito negro, sin ella; las cenefas de tela a rayas de las ventanas, un cajón negro; una silla de otro color. SIN ARREGLAR.",
-     "47670011 (salón con chimenea): tarima de color miel por el sol del suelo; alfombra de pelo sin sus rayas; chimenea gris y plana; papel de damasco hecho manchas; sillón y puf a rayas, grises lisos; estantería baja tomada por una mesa y pintada de verde lima (notas adhesivas); espejo sin su marco; una lámpara de pie que era la jamba de la chimenea. Arreglado. SIN ARREGLAR: el abanico de la pared, la persiana recogida, apliques con pantalla marrón, cortinas recogidas con alzapaños."
-    ],
-    "medida": {
-     "nota": {
-      "41125972": 100.0,
-      "44796428": 92.6,
-      "47331696": 47.1,
-      "47115379": 81.6,
-      "45662884": 96.4,
-      "42445884": 70.7,
-      "41048172": 70.2,
-      "41159381": 91.2,
-      "47670295": 85.7,
-      "47670011": 94.9
-     },
-     "parecido": "nuevas: 47670011 59,2; 41159381 57,9; 47670295 53,2; 41125972 51,4; 44796428 48,7; 47331696 47,8 (media 53,0). Repetidas: 47115379 53,0 → 64,0; 45662884 55,3 → 56,5; 41048172 35,2 → 42,5; 42445884 34,7 → 38,0"
-    }
-   },
-   {
-    "ronda": 6,
-    "fecha": "2026-12-25",
-    "casas": [
-     "42444751",
-     "44796311",
-     "47670270",
-     "48458202",
-     "48018188",
-     "44796579"
-    ],
-    "repetidas": [
-     "47331696",
-     "41048172",
-     "42445884",
-     "47115379"
-    ],
-    "estado": "mirada (código 483239d): las 6 nuevas y las 4 repetidas. Nota: 42444751 86,7; 44796311 100 (sin dibujar: se cayó en las teles); 44796579 87,5; 47670270 77,8; 48018188 57,0; 48458202 59,6; repetidas 47331696 54,4, 41048172 70,2, 42445884 100, 47115379 86,6. Parecido: 52,1; –; 59,3; 55,1; 35,7; 54,3; 63,4; 51,3; 43,6",
-    "fallos": [
-     "44796579 (dormitorio): una cortina cerrada de dos metros donde hay dos hojas recogidas; chimenea de hierro con la boca en arco, dibujada de madera marrón; espejo octogonal, rectangular; sin piecero; a la cómoda le faltaba un cajón; el cuarto de detrás de la puerta, una foto estirada; lámparas encendidas que estaban apagadas; radiador metido en la pared; el arcón y el armario, más claros que el resto del juego; la puerta abierta, sin hoja. Arreglado, y vuelta a dibujar aquí: parecido 59,3 → 69,3. SIN ARREGLAR: baldas con libros, abrigos colgados de la puerta, una almohada en vez de dos.",
-     "42444751 (cocina): hornos en columna, copete, campana de pirámide, taburetes de enea y lámparas de cúpula y de jaula. Arreglado. SIN ARREGLAR: mesa alta con su pedestal.",
-     "47670270 (cocina y comedor): la puerta de cristales, de madera y ciega; fregadero de dos senos; una pared pintada, de azulejo. Arreglado.",
-     "48018188 (cocina): SIN ARREGLAR: nevera sin poner (candidata a 0,234), granito de la encimera liso, mantel de ganchillo, ventana con plantas y visillo.",
-     "48458202 (comedor): dos puertas abiertas sin hoja. Arreglado (hojas.py). Sin dibujar lo que se ve por ellas en la pasada de GitHub.",
-     "41048172 (repetida): SIN ARREGLAR: librería como armario, butaca Windsor sin brazos, rinconera sin su parte alta. Las sillas verde menta, blancas: arreglado.",
-     "42445884 (repetida, baño): SIN ARREGLAR: azulejo y suelo oscuros, el grifo de la bañera en otro sitio. El mueble del lavabo, una tabla dentro del seno, y las toallas, cortinas: arreglado.",
-     "47331696 (repetida, baño): SIN ARREGLAR: un armario inventado junto a la lavadora.",
-     "47115379 (repetida, dormitorio): butaca de concha, armario de espejo y altavoz, ya como son. La calle, por la ventana, oscura y naranja: arreglado (vista_con_su_luz). SIN ARREGLAR: la colcha sin arrugas, la planta colgante."
-    ]
-   },
-   {
-    "ronda": 7,
-    "fecha": "2026-12-28",
-    "casas": [
-     "41048264",
-     "47430949",
-     "43896539",
-     "44796744",
-     "47334685",
-     "45662908"
-    ],
-    "repetidas": [
-     "44796311",
-     "48458202"
-    ],
-    "estado": "mirada",
-    "fallos": [
-     "cama de hierro negra dibujada en blanco",
-     "chimenea de un saliente sin dibujar",
-     "moqueta lisa dibujada como cemento",
-     "frente de ladrillo como azulejo",
-     "sofá de flores grandes liso",
-     "pieza baja del sofá modular con respaldo y brazos",
-     "pintura oscura distinta en cada pared",
-     "tarima amarilla y cerco dorado por la luz del pasillo",
-     "muebles curvos, techo inventado delante y cortinas granate en rosa (47334685)",
-     "cama de trineo como caja, cómoda clara en oscuro, espejo de pie como trípode (45662908)",
-     "manta y cojines de la cama sin dibujar, perchero de barra (43896539)",
-     "butaca de cuadros con madera y tela cambiadas, alfombra verde del color del suelo (41048264)"
-    ]
-   },
-   {
-    "ronda": 8,
-    "fecha": "2026-12-29",
-    "casas": [
-     "42899795",
-     "48017950",
-     "47334148",
-     "43649408",
-     "47334669",
-     "47429729"
-    ],
-    "repetidas": [
-     "47430949",
-     "44796744"
-    ],
-    "estado": "mirada",
-    "fallos": [
-     "dos alfombras de pelo marrones inventadas (47334669, 43649408)",
-     "póster tomado por tele (47334148)",
-     "nevera en dos trozos y la placa con cazuelas como horno (47334669)",
-     "cabecero con el borde a ondas (47334148)",
-     "cocina turquesa en blanco (48017950)",
-     "baldas de pared sin dibujar (47334148)",
-     "armario del dormitorio en dos trozos (47429729)",
-     "árbol para gatos como escalera (43649408)",
-     "árbol de Navidad y repisa con patas sin dibujar (42899795)",
-     "flexo como lámpara de pantalla (47334148)",
-     "mantel sin su dibujo y mesa de cristal inventada (48017950)"
-    ]
-   },
-   {
-    "ronda": 9,
-    "fecha": "2026-12-29",
-    "casas": [
-     "42897600",
-     "42898651",
-     "47332243",
-     "42898024",
-     "42446444",
-     "42444866"
-    ],
-    "repetidas": [
-     "47334669",
-     "44796311"
-    ],
-    "estado": "mirada",
-    "fallos": [
-     "cocina sin montar, sofá gris en beis y alfombra sin dibujo (42898651)",
-     "dos sillas fundidas en un banco (47332243, 42444866, 42446444)",
-     "árbol de Navidad sin dibujar, ventilador y sofá inventados, cristales de puerta (42444866)",
-     "suelo de baldosa como tarima, armarios oscuros y pared de ladrillo sin ladrillo (42446444)",
-     "visillo bordado como cortina lisa y sillas con respaldo tapizado (47332243)",
-     "una pared entera tomada por espejo: la habitación, 57 cm más estrecha (44796311)",
-     "cortinas abiertas dibujadas cerradas, y puertas abiertas, radiadores y bancos que se ven y no se dibujan (casi todas)"
-    ]
-   },
-   {
-    "ronda": 10,
-    "fecha": "2026-12-29",
-    "casas": [
-     "47204449",
-     "47331771",
-     "47331091",
-     "47334906",
-     "47670100"
-    ],
-    "repetidas": [
-     "44796311",
-     "42898024",
-     "42446444"
-    ],
-    "estado": "mirada",
-    "fallos": [
-     "ventanas del mirador sin dibujar, inodoro inventado y papel pintado borroso (47670100)",
-     "tres paredes en diagonal dibujadas a cuadros (47334906)",
-     "dos inodoros inventados en un dormitorio y la moqueta como cemento y vinilo (44796311)",
-     "una puerta abierta inventada, por una foto mal medida, delante de un armario (47331771)",
-     "estantería abierta con tabiques que no tiene (47331771)",
-     "puerta delante de la estantería de los juguetes (47331091)",
-     "chapa de la chimenea fuera de sitio y dos sillas donde hay un comedor (47204449)"
-    ]
-   },
-   {
-    "ronda": 11,
-    "fecha": "2026-12-29",
-    "casas": [
-     "42444998",
-     "43649794",
-     "47333973",
-     "44358295",
-     "48018616",
-     "47332769"
-    ],
-    "repetidas": [
-     "47334906",
-     "47332243"
-    ],
-    "estado": "mirada",
-    "fallos": [
-     "barra de bar dibujada como dos mesas con patas, y suelo de espiga como tarima (44358295)",
-     "armarios azules sin sus listones de madera, y un armario medido solo por arriba, con otro inventado debajo (47333973)",
-     "mirador de tres caras cerrado en recto y la tele atravesada por una esquina (42444998)",
-     "la mesa del ordenador corta, un armario de libros sin hacer y la alfombra de pelo que falta (47332769)",
-     "seno del lavabo tapado por su mueble, azulejo morado en gris y una lavadora de dos (48018616)",
-     "el detalle se rompió a la mitad por un mueble con el alto del revés: sin suelo, ventanas ni paredes lisas (47332769)",
-     "roble del salón con el gris de la cocina, cocina crema en blanco y la península sin hacer (43649794)",
-     "librería con los huecos en escalera (47334906)",
-     "radiador enorme delante del visillo (47332243)"
-    ]
-   },
-   {
-    "ronda": 12,
-    "fecha": "2026-12-29",
-    "casas": [
-     "41392198",
-     "43828572",
-     "47334698",
-     "42899550",
-     "47669907",
-     "41126330"
-    ],
-    "repetidas": [
-     "44358295",
-     "47333973",
-     "48018616",
-     "47332769",
-     "42444998",
-     "43649794"
-    ],
-    "estado": "lanzada",
-    "fallos": [
-     "puertas blancas macizas dibujadas con cristales, toallero cromado dibujado blanco y muy ancho (42899550)",
-     "piano como un mueble colgado y chimenea de ladrillo que falta (47669907)",
-     "taburete blanco de patas verdes dibujado negro (47334698)",
-     "cortina de flores dibujada lisa y oscura, y sillas de respaldo de pala como de barrotes (41392198)",
-     "(Pol) aparador de patas curvas dibujado hasta el suelo, y mesita de patas torneadas sin sus travesaños (41392198)"
-    ]
-   }
-  ]
- },
- "reglas": {
-  "alturas": {
-   "hecha_con": [
-    "40776204",
-    "41069080",
-    "41069162",
-    "41159586",
-    "41159850",
-    "41254555",
-    "42897939",
-    "42898714",
-    "42898728",
-    "42898752",
-    "42899139",
-    "42899486",
-    "43649614",
-    "43649681",
-    "43828250",
-    "43896354",
-    "44358368",
-    "44358397",
-    "45261289",
-    "45663218",
-    "47115358",
-    "47204757",
-    "47204820",
-    "47331423",
-    "47334489",
-    "47429788",
-    "47429799",
-    "47430251",
-    "47669925",
-    "47670291",
-    "47670315",
-    "48018243",
-    "48018508"
-   ],
-   "comprobada_en": [
-    "42445935",
-    "45261323",
-    "47204566",
-    "47332397",
-    "47332624",
-    "48018010"
-   ],
-   "resultado": "tapa a más de 12 cm: 35 % → 11 % en las de hacerla, 38 % → 21 % en las nuevas (24 muebles)"
   },
-  "sofa_por_puntos": {
-   "hecha_con": [],
-   "comprobada_en": [
-    "las 32 casas con la dirección apuntada por Apple"
-   ],
-   "resultado": "sofás bien orientados 22 → 23 de 25"
-  },
-  "choques": {
-   "hecha_con": [
-    "las casas gastadas antes del plan"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta: ronda 1"
-  },
-  "rumbos": {
-   "hecha_con": [
-    "40776204",
-    "41254555",
-    "42898752",
-    "42899139",
-    "42899486",
-    "44358397",
-    "47429788",
-    "47670315"
-   ],
-   "comprobada_en": [],
-   "resultado": "sillas 81 % solo con fotos, 95 % con la mesa; armarios 83 → 88 % (dejando fuera la casa que se mide); sofás 25 de 25. Falta: ronda 2"
-  },
-  "comprobar": {
-   "hecha_con": [
-    "44358693",
-    "48018399",
-    "42898212",
-    "41069076",
-    "42447258",
-    "47430800",
-    "44358518",
-    "45662987",
-    "47895739",
-    "48018361",
-    "42899714",
-    "44358498"
-   ],
-   "comprobada_en": [],
-   "resultado": "quita lo inventado que se había visto y no quita nada de lo que está. Falta: ronda 2"
-  },
-  "suelo_grande": {
-   "hecha_con": [
-    "42447258",
-    "47430800"
-   ],
-   "comprobada_en": [
-    "44358693",
-    "42898212",
-    "41069076",
-    "44358498"
-   ],
-   "resultado": "moqueta, espiga, tarima, moqueta, baldosa y tarima con baldosa: los seis bien"
-  },
-  "teles": {
-   "hecha_con": [
-    "44358498",
-    "40776204"
-   ],
-   "comprobada_en": [
-    "las 35 casas con tele apuntada por Apple (se afinó mirándolas: falta verla en casas nuevas)"
-   ],
-   "resultado": "bien puestas 19 → 22 de 23, a 13 → 6 cm, ancho ±6 cm. Falta: ronda 3"
-  },
-  "tapa_oscura": {
-   "hecha_con": [
-    "44358498"
-   ],
-   "comprobada_en": [],
-   "resultado": "la tapa negra de la isla y la mesita de madera ya no salen blancas. Falta: ronda 3"
-  },
-  "tableros": {
-   "hecha_con": [
-    "44358498"
-   ],
-   "comprobada_en": [
-    "14 mesas de 8 casas"
-   ],
-   "resultado": "sale en la que tiene mantel de cuadros y en ninguna más. Falta: ronda 3"
-  },
-  "puertas_fotos": {
-   "hecha_con": [
-    "44358498"
-   ],
-   "comprobada_en": [
-    "12 casas"
-   ],
-   "resultado": "añade 1 puerta de verdad y ninguna falsa. Falta: ronda 3"
-  },
-  "tablas": {
-   "hecha_con": [
-    "44358498"
-   ],
-   "comprobada_en": [
-    "44358693",
-    "19 maderas del catálogo"
-   ],
-   "resultado": "24,1 cm en la de hacerla; 16 de 19 maderas; en la otra no se mide y se queda la del catálogo. Falta: ronda 3"
-  },
-  "chimenea_obra": {
-   "hecha_con": [
-    "44358498"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "cortar_por_la_pared": {
-   "hecha_con": [
-    "44358498"
-   ],
-   "comprobada_en": [
-    "48 casas contra Apple"
-   ],
-   "resultado": "sofás, camas y mesas: 7 de 7 mejoran; armarios no (a esos no se les toca)"
-  },
-  "escala_puertas": {
-   "hecha_con": [
-    "44358112",
-    "44358693",
-    "42898212"
-   ],
-   "comprobada_en": [],
-   "resultado": "las tres puertas claras miden 2,00, 2,00 y 1,98 m de verdad; el error de tamaño baja del 6,3 % al 1,2 %. Falta: más casas"
-  },
-  "puerta_a_medida": {
-   "hecha_con": [
-    "42898212",
-    "42899486",
-    "44358112",
-    "44358693"
-   ],
-   "comprobada_en": [],
-   "resultado": "cristales y plafones, los que son en las cuatro. Falta: ronda 3"
-  },
-  "puerta_que_es": {
-   "hecha_con": [
-    "47430800",
-    "47334395",
-    "44358518"
-   ],
-   "comprobada_en": [],
-   "resultado": "dos pasos abiertos y un trozo de pared dejan de ser puertas; las seis puertas de verdad siguen. Falta: ronda 3"
-  },
-  "cortinas_tela": {
-   "hecha_con": [
-    "41159465",
-    "44358112",
-    "42447258",
-    "45662987",
-    "47430800",
-    "48018361",
-    "48018399"
-   ],
-   "comprobada_en": [],
-   "resultado": "rayas y hojas en las dos parejas que las tienen y en ninguna más. Falta: ronda 3"
-  },
-  "techos_bajos": {
-   "hecha_con": [
-    "44358498",
-    "47895739",
-    "47430800"
-   ],
-   "comprobada_en": [],
-   "resultado": "15 casas miradas: todos de verdad menos dos dudosos junto a una ventana. Falta: ronda 3"
-  },
-  "alicatado": {
-   "hecha_con": [
-    "47430236",
-    "44358518"
-   ],
-   "comprobada_en": [],
-   "resultado": "15 casas miradas: sale en las 2 que lo tienen y en ninguna más. Falta: ronda 3"
-  },
-  "muretes_de_verdad": {
-   "hecha_con": [
-    "44358112",
-    "41159465",
-    "44358498"
-   ],
-   "comprobada_en": [],
-   "resultado": "tres falsos fuera (0,01-0,13) y tres buenos dentro (0,62-0,98). Falta: ronda 3"
-  },
-  "salientes_puerta_abierta": {
-   "hecha_con": [
-    "44358112",
-    "41159465",
-    "47334395"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "cama_sin_inventos": {
-   "hecha_con": [
-    "48018838",
-    "48018361"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "cojines_tela": {
-   "hecha_con": [
-    "41159465",
-    "42899714",
-    "45662987"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "arcon": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "jarron_con_flores": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "calibrar_sin_revelar": {
-   "hecha_con": [
-    "44358498",
-    "45662987"
-   ],
-   "comprobada_en": [],
-   "resultado": "claridad 9,3 → 7,7 y 9,8 → 8,8 (cuanto menos, más igual que la foto). Falta: ronda 3"
-  },
-  "nevera_en_dos": {
-   "hecha_con": [
-    "47334395"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "aparatos_repetidos": {
-   "hecha_con": [
-    "44358498"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "pared_por_el_techo": {
-   "hecha_con": [
-    "41159465",
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "granate y verde salvia ya no se destiñen. Falta: ronda 3"
-  },
-  "revelado_fiel": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "recorte_en_su_sitio": {
-   "hecha_con": [
-    "44358112",
-    "44358498"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "puerta_cantos": {
-   "hecha_con": [
-    "44358112",
-    "47334395",
-    "44358693",
-    "42899486"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "dos_cuerpos": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "vitrina_mirada": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "columna_comprobada": {
-   "hecha_con": [
-    "44358112",
-    "47430236"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "encimera_quemada": {
-   "hecha_con": [
-    "47670150"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "papel_pintado": {
-   "hecha_con": [
-    "47670150"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "inclinados": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "meter_bien": {
-   "hecha_con": [
-    "44358112",
-    "42447258"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "patas_misma_madera": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "barra_por_ventana": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "fuera_de_la_pared": {
-   "hecha_con": [
-    "44358112",
-    "48018399",
-    "47430800",
-    "44358693"
-   ],
-   "comprobada_en": [],
-   "resultado": "mirado en 20 casas, sin dibujar. Falta: ronda 3"
-  },
-  "asientos": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "madera_de_silla_viva": {
-   "hecha_con": [
-    "44358112"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 3"
-  },
-  "luz_de_la_casa": {
-   "hecha_con": [
-    "42899220",
-    "42898212",
-    "47430236",
-    "41159465",
-    "42447202"
-   ],
-   "comprobada_en": [
-    "41069076",
-    "47332187"
-   ],
-   "resultado": "corrige las cinco que tiraban a naranja y no toca las otras dos. Falta: ronda 4"
-  },
-  "paredes_a_rayas": {
-   "hecha_con": [
-    "47332187"
-   ],
-   "comprobada_en": [],
-   "resultado": "rayas de 12 cm hasta 1,92 m, como en las fotos. Falta: ronda 4"
-  },
-  "dos_suelos": {
-   "hecha_con": [
-    "47670150"
-   ],
-   "comprobada_en": [],
-   "resultado": "separa tarima y pizarra (96 % de 144 palmos). Falta: ronda 4"
-  },
-  "caras_planas": {
-   "hecha_con": [],
-   "comprobada_en": [
-    "prueba suelta de muebles"
-   ],
-   "resultado": "las caras grandes, de 10,6° (46° las redondas) torcidas a 0"
-  },
-  "blanco_lo_blanco": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "colcha y mesa blancas aunque se vean con bombilla. Falta: ronda 4"
-  },
-  "almohada_o_toalla": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 4"
-  },
-  "espejo_redondo": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "Falta: ronda 4"
-  },
-  "techo_inclinado": {
-   "hecha_con": [
-    "42899220",
-    "47332187"
-   ],
-   "comprobada_en": [
-    "42447202",
-    "48018361",
-    "44358693",
-    "42898212",
-    "41069076",
-    "47430236",
-    "41159465"
-   ],
-   "resultado": "sale en las dos que lo tienen y no toca las otras siete. Falta: ronda 4"
-  },
-  "aclarar_huecos": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "dos ventanas de noche recuperadas y una puerta que salía como ventana. Falta: ronda 4"
-  },
-  "colcha_por_su_tela": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [
-    "47332187",
-    "47430800",
-    "48018361",
-    "48018399",
-    "48018838"
-   ],
-   "resultado": "separa las cuatro blancas de las cuatro que no"
-  },
-  "estores": {
-   "hecha_con": [
-    "42899220",
-    "42899486",
-    "44358498",
-    "44358518",
-    "44358112",
-    "45662987",
-    "47670150",
-    "48018361",
-    "42899714",
-    "47332187",
-    "47430236"
-   ],
-   "comprobada_en": [],
-   "resultado": "8 estores y persianas bien en 4 casas, ninguno inventado y uno sin ver (recogido del todo)"
-  },
-  "lo_que_asoma": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "un radiador detrás de la cama: de 0,09 a 0,93"
-  },
-  "papelera_bajo_la_mesa": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "vista en 2 fotos y descartada por estar «dentro» de la mesa"
-  },
-  "almohadas_apiladas": {
-   "hecha_con": [
-    "42899220",
-    "47332187"
-   ],
-   "comprobada_en": [],
-   "resultado": "dos cuando la cabecera sube 18 cm o más"
-  },
-  "mesilla_de_la_lampara_vista": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "una lámpara de un metro junto a la cama, sin base a la vista, está en su mesilla"
-  },
-  "moqueta_pareja": {
-   "hecha_con": [
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "las zonas claras de la muestra, de 1,7 % a 0,1 %"
-  },
-  "aguas_sin_dientes": {
-   "hecha_con": [
-    "42899220",
-    "47332187"
-   ],
-   "comprobada_en": [],
-   "resultado": "de 135 escaloncitos a 0"
-  },
-  "banos": {
-   "hecha_con": [
-    "42447202",
-    "41069051",
-    "41125763",
-    "41142281",
-    "41159508",
-    "42444954",
-    "42446535",
-    "42899723",
-    "42899726",
-    "42899699"
-   ],
-   "comprobada_en": [],
-   "resultado": "clase de lavabo bien en 10 de 10; bañera, grifo, ducha y cortina bien en el que se tiene entero"
-  },
-  "teles_dobles": {
-   "hecha_con": [
-    "48018538"
-   ],
-   "comprobada_en": [],
-   "resultado": "las teles pasan por el revisor como los demás muebles"
-  },
-  "viga_que_toca_pared": {
-   "hecha_con": [
-    "48018538"
-   ],
-   "comprobada_en": [],
-   "resultado": "un trozo suelto en medio del techo es una lámpara"
-  },
-  "menudo": {
-   "hecha_con": [
-    "47670150",
-    "44358693",
-    "44358112",
-    "45662987"
-   ],
-   "comprobada_en": [],
-   "resultado": "cosas puestas: 15 → 38, 7 → 29, 2 → 5 y 1 → 3"
-  },
-  "juntas_suelo": {
-   "hecha_con": [
-    "41048172",
-    "42445884",
-    "41069076",
-    "42899699"
-   ],
-   "comprobada_en": [],
-   "resultado": "barro a 45°, baldosa a 4° y tarimas por sus tablas; ninguna moqueta ni vinilo con juntas"
-  },
-  "pared_blanco": {
-   "hecha_con": [
-    "45662884",
-    "42898212",
-    "47430800",
-    "45662987"
-   ],
-   "comprobada_en": [],
-   "resultado": "la pintura comparada con el blanco de al lado: bien en las cuatro"
-  },
-  "patas_cerca": {
-   "hecha_con": [
-    "45662884"
-   ],
-   "comprobada_en": [],
-   "resultado": "caoba y pino donde SigLIP decía blancas"
-  },
-  "espejos_grandes": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [
-    "47430800",
-    "42445884",
-    "42899220",
-    "42899699",
-    "44358693",
-    "45662987",
-    "47895739",
-    "48018361",
-    "48458452",
-    "47670150",
-    "45662884",
-    "41125696"
-   ],
-   "resultado": "encuentra los dos espejos grandes que hay (0,99 y 1,00) y ninguno inventado (0,59 como mucho)"
-  },
-  "cabeceros": {
-   "hecha_con": [
-    "47115379",
-    "42899220",
-    "47332187",
-    "47430800",
-    "48018361",
-    "48018399",
-    "48018838"
-   ],
-   "comprobada_en": [],
-   "resultado": "nueve camas: los cuatro que se ven bien, puestos; ninguno inventado"
-  },
-  "inventados": {
-   "hecha_con": [
-    "41048172",
-    "41159465",
-    "42445884",
-    "42447258",
-    "42898212",
-    "42899220",
-    "44358112",
-    "44358498",
-    "44358518",
-    "44358693",
-    "45662816",
-    "45662884",
-    "45662987",
-    "47115379",
-    "47334395",
-    "47430236",
-    "47430800",
-    "47670150",
-    "48018361",
-    "48018399",
-    "48018838",
-    "41069076"
-   ],
-   "comprobada_en": [],
-   "resultado": "sillas y armarios que el otro detector no ve: quita 4 de 15 y 4 de 9 inventados sin perder ninguno de 38 y 28 buenos"
-  },
-  "acabados": {
-   "hecha_con": [
-    "42899486",
-    "42899714",
-    "44358498",
-    "45662816",
-    "47334395",
-    "47430236",
-    "47670150",
-    "47895739"
-   ],
-   "comprobada_en": [],
-   "resultado": "blanco, acero o negro: los once aparatos que decide, bien"
-  },
-  "suelo_blanco": {
-   "hecha_con": [
-    "47115379",
-    "42447258",
-    "42898212",
-    "42899220",
-    "44358112",
-    "44358498",
-    "44358518",
-    "44358693",
-    "45662884",
-    "45662987",
-    "47334395",
-    "47670150",
-    "48018361",
-    "48018838",
-    "42899714",
-    "41069076"
-   ],
-   "comprobada_en": [],
-   "resultado": "el suelo comparado con el rodapié blanco: mejor en once, igual en cinco y peor en una (vista en cuatro fotos; ahora se piden doce)"
-  },
-  "bases": {
-   "hecha_con": [
-    "47115379",
-    "45662987",
-    "44358112",
-    "48018838",
-    "45662884",
-    "41159465",
-    "47430800",
-    "47332187",
-    "44358498",
-    "44358693",
-    "42447258",
-    "48018399",
-    "47670150",
-    "48018361"
-   ],
-   "comprobada_en": [],
-   "resultado": "14 muebles con sus patas o sus pies; lo que no se ve claro se queda con el zócalo de siempre"
-  },
-  "tono_del_tirador": {
-   "hecha_con": [
-    "47115379",
-    "45662987",
-    "44358112",
-    "48018838",
-    "45662884",
-    "41159465",
-    "47430800",
-    "47332187",
-    "44358498",
-    "44358693",
-    "47670150",
-    "48018361",
-    "42899486",
-    "48018399"
-   ],
-   "comprobada_en": [],
-   "resultado": "negros, de bronce, de acero o como la hoja: a ojo, bien en casi todos"
-  },
-  "marco_visto": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "cajones metidos en su marco: de 35 frentes sale en los 5 que lo tienen y en ninguno más"
-  },
-  "hilo_madera": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "la veta, tumbada en cajones y listones y de pie en puertas y montantes"
-  },
-  "perfil_espejo": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "armario de correderas con espejo: cada hoja en su sitio"
-  },
-  "sillon_concha": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "butaca de concha"
-  },
-  "enchufes_vistos": {
-   "hecha_con": [
-    "41048172",
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "foto a foto: 10 más en 8 casas"
-  },
-  "toallas": {
-   "hecha_con": [
-    "42445884",
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "de 28 «toallas» del detector, 13 lo son; solo si aquello de lo que cuelgan está dibujado"
-  },
-  "altavoces": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "una pantalla de menos de medio metro se vuelve a mirar: 0,93 altavoz; un monitor de verdad, 0,87 tele"
-  },
-  "piedra": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [],
-   "resultado": "sale en la única pared que lo es"
-  },
-  "suelo_toda": {
-   "hecha_con": [
-    "41048172",
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "la mediana de todos los trozos del suelo"
-  },
-  "sin_quemar": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "de dos fotos igual de buenas, la que no tiene esa superficie quemada"
-  },
-  "cosas_en_la_cama": {
-   "hecha_con": [
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "lo que hay encima de la cama"
-  },
-  "tapas_de_mesa": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [
-    "42898212",
-    "44358112",
-    "47430800"
-   ],
-   "resultado": "forma, medida y foto de la tapa: 47430800 redondeada, 42898212 y 44358112 rectangulares"
-  },
-  "cristaleras_de_verdad": {
-   "hecha_con": [
-    "47331696"
-   ],
-   "comprobada_en": [],
-   "resultado": "de 15 ventanas al suelo, 8 no lo eran"
-  },
-  "juntas_de_cerca": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [],
-   "resultado": "color y grueso de la junta del suelo, foto a foto"
-  },
-  "tablas_creibles": {
-   "hecha_con": [
-    "45662884"
-   ],
-   "comprobada_en": [],
-   "resultado": "rayas flojas en una moqueta no son tablas (0,10 a 99°); las de verdad, 0,145 y 0,148"
-  },
-  "silla_sin_luz": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [],
-   "resultado": "el color de la silla pintada donde le da la luz"
-  },
-  "asiento_aparte": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [],
-   "resultado": "el asiento de otro material"
-  },
-  "tablillas": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [],
-   "resultado": "respaldo de tablas de pie"
-  },
-  "radiador_repetido": {
-   "hecha_con": [
-    "44796428"
-   ],
-   "comprobada_en": [],
-   "resultado": "el mueble que era el propio radiador"
-  },
-  "rayas_radiador": {
-   "hecha_con": [
-    "41048172",
-    "44796428"
-   ],
-   "comprobada_en": [],
-   "resultado": "liso, de panel o de aluminio, por sus rayas"
-  },
-  "chimenea_es_radiador": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [],
-   "resultado": "un acumulador salía además de chimenea"
-  },
-  "alfombra_comprobada": {
-   "hecha_con": [
-    "44796428"
-   ],
-   "comprobada_en": [],
-   "resultado": "la alfombra vista en varias fotos no se borra"
-  },
-  "inodoro_como_es": {
-   "hecha_con": [
-    "47331696"
-   ],
-   "comprobada_en": [],
-   "resultado": "tapa levantada o bajada: 28 de 31 en 128 casas (de enseñar y de medir)"
-  },
-  "lavabo_de_loza": {
-   "hecha_con": [
-    "47331696"
-   ],
-   "comprobada_en": [],
-   "resultado": "de pie, de mueble o colgado"
-  },
-  "lavadora_carga": {
-   "hecha_con": [
-    "42445884"
-   ],
-   "comprobada_en": [],
-   "resultado": "de carga superior"
-  },
-  "azulejo_con_dibujo": {
-   "hecha_con": [
-    "41069076",
-    "47331696"
-   ],
-   "comprobada_en": [],
-   "resultado": "las juntas buscadas en todas las paredes a la vez, la cenefa y la pared montada pieza a pieza con sus fotos"
-  },
-  "azulejo_por_juntas": {
-   "hecha_con": [
-    "42445884"
-   ],
-   "comprobada_en": [],
-   "resultado": "un azulejo grande y mate que de cerca parecía pintura; en 42899699 (blanco con ondas) no se le ven y se queda con el de antes"
-  },
-  "estor_sin_azul": {
-   "hecha_con": [
-    "41125972"
-   ],
-   "comprobada_en": [],
-   "resultado": "las lamas grises que salían azules"
-  },
-  "escabel_redondo": {
-   "hecha_con": [
-    "41125972"
-   ],
-   "comprobada_en": [],
-   "resultado": "redondo o cuadrado"
-  },
-  "revisor_ojos": {
-   "hecha_con": [],
-   "comprobada_en": [],
-   "resultado": "el segundo detector al elegir muebles: por turnos en 122 casas de enseñar y de medir, 76,71 → 77,42 (77,40 en las 83 que no vio el primer detector)"
-  },
-  "hojas_por_tiradores": {
-   "hecha_con": [
-    "41125972"
-   ],
-   "comprobada_en": [],
-   "resultado": "sin una junta a la vista, los tiradores dicen qué cajones o puertas hay"
-  },
-  "armario_de_lado": {
-   "hecha_con": [
-    "41125972"
-   ],
-   "comprobada_en": [
-    "41048172",
-    "41159465",
-    "42899220",
-    "42899486",
-    "42899714",
-    "44358112",
-    "44358498",
-    "47115379",
-    "47331696",
-    "47332187",
-    "47334395",
-    "47430800",
-    "47670150",
-    "47895739"
-   ],
-   "resultado": "de 0,58 a 1,47 m (Apple, 1,40); en otras catorce casas no toca ninguno"
-  },
-  "raya_de_alfeizar": {
-   "hecha_con": [
-    "41125972"
-   ],
-   "comprobada_en": [
-    "41069076",
-    "42898212"
-   ],
-   "resultado": "la repisa de una ventana no es una moldura; las tres de verdad se quedan"
-  },
-  "tapa_con_pano": {
-   "hecha_con": [
-    "41125972"
-   ],
-   "comprobada_en": [],
-   "resultado": "si más de la quinta parte de la tapa es del color del frente, lo demás es lo que tiene encima"
-  },
-  "suelo_sin_sol": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "41048172",
-    "42898212",
-    "44358693",
-    "45662816",
-    "y otras 15 sin sol"
-   ],
-   "resultado": "solo cambia donde da el sol; en las demás, el mismo color"
-  },
-  "alfombra_de_arriba": {
-   "hecha_con": [
-    "47670011",
-    "41048172"
-   ],
-   "comprobada_en": [
-    "42899714",
-    "48018399",
-    "41159381",
-    "42899699",
-    "44358498",
-    "47430236",
-    "45662884"
-   ],
-   "resultado": "16 alfombras: acierta 14; saca dos que eran suelo y un kilim que salía liso"
-  },
-  "alfombra_se_repite": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [
-    "41159465",
-    "47430236",
-    "42899714"
-   ],
-   "resultado": "lo tapado se completa con la propia alfombra; con la primera versión, una cenefa en medio de la persa (arreglado)"
-  },
-  "chimenea_mueble": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "42898212",
-    "44358518",
-    "45662884",
-    "45662987",
-    "41159465"
-   ],
-   "resultado": "6 de 6 con su mueble, su hogar y su material"
-  },
-  "papel_media_caida": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "la pieza de damasco, igual que la foto; falta verla en otra casa"
-  },
-  "espejo_con_marco": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "41069076",
-    "44358498",
-    "45662816",
-    "45662884",
-    "45662987",
-    "47331696",
-    "47430800",
-    "47895739",
-    "48018838"
-   ],
-   "resultado": "marco bien en 7 de 9 con marco; ninguno inventado en el que no lo tiene"
-  },
-  "asientos_a_rayas": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "45662884",
-    "45662987",
-    "47430800",
-    "44358112",
-    "44358518",
-    "42447258",
-    "41159381"
-   ],
-   "resultado": "los tres a rayas, y ninguno de los otros 38"
-  },
-  "mesas_que_no": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "las 28 casas montadas"
-   ],
-   "resultado": "3 de 80 cambian, los tres con razón"
-  },
-  "puf_macizo": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verlo en otra casa"
-  },
-  "dibujo_en_baldosa": {
-   "hecha_con": [
-    "47331696"
-   ],
-   "comprobada_en": [
-    "41048172"
-   ],
-   "resultado": "el gres liso deja de parecer mármol; el barro casi no cambia"
-  },
-  "suelo_con_pared": {
-   "hecha_con": [
-    "41159381"
-   ],
-   "comprobada_en": [
-    "41048172"
-   ],
-   "resultado": "la pizarra pasa de blanca a gris; el barro, algo más oscuro"
-  },
-  "mesas_de_verdad_dos": {
-   "hecha_con": [
-    "47670295"
-   ],
-   "comprobada_en": [],
-   "resultado": "dos mesas distintas ya no se juntan; falta verla en otra casa"
-  },
-  "tablero_madera": {
-   "hecha_con": [
-    "47670295",
-    "41159381"
-   ],
-   "comprobada_en": [
-    "42898212",
-    "45662884",
-    "48018838",
-    "42899220"
-   ],
-   "resultado": "las blancas de verdad no cambian"
-  },
-  "adornos_pared": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "45662884",
-    "47430800",
-    "44358112",
-    "48018838",
-    "47115379"
-   ],
-   "resultado": "encuentra el abanico; ninguno inventado en las otras cinco"
-  },
-  "aplique_por_miradas": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en otra casa"
-  },
-  "aplique_oscuro": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en otra casa"
-  },
-  "cortina_en_escalon": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en otra casa"
-  },
-  "cortina_oscura": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en otra casa; la prueba guarda también la dorada clara, que sí se aclara"
-  },
-  "baldosa_con_sus_piezas": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [
-    "41069076"
-   ],
-   "resultado": "el suelo de barro sale montado con 21 baldosas suyas; en 41069076 solo se ven 5 limpias y se queda con el catálogo"
-  },
-  "encimera_negra": {
-   "hecha_con": [
-    "41159381"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en otra casa"
-  },
-  "alfombra_de_pelo_libre": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "41159465",
-    "47430236",
-    "45662884",
-    "41048172",
-    "42899714",
-    "48018838",
-    "42899699"
-   ],
-   "resultado": "las rayas vuelven; las persas y el kilim salen enteros en vez de a trozos; las lisas siguen lisas"
-  },
-  "adorno_macizo": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "sin el recuadro gris de alrededor; falta verla en otra casa"
-  },
-  "tapa_chillona": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "las notas adhesivas ya no pintan de lima la tapa de una estantería; prueba con diez colores"
-  },
-  "papel_crecido": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "41048172",
-    "41159465",
-    "42898212",
-    "44358518",
-    "45662884",
-    "45662987"
-   ],
-   "resultado": "encuentra el damasco oscuro de 47670011 (0,34 × 0,50 m a media caída); en las otras seis paredes, que no llevan papel, no inventa ninguno"
-  },
-  "papel_por_ventanas": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "41048172",
-    "41159465",
-    "42898212",
-    "44358518",
-    "45662884",
-    "45662987"
-   ],
-   "resultado": "encuentra el damasco oscuro de 47670011 (0,34 × 0,50 m a media caída); en las otras seis paredes, que no llevan papel, no inventa ninguno"
-  },
-  "cosas_del_hogar": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "42898212",
-    "44358518",
-    "45662884",
-    "47670150"
-   ],
-   "resultado": "quita el panel de azulejos y el cestillo de la lumbre; en las otras cuatro con chimenea no quita nada"
-  },
-  "cosas_en_la_losa": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en otra casa"
-  },
-  "blanco_es_blanco": {
-   "hecha_con": [
-    "47670011",
-    "47331696"
-   ],
-   "comprobada_en": [
-    "47115379"
-   ],
-   "resultado": "el rodapié, los cercos, el radiador y la loza dejan de salir grises; parecido 64,4 → 64,7 en 47670011 y 66,4 → 66,3 en 47115379, que ya los tenía bien"
-  },
-  "suelo_sin_reflejo": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [
-    "47115379"
-   ],
-   "resultado": "el suelo que brilla sale algo más oscuro; una moqueta no se toca"
-  },
-  "como_el_movil": {
-   "hecha_con": [
-    "130 fotos de 22 casas"
-   ],
-   "comprobada_en": [
-    "47670011"
-   ],
-   "resultado": "la luz de cada toma se queda a 0,27 pasos de la foto en vez de a 0,41; parecido 68,6 → 69,3 en 47670011"
-  },
-  "hasta_el_canto": {
-   "hecha_con": [
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "una mesilla de caoba de 40 cm salía de 28; ahora 35. Falta verla en otra casa"
-  },
-  "revisor_segunda_vuelta": {
-   "hecha_con": [
-    "122 casas, por turnos"
-   ],
-   "comprobada_en": [],
-   "resultado": "77,4 → 78,2"
-  },
-  "hojas_de_paso": {
-   "hecha_con": [
-    "44796579",
-    "47670270",
-    "48458202",
-    "41048172",
-    "42444751",
-    "47670011"
-   ],
-   "comprobada_en": [
-    "41125972",
-    "41159381",
-    "42898212",
-    "42899220",
-    "44358112",
-    "44358518",
-    "44358693",
-    "45662816",
-    "45662884",
-    "45662987",
-    "47115379",
-    "47670295",
-    "48018361",
-    "48018399"
-   ],
-   "resultado": "la hoja de cada puerta abierta: 5 → 21, y las 21 son puertas; cuatro paredes y tres cosas más que se le parecían, fuera"
-  },
-  "reparto_de_hoja": {
-   "hecha_con": [
-    "36 puertas de 22 casas"
-   ],
-   "comprobada_en": [],
-   "resultado": "las filas y columnas de plafones y cristales, todas de una vez: bien en 23 de las 30 puertas que se ven, casi en 4 y mal en 3; de las 21 hojas abiertas, 14 (antes, 7)"
-  },
-  "puerta_blanca": {
-   "hecha_con": [
-    "21 hojas de 19 casas"
-   ],
-   "comprobada_en": [],
-   "resultado": "las blancas, 0,71 o más; las de madera y las negras, 0,14 o menos"
-  },
-  "cerco_mirado": {
-   "hecha_con": [
-    "52 huecos de 35 casas"
-   ],
-   "comprobada_en": [],
-   "resultado": "siete cercos blancos que salían de madera gris, y un paso de piedra que no lleva"
-  },
-  "radiador_delante": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [
-    "41159465"
-   ],
-   "resultado": "los dos estaban entre 4 y 7 cm por detrás del plano de su pared"
-  },
-  "pintura_a_juego": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "siete muebles del mismo juego, de cinco grises a uno; en las otras 36 casas no cambia nada"
-  },
-  "tono_de_colcha": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "carmesí en vez de bermellón"
-  },
-  "tela_sin_raros": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "los brillos de la ventana, repetidos por toda la cortina"
-  },
-  "vista_con_su_luz": {
-   "hecha_con": [
-    "47115379",
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "la calle ya no sale oscura, pero en 44796579 sale quemada del todo: a medias"
-  },
-  "sin_agujeros": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "un cajón y media puerta de armario que faltaban"
-  },
-  "chimenea_hierro": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "de hierro y en arco, no de madera marrón"
-  },
-  "losa_de_azulejo": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "piezas de 10 × 10 cm"
-  },
-  "espejo_con_su_forma": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "octogonal, no rectangular"
-  },
-  "cortina_abierta": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "dos hojas recogidas y su estor"
-  },
-  "pieceros": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "de barrotes, con su alto"
-  },
-  "almohada_con_dibujo": {
-   "hecha_con": [
-    "44796579"
-   ],
-   "comprobada_en": [],
-   "resultado": "con su dibujo"
-  },
-  "aparato_hasta_el_suelo": {
-   "hecha_con": [
-    "47670270"
-   ],
-   "comprobada_en": [],
-   "resultado": "la cocina exenta llega al suelo"
-  },
-  "hoja_abierta": {
-   "hecha_con": [
-    "47670270"
-   ],
-   "comprobada_en": [],
-   "resultado": "blanca y con cristales, no de madera y ciega"
-  },
-  "rejilla_de_cristales": {
-   "hecha_con": [
-    "47670270"
-   ],
-   "comprobada_en": [],
-   "resultado": "ocho cristales por sus listones"
-  },
-  "silla_pastel": {
-   "hecha_con": [
-    "41048172"
-   ],
-   "comprobada_en": [],
-   "resultado": "verde menta, no blancas"
-  },
-  "columna_de_hornos": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "del suelo al techo"
-  },
-  "copete": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "el de la encimera"
-  },
-  "panel_mirado": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "lisos los que lo son"
-  },
-  "salpicadero": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "de acero, detrás de la placa"
-  },
-  "acabado_campana": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "de acero"
-  },
-  "placa_del_revisor": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "la dibuja la encimera"
-  },
-  "luz_bajo_mueble": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "un foco, no una lamparita"
-  },
-  "pie_del_taburete": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "de columna o de cuatro patas"
-  },
-  "asiento_de_taburete": {
-   "hecha_con": [
-    "42444751"
-   ],
-   "comprobada_en": [],
-   "resultado": "de enea, de madera o acolchado"
-  },
-  "cuarto_de_detras": {
-   "hecha_con": [
-    "44796579",
-    "47670270"
-   ],
-   "comprobada_en": [
-    "48458202",
-    "41048172",
-    "42899220"
-   ],
-   "resultado": "la habitación de detrás, en caja; vuelta a mirar desde las fotos casi no se distingue"
-  },
-  "paso_afinado": {
-   "hecha_con": [
-    "44796579",
-    "47670270"
-   ],
-   "comprobada_en": [
-    "48458202",
-    "41048172",
-    "42899220"
-   ],
-   "resultado": "el hueco, por donde siguen las líneas de vista (salía corrido hasta 30 cm)"
-  },
-  "lampara_encendida": {
-   "hecha_con": [
-    "33 lámparas de 9 casas"
-   ],
-   "comprobada_en": [],
-   "resultado": "24 estaban apagadas; acierta 31"
-  },
-  "azulejo_comprobado": {
-   "hecha_con": [
-    "casas de las rondas 4 a 6"
-   ],
-   "comprobada_en": [],
-   "resultado": "una pared pintada ya no sale de azulejo por los listones del radiador"
-  },
-  "comprobar_lamparas": {
-   "hecha_con": [
-    "casas de las rondas 4 a 6"
-   ],
-   "comprobada_en": [],
-   "resultado": "fuera un marco de fotos, cuatro puertas y tres faroles"
-  },
-  "estanteria_baja": {
-   "hecha_con": [
-    "casas de las rondas 4 a 6"
-   ],
-   "comprobada_en": [],
-   "resultado": "la mesa que era una estantería"
-  },
-  "cojin_de_frente": {
-   "hecha_con": [
-    "casas de las rondas 4 a 6"
-   ],
-   "comprobada_en": [],
-   "resultado": "apoyado en el respaldo"
-  },
-  "cojin_ladeado": {
-   "hecha_con": [
-    "casas de las rondas 4 a 6"
-   ],
-   "comprobada_en": [],
-   "resultado": "con su giro"
-  },
-  "cojin_sin_orejas": {
-   "hecha_con": [
-    "casas de las rondas 4 a 6"
-   ],
-   "comprobada_en": [],
-   "resultado": "sin esquinas en punta"
-  },
-  "reloj_de_sobremesa": {
-   "hecha_con": [
-    "casas de las rondas 4 a 6"
-   ],
-   "comprobada_en": [],
-   "resultado": "una caja con su esfera"
-  },
-  "colcha_arrugada": {
-   "hecha_con": [
-    "11 camas de 9 casas"
-   ],
-   "comprobada_en": [],
-   "resultado": "las estiradas, 0,27-0,31; las demás, 0,41-0,66"
-  },
-  "radiador_blanco": {
-   "hecha_con": [
-    "11 radiadores de 10 casas"
-   ],
-   "comprobada_en": [],
-   "resultado": "blancos cuatro que salían de color madera; el dorado se queda"
-  },
-  "moqueta_mirada": {
-   "hecha_con": [
-    "44796311",
-    "44358518"
-   ],
-   "comprobada_en": [],
-   "resultado": "12 moquetas dan 0,93 o más y 3 vinilos 0,63 o menos"
-  },
-  "chimenea_en_saliente": {
-   "hecha_con": [
-    "43896539"
-   ],
-   "comprobada_en": [],
-   "resultado": "seis chimeneas de verdad, 0,40 o más; lo demás, 0,31 o menos. En 43896539 el parecido sube de 57,7 a 64,6"
-  },
-  "forja_negra": {
-   "hecha_con": [
-    "43896539"
-   ],
-   "comprobada_en": [],
-   "resultado": "la cama negra sale negra, con sus bolas de latón"
-  },
-  "frente_de_ladrillo": {
-   "hecha_con": [
-    "47430949"
-   ],
-   "comprobada_en": [],
-   "resultado": "0,71 la que lo tiene; las otras 12, 0,39 o menos"
-  },
-  "tela_de_flores": {
-   "hecha_con": [
-    "41048264"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 37 asientos solo la lleva uno (0,97); el siguiente, a rayas, 0,71"
-  },
-  "sin_respaldo": {
-   "hecha_con": [
-    "44796744",
-    "41159381"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 39 asientos, dos sin respaldo (hasta 0,52 m por los bordes); el siguiente llega a 0,61"
-  },
-  "pintura_oscura": {
-   "hecha_con": [
-    "44796744",
-    "45662987"
-   ],
-   "comprobada_en": [],
-   "resultado": "siete paredes con luz distinta dan el mismo gris azulado contra el rodapié blanco; con las claras no actúa"
-  },
-  "madera_creible": {
-   "hecha_con": [
-    "43896539"
-   ],
-   "comprobada_en": [],
-   "resultado": "solo cambia una tarima amarilla y un cerco dorado"
-  },
-  "cama_a_la_pared": {
-   "hecha_con": [
-    "44796311",
-    "43896539"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 27 camas, dos con los pies contra la pared, y las dos estaban del revés"
-  },
-  "cama_trineo": {
-   "hecha_con": [
-    "45662908"
-   ],
-   "comprobada_en": [],
-   "resultado": "en doce camas, 0,95 la que lo es y 0,52 la siguiente. Falta verla en la casa"
-  },
-  "madera_o_pintado": {
-   "hecha_con": [
-    "45662908",
-    "42447258",
-    "44796311"
-   ],
-   "comprobada_en": [],
-   "resultado": "88 muebles de 27 casas: 7 pintados que salían de madera y 13 de madera que salían lisos"
-  },
-  "cortina_de_flores": {
-   "hecha_con": [
-    "44796311"
-   ],
-   "comprobada_en": [],
-   "resultado": "la de flores ya da su tela; falta verla en la casa"
-  },
-  "cortina_que_se_ve": {
-   "hecha_con": [
-    "47334685"
-   ],
-   "comprobada_en": [],
-   "resultado": "manda la hoja que se reconoce como cortina. Falta verla en la casa"
-  },
-  "brazos_de_madera": {
-   "hecha_con": [
-    "41048264"
-   ],
-   "comprobada_en": [],
-   "resultado": "ocho butacas: tono orientativo, algo lavado"
-  },
-  "tela_de_foto_fija": {
-   "hecha_con": [
-    "41048264"
-   ],
-   "comprobada_en": [],
-   "resultado": "la butaca celeste salía naranja al ajustar el color. Falta verla en la casa"
-  },
-  "aguas_sin_cosas": {
-   "hecha_con": [
-    "47430949"
-   ],
-   "comprobada_en": [],
-   "resultado": "un aplique repetido como papel de manchas"
-  },
-  "paso_en_ventana": {
-   "hecha_con": [
-    "47430949"
-   ],
-   "comprobada_en": [],
-   "resultado": "ni paso ni chimenea debajo de una ventana: en 29 chimeneas, solo esa"
-  },
-  "alfombra_de_verdad": {
-   "hecha_con": [
-    "47334669",
-    "43649408"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 5 alfombras sobre moqueta solo quita la inventada"
-  },
-  "poster_no_tele": {
-   "hecha_con": [
-    "47334148"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 23 teles, el póster da 0,99 y las de verdad 0,28 como mucho"
-  },
-  "nevera_partida": {
-   "hecha_con": [
-    "47334669"
-   ],
-   "comprobada_en": [],
-   "resultado": "solo probada con sus medidas"
-  },
-  "cabecero_sin_ondas": {
-   "hecha_con": [
-    "47334148"
-   ],
-   "comprobada_en": [],
-   "resultado": "recto, o un arco igual por los dos lados"
-  },
-  "cocina_de_color": {
-   "hecha_con": [
-    "48017950"
-   ],
-   "comprobada_en": [],
-   "resultado": "en once cocinas, solo la turquesa"
-  },
-  "baldas_en_la_pared": {
-   "hecha_con": [
-    "47334148"
-   ],
-   "comprobada_en": [],
-   "resultado": "en cinco casas mirada: pone una de las dos y no confunde la repisa de la chimenea, el espejo ni el armario"
-  },
-  "pintura_clara_igual": {
-   "hecha_con": [
-    "45662908"
-   ],
-   "comprobada_en": [],
-   "resultado": "en trece casas solo cambia una"
-  },
-  "escaleras_de_verdad": {
-   "hecha_con": [
-    "43649408",
-    "44796744"
-   ],
-   "comprobada_en": [],
-   "resultado": "seis escaleras de cinco casas: la de verdad 0,95; tres pasos, una estufa y un árbol para gatos, 0,08 como mucho"
-  },
-  "armario_partido": {
-   "hecha_con": [
-    "47429729"
-   ],
-   "comprobada_en": [],
-   "resultado": "solo probada con sus medidas"
-  },
-  "cocina_sin_aparatos": {
-   "hecha_con": [
-    "42898651"
-   ],
-   "comprobada_en": [],
-   "resultado": "0,93 y 0,77 en la que es cocina; en otras cuatro casas con armarios colgados, 0,15 como mucho"
-  },
-  "sillas_con_aire": {
-   "hecha_con": [
-    "47332243",
-    "42444866",
-    "42446444"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en la casa"
-  },
-  "sillas_forradas": {
-   "hecha_con": [
-    "42898651"
-   ],
-   "comprobada_en": [],
-   "resultado": "falta verla en la casa"
-  },
-  "espejo_por_tramos": {
-   "hecha_con": [
-    "44796311",
-    "47115379"
-   ],
-   "comprobada_en": [],
-   "resultado": "en el espejo de verdad, el 71 % o más de lo de detrás tiene su pareja delante; en la pared pintada, el 35 % o menos donde pasan más miradas En la pasada, 44796311 sube de 52,4 a 58,6 de parecido"
-  },
-  "en_su_sitio": {
-   "hecha_con": [
-    "41048264",
-    "42444751",
-    "43896539",
-    "44358112",
-    "44796744",
-    "45662908",
-    "45662987",
-    "47670011",
-    "47670150",
-    "48018361",
-    "47115379",
-    "47430949",
-    "47334148",
-    "47895739",
-    "48017950"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 17 casas parte dos cortinas abiertas y lleva un armario colgado 50 cm atrás; nada más se mueve"
-  },
-  "sin_dueno": {
-   "hecha_con": [
-    "41048264",
-    "42444751",
-    "43896539",
-    "44358112",
-    "44796744",
-    "45662908",
-    "45662987",
-    "47670011",
-    "47670150",
-    "48018361",
-    "47115379",
-    "47430949"
-   ],
-   "comprobada_en": [],
-   "resultado": "12 cosas puestas en 12 casas, las 12 de verdad: 7 puertas abiertas, 3 radiadores, una lámpara de pie y un banco de ventana"
-  },
-  "pasos_a_la_vista": {
-   "hecha_con": [
-    "45662908",
-    "45662987"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 24 casas añade dos pasos, los dos de verdad y en su sitio; 22 de los que ya había salen también por esta vía"
-  },
-  "alfombra_de_una": {
-   "hecha_con": [
-    "41048264"
-   ],
-   "comprobada_en": [],
-   "resultado": "de 3,95 × 3,09 m a 2,04 × 1,28, la de verdad; las otras cinco casas miradas, igual que estaban"
-  },
-  "blanca_como_su_rodapie": {
-   "hecha_con": [
-    "45662908"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 24 casas solo cambia una"
-  },
-  "silla_a_su_bulto": {
-   "hecha_con": [
-    "47334148",
-    "43896539"
-   ],
-   "comprobada_en": [],
-   "resultado": "dos sillas corridas 34 y 29 cm"
-  },
-  "piano_y_espejo_de_pie": {
-   "hecha_con": [
-    "44796744",
-    "45662908"
-   ],
-   "comprobada_en": [],
-   "resultado": "el piano encaja con su teclado hacia la banqueta; el espejo salía como lámpara de trípode"
-  },
-  "visillo_se_ve": {
-   "hecha_con": [
-    "47332243"
-   ],
-   "comprobada_en": [],
-   "resultado": "probado el material aparte; falta verlo en la casa"
-  },
-  "placa_con_cazuelas_alta": {
-   "hecha_con": [
-    "47334669"
-   ],
-   "comprobada_en": [],
-   "resultado": "el horno que flotaba encima de la placa; falta verlo en la casa"
-  },
-  "barra_de_dos_hojas": {
-   "hecha_con": [
-    "47332243"
-   ],
-   "comprobada_en": [],
-   "resultado": "la barra de dos cortinas separadas se borraba por pieza suelta (cinco dibujos)"
-  },
-  "paredes_diagonales": {
-   "hecha_con": [
-    "47334906"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 59 casas solo corta la que las tiene (3,55 y 1,63 m)"
-  },
-  "inodoro_en_su_bano": {
-   "hecha_con": [
-    "44796311",
-    "47670100"
-   ],
-   "comprobada_en": [],
-   "resultado": "de seis casas con inodoro, los dos de verdad tienen lavabo y bañera; los cuatro inventados, cama o sofá"
-  },
-  "bulto_que_no_se_atraviesa": {
-   "hecha_con": [
-    "47331771"
-   ],
-   "comprobada_en": [],
-   "resultado": "no quita ninguna de las tres puertas de verdad comprobadas"
-  },
-  "moqueta_en_dormitorio": {
-   "hecha_con": [
-    "44796311",
-    "42899486"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 16 casas solo cambia esa"
-  },
-  "ventanas_vistas": {
-   "hecha_con": [
-    "47670100",
-    "45662908",
-    "41048172",
-    "42444751",
-    "43896539",
-    "44796579",
-    "47670011"
-   ],
-   "comprobada_en": [],
-   "resultado": "en seis casas, las ventanas que ya salían caen en su sitio (5-10 cm) y ninguna inventada pasa los frenos"
-  },
-  "alfombra_entera": {
-   "hecha_con": [
-    "42898024"
-   ],
-   "comprobada_en": [],
-   "resultado": "la de pelo beis sobre moqueta beis ya no se quita; la inventada de 43649408 (llena 0,71) sigue fuera"
-  },
-  "estanteria_ordenada": {
-   "hecha_con": [
-    "47331771",
-    "43896539",
-    "43649408",
-    "47429729",
-    "47334685",
-    "47334906"
-   ],
-   "comprobada_en": [],
-   "resultado": "14 estanterías: montantes de arriba abajo y baldas de lado a lado; la de cubos sale de 4 × 4, como es. Falta verla dibujada"
-  },
-  "papel_con_retales": {
-   "hecha_con": [
-    "47670011",
-    "47670150",
-    "47670100"
-   ],
-   "comprobada_en": [],
-   "resultado": "el damasco y el de pájaros, completos; falta verlo en la casa"
-  },
-  "puertas_de_mueble": {
-   "hecha_con": [
-    "47331091"
-   ],
-   "comprobada_en": [],
-   "resultado": "de 37 puertas, quita solo la que era el frente de una estantería"
-  },
-  "largo_de_sofa": {
-   "hecha_con": [
-    "44358518"
-   ],
-   "comprobada_en": [],
-   "resultado": "en diez casas recorta uno, de 2,09 a 1,89 m; justo donde deja de pasar la vista (0,73 → 0)"
-  },
-  "brazos_de_verdad": {
-   "hecha_con": [
-    "44796744"
-   ],
-   "comprobada_en": [],
-   "resultado": "en diez casas quita dos brazos, los dos en mitad de un rinconero"
-  },
-  "barras": {
-   "hecha_con": [
-    "44358295"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "dos_tonos": {
-   "hecha_con": [
-    "47333973"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "hasta_el_suelo": {
-   "hecha_con": [
-    "47333973"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "espiga_mirada": {
-   "hecha_con": [
-    "44358295"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "cerco_pintado": {
-   "hecha_con": [
-    "44358295"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "sofa_medido": {
-   "hecha_con": [
-    "42444998"
-   ],
-   "comprobada_en": [
-    "41048264"
-   ],
-   "resultado": "41048264: parecido 54,3 → 55,2"
-  },
-  "morados": {
-   "hecha_con": [
-    "48018616"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "lavabo_en_su_mueble": {
-   "hecha_con": [
-    "48018616"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "a_salvo": {
-   "hecha_con": [
-    "47332769"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "libreria_con_cajones": {
-   "hecha_con": [
-    "47334906"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar"
-  },
-  "dos_suelos_de_verdad": {
-   "hecha_con": [
-    "43649794"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar"
-  },
-  "encimeras_vistas": {
-   "hecha_con": [
-    "43649794"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "detras_del_mueble": {
-   "hecha_con": [
-    "42444998",
-    "42899220"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "cortina_delante": {
-   "hecha_con": [
-    "47332243"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar en la ronda 12"
-  },
-  "sillas_juntas": {
-   "hecha_con": [
-    "42444474"
-   ],
-   "comprobada_en": [],
-   "resultado": "por comprobar"
-  },
-  "cristalera_entera": {
-   "hecha_con": [
-    "42444474"
-   ],
-   "comprobada_en": [
-    "44358693"
-   ],
-   "resultado": "44358693: puertas dobles, no la une"
-  },
-  "puerta_ciega": {
-   "hecha_con": [
-    "42899550"
-   ],
-   "comprobada_en": [],
-   "resultado": "16 puertas locales: 7 macizas y 9 con cristal, vidrio o sin hoja, sin fallos"
-  },
-  "asiento_visto": {
-   "hecha_con": [
-    "47334698"
-   ],
-   "comprobada_en": [],
-   "resultado": "salta en 7 sillas de 40 casas"
-  },
-  "piano_de_pared": {
-   "hecha_con": [
-    "47669907"
-   ],
-   "comprobada_en": [],
-   "resultado": "0,999 en su recorte; ninguno falso en 5 casas locales"
-  },
-  "toallero_cromado": {
-   "hecha_con": [
-    "42899550"
-   ],
-   "comprobada_en": [],
-   "resultado": "0,97 cromado en su recorte"
-  },
-  "tela_de_las_sueltas": {
-   "hecha_con": [
-    "41392198"
-   ],
-   "comprobada_en": [],
-   "resultado": "en 12 casas locales solo cambia el color de cuatro; por comprobar en 41392198"
-  },
-  "debajo_de_los_muebles": {
-   "hecha_con": [
-    "41392198"
-   ],
-   "comprobada_en": [
-    "42899220",
-    "44796311",
-    "45662884",
-    "45662908",
-    "47670150"
-   ],
-   "resultado": "13 avisos en 60 casas locales mirados a ojo: 1 falso claro (42898212, con una silla delante) y uno con patas más cortas (47670150)"
+  "examen_quitadas": {
+    "48018361": "se usó para probar el dibujo el 23 y el 24 de diciembre",
+    "45662987": "se usó para probar el dibujo el 23 y el 24 de diciembre"
   }
- },
- "examen_quitadas": {
-  "48018361": "se usó para probar el dibujo el 23 y el 24 de diciembre",
-  "45662987": "se usó para probar el dibujo el 23 y el 24 de diciembre"
- }
 }
