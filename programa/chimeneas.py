@@ -91,6 +91,18 @@ def jambas_de_piedra(im, vista, px, b):
     return b[0] - R[0], b[1] + R[1]
 
 
+def hundido(X, a, eu, nor, L, paso=0.1):
+    """¿el muro se mete 25 cm o más, por abajo, en medio metro seguido o más? Solo ahí merece la pena preguntar por una chimenea grande"""
+    d, u, z = (X[:, :2] - a) @ nor, (X[:, :2] - a) @ eu, X[:, 2]; m = (u > 0) & (u < L) & (z > 0.1) & (z < 1.4) & (d > -1.3) & (d < 0.15); n = max(1, int(L / paso))
+    if m.sum() < 400: return False
+    i = np.minimum((u[m] / paso).astype(int), n - 1); T = np.bincount(i, minlength=n); F = np.bincount(i, weights=(d[m] < -0.25), minlength=n); l, k = ndimage.label(ndimage.binary_closing(np.pad((T > 20) & (F > 0.35 * T), 3), iterations=2)[3:-3]); return k > 0 and max(np.bincount(l)[1:]) * paso >= 0.5
+
+
+def preguntar(im, L, H, detectar):
+    """(30 dic) buscando nueve cosas a la vez, una chimenea antigua se quedaba sin votos; preguntando solo por ella, 0,30-0,39 → candidatas como las de las paredes"""
+    return [dict(u0=max(0.0, a * L), u1=min(L, b * L), z0=c * H, z1=d * H, voto=float(s), lleno=1.0) for k, s, a, b, c, d in detectar(Image.fromarray(np.ascontiguousarray(im)), ("fireplace.",)) if "fireplace" in k and s >= 0.28 and (b - a) * (d - c) < 0.8]
+
+
 def grande(q, X, a, eu, nor):
     """¿una más grande de lo normal, con su boca medida? Le pone q["boca"] y q["jambas"] → True/False"""
     if q["voto"] < 0.28 or not (0.9 < q["u1"] - q["u0"] < 3.0 and 0.9 < q["z1"] < 2.2) or q["z0"] > 0.35: return False

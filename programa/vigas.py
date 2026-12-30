@@ -33,6 +33,12 @@ def hay(cams, B, H):
     return float(np.mean([plantas._notas(verificador._siglip(), [f], QUE)["vigas"] for f in F])) if F else 0.0
 
 
+def no_es_inclinado(ti, nota):
+    """un trozo pequeño (menos de un cuarto de lo plano) y poco inclinado (16° o menos), en una casa con vigas, es una viga y no un tejado. nota: se pregunta a las fotos solo si hace falta"""
+    P = ti.get("planos") or []; inc = [p for p in P if p["grados"] > 5]; pl = sum(p["area"] for p in P if p["grados"] <= 5)
+    return bool(inc) and max(p["grados"] for p in inc) <= 16 and sum(p["area"] for p in inc) < 0.25 * pl and nota() >= 0.60
+
+
 def alturas(X, N, B, H, dentro=None):
     """mapa de alturas de lo que mira hacia abajo cerca del techo (x, y); sin puntos, nan"""
     nx, ny = int((B["x1"] - B["x0"]) / P) + 1, int((B["y1"] - B["y0"]) / P) + 1; m = (N[:, 2] < -.75) & (X[:, 2] > H - .5) & (X[:, 2] < H + .12); i, j = ((X[m, 0] - B["x0"]) / P).astype(int), ((X[m, 1] - B["y0"]) / P).astype(int); ok = (i >= 0) & (i < nx) & (j >= 0) & (j < ny); S, K = np.zeros((nx, ny)), np.zeros((nx, ny)); np.add.at(S, (i[ok], j[ok]), X[m, 2][ok]); np.add.at(K, (i[ok], j[ok]), 1)

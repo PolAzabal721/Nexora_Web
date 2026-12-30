@@ -658,18 +658,24 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Silla de despacho alta** (48458221): pasaba a silla de madera por no verle las ruedas. Si mide más de 1,10 m y las fotos dicen oficina (> 0,60), se queda. El dibujo local lleva la clase y los colores puestos a mano; el camino entero se verá en la 17.
 - Pendiente, estudiado: la bañera de 43896558 no la señala ningún detector.
 
-### 30 dic, 21:15 UTC — pasos que no hacían nada y la cama que nadie dijo (entrarán en la ronda 17)
+### 30 dic, 21:09 UTC — pasos que no hacían nada y la cama que nadie dijo (entrarán en la ronda 17)
 - **FALLO MÍO, corregido:** la cocina crema, el material y el sitio del fregadero, las cajoneras de espejo y las sillas de malla se ejecutaban al principio del detalle, antes de que hubiera encimeras y frentes: en la ronda 16 no hacen nada. En mis pruebas iban bien porque les daba la escena acabada. Ahora van al final, y `test_orden_final.py` vigila el orden. **Lección: probar cada paso también en su sitio de la cadena.**
 - **Cocina crema:** la misma cocina da 0,62 o 0,53 según qué muebles se vean. Ahora pide 0,48, sin madera y claro sobre lo demás.
 - **Ronda 16:** repetida 47333040, parecido 51,7 → 58,9, color 56,7 → 60,8, acierto igual (93,1); silla alta, baldosa, encimera de madera y horno, bien. Nueva 42445670, acierto 100, parecido 54,3, color 40,5; falla: los sofás rojos sin brazos y arrugados salen con brazos y cojines lisos, y dos suelos donde hay uno.
 - **La cama sin dueño** (`sin_dueno.cama`, 47431046): el bulto parecía cama (0,60 en 25 fotos) y se dejaba por no saber su medida. Se encaja un rectángulo de cama contra una pared: sale de 1,90 × 1,20 (Apple: 1,98 × 1,05). En todos los registros solo hay otro bulto así (48458221, un techo inclinado) y se descarta por su altura.
 - Pendiente en 47431046: horno y mueble de otra habitación, estantería y trastos de la pared, y el arcón de cajones.
 
-### 30 dic, 22:30 UTC — la claridad de las paredes por el techo y la encimera negra (entrarán en la ronda 17)
+### 30 dic, 22:13 UTC — la claridad de las paredes por el techo y la encimera negra (entrarán en la ronda 17)
 - **Ronda 16, las seis nuevas completas:** acierto 83,9, parecido 56,5 (el más alto de una ronda de casas nuevas; la 15, 47,9), color 49,8. Las dos últimas: 47669959, 88,4 y 71,9; 47334597, 81,2 y 60,2.
 - **Pared por el techo** (`pared_blanco.por_el_techo`): sin rodapié blanco, la pintura se quedaba con la claridad de la pared peor iluminada. El techo hace de blanco. Comprobado con las 20 casas que tienen otra referencia: se aparta 14 de 255 (mediana). Solo aclara, en grupos de dos paredes o más con 0,85 de media o más. En los registros cambia seis casas: 42447202, 45662908, 47429729, 47331091, 47204449 y 47334597. Dibujada solo la última: clara y amarilla, algo más fría que en la foto. 47204449, por vigilar: sale muy tostada.
 - **Encimera negra** (`cocina.es_negra`): en 47669959 las fotos decían negra (0,82) y dos tramos salían casi negros, pero mandaba uno quemado por el sol. Sin dibujar todavía.
 - Pendiente de las nuevas: sofá con manta de cuadros que sale liso, visillos que salen de lamas, sillas con respaldo tallado, tablero de piedra como madera, tapete, suelo oscuro que sale claro (47669959), escritorio de madera que sale azul (48018872), sofá sin brazos (42445670).
+
+### 30 dic, 22:20 UTC — por qué el dormitorio de piedra no subió (corregido; entrará en la ronda 17)
+- **Ronda 16, 44796291:** parecido 45,8 → 45,2, color 44,6 → 44,4. Ni las vigas ni la chimenea se llegaron a dibujar. Mis dibujos de la tarde salían de una escena preparada, no de la cadena entera.
+- **Vigas:** el programa veía un techo inclinado (10°, 14 % de la planta) que era la propia viga, y con techo inclinado no se buscan vigas. `vigas.no_es_inclinado` lo descarta si es pequeño, poco inclinado y las fotos dicen vigas (0,99 aquí).
+- **Chimenea:** el detector de paredes busca nueve cosas a la vez y no la daba. `chimeneas.hundido` mira en qué paredes se hunde el muro y `chimeneas.preguntar` pregunta ahí solo por ella (0,30), con la boca y la viga de los puntos para confirmarla.
+- Comprobado con la escena de la ronda 16: 17 vigas y la chimenea en pared_n. Falta verlo en una ronda entera: 44796291 va en la 17.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

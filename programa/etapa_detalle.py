@@ -2083,6 +2083,11 @@ def ejecutar(t, esc, cams, crudo):
             import hojas
             hojas.poner(t, esc, cams, X.astype(float), N.astype(float))
         except Exception as e_: t.log(f"hojas de los pasos: {type(e_).__name__} {e_}")
+    if CFG.get("vigas", True) and esc.get("techo_inclinado"):                 # (30 dic) una viga grande de madera pasaba por un techo inclinado (10°, 14 % de la planta), y con eso ni se buscaban las vigas
+        try:
+            import vigas
+            if vigas.no_es_inclinado(esc["techo_inclinado"], lambda: vigas.hay(cams, esc["medidas"]["caja"], float(esc["medidas"]["alto"]))): t.log("el techo inclinado eran las vigas: es plano"); esc.pop("techo_inclinado")
+        except Exception as e_: t.log(f"vigas o techo inclinado: {type(e_).__name__} {e_}")
     if CFG.get("techos_bajos", True) and not esc.get("techo_inclinado"):                                         # (25 dic) el dintel, la viga y el falso techo de la cocina
         try: techos_bajos.poner(t, esc, X.astype(float), N.astype(float), C)
         except Exception as e_: t.log(f"techos bajos: {e_}")
@@ -2886,6 +2891,12 @@ def ejecutar(t, esc, cams, crudo):
                     L_ = float(np.hypot(*(np.array(w["b"], float) - np.array(w["a"], float)))); im_, v_ = recorte(dict(u0=0.0, u1=L_, z0=0.0, z1=2.0), px=300); q_ = chimeneas.en_el_saliente(cajas_en_frente(Image.fromarray(im_), ("fireplace. mantelpiece.",)), L_, 2.0) if v_ > 0.5 else None
                     if q_: ch_ = list(ch_) + [q_]; t.log(f"{w['nombre']}: en el frente del saliente se ve una chimenea, de {q_['u0']:.2f} a {q_['u1']:.2f} m y {q_['z1']:.2f} de alto")
             except Exception as e_: t.log(f"chimenea en el saliente: {type(e_).__name__} {e_}")
+        if CFG.get("chimenea_grande", True) and not any(q["voto"] >= 0.38 for q in ch_) and w["nombre"] in ims:      # (30 dic) las antiguas, preguntando solo por ellas y solo donde el muro se hunde
+            try:
+                import chimeneas
+                Lw_ = float(np.hypot(*(np.array(w["b"], float) - np.array(w["a"], float))))
+                if Lw_ > 1.4 and chimeneas.hundido(X, a, eu[:2], nor[:2], Lw_): C_ = [q for q in chimeneas.preguntar(ims[w["nombre"]][0], Lw_, H, cajas_en_frente) if not (q["u1"] - q["u0"] < 2.2 and q["z1"] < 1.7)]; ch_ = list(ch_) + C_; t.log(f"{w['nombre']}: el muro se hunde por abajo; ¿chimenea? {', '.join(format(q['voto'], '.2f') for q in C_) or 'no'}")
+            except Exception as e_: t.log(f"chimenea antigua: {type(e_).__name__} {e_}")
         for q in ch_:                                                          # (24 dic) varios recuadros uno dentro de otro (el marco, el hueco, la rejilla) dicen lo mismo: suman
             den = [z for z in ch_ if z is not q and z["voto"] >= 0.29 and max(0, min(q["u1"], z["u1"]) - max(q["u0"], z["u0"])) * max(0, min(q["z1"], z["z1"]) - max(q["z0"], z["z0"])) > 0.8 * (z["u1"] - z["u0"]) * (z["z1"] - z["z0"])]
             if len(den) >= 2 and q["voto"] >= 0.3: q["voto"] = max(q["voto"], min(0.6, 1 - (1 - q["voto"]) * 0.88 ** len(den)))
