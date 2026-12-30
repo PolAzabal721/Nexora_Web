@@ -40,6 +40,25 @@ def por_medidas(o, d):
     s = sum(d.values()) or 1; return {k: v / s for k, v in d.items()}
 
 
+ALTA_DE = {"madera": ["a wooden bar chair with an open back", "a white painted wooden high chair at a kitchen counter"], "forrada": ["a bar stool fully upholstered in fabric or leather", "a padded bar stool with an upholstered back"], "plastico": ["a plastic shell bar stool"], "metal": ["a metal bar stool"]}
+ALTA_RESPALDO = {"aspa": ["a chair with a cross back, an X shaped backrest"], "tablas": ["a chair with horizontal slats in the backrest"], "barrotes": ["a chair with vertical spindles in the backrest"], "cerrado": ["a chair with a solid padded backrest"]}
+ALTA_COJIN = {"cojin": ["a wooden chair with a loose cushion tied on the seat"], "sin": ["a bare wooden chair without cushion"]}
+
+
+def alta_de_madera(t, g, cams, X, notas=None):
+    """(30 dic) la silla alta de cocina, de madera pintada con su aspa, salía forrada entera. La de verdad da 0,95 de madera; una forrada de piel, 0,07 → o["alta_madera"] = "aspa" | "tablas" | "barrotes" y o["cojin_atado"]"""
+    if notas is None:
+        import plantas, verificador
+        F = [f[0] for o in g[:3] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=4)]
+        if not F: return None
+        notas = lambda D: plantas._notas(verificador._siglip(), F, D)
+    d = notas(ALTA_DE)
+    if d["madera"] < 0.60: return None
+    r = notas(ALTA_RESPALDO); r = max((k for k in r if k != "cerrado"), key=r.get); c = notas(ALTA_COJIN)["cojin"] > 0.6
+    for o in g: o["alta_madera"] = r; o["cojin_atado"] = c
+    t.log(f"sillas altas de madera ({d['madera']:.2f}), respaldo de {r}" + (", con cojín atado" if c else "")); return r
+
+
 def grupos(objs):
     """las sillas de cada mesa: [[silla…]…]; las sueltas, cada una en su grupo"""
     S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6 or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
@@ -203,6 +222,10 @@ def poner(t, objs, cams, X):
                 if q != k and d[q] > 0.80 and d[k] < 0.05: e = q
             if e in ("barra", "barra_patas"): o["barra"] = PI_[0] or ("patas" if e == "barra_patas" else "columna"); o["caja"]["z1"] = float(max(o["caja"]["z1"], 0.92)); e = "barra"
             o["estilo"] = IGUAL.get(e, e); o["_silla"] = True; o["_juego"] = G[0]["id"] if e == k and len(G) > 1 else None
+            if e == "barra" and o.get("barra") == "patas" and "_am" not in o and CFG.get("alta_de_madera", True):
+                try: alta_de_madera(t, [p for p in G if p.get("barra") == "patas" or p is o], cams, X)
+                except Exception as e_: t.log(f"silla alta: {type(e_).__name__} {e_}")
+                for p in G: p["_am"] = True
             if e == "tubo": o["_tubo"] = True
             if e == "concha" and o["id"] in R: o["tapizada"] = bool(np.mean([R[p["id"]][1]["capitone"] for p in g]) > 0.6)
         t.log(f"sillas {', '.join(str(o.get('nombre', o['id'])) for o in G)}: {k} ({J[k]:.2f}; cada una: " + " | ".join(", ".join(f"{a} {b:.2f}" for a, b in sorted(D[o['id']].items(), key=lambda z: -z[1])[:3]) for o in g) + ")")

@@ -627,6 +627,11 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Molduras** (`comprobar.molduras`): cuatro alturas o más son lamas de contraventana (44358222). Las demás se miran también de cerca, enderezadas. En doce mías: las siete de verdad se quedan y las cinco inventadas se van. Margen corto (0,17 frente a 0,13). No visto dibujado en 44358222, que no está aquí.
 - Pendiente: 44358222: butaca a rayas en dos trozos, sofá gris en marrón, mesa de tablas de colores en blanco, mueble de la tele sin sus huecos, pared blanca pintada de naranja. 47333040: silla alta de madera blanca con cojín de cuadros (sale tapizada), nevera sin imanes, altura de los muebles altos, suelo de baldosa que sale de tarima, botes que flotan un dedo.
 
+### 30 dic, 17:50 UTC — silla alta de madera y baldosa que pasaba a tarima (entrarán en la ronda 16)
+- **Silla alta de madera** (`sillas.alta_de_madera`, `modelos_sillas.silla_alta_madera`): las sillas altas de cuatro patas salían todas forradas. Ahora, si las fotos dicen madera (0,95; una forrada, 0,07), se dibuja con su aspa, tablas o barrotes y su cojín. Solo hay dos casas aquí para comparar. Falta el dibujo de cuadros del cojín.
+- **Baldosa** (`suelos.es_baldosa_aunque_rayas`): unas rayas flojas en una dirección cambiaban la baldosa por tarima (47333040 y la zona 2 de 47430402). Si las fotos dicen baldosa más del triple que tarima, son sus juntas. Las proporciones de antes están calculadas hacia atrás desde el registro. El dibujo local lleva la baldosa puesta a mano (60 × 60): el camino entero se verá en la 16.
+- **Ronda 15, repetida 47333838:** parecido 47,5 → 48,4, color 57,2 → 57,6, acierto igual (46,8).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

@@ -137,6 +137,39 @@ def silla_barra(o, ex, ey, z0, z1):
     aro = [(0.155 * math.cos(a), -0.055 + 0.125 * math.sin(a), z0 + 0.30) for a in [math.radians(200 + 140 * k / 20) for k in range(21)]]; P.append(_tubo(nm + "_reposapies", [(-0.024, 0.0, z0 + 0.30)] + aro + [(0.024, 0.0, z0 + 0.30)], 0.0095, CR, cerrado=False, seg=14)); P.append(cil(nm + "_palanca", (0.03, 0, hs - 0.095), (w + 0.01, -0.02, hs - 0.10), 0.005, CR, seg=12)); return P
 
 
+def _listones(nm, pts, an, gr, MA, eje=(0, 1, 0)):
+    """una tabla que sigue unos puntos: an de alto, gr de grueso"""
+    vs, fs = [], []; n = len(pts)
+    for i, p in enumerate(pts):
+        p = Vector(p); d = (Vector(pts[min(n - 1, i + 1)]) - Vector(pts[max(0, i - 1)])).normalized(); e = Vector(eje); e = (e - d * e.dot(d)).normalized(); a = d.cross(e)
+        for s, q in ((-1, -1), (1, -1), (1, 1), (-1, 1)): vs.append(tuple(p + e * (s * gr / 2) + a * (q * an / 2)))
+    for i in range(n - 1): fs += [(4 * i + r, 4 * i + (r + 1) % 4, 4 * i + 4 + (r + 1) % 4, 4 * i + 4 + r) for r in range(4)]
+    ob = malla(nm, vs, fs + [(3, 2, 1, 0), tuple(4 * (n - 1) + r for r in range(4))], [MA], suave=False); b = ob.modifiers.new("b", "BEVEL"); b.width = min(0.003, gr * 0.2); b.segments = 2; return ob
+
+
+def silla_alta_madera(o, ex, ey, z0, z1):
+    """(30 dic) la silla alta de cocina de madera: patas cuadradas que siguen hacia arriba, faldón, travesaños abajo, copete curvado y aspa (o tablas, o barrotes); y su cojín atado"""
+    nm = f"obj{o['id']}"; c = o.get("color_patas") or o["color"]; MA = acabado(nm + "_m", c); w, f = min(0.22, max(0.185, ex)), min(0.225, max(0.185, ey)); hs = z0 + min(0.76, max(0.60, o.get("z_asiento", 0.64))); z1 = min(hs + 0.40, max(z1, hs + 0.27)); al = z1 - hs; P = []; g = 0.017
+    ly = lambda z: f - g + 0.055 * max(0.0, (z - hs) / al) ** 1.2 + 0.035 * max(0.0, (hs - z) / (hs - z0)) ** 2
+    for s in (-1, 1):
+        P.append(_listones(nm + "_pata", [(s * (w - g), -f + g, hs - 0.02), (s * (w - g + 0.008), -f + g - 0.004, z0)], 0.036, 0.036, MA)); P.append(_listones(nm + "_larguero", [(s * (w - g + 0.006 * max(0, (hs - z) / (hs - z0))), ly(z), z) for z in [z0 + (z1 - 0.055 - z0) * k / 16 for k in range(17)]], 0.034, 0.030, MA))
+        P.append(caja(nm + "_faldon", *sorted((s * (w - 0.008), s * (w - 0.028))), -f + 0.03, f - 0.03, hs - 0.085, hs - 0.018, MA, bev=0.002)); P.append(caja(nm + "_trav", *sorted((s * (w - 0.002), s * (w - 0.022))), -f + 0.03, f, z0 + 0.20, z0 + 0.235, MA, bev=0.002))
+    P += [caja(nm + "_faldon", -w + 0.03, w - 0.03, -f + 0.008, -f + 0.028, hs - 0.085, hs - 0.018, MA, bev=0.002), caja(nm + "_faldon", -w + 0.03, w - 0.03, f - 0.028, f - 0.008, hs - 0.085, hs - 0.018, MA, bev=0.002), caja(nm + "_trav", -w + 0.02, w - 0.02, -f + 0.004, -f + 0.026, z0 + 0.255, z0 + 0.29, MA, bev=0.002), caja(nm + "_trav", -w + 0.02, w - 0.02, f + 0.004, f + 0.024, z0 + 0.255, z0 + 0.29, MA, bev=0.002), caja(nm + "_asiento", -w - 0.004, w + 0.004, -f - 0.008, f - 0.034, hs - 0.018, hs, MA, bev=0.005)]
+    cu = lambda u, z, k=0.022: (u * (w + 0.004), ly(z) + k * (1 - u * u), z); zc = z1 - 0.036; P.append(_listones(nm + "_copete", [cu(-1.04 + 2.08 * i / 16, zc) for i in range(17)], 0.075, 0.020, MA)); zb = hs + 0.055; zt = zc - 0.032
+    if o["alta_madera"] == "aspa":
+        for s in (-1, 1): P.append(_listones(nm + "_aspa", [cu(s * (-0.90 + 1.80 * i / 12), zb + (zt - zb) * i / 12, 0.012 + 0.006 * s) for i in range(13)], 0.030, 0.012, MA))
+    elif o["alta_madera"] == "barrotes": P += [_listones(nm + "_barrote", [cu(u, hs - 0.01, 0.0), cu(u, zt + 0.01)], 0.020, 0.012, MA, eje=(1, 0, 0)) for u in (-0.60, -0.30, 0.0, 0.30, 0.60)]
+    else: P += [_listones(nm + "_tabla", [cu(-0.95 + 1.90 * i / 14, zb + (zt - zb) * k, 0.018) for i in range(15)], 0.045, 0.014, MA) for k in (0.12, 0.60)]
+    if o.get("cojin_atado"): P += cojin_cosido(nm + "_cojin", -w + 0.004, w - 0.004, -f - 0.002, f - 0.045, hs + 0.001, hs + 0.050, tejido(o, nm, o["color"]), 0.030, 0.012, 0.006, None, 0.002, o["id"])
+    return P
+
+
+_silla_barra_forrada = silla_barra
+
+
+def silla_barra(o, ex, ey, z0, z1): return silla_alta_madera(o, ex, ey, z0, z1) if o.get("alta_madera") else _silla_barra_forrada(o, ex, ey, z0, z1)
+
+
 SILLAS.update(barra=silla_barra)
 
 

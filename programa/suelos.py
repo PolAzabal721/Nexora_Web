@@ -333,6 +333,11 @@ def juntas_suelo(im, li, px, visto=None, dmin=0.09, tope=0.85, claro=0.036):
     return out
 
 
+def es_baldosa_aunque_rayas(P):
+    """(30 dic) la baldosa con brillo deja rayas en una sola dirección (la otra se pierde) y pasaba a tarima. Las dos veces que pasó (47333040 y 47430402), las fotos decían baldosa seis veces más que tarima; donde sí era tarima (48017950), casi lo mismo"""
+    return P.get("baldosa", 0) > 0.40 and P["baldosa"] > 3 * P.get("tarima", 0)
+
+
 def tablas_creibles(tb, P):
     """(25 dic) unas rayas flojas en una moqueta (las de la aspiradora, el borde de la alfombra) no son tablas. Las de verdad se marcan más (0,14 y 0,15, contra 0,10) y van con las paredes, y al que reconoce fotos el suelo le parece de madera. P: {tipo: probabilidad}"""
     ma, mo = P.get("tarima", 0) + P.get("espiga", 0) + 0.5 * P.get("vinilo", 0), P.get("moqueta", 0) + 0.5 * P.get("baldosa", 0); g_ = tb["giro"] % 45; torcidas = min(g_, 45 - g_) > 5
