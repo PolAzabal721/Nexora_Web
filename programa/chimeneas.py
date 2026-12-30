@@ -120,12 +120,16 @@ def mirar(t, q, crop, im, vista, px, pared, X, a, eu, nor, detectar, notas=None)
     if q.get("boca"):
         j = jambas_de_piedra(im, vista, px, q["boca"]); q["jambas"][:2] = [round(float(x), 3) for x in j]; t.log(f"  de obra, con jambas de {q['boca'][0] - j[0]:.2f} y {j[1] - q['boca'][1]:.2f} m" + (f" y una viga de {q['viga']['u1'] - q['viga']['u0']:.2f} × {q['viga']['z1'] - q['viga']['z0']:.2f} m que sale {q['viga']['sale']:.2f}" if q.get("viga") else ""))
     h, w = crop.shape[:2]; W, H = q["u1"] - q["u0"], q["z1"]; es = None
-    if k == "estufa" and q.get("boca"):                                       # (30 dic) una cajonera de espejo metida en la boca se tomaba por una estufa
+    if q.get("boca"):                                                         # (30 dic) una cajonera de espejo metida en la boca se tomaba por una estufa
         D = detectar(Image.fromarray(np.ascontiguousarray(crop)), ("wood stove.", "chest of drawers.")); m = lambda c: max([x[1] for x in D if c in x[0]] or [0]); t.log(f"  dentro: estufa {m('stove'):.2f}, cajonera {m('drawers'):.2f}")
-        if m("drawers") > m("stove") or m("stove") < 0.3: k = "hueco"
+        k = "estufa" if m("stove") >= (0.3 if k == "estufa" else 0.42) and m("stove") >= m("drawers") else "hueco"
+        if q.get("losa") and min(q["losa"]["color"]) > 243: q["losa"]["color"] = [150, 146, 138]      # quemada por el sol de la puerta: blanca no es; una piedra corriente
     if k == "estufa":
         for et, s, u0, u1, v0, v1 in detectar(Image.fromarray(np.ascontiguousarray(crop)), ("wood stove.",)):
             if s > 0.3 and 0.18 < u1 - u0 < 0.8 and v1 - v0 > 0.4 and v0 < 0.25 and (es is None or s > es[0]): es = (s, u0, u1, v1)
+        if es is None and q.get("boca"):                                      # vista a medias: se le da un ancho corriente y se deja quieto el borde que sí se ve
+            m_ = max((x for x in detectar(Image.fromarray(np.ascontiguousarray(crop)), ("wood stove.",)) if x[1] > 0.5 and x[4] < 0.35), key=lambda x: x[1], default=None)
+            if m_: vi = vista[max(0, int(vista.shape[0] - q["z1"] * px)):, int(q["u0"] * px):int(q["u1"] * px)].mean(0); c_ = int((m_[2] + m_[3]) / 2 * len(vi)); a_ = min(0.6, 0.6 * W) / W; iz = vi[:max(1, c_)].mean() < vi[min(len(vi) - 1, c_):].mean(); es = (m_[1], *((m_[3] - a_, m_[3]) if iz else (m_[2], m_[2] + a_)), m_[5])
         _, u0, u1, v1 = es or (0, 0.30, 0.70, 0.80); fo = notas(FORMA); r = max(fo, key=fo.get); an = float(np.clip((u1 - u0) * W, 0.34, min(0.75, 0.8 * W))); q["estufa"] = dict(u=round(q["u0"] + (u0 + u1) / 2 * W, 3), an=round(an, 3), al=round(float(np.clip(v1 * H, 0.42, H - 0.06)), 3), forma=r); t.log(f"  estufa {r} ({fo[r]:.2f}) de {an:.2f} × {q['estufa']['al']:.2f} m")
     d = notas(DENTRO); z = np.asarray(crop).astype(np.float32); m = np.ones((h, w), bool); m[int(0.62 * h):] = False
     if es: m[:, int(es[1] * w):int(es[2] * w)] = False
