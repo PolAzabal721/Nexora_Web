@@ -598,6 +598,7 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Mesa de alas** (41159856): un camino de tela encima pasaba por mantel (`mesas.solo_un_tapete`), y las alas plegadas se dibujan colgando (`mesas.ALAS`, `mesa_con_patas`). Comprobado en la casa entera.
 - **Escrito y SIN ver dibujado** (se verá en la ronda 15): suelo de baldosa leído como tablas (`suelos.misma_pieza`, 47430402), fregadero en su propio mueble de menos de 80 cm (`cocina`, `pila_sola`, 47430402) y baldosa «con dibujo» de trozos que no se parecen (acuerdo < 0,30, 47332698).
 - **La nota de una sola casa baila** unos 10 puntos: 47333973 pasa de 89,5 a 78,9 sin haber tocado el reconocimiento. Con la misma nube, el detector da 309 recuadros en vez de 316 según el ordenador, y un mueble de pared sale en una caja o en varias. Solo valen las medias.
+- Ronda 14, repetidas: 41392198 76,5 de acierto (igual) y parecido 51,1 → 58,1 (color 49,1; puerta doble y cortinas ya en el programa entero); 47333973 78,9 y 49,0. Faltan cuatro.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
