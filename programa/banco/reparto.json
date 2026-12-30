@@ -520,6 +520,39 @@
           "41159856",
           "41392198"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "inodoro colgado con cajón de obra, armario de baño cortado, toallero inventado (47331188)",
+          "molduras inventadas por las lamas, butaca a rayas en dos trozos, sofá gris en marrón (44358222)",
+          "fregadero hecho un agujero, encimera de madera y muebles crema en gris, silla alta forrada (47333040)",
+          "silla de oficina que sale de madera, ladrillo pintado con nubes (48458221)",
+          "mantel que falta, silla de malla negra, vitrina con cristal solo abajo (47204322)",
+          "árbol de Navidad, cortina recogida (42899567)"
+        ],
+        "acierto": 87.9,
+        "parecido": 47.9,
+        "repetidas_parecido": "51,1 → 56,1"
+      },
+      {
+        "ronda": 16,
+        "fecha": "2026-12-30",
+        "casas": [
+          "47334597",
+          "47431046",
+          "48018872",
+          "42445670",
+          "47669959",
+          "40958748"
+        ],
+        "repetidas": [
+          "44796291",
+          "47333040",
+          "44358222",
+          "47331188",
+          "42446595",
+          "47334963",
+          "43896558"
+        ],
         "estado": "lanzada",
         "fallos": []
       }
@@ -3217,6 +3250,115 @@
         "47333973"
       ],
       "resultado": "52 casas: 0,77 o más en las cinco que tienen vigas, 0,37 la que más de las otras; las grandes, en su sitio en las cinco; viguetas cada 39 y 44 cm en las dos que las tienen"
+    },
+    "chimenea_grande": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "41048172"
+      ],
+      "resultado": "sale otra antigua de verdad en 41048172; el resto de casas, a medio repasar"
+    },
+    "cajonera_de_espejo": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "41392198",
+        "47204522",
+        "47333838",
+        "47333973"
+      ],
+      "resultado": "0,98; de otros 19 muebles, el que más 0,25"
+    },
+    "moldura_de_cerca": {
+      "hecha_con": [
+        "44796291",
+        "47670150",
+        "41125972",
+        "45662908",
+        "44358222"
+      ],
+      "comprobada_en": [
+        "44796579",
+        "41048264",
+        "44796744",
+        "41392198"
+      ],
+      "resultado": "las de verdad se quedan y las inventadas se van; margen corto, 0,17 frente a 0,13"
+    },
+    "fregadero_de_rincon": {
+      "hecha_con": [
+        "47333040"
+      ],
+      "comprobada_en": [
+        "47334395",
+        "47670150",
+        "45662816",
+        "41159381",
+        "42444751",
+        "47334685",
+        "47430949"
+      ],
+      "resultado": "solo cambia el suyo; el material del seno, bien en los que se ven claros"
+    },
+    "encimera_laminada": {
+      "hecha_con": [
+        "47333040"
+      ],
+      "comprobada_en": [
+        "47334395",
+        "47670150",
+        "42444474",
+        "42444751",
+        "48018188",
+        "47430949"
+      ],
+      "resultado": "de 19 cocinas, solo la suya"
+    },
+    "cocina_crema": {
+      "hecha_con": [
+        "47333040"
+      ],
+      "comprobada_en": [
+        "47670270",
+        "48018188",
+        "42444474",
+        "47334685"
+      ],
+      "resultado": "0,62 la suya; 0,56 una de madera clara: margen corto"
+    },
+    "silla_alta_de_madera": {
+      "hecha_con": [
+        "47333040"
+      ],
+      "comprobada_en": [
+        "42444751"
+      ],
+      "resultado": "0,95 frente a 0,07"
+    },
+    "baldosa_con_rayas": {
+      "hecha_con": [
+        "47333040",
+        "47430402"
+      ],
+      "comprobada_en": [
+        "48017950"
+      ],
+      "resultado": "la tarima de verdad sigue siendo tarima"
+    },
+    "cajon_de_obra": {
+      "hecha_con": [
+        "47331188",
+        "43896558",
+        "41069076"
+      ],
+      "comprobada_en": [
+        "47331696",
+        "44796311"
+      ],
+      "resultado": "cinco inodoros bien"
     }
   },
   "examen_quitadas": {

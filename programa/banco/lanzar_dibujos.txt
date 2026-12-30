@@ -19,4 +19,6 @@
 # 30 dic, ronda 14: puertas dobles, cortinas por delante del hueco, sillas por su respaldo, cunas, lavabo con su seno, espejos falsos, suelos cálidos y nota de color (las seis primeras, nuevas; las seis últimas, repetidas)
 # lanzada: 41159856 47332698 47334963 47430402 44796291 42446595 41392198 47204522 47333838 43896558 47333973 48018616
 # 30 dic, ronda 15: sillas donde se vieron, armario de espejos, almohadas tapadas, brillos, pizarra, mesa de alas, parquet de cuadros, paredes oscuras, asientos, misma baldosa y pila sola (las seis primeras, nuevas; las siete últimas, repetidas)
-47331188 44358222 47333040 48458221 47204322 42899567 44796291 45662884 47333838 47334963 47430402 41159856 41392198
+# lanzada: 47331188 44358222 47333040 48458221 47204322 42899567 44796291 45662884 47333838 47334963 47430402 41159856 41392198
+# 30 dic, ronda 16: vigas, chimeneas antiguas, cajonera de espejo, sofá de esquina, fregadero del rincón, encimera de madera, cocina crema, molduras de cerca, silla alta, baldosa con brillo e inodoro colgado (las seis primeras, nuevas; las siete últimas, repetidas)
+47334597 47431046 48018872 42445670 47669959 40958748 44796291 47333040 44358222 47331188 42446595 47334963 43896558

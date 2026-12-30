@@ -637,6 +637,13 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Probado en los cinco inodoros que hay aquí. La primera versión fallaba en 41069076 (tiene cisterna): miraba la pared de al lado. Corregido con la dirección del inodoro.
 - Pendiente en esos baños: el pulsador es cromado y sale blanco; suelo y zócalo de travertino beige, que salen grises; la bañera de 43896558, que no sale; el jaspeado de la piedra del cajón; el toallero inventado de 47331188.
 
+### 30 dic, 18:45 UTC — ronda 15 cerrada y ronda 16 lanzada
+- **Nuevas (6):** acierto 87,9, parecido 47,9.
+- **Repetidas (7), parecido 51,1 → 56,1:** suben las siete. 44796291 30,0 → 45,8; 47430402 41,3 → 49,7; 45662884 63,7 → 67,1; 41159856 52,8 → 56,1; 47334963 64,3 → 66,3; 41392198 58,1 → 59,3; 47333838 47,5 → 48,4. Acierto igual en las siete. El color baja en 41159856 (29,1 → 22,7): la mesa oscura sale naranja y la pared, demasiado viva.
+- **Global** (última pasada de cada casa): muebles 81,7 (88 casas), parecido 52,0 (83), color 44,9 (19).
+- Fallos vistos en las repetidas: tapete navideño que falta y mesa clara (41159856); mantel redondo que sale cuadrado (41392198); tele que cuelga dibujada sobre su mueble (47334963, ya arreglado para la 16); taburete como silla y encimera gris (47430402).
+- **Ronda 16:** nuevas 47334597, 47431046, 48018872, 42445670, 47669959, 40958748; repetidas 44796291, 47333040, 44358222, 47331188, 42446595, 47334963, 43896558.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
