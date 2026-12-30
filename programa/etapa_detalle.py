@@ -2091,21 +2091,6 @@ def ejecutar(t, esc, cams, crudo):
                 import vigas
                 vigas.poner(t, esc, cams, X.astype(float), N.astype(float))
             except Exception as e_: t.log(f"vigas: {type(e_).__name__} {e_}")
-    if CFG.get("silla_de_malla", True):
-        try:
-            import sillas
-            sillas.de_malla(t, esc["objetos"], cams, X.astype(float))
-        except Exception as e_: t.log(f"sillas de malla: {type(e_).__name__} {e_}")
-    if CFG.get("cocina_crema", True) and esc.get("encimeras"):
-        try:
-            import cocina as co_
-            co_.de_color_crema(t, esc["objetos"], cams, X.astype(float)); co_.fregaderos(t, esc, cams, X.astype(float))
-        except Exception as e_: t.log(f"cocina crema: {type(e_).__name__} {e_}")
-    if CFG.get("espejados", True):                                            # (30 dic) la cajonera de frentes de espejo
-        try:
-            import espejados
-            espejados.poner(t, esc["objetos"], cams, X.astype(float))
-        except Exception as e_: t.log(f"espejados: {type(e_).__name__} {e_}")
     al_ras(esc); lamparas(t, esc)
     if CFG.get("lamparas_techo", True):                                       # (24 dic) las que cuelgan del techo casi nunca se enfocan: se buscan aparte
         try:
@@ -3389,6 +3374,22 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"suelo con su zócalo: {type(e_).__name__} {e_}")
         esc["rodapie"].update(color=[int(v) for v in esc["suelo"]["color"]], baldosa=True)
     misma_pintura(esc["paredes"])
+    X_f = np.load(t.ruta("nube.npz"))["xyz"].astype(float)                    # (30 dic) estos van al final: necesitan las encimeras, los frentes y las ventanas ya puestos (estaban al principio y en la ronda 16 no hacían nada)
+    if CFG.get("silla_de_malla", True):
+        try:
+            import sillas
+            sillas.de_malla(t, esc["objetos"], cams, X_f)
+        except Exception as e_: t.log(f"sillas de malla: {type(e_).__name__} {e_}")
+    if CFG.get("cocina_crema", True) and esc.get("encimeras"):
+        try:
+            import cocina as co_
+            co_.de_color_crema(t, esc["objetos"], cams, X_f); co_.fregaderos(t, esc, cams, X_f)
+        except Exception as e_: t.log(f"cocina crema: {type(e_).__name__} {e_}")
+    if CFG.get("espejados", True):                                            # (30 dic) la cajonera de frentes de espejo
+        try:
+            import espejados
+            espejados.poner(t, esc["objetos"], cams, X_f)
+        except Exception as e_: t.log(f"espejados: {type(e_).__name__} {e_}")
     if CFG.get("acento_oscuro", True):
         try:
             import pared_blanco

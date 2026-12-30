@@ -658,6 +658,13 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Silla de despacho alta** (48458221): pasaba a silla de madera por no verle las ruedas. Si mide más de 1,10 m y las fotos dicen oficina (> 0,60), se queda. El dibujo local lleva la clase y los colores puestos a mano; el camino entero se verá en la 17.
 - Pendiente, estudiado: la bañera de 43896558 no la señala ningún detector.
 
+### 30 dic, 21:15 UTC — pasos que no hacían nada y la cama que nadie dijo (entrarán en la ronda 17)
+- **FALLO MÍO, corregido:** la cocina crema, el material y el sitio del fregadero, las cajoneras de espejo y las sillas de malla se ejecutaban al principio del detalle, antes de que hubiera encimeras y frentes: en la ronda 16 no hacen nada. En mis pruebas iban bien porque les daba la escena acabada. Ahora van al final, y `test_orden_final.py` vigila el orden. **Lección: probar cada paso también en su sitio de la cadena.**
+- **Cocina crema:** la misma cocina da 0,62 o 0,53 según qué muebles se vean. Ahora pide 0,48, sin madera y claro sobre lo demás.
+- **Ronda 16:** repetida 47333040, parecido 51,7 → 58,9, color 56,7 → 60,8, acierto igual (93,1); silla alta, baldosa, encimera de madera y horno, bien. Nueva 42445670, acierto 100, parecido 54,3, color 40,5; falla: los sofás rojos sin brazos y arrugados salen con brazos y cojines lisos, y dos suelos donde hay uno.
+- **La cama sin dueño** (`sin_dueno.cama`, 47431046): el bulto parecía cama (0,60 en 25 fotos) y se dejaba por no saber su medida. Se encaja un rectángulo de cama contra una pared: sale de 1,90 × 1,20 (Apple: 1,98 × 1,05). En todos los registros solo hay otro bulto así (48458221, un techo inclinado) y se descarta por su altura.
+- Pendiente en 47431046: horno y mueble de otra habitación, estantería y trastos de la pared, y el arcón de cajones.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

@@ -52,9 +52,9 @@ def que_es(cams, b, n=4):
     z = sorted(d.items(), key=lambda q: -q[1]); return z[0][0], z[0][1], z[1], F
 
 
-PRONTO = dict(sofa=0.60, sillon=0.60, mueble_bajo=0.45, armario=0.60, estanteria=0.60, puerta=0.55)      # antes de sacar las fotos de cada mueble
+PRONTO = dict(cama=0.55, sofa=0.60, sillon=0.60, mueble_bajo=0.45, armario=0.60, estanteria=0.60, puerta=0.55)      # antes de sacar las fotos de cada mueble
 TARDE = dict(radiador=0.60, lampara=0.55, puerta=0.55, espejo_pie=0.80, piano=0.80)                         # cuando ya están los que se buscan pared a pared
-NOMBRE = dict(sofa="sofá", sillon="sillón", mueble_bajo="mueble bajo", armario="armario", estanteria="estantería", radiador="radiador", espejo_pie="espejo de pie", piano="piano")
+NOMBRE = dict(cama="cama", sofa="sofá", sillon="sillón", mueble_bajo="mueble bajo", armario="armario", estanteria="estantería", radiador="radiador", espejo_pie="espejo de pie", piano="piano")
 
 
 CLASE_RADIADOR = {"liso": ["a flat smooth electric storage heater", "a flat panel radiator with a smooth front"], "panel": ["a panel radiator with vertical ridges", "a white corrugated panel radiator"], "columnas": ["a column radiator made of thick tubes", "a cast iron radiator"]}
@@ -137,6 +137,38 @@ def espejo_de_pie(g_, R, paredes, H):
     p = c + v[:, 1] * (a + b) / 2; return dict(cx=float(p[0]), cy=float(p[1]), sx=float(np.clip(b - a, 0.42, 0.75)), sy=0.46, yaw=float(math.atan2(e[1], e[0])), z0=0.0, z1=float(np.clip(z1, 1.2, 1.95)))
 
 
+def _dentro(P, planta):
+    d = np.zeros(len(P), bool); Q = np.asarray(planta, float)
+    for (x0, y0), (x1, y1) in zip(Q, np.roll(Q, -1, 0)):
+        if y0 != y1: d ^= ((y0 > P[:, 1]) != (y1 > P[:, 1])) & (P[:, 0] < (x1 - x0) * (P[:, 1] - y0) / (y1 - y0) + x0)
+    return d
+
+
+def cama(g_, paredes, planta=None, objs=()):
+    """(30 dic) una cama deshecha en una alcoba que ningún detector dijo: el bulto parecía cama (0,60 en 25 fotos) y se dejaba, porque no se le sabía sacar la medida. Se prueba el rectángulo de una cama (1,90-2,05 m por 0,80-1,80), con la cabecera o un costado contra una pared, y se coge el que mejor tapa el bulto
+    sin sobrarle sitio. Un techo inclinado, que también «parecía cama» (0,77), empieza a 78 cm del suelo → su caja (el largo es sx) o None"""
+    b = g_["caja"]; X = g_["X"]
+    if b["z0"] > 0.35 or not 0.35 < b["z1"] < 1.15 or max(b["sx"], b["sy"]) < 1.0 or b["sx"] * b["sy"] < 0.7: return None
+    P = X[(X[:, 2] > 0.22) & (X[:, 2] < 0.95)][:, :2]
+    if len(P) < 150: return None
+    p = 0.08; lo = P.min(0) - 0.6; k = np.floor((P - lo) / p).astype(int); G = np.zeros(tuple(k.max(0) + 9), int); np.add.at(G, tuple(k.T), 1); G = ndimage.binary_closing(G > 1, np.ones((3, 3))); I = np.argwhere(G); Q = lo + (I + 0.5) * p; me = (0.0, None)
+    for a, bb in paredes:
+        a = np.asarray(a, float); d = np.asarray(bb, float) - a; L = float(np.hypot(*d)); d = d / max(L, 1e-6); n = np.array([d[1], -d[0]]); u, v = (Q - a) @ d, (Q - a) @ n
+        if L < 0.75 or (np.abs(v) < 0.5).sum() < 4: continue
+        for lar, anc in [(l, w) for l in (1.90, 2.0) for w in (0.80, 0.90, 1.05, 1.20, 1.40, 1.60, 1.80)]:
+            for eu, ev in ((lar, anc), (anc, lar)):                           # de costado o de cabecera contra esta pared
+                for u0 in np.arange(-0.02, max(0.0, L - eu) + 0.03, 0.08) if L >= eu - 0.06 else []:
+                    m = (u > u0 - 0.04) & (u < u0 + eu + 0.04) & (v > -0.1) & (v < ev + 0.04); hay = m.sum() * p * p / (eu * ev); s = m.mean() * (0.5 + 0.5 * min(1.0, hay / 0.75))
+                    if hay < 0.42 or s <= me[0] + 0.004: continue
+                    c = a + d * (u0 + eu / 2) + n * (ev / 2 + 0.02); q = dict(cx=float(c[0]), cy=float(c[1]), sx=lar, sy=anc, yaw=float(math.atan2(d[1], d[0]) if eu == lar else math.atan2(n[1], n[0])), z0=0.0, z1=float(np.clip(np.percentile(X[:, 2], 80), 0.40, 0.62)))
+                    if planta is not None and len(planta) > 2:
+                        co, si = math.cos(q["yaw"]), math.sin(q["yaw"]); U, W = np.meshgrid(np.linspace(-0.47, 0.47, 7) * lar, np.linspace(-0.45, 0.45, 5) * anc)
+                        if _dentro(np.c_[(q["cx"] + U * co - W * si).ravel(), (q["cy"] + U * si + W * co).ravel()], planta).mean() < 0.97: continue
+                    if _choca(q, objs, 0.06): continue
+                    me = (float(s), q)
+    return me[1] if me[0] >= 0.55 else None
+
+
 def piano(g_):
     """de cola o de pared: el teclado es el lado más recto y ancho, con todo a la altura de las teclas"""
     X = g_["X"]; b = g_["caja"]; an, ho, al = max(b["sx"], b["sy"]), min(b["sx"], b["sy"]), b["z1"]
@@ -207,6 +239,9 @@ def poner(t, objs, R, cams, paredes, planta, H, cuales, tope=10):
         elif q == "espejo_pie":
             b = espejo_de_pie(g_, R, paredes, H); o = dict(tipo=q, nombre=NOMBRE[q])
             for z in [z for z in objs if b and z["tipo"] in ("lampara_pie", "espejo_pie") and math.hypot(z["caja"]["cx"] - b["cx"], z["caja"]["cy"] - b["cy"]) < 0.5 and z["caja"]["z0"] < 1.0]: objs[:] = [w for w in objs if w is not z]; t.log(f"{z.get('nombre', z['tipo'])}: era este espejo de pie, fuera")
+        elif q == "cama":
+            if any(o_["tipo"] == "cama" and math.hypot(o_["caja"]["cx"] - g_["caja"]["cx"], o_["caja"]["cy"] - g_["caja"]["cy"]) < 1.3 for o_ in objs): continue
+            b = cama(g_, paredes, planta, [o_ for o_ in objs if o_["tipo"] in ("armario", "sofa", "mesa", "mueble_bajo", "estanteria")]); o = dict(tipo=q, nombre=NOMBRE[q])
         elif q == "piano": b = piano(g_); o = dict(tipo=q, nombre=NOMBRE[q])
         else: b = caja_de(q, g_, paredes, H); o = dict(tipo=q, nombre=NOMBRE[q])
         if b is None: t.log(f"  bulto sin dueño: {q} ({p:.2f}), pero no tiene su medida"); continue

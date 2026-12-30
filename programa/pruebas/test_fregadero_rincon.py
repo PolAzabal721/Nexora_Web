@@ -26,7 +26,7 @@ def test_la_encimera_contada_como_armario():
 
 
 def test_crema():
-    m = lambda i, c: dict(id=i, tipo="armario", bajo_encimera=True, caja={}, color_frente=c); O = [m(1, [158, 146, 125]), m(2, [150, 148, 146])]; assert cocina.de_color_crema(T, O, None, None, dict(crema=.62)) == 1 and O[0]["crema"] and "crema" not in O[1]; assert cocina.de_color_crema(T, O, None, None, dict(crema=.56)) == 0
+    m = lambda i, c: dict(id=i, tipo="armario", bajo_encimera=True, caja={}, color_frente=c); O = [m(1, [158, 146, 125]), m(2, [150, 148, 146])]; assert cocina.de_color_crema(T, O, None, None, dict(crema=.53, blanca=.25, madera=.05)) == 1 and O[0]["crema"] and "crema" not in O[1]; assert cocina.de_color_crema(T, O, None, None, dict(crema=.56, madera=.26)) == 0
 
 
 def test_el_seno_cabe_en_su_mueble_y_la_repisa_no_lo_pisa():

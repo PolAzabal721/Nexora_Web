@@ -379,7 +379,7 @@ def de_color_crema(t, objs, cams, X, notas=None):
     if notas is None:
         import plantas, verificador
         F = [f[0] for o in O[:6] for f in verificador.recortes(cams, o, X, n=2)]; notas = plantas._notas(verificador._siglip(), F, CREMA) if len(F) >= 4 else None
-    if not notas or notas["crema"] < 0.59: return 0
+    if not notas or notas["crema"] < 0.48 or notas.get("madera", 0) > 0.15 or notas["crema"] < 1.6 * max([v for k, v in notas.items() if k != "crema"] or [0]): return 0      # (la misma cocina da 0,62 o 0,53 según qué muebles se vean; la de madera clara, 0,56, pero con 0,26 de madera)
     n = 0
     for o in objs:
         c = o.get("color_frente")
