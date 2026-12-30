@@ -3174,6 +3174,33 @@
         "47204449"
       ],
       "resultado": "45 teles: de pie, a menos de 17 cm del mueble; colgadas, a 23 o más"
+    },
+    "alfombra_o_parquet": {
+      "hecha_con": [
+        "47333838"
+      ],
+      "comprobada_en": [
+        "48018399",
+        "47332187",
+        "41125972",
+        "42899699",
+        "47430236",
+        "45662884",
+        "48018188"
+      ],
+      "resultado": "31 alfombras: solo 0,86 y 1,00 (las dos eran suelo); la siguiente, 0,44"
+    },
+    "como_su_hermano": {
+      "hecha_con": [
+        "47430402"
+      ],
+      "comprobada_en": [
+        "42447258",
+        "44358112",
+        "48018188",
+        "47670150"
+      ],
+      "resultado": "solo cambia el taburete de la suya; sin ver dibujado"
     }
   },
   "examen_quitadas": {

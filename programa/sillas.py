@@ -118,6 +118,20 @@ def pufs_dobles(t, objs):
 ASIENTO_TABURETE = {"madera": ["a wooden stool with a solid wooden seat", "a plain wooden stool"], "enea": ["a stool with a woven rush seat", "a footstool with a woven cane or cord seat"], "acolchado": ["a stool with a padded upholstered seat", "a stool with a leather or vinyl cushion seat"]}
 
 
+def como_su_hermano(t, objs):
+    """(30 dic) tres taburetes iguales alrededor de una mesa de cocina, y uno salía como una silla granate con respaldo: si al lado hay otro taburete de la misma altura, es otro igual → cuántas"""
+    n = 0; T = [o for o in objs if o["tipo"] == "silla" and o.get("_baja") and o.get("estilo") == "taburete"]
+    for o in objs:
+        if o["tipo"] != "silla" or o.get("_baja"): continue
+        b = o.get("caja_vista") or o["caja"]; H = [h for h in T if abs(h["caja"]["z1"] - b["z1"]) < 0.06 and math.hypot(h["caja"]["cx"] - b["cx"], h["caja"]["cy"] - b["cy"]) < 2.2]
+        if b["z1"] > 0.55 or not H: continue
+        h = max(H, key=lambda q: q.get("detecciones") or 0); o["estilo"] = "taburete"; o["_baja"] = True; o["caja"].update(sx=h["caja"]["sx"], sy=h["caja"]["sy"], z0=0.0, z1=b["z1"]); n += 1
+        for k in ("asiento", "patas_vistas", "redonda"):
+            if h.get(k) is not None: o[k] = h[k]
+        t.log(f"{o.get('nombre')}: otro taburete como {h.get('nombre')}")
+    return n
+
+
 def bajas_y_anchas(t, objs, cams, X):
     """(24 dic) el detector llama silla a todo lo que tiene asiento: el reposapiés se dibujaba con respaldo y la mecedora, como una silla de comedor. Con lo que mide y lo que se ve, cada uno lo suyo"""
     import plantas, verificador
@@ -149,6 +163,7 @@ def bajas_y_anchas(t, objs, cams, X):
                 o["estilo"] = k; o["_baja"] = True; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); n += 1; t.log(f"{o.get('nombre')}: sin respaldo, {k} ({', '.join(f'{a} {v:.2f}' for a, v in q.items())})")
         elif es_butaca(b, q):
             o["tipo"] = "sillon"; o["respaldo"] = 1; o["respaldo_por"] = "silla"; o["caja"].update(sx=b["sx"], sy=b["sy"], z0=0.0, z1=b["z1"]); o.pop("estilo", None); n += 1; t.log(f"{o.get('nombre')}: mide {b['sx']:.2f} × {b['sy']:.2f} m y es una butaca ({q['butaca']:.2f})")
+    if CFG.get("como_su_hermano", True): n += como_su_hermano(t, objs)
     return n
 
 

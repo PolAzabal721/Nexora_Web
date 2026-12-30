@@ -116,10 +116,27 @@ def segun_arriba(k, d, contraste):
     return "dibujo" if k == "oveja" and liso + pd < 0.30 else k
 
 
+PARQUET = {"parquet": ["a mosaic parquet floor made of small wooden squares", "a herringbone parquet floor", "wooden floor boards seen from above", "a wooden parquet floor lit by a lamp"],
+           "alfombra": ["a patterned rug", "a carpet with a border seen from above", "a fluffy rug", "a plain rug", "a jute rug"], "otro": ["a tiled floor", "furniture legs", "a blanket"]}
+
+
+def es_parquet(t, o, notas=None):
+    """(30 dic) el trozo de parquet que ilumina la lámpara salía como una alfombra naranja con dibujo. En 31 alfombras de 28 casas solo dos pasan de 0,70 (0,86 y 1,00) y las dos eran suelo; la siguiente, 0,44 → probabilidad"""
+    f = (o.get("texturas") or {}).get("arriba")
+    if not f: return 0.0
+    if notas is None:
+        import plantas, verificador
+        notas = lambda i: plantas._notas(verificador._siglip(), [i], PARQUET)
+    return float(notas(Image.open(t.ruta("texturas", f)).convert("RGB"))["parquet"])
+
+
 def clase(t, o, cams, X):
     """(24 dic) de qué es la alfombra, mirándola en sus fotos: de pelo largo, de pelo corto, con dibujo, persa, de yute o de piel de oveja → o["clase"], y si es de un solo color no se le pega la foto (llevaba pintados los reflejos y las sombras)"""
     import plantas, verificador
     b = o["caja"]; F = [f[0] for f in verificador.recortes(cams, dict(caja=dict(b, z0=0.0, z1=0.03)), X, n=4)]; f0, z1 = (o.get("texturas") or {}).get("arriba"), b["z1"]; r = de_arriba(t, o) if CFG.get("alfombra_de_arriba", True) else None
+    if CFG.get("alfombra_o_parquet", True):
+        p_ = es_parquet(t, o)
+        if p_ > 0.70: o["_es_suelo"] = True; t.log(f"{o.get('nombre', 'alfombra')}: es parquet, no una alfombra ({p_:.2f})"); return "suelo"
     if not F and not r: return None
     k = _con(t, o, plantas._notas(verificador._siglip(), F, CLASES)) if F else None
     if not r: return k
