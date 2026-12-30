@@ -341,6 +341,7 @@ for p in E["paredes"]:
         en_pared(encimera_pro(f"encimera_{p['nombre']}{k}", q, L_, huecos), p["a"], p["b"])
         if q.get("azulejo"): en_pared(azulejo_pro(f"azulejo_{p['nombre']}{k}", q, q["azulejo"]["img"], huecos), p["a"], p["b"])
         elif q.get("frente_liso") and max(abs(x - y) for x, y in zip(q["frente_liso"]["color"], p.get("color_liso") or (0, 0, 0))) > 22: en_pared(azulejo_pro(f"frente_{p['nombre']}{k}", q, None, huecos), p["a"], p["b"])      # (24 dic) panel liso de otro color que la pared
+    for k, q in enumerate(p.get("cajones") or []): en_pared([caja(f"cajon_{p['nombre']}{k}", q["u0"], q["u1"], -q["fondo"], 0.0, 0.0, q["alto"], mat(f"cajon_{p['nombre']}{k}_m", tuple(q["color"]), rough=0.4, coat=0.1), bev=0.003)], p["a"], p["b"])      # (30 dic) el cajón de obra de la cisterna (cajon_obra.py)
     for k, q in enumerate(p.get("muretes") or []): en_pared(murete_pro(f"murete_{p['nombre']}{k}", q, m_, RODAPIE, E.get("rodapie", {}).get("alto", 0.08) if E.get("rodapie", {}).get("poner", True) else 0), p["a"], p["b"])
     for k, q in enumerate(p.get("detalles") or []):                           # (24 dic) apliques, interruptores, enchufes…
         try:

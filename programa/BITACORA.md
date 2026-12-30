@@ -632,6 +632,11 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Baldosa** (`suelos.es_baldosa_aunque_rayas`): unas rayas flojas en una dirección cambiaban la baldosa por tarima (47333040 y la zona 2 de 47430402). Si las fotos dicen baldosa más del triple que tarima, son sus juntas. Las proporciones de antes están calculadas hacia atrás desde el registro. El dibujo local lleva la baldosa puesta a mano (60 × 60): el camino entero se verá en la 16.
 - **Ronda 15, repetida 47333838:** parecido 47,5 → 48,4, color 57,2 → 57,6, acierto igual (46,8).
 
+### 30 dic, 18:05 UTC — el inodoro colgado y su cajón de obra (`cajon_obra.py`; entrará en la ronda 16)
+- Las fotos ya decían «cisterna metida en la pared» (0,86 y 0,82), pero había puntos donde iría la cisterna y no se les hacía caso. Eran el cajón de obra (47331188: 0,90 × 1,20 m, sale 23 cm) y la tapa del propio inodoro (43896558). Ahora se mide qué hay en la pared de detrás: lisa, cisterna (menos de 60 cm de ancho) o cajón, que se dibuja con su color.
+- Probado en los cinco inodoros que hay aquí. La primera versión fallaba en 41069076 (tiene cisterna): miraba la pared de al lado. Corregido con la dirección del inodoro.
+- Pendiente en esos baños: el pulsador es cromado y sale blanco; suelo y zócalo de travertino beige, que salen grises; la bañera de 43896558, que no sale; el jaspeado de la piedra del cajón; el toallero inventado de 47331188.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

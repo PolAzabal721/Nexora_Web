@@ -247,8 +247,13 @@ def poner(t, esc, cams, detectar, X=None):
         b = o["caja"]
         if o["tipo"] == "inodoro":
             n = _notas(_fotos(cams, dict(b, z1=0.9)), INODORO); k = _bajo(X, o, o.get("frente", "y0"), 0.20, (0.06, 0.26), (0.55, 0.85))      # la cisterna, si se ve, tiene puntos
-            if n and (n["oculta"] > float(CFG.get("cisterna_oculta", 0.68)) and (k is None or k < 150) or n["oculta"] > 0.55 and k is not None and k < 15):
-                o["estilo"] = "oculta"; m = _notas(_fotos(cams, dict(b, z1=0.5), 0.15), COLGADO); o["colgado"] = bool(m and m["si"] > 0.4)
+            if n and CFG.get("cajon_de_obra", True):
+                try:
+                    import cajon_obra
+                    cajon_obra.mirar(t, o, esc["paredes"], X, cams, n["oculta"])
+                except Exception as e_: t.log(f"detrás del inodoro: {type(e_).__name__} {e_}")
+            if n and (o.get("estilo") == "oculta" or n["oculta"] > float(CFG.get("cisterna_oculta", 0.68)) and (k is None or k < 150) or n["oculta"] > 0.55 and k is not None and k < 15):
+                o["estilo"] = "oculta"; b = o["caja"]; m = _notas(_fotos(cams, dict(b, z1=0.5), 0.15), COLGADO); o["colgado"] = bool(m and m["si"] > 0.4)
             if n: t.log(f"inodoro: cisterna {'metida en la pared' if o.get('estilo') == 'oculta' else 'a la vista'} ({n['oculta']:.2f}; {k} puntos donde iría)" + (", colgado" if o.get("colgado") else ""))
             if CFG.get("inodoro_como_es", True):                              # (25 dic) la tapa, como esté, y su forma
                 F_ = _fotos(cams, dict(b, z1=0.9))
