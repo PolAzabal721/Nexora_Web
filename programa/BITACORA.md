@@ -575,6 +575,8 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Lavabo:** el fondo de la propia loza cruzaba el seno (`seno_de_loza`). El jabón y el vaso van a la repisa (`cosas.al_borde`).
 - **Espejos falsos** (`frentes.liso_de_color`): una hoja de un color vivo y todo igual no es un espejo.
 - Lección: un arreglo de dibujo se comprueba en la escena entera de esa casa, no en una sala de pruebas.
+- **Ronda 13 cerrada:** seis nuevas, 83,1 de acierto y 51,8 de parecido. Repetidas, desde la vez anterior: 43649794 56,0 → 60,8 · 45662884 56,5 → 63,7 · 47333973 50,0 → 52,0 · 47669907 64,0 → 65,5 · 42899550 60,3 → 61,3 · 41392198 50,3 → 51,1 · 48018616 46,4 → 46,4.
+- **Ronda 14 lanzada** con seis nuevas y seis repetidas.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

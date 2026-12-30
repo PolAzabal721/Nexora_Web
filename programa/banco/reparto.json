@@ -457,15 +457,38 @@
           "43649794",
           "47333973"
         ],
-        "estado": "lanzada dos veces: 41392198, 42899550 y 47669907 hechas en la primera; lo demás, relanzado",
+        "estado": "cerrada: media de las seis nuevas 83,1 de acierto (cinco con nota) y 51,8 de parecido",
         "fallos": [
           "sillas de piel negra dibujadas beige, falda de la mesa gris, cortinas de cuadros recogidas dibujadas lisas y rectas, peluche partido en dos (47204522)",
           "suelo y ducha de travertino beige dibujados en gris o blanco, inodoro colgado dibujado de pie (43896558)",
           "aparador con plafones dibujado liso, mueble de la tele gris en vez de roble, tapete de ganchillo que falta (47430578)",
           "cómoda de roble dibujada crema, radiador de hierro dibujado de panel (47430271)",
           "cuna dibujada como otra cama que atraviesa la grande, parquet de damero dibujado a tablas grandes, colcha a rayas dibujada lisa (47333838)",
-          "sillas de asiento rojo dibujadas a rayas verdes y mesa sin sus patas torneadas gordas (45662884)"
+          "sillas de asiento rojo dibujadas a rayas verdes y mesa sin sus patas torneadas gordas (45662884)",
+          "taburetes de bar dibujados como sillas de patas blancas, sofá gris que sale marrón, mesa de comedor de madera dibujada gris (43649794)"
         ]
+      },
+      {
+        "ronda": 14,
+        "fecha": "2026-12-30",
+        "casas": [
+          "41159856",
+          "47332698",
+          "47334963",
+          "47430402",
+          "44796291",
+          "42446595"
+        ],
+        "repetidas": [
+          "41392198",
+          "47204522",
+          "47333838",
+          "43896558",
+          "47333973",
+          "48018616"
+        ],
+        "estado": "lanzada",
+        "fallos": []
       }
     ]
   },
@@ -2636,14 +2659,14 @@
         "43649794"
       ],
       "comprobada_en": [],
-      "resultado": "en la ronda 12 los veía pero no guardaba el segundo; arreglado el 30 dic, con la línea por la nube (88 % frente a 65 %). Por comprobar en la casa entera"
+      "resultado": "bien en la casa entera (ronda 13): gris en la cocina y madera en el salón; 43649794 pasa de 56,0 a 60,8"
     },
     "encimeras_vistas": {
       "hecha_con": [
         "43649794"
       ],
       "comprobada_en": [],
-      "resultado": "43649794: la península sale; la tapa salía blanca (pocos puntos), arreglado el 30 dic. Por comprobar en la casa entera"
+      "resultado": "bien en la casa entera (ronda 13)"
     },
     "detras_del_mueble": {
       "hecha_con": [
@@ -2722,7 +2745,7 @@
         "45662908",
         "47670150"
       ],
-      "resultado": "aparador sobre patas curvas en la casa entera (41392198). La mesita no: la mitad de las fotos enseñaban la puerta cerrada; arreglado con se_ve, y el travesaño en aspa"
+      "resultado": "aparador sobre patas curvas en la casa entera (41392198). La mesita no: la mitad de las fotos enseñaban la puerta cerrada; arreglado con se_ve, y el travesaño en aspa. Mesita con patas torneadas y aspa en la casa entera (ronda 13): 50,3 → 51,1"
     },
     "pie_de_garras": {
       "hecha_con": [
@@ -2763,7 +2786,7 @@
         "44358498",
         "41126330"
       ],
-      "resultado": "solo si toca la cocina; el mueble de la tele, fuera"
+      "resultado": "solo si toca la cocina; el mueble de la tele, fuera. Bien en la casa entera (ronda 13)"
     },
     "dos_tonos_con_contraste": {
       "hecha_con": [

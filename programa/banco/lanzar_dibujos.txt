@@ -15,4 +15,6 @@
 # 30 dic, ronda 13: lo de debajo de los muebles (patas, baldas y travesaños), pie de garras, sillas de patas curvas y hueco del lavabo (las seis primeras, nuevas; las cinco últimas, repetidas)
 # lanzada: 47430578 47204522 43896558 47430271 42899340 47333838 41392198 45662884 48018616 42899550 47669907
 # 30 dic, ronda 13 (relanzada: solo cuenta la línea sin almohadilla): patas, travesaños en aspa, listones de pino, dos suelos, tapa de la isla, hueco del lavabo, espejos falsos y cosas encima
-47430578 47204522 43896558 47430271 42899340 47333838 45662884 48018616 43649794 47333973 41392198
+# lanzada: 47430578 47204522 43896558 47430271 42899340 47333838 45662884 48018616 43649794 47333973 41392198
+# 30 dic, ronda 14: puertas dobles, cortinas por delante del hueco, sillas por su respaldo, cunas, lavabo con su seno, espejos falsos, suelos cálidos y nota de color (las seis primeras, nuevas; las seis últimas, repetidas)
+41159856 47332698 47334963 47430402 44796291 42446595 41392198 47204522 47333838 43896558 47333973 48018616
