@@ -613,6 +613,10 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Color de la viga** (`calibrar.py`): el ajuste contra las fotos la ponía granate; ahora lleva tope.
 - Pendiente ahí: tiradores algo gordos y peana de la cajonera, el fondo de piedra de la boca (sale liso), los elefantes y libros de la repisa, la moldura blanca que no existe, la forma de la piedra bajo la viga y las rosas del cabecero.
 
+### 30 dic, 15:50 UTC — ronda 15, cuarta casa nueva: 47204322, acierto 92,0
+- Bien: colocación de la mesa, las sillas y el aparador, cortina de flores, pared a rayas, puerta con cristales, botellero.
+- Falla: el mantel blanco (dibuja una mesa lacada), la silla de oficina de malla negra (sale gris y acolchada), la vitrina (puerta de cristal solo abajo), el respaldo tapizado de las sillas de comedor, el altavoz con sus cables, el espejo dorado y los relieves del aparador.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
