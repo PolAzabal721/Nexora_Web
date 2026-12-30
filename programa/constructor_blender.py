@@ -470,6 +470,9 @@ for k_, q_ in enumerate(E.get("techos_bajos") or []):                         # 
         cx_, cy_ = (q_["x0"] + q_["x1"]) / 2, (q_["y0"] + q_["y1"]) / 2; W_ = [p for p in E["paredes"] if p.get("color_liso")]
         if W_: w_ = min(W_, key=lambda p: min(math.hypot(a_ - cx_, b_ - cy_) for a_, b_ in (p["a"], p["b"], ((p["a"][0] + p["b"][0]) / 2, (p["a"][1] + p["b"][1]) / 2)))); mb_ = bpy.data.materials.get("m_" + w_["nombre"]) or mt
     caja(f"techo_bajo{k_}", q_["x0"], q_["x1"], q_["y0"], q_["y1"], q_["z"], H + 0.01, mb_)
+for k_, q_ in enumerate(E.get("vigas") or []):                                # (30 dic) las vigas del techo (vigas.py): las grandes, algo irregulares de color; las viguetas, entre ellas
+    mb_ = acabado(f"viga_{'g' if q_.get('grande') else 'v'}{k_ % 3}", [int(min(255, v * (0.90, 1.0, 1.12)[k_ % 3])) for v in q_["color"]], madera=True) if q_.get("madera") else mt
+    lx_ = q_["x1"] - q_["x0"] > q_["y1"] - q_["y0"]; ax_, ay_ = (q_["x1"] - q_["x0"]) / 2, (q_["y1"] - q_["y0"]) / 2; lar_, anc_ = (ax_, ay_) if lx_ else (ay_, ax_); v_ = caja(f"viga{k_}", -lar_, lar_, -anc_, anc_, q_["z0"], H + 0.01, mb_, bev=0.012 if q_.get("grande") else 0.006); v_.matrix_world = Matrix.Translation(((q_["x0"] + q_["x1"]) / 2, (q_["y0"] + q_["y1"]) / 2, 0)) @ Matrix.Rotation(0.0 if lx_ else math.pi / 2, 4, "Z")      # (siempre a lo largo, para que la veta vaya con ella)
 # luz: área en el techo + mundo suave
 def rectangulos_de_luz(Q, minimo=2.2, maximo=4):
     """los rectángulos más grandes que caben en la planta: una luz de techo en cada uno (en una habitación en L una sola dejaba el brazo a oscuras)"""

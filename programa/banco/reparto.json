@@ -3201,6 +3201,22 @@
         "47670150"
       ],
       "resultado": "solo cambia el taburete de la suya; sin ver dibujado"
+    },
+    "vigas": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "41159856",
+        "44796311",
+        "41048172",
+        "42446595",
+        "47334395",
+        "41159381",
+        "42899699",
+        "47333973"
+      ],
+      "resultado": "52 casas: 0,77 o más en las cinco que tienen vigas, 0,37 la que más de las otras; las grandes, en su sitio en las cinco; viguetas cada 39 y 44 cm en las dos que las tienen"
     }
   },
   "examen_quitadas": {

@@ -2085,6 +2085,11 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("techos_bajos", True) and not esc.get("techo_inclinado"):                                         # (25 dic) el dintel, la viga y el falso techo de la cocina
         try: techos_bajos.poner(t, esc, X.astype(float), N.astype(float), C)
         except Exception as e_: t.log(f"techos bajos: {e_}")
+        if CFG.get("vigas", True):                                            # (30 dic)
+            try:
+                import vigas
+                vigas.poner(t, esc, cams, X.astype(float), N.astype(float))
+            except Exception as e_: t.log(f"vigas: {type(e_).__name__} {e_}")
     al_ras(esc); lamparas(t, esc)
     if CFG.get("lamparas_techo", True):                                       # (24 dic) las que cuelgan del techo casi nunca se enfocan: se buscan aparte
         try:
