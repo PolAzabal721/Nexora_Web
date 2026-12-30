@@ -487,6 +487,39 @@
           "47333973",
           "48018616"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "pared negra satinada con nubes, mesas oscuras claras, tele colgada dibujada sobre el mueble, sofá en L dibujado como dos (47334963)",
+          "fregadero dibujado como lavabo, media cocina con suelo de madera, taburete redondo dibujado como silla (47430402)",
+          "suelo a rayas rojas, toalla sobre la lavadora (47332698)",
+          "armario de espejos partido, paredes blancas con el acolchado del cabecero, chimenea de piedra y vigas (44796291)",
+          "mantel falso en una mesa de alas (41159856)",
+          "patas torneadas gordas, viga y celosía (42446595)",
+          "alfombra naranja inventada: es el parquet iluminado (47333838)"
+        ],
+        "acierto": 91.6,
+        "parecido": 47.8
+      },
+      {
+        "ronda": 15,
+        "fecha": "2026-12-30",
+        "casas": [
+          "47331188",
+          "44358222",
+          "47333040",
+          "48458221",
+          "47204322",
+          "42899567"
+        ],
+        "repetidas": [
+          "44796291",
+          "45662884",
+          "47333838",
+          "47334963",
+          "47430402",
+          "41159856",
+          "41392198"
+        ],
         "estado": "lanzada",
         "fallos": []
       }

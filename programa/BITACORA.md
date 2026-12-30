@@ -599,6 +599,8 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Escrito y SIN ver dibujado** (se verá en la ronda 15): suelo de baldosa leído como tablas (`suelos.misma_pieza`, 47430402), fregadero en su propio mueble de menos de 80 cm (`cocina`, `pila_sola`, 47430402) y baldosa «con dibujo» de trozos que no se parecen (acuerdo < 0,30, 47332698).
 - **La nota de una sola casa baila** unos 10 puntos: 47333973 pasa de 89,5 a 78,9 sin haber tocado el reconocimiento. Con la misma nube, el detector da 309 recuadros en vez de 316 según el ordenador, y un mueble de pared sale en una caja o en varias. Solo valen las medias.
 - Ronda 14, repetidas: 41392198 76,5 de acierto (igual) y parecido 51,1 → 58,1 (color 49,1; puerta doble y cortinas ya en el programa entero); 47333973 78,9 y 49,0. Faltan cuatro.
+- **Ronda 14 cerrada** (pasada 52719496064, sin fallos): nuevas 91,6 de acierto y 47,8 de parecido. Repetidas (parecido 13 → 14): 41392198 51,1 → 58,1; 47204522 52,4 → 52,2; 47333838 46,2 → 47,5; 43896558 55,1 → 54,9; 47333973 52,0 → 49,0; 48018616 46,4 → 47,2. Media 50,5 → 51,5. Bien en el programa entero: puerta doble, sillas negras, cuna, lavabo con seno, armario azul sin espejo.
+- **Ronda 15 lanzada** el 30 dic a las 14:25 con todo lo del día (13 casas).
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
