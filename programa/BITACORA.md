@@ -561,6 +561,10 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Muebles de dos tonos** (`dos_tonos.py`): bastan menos lados si el contraste es muy fuerte; la pieza borrosa coge los listones de otra del mismo juego.
 - **Fotos tapadas** (`debajo.se_ve`): no votan las fotos donde el mueble queda detrás de una puerta. Travesaños en aspa.
 - **Armarios:** las mochilas de encima ya no los alargan (`frentes.cosas_encima`) y el espejo tiene que parecerlo mirando el frente entero.
+- **Puertas dobles** (`puertas_dobles.py`): toda puerta de más de 1,25 m se tiraba. Ahora se parte por su junta en dos hojas iguales, con asa de pie.
+- **Cortinas por delante del hueco** (`cortinas.en_su_pared`): parecían dos trozos de pared; al reconocerlas se tiraban. Ahora van en su sitio con su tela.
+- Con las dos cosas, el comedor 41392198 pasa de 45,8 a 50,4 de parecido en cuatro fotos (medido aquí, antes y ahora con las mismas texturas).
+- Falta: la galería de flores de encima de la ventana.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

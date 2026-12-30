@@ -1916,10 +1916,13 @@ def tela_de_arriba(t, w, q, z, vista, color, H, hojas=(), tela=None):
 
 def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
     """(24 dic) cada cortina, donde se ve en la pared enderezada, con su ancho, su alto y su color. → True si se ha encontrado alguna"""
-    H = esc["medidas"]["alto"]; N = []; GA = {}; AR = []
+    H = esc["medidas"]["alto"]; N = []; GA = {}; AR = []; SU_ = {}
+    if CFG.get("cortina_en_su_pared", True):
+        import cortinas
+        SU_ = cortinas.en_su_pared(esc["paredes"], H)
     for w in esc["paredes"]:
         a = np.array(w["a"], float); L = float(np.hypot(*(np.array(w["b"]) - a))); eu = (np.array(w["b"], float) - a) / L; nor = np.array([eu[1], -eu[0]]); C = []
-        for q in sorted((det.get(w["nombre"]) or {}).get("cortina", []), key=lambda q: -q["voto"]):
+        for q in sorted((det.get(w["nombre"]) or {}).get("cortina", []) + SU_.get(w["nombre"], []), key=lambda q: -q["voto"]):
             an, al = q["u1"] - q["u0"], q["z1"] - q["z0"]
             if 0.15 < al < max(0.6, 0.23 * H) and an > 1.3 * al and q["z0"] > 1.6 and q["voto"] >= 0.29 and q["lleno"] > 0.6 and w["nombre"] not in GA: GA[w["nombre"]] = tope_de_galeria(q, *ims[w["nombre"]])   # ancha, baja y arriba: es la galería que tapa el riel
             if q["voto"] < 0.3 or not 0.12 < an < 2.6 or al < 1.0 or an > 1.6 * al or q["z1"] < 1.7 or q["lleno"] < 0.5: continue
@@ -1944,8 +1947,10 @@ def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
                 except Exception as e_: t.log(f"tela de la cortina: {e_}")
             if r_:
                 t.log(f"cortina de {q['u1'] - q['u0']:.2f} m en {w['nombre']}: {r_['clase']} {r_['notas']}, color {c_} → {r_['color']}")
-                if r_["clase"] in ("persiana", "otro"): continue              # un estor o la pared de al lado de la ventana
-                c_ = r_["color"]
+                if r_["clase"] in ("persiana", "otro") and q.get("pareja"): r_ = None      # (30 dic) la otra, tapada a medias por una planta: es cortina, y su tela, la de su hermana
+                elif r_["clase"] in ("persiana", "otro"): continue              # un estor o la pared de al lado de la ventana
+                if r_: c_ = r_["color"]
+                if r_ and any(q is z for z in SU_.get(w["nombre"], [])) and (r_.get("recogida") or {}).get("z", 1) < 0.4: r_.pop("recogida")      # lo estrecho de abajo es el mueble que la tapa
             N.append(dict(tipo="cortina", nombre="cortina", confianza=round(q["voto"], 2), detecciones=1, puntos=0, color=c_, opaca=max(c_) - min(c_) > 34 or min(c_) < 178, texturas={}, desde_fotos=True, detras=1, caja=ca_, _tela=r_, _de=q.get("_de"), **({"recogida": r_["recogida"]} if r_ and r_.get("recogida") else {})))
     if not N: return False
     if min(o["caja"]["z0"] for o in N) < 0.1:                                 # si una llega al suelo, las demás también (a esas las tapa un mueble por abajo)
@@ -2695,6 +2700,15 @@ def ejecutar(t, esc, cams, crudo):
                     import cristaleras
                     ven, pue = cristaleras.unir(w, ven, pue, lambda q: cristaleras.preguntar_hojas(cams, w, q), t.log)
                 except Exception as e_: t.log(f"cristalera entera: {type(e_).__name__} {e_}")
+        if CFG.get("puertas_dobles", True) and w["nombre"] in ims:            # (30 dic) dos hojas de 80 cm: por ancha, se tiraba entera
+            try:
+                import puertas_dobles, verificador, plantas
+                D_ = []
+                for o in objs:
+                    Q_ = np.array([esquina_mundo(o["caja"], sx * o["caja"]["sx"] / 2, sy * o["caja"]["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]) - a
+                    if abs(Q_ @ nor).min() < 0.6: D_.append((float((Q_ @ eu).min()), float((Q_ @ eu).max()), o["tipo"]))
+                ven, pue = puertas_dobles.mirar(w, h, ven, pue, ims[w["nombre"]][0], PX, H, D_, lambda im_, C_: plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im_))], C_), t.log)
+            except Exception as e_: t.log(f"puertas dobles: {type(e_).__name__} {e_}")
         w["paneles"] = paneles_oscuros(ims[w["nombre"]], ven, de_dia); ven = [q for q in ven if not q.get("_panel")]
 
         def recorte(q, m=0.0, px=500):                                         # foto nítida solo de ese trozo de pared, con su parte vista
@@ -2719,7 +2733,7 @@ def ejecutar(t, esc, cams, crudo):
             if CFG.get("puerta_real", True):
                 try:
                     import puertas
-                    if CFG.get("puerta_cantos", True):                        # (25 dic) la hoja, de canto a canto
+                    if CFG.get("puerta_cantos", True) and not q.get("hoja"):                        # (25 dic) la hoja, de canto a canto
                         i0, v0 = en_su_sitio(q, 0.2, 220)
                         if v0 > 0.4:
                             j_ = int(0.2 * 220); m0 = g.ULTIMA_MASCARA[:-j_].copy(); d0, d1, dz = puertas.cantos(i0[:-j_], m0, 220, 0.2, q["u1"] - q["u0"], q["z1"])
@@ -2728,7 +2742,7 @@ def ejecutar(t, esc, cams, crudo):
                     fi_ = np.where(vi_.mean(1) > 0.5)[0]
                     if v > 0.4 and len(fi_) > 0.45 * len(vi_):
                         z_ = im[fi_[0]:fi_[-1] + 1]
-                        if CFG.get("puerta_que_es", True):                    # (25 dic) un hueco por el que se ve la habitación de al lado no es una puerta de cristal, ni un trozo de pared con su moldura
+                        if CFG.get("puerta_que_es", True) and not q.get("hoja"):                    # (25 dic) un hueco por el que se ve la habitación de al lado no es una puerta de cristal, ni un trozo de pared con su moldura
                             e_ = puertas.que_es(z_)
                             if e_["abierta"] > 0.6 or e_["pared"] > 0.6 and e_["puerta"] < 0.25:
                                 no_p.append(q); t.log(f"{w['nombre']}: la puerta de {q['u0']:.2f} a {q['u1']:.2f} m es {'un paso abierto' if e_['abierta'] > 0.6 else 'pared'} (puerta {e_['puerta']:.2f}, paso {e_['abierta']:.2f}, pared {e_['pared']:.2f})")
@@ -2755,6 +2769,7 @@ def ejecutar(t, esc, cams, crudo):
                             if vw_[r_].mean() > 0.4: ce_ = puertas.cerco(iw_[r_], ce_)[0]
                         if ce_: q["cerco"] = ce_
                         if h_: q["manilla"] = h_
+                        if q.get("hoja"): q["manilla"] = puertas_dobles.tirador(im, q["u1"] - q["u0"], q["z1"], q["hoja"], cajas_en_frente) or dict(h_ or dict(tipo="palanca", z=1.02), lado=int(q["hoja"] == "izq"))      # en las dobles, siempre hacia el medio
                         if c_: q["color"] = c_
                         t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, " + (f"{h_['tipo']} a la {'derecha' if h_['lado'] else 'izquierda'} a {h_['z']:.2f} m" if h_ else "sin manilla a la vista"))
                     else:                                                     # en la pared casi no se ve: tal como sale en la foto donde se encontró
@@ -2765,6 +2780,9 @@ def ejecutar(t, esc, cams, crudo):
                             t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, vista en una foto suelta")
                 except Exception as e_: t.log(f"puerta: {e_}")
         pue = [q for q in pue if not any(q is z for z in no_p)]
+        if any(q.get("hoja") for q in pue):
+            import puertas_dobles
+            puertas_dobles.hermanar(pue)
         for k, c in enumerate(cua):
             dudoso = c["voto"] < float(CFG.get("cuadro_voto", 0.3))
             if dudoso and (c["u1"] - c["u0"] < 0.25 or c["z1"] - c["z0"] < 0.25 or c["z0"] < 0.7): continue

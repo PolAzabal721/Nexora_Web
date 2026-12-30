@@ -1044,13 +1044,14 @@ def hoja_con_huecos(n, x0, x1, z0, z1, H_, m, y0=0.004, y1=0.044):
     return P
 
 
-def puerta_pro(n, u0, u1, zt, color, estilo=None, man=None, cris=None, plaf=None, foto=None, cerco=None):
+def puerta_pro(n, u0, u1, zt, color, estilo=None, man=None, cris=None, plaf=None, foto=None, cerco=None, hoja=None):
     """hoja con marco y tapetas, manilla y su sombra bajo la hoja. (24 dic) lisa, de plafones, con cristales arriba («media») o toda de cristal, y la manilla en su lado.
     (25 dic) cris y plaf: sus cristales y sus plafones de verdad [[u0, u1, z0, z1]] desde su esquina; foto: la puerta de frente, para ver lo que se ve por los cristales. «lamas»: de persiana"""
     c = color; M = acabado(n + "_hoja", c); MC = M if not cerco or _dif(cerco, c) < 26 else mat("carpinteria", tuple(cerco), rough=0.3) if sum(cerco[:3]) > 675 else acabado(n + "_cerco", tuple(cerco)); CR = mat("tirador_metal", (186, 184, 180), metal=1.0, rough=0.28); OS = mat("junta", (28, 26, 24), rough=0.9); t = 0.07; P = []
-    for q in ((u0 - t, u0 + 0.002, 0, zt), (u1 - 0.002, u1 + t, 0, zt), (u0 - t, u1 + t, zt - 0.002, zt + t)): P.append(caja(n + "_tapeta", q[0], q[1], -0.014, 0.0, q[2], q[3], MC, bev=0.003))
+    ti, td = 0.0 if hoja == "der" else t, 0.0 if hoja == "izq" else t         # (30 dic) en la doble, por el lado de la otra hoja no hay ni tapeta ni cerco
+    for q in ([] if hoja == "der" else [(u0 - t, u0 + 0.002, 0, zt)]) + ([] if hoja == "izq" else [(u1 - 0.002, u1 + t, 0, zt)]) + [(u0 - ti, u1 + td, zt - 0.002, zt + t)]: P.append(caja(n + "_tapeta", q[0], q[1], -0.014, 0.0, q[2], q[3], MC, bev=0.003))
     P.append(caja(n + "_hueco", u0 - 0.05, u1 + 0.05, 0.05, 0.055, -0.02, zt + 0.05, OS))
-    for q in ((u0 - 0.03, u0 + 0.0005, 0, zt), (u1 - 0.0005, u1 + 0.03, 0, zt), (u0 - 0.03, u1 + 0.03, zt - 0.0005, zt + 0.03)): P.append(caja(n + "_cerco", q[0], q[1], 0.0005, 0.052, q[2], q[3], MC))
+    for q in ([] if hoja == "der" else [(u0 - 0.03, u0 + 0.0005, 0, zt)]) + ([] if hoja == "izq" else [(u1 - 0.0005, u1 + 0.03, 0, zt)]) + [(u0 - 0.43 * ti, u1 + 0.43 * td, zt - 0.0005, zt + 0.03)]: P.append(caja(n + "_cerco", q[0], q[1], 0.0005, 0.052, q[2], q[3], MC))
     x0, x1, z0, z1 = u0 + 0.003, u1 - 0.003, 0.008, zt - 0.003; al = z1 - z0; g = 0.02; m_ = 0.11
     def moldura(q):
         for r in ((q[0], q[1], q[2], q[2] + g), (q[0], q[1], q[3] - g, q[3]), (q[0], q[0] + g, q[2] + g, q[3] - g), (q[1] - g, q[1], q[2] + g, q[3] - g)): P.append(caja(n + "_moldura", r[0], r[1], -0.004, 0.006, r[2], r[3], M, bev=0.004))
@@ -1077,7 +1078,10 @@ def puerta_pro(n, u0, u1, zt, color, estilo=None, man=None, cris=None, plaf=None
     else:
         P.append(caja(n + "_hoja", x0, x1, 0.004, 0.044, z0, z1, M, bev=0.0015))
         if estilo != "lisa": [moldura((x0 + 0.12, x1 - 0.12, z0 + al * a, z0 + al * b)) for a, b in ((0.10, 0.42), (0.50, 0.94))]      # dos plafones con moldura
-    man = man or {}; dr = man.get("lado", 1); zm = min(1.15, max(0.9, man.get("z", 1.02))); xm = x1 - 0.07 if dr else x0 + 0.07; s = -1 if dr else 1; P.append(cil(n + "_roseta", (xm, 0.004, zm), (xm, -0.006, zm), 0.026, CR, seg=32))
+    man = man or {}; dr = man.get("lado", 1)
+    if man.get("tipo") == "asa":                                              # (30 dic) el asa de pie de las puertas dobles
+        ca = man.get("color") or (150, 120, 70); xa = x1 - 0.055 if dr else x0 + 0.055; za, ha = min(1.25, max(0.8, man.get("z", 1.0))), man.get("alto", 0.18) / 2; AS = mat(n + "_asa", tuple(ca), metal=1.0, rough=0.32); P.append(_tubo(n + "_asa", [(xa, 0.004, za - ha), (xa, -0.020, za - ha * 0.96), (xa, -0.040, za - ha * 0.72), (xa, -0.044, za), (xa, -0.040, za + ha * 0.72), (xa, -0.020, za + ha * 0.96), (xa, 0.004, za + ha)], 0.0085, AS, cerrado=False, seg=16)); P += [caja(n + "_asa", xa - 0.013, xa + 0.013, -0.003, 0.005, z_ - 0.020, z_ + 0.020, AS, bev=0.002) for z_ in (za - ha, za + ha)]; return P
+    zm = min(1.15, max(0.9, man.get("z", 1.02))); xm = x1 - 0.07 if dr else x0 + 0.07; s = -1 if dr else 1; P.append(cil(n + "_roseta", (xm, 0.004, zm), (xm, -0.006, zm), 0.026, CR, seg=32))
     if man.get("tipo") == "pomo": q = torno(n + "_pomo", [(0, 0), (0.012, 0), (0.012, 0.022), (0.026, 0.034), (0.029, 0.048), (0.020, 0.060), (0, 0.063)], CR, seg=32); q.rotation_euler = (math.pi / 2, 0, 0); q.location = (xm, 0.0, zm); P.append(q)
     else: P += [cil(n + "_manilla", (xm, -0.004, zm), (xm, -0.05, zm), 0.009, CR), cil(n + "_manilla", (xm - s * 0.006, -0.048, zm), (xm + s * 0.12, -0.048, zm), 0.009, CR)]
     return P

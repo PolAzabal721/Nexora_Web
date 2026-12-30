@@ -212,6 +212,26 @@ def galeria(im, vista, px, q, hojas):
     return (round(float(np.mean(Z)), 3), round(float(q["z1"]), 3)) if abs(Z[0] - Z[1]) < 0.09 and 0.12 < q["z1"] - np.mean(Z) < 0.75 else None
 
 
+def en_su_pared(paredes, H):
+    """(30 dic) la cortina que cuelga por delante del hueco de la ventana parece un trozo de pared que sale 30 cm; al mirarlo como ventana, «es cortina» (41392198). → {pared: [recuadro]}, y si al otro lado del hueco hay otro trozo igual, también"""
+    import math
+    S = {}; L = lambda w: math.dist(w["a"], w["b"])
+    for w in paredes:
+        q = w.pop("_cortina", None)
+        if not q: continue
+        l = L(w); corta = l < 0.95; u0, u1 = (0.0, l) if corta and q["u1"] - q["u0"] > 0.5 * l else (q["u0"], q["u1"]); S[w["nombre"]] = [dict(u0=float(u0), u1=float(u1), z0=0.0, z1=float(min(H - 0.03, max(q["z1"], 1.9))), voto=0.6, lleno=1.0)]
+        if not corta: continue
+        e = (np.array(w["b"], float) - w["a"]) / l; n = np.array([e[1], -e[0]])
+        for v in paredes:
+            lv = L(v)
+            if v is w or not 0.25 < lv < 0.95 or v["nombre"] in S or v.get("ventanas") or v.get("puertas"): continue
+            ev = (np.array(v["b"], float) - v["a"]) / lv; d = (np.array(v["a"], float) + v["b"]) / 2 - (np.array(w["a"], float) + w["b"]) / 2
+            if ev @ e < 0.98 or abs(d @ n) > 0.15 or not 1.0 < abs(d @ e) < 4.5: continue
+            m = (np.array(w["a"], float) + w["b"]) / 2 + d / 2      # entre las dos, una ventana metida en su hueco
+            if any(p.get("ventanas") and 0.10 < -((np.array(p["a"], float) - m) @ n) < 0.8 and abs(((np.array(p["b"], float) - p["a"]) / max(1e-6, L(p))) @ e) > 0.98 for p in paredes): S[v["nombre"]] = [dict(u0=0.0, u1=float(lv), z0=0.0, z1=S[w["nombre"]][0]["z1"], voto=0.55, lleno=1.0, pareja=True)]
+    return S
+
+
 def tela_de_las_sueltas(t, objs, cams, mirar_=None):
     """(30 dic) las que solo encontró el detector de muebles (no se vieron en la pared enderezada) se quedaban con el color de su nube, sin mirar la tela: unas de flores salían lisas y pardas → cuántas llevan ya su tela"""
     import math

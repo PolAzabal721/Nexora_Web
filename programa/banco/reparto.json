@@ -2789,6 +2789,33 @@
         "48018361"
       ],
       "resultado": "de verdad 0,85-1,00; falsos 0,04 y 0,22"
+    },
+    "puerta_doble": {
+      "hecha_con": [
+        "41392198"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "41048264",
+        "41069076",
+        "41125972",
+        "41159381",
+        "41159465",
+        "42444474",
+        "42444751",
+        "42445884",
+        "42447258",
+        "42898212",
+        "42899220"
+      ],
+      "resultado": "0,98 en la suya; en 12 casas locales, ninguna falsa (tampoco hay ninguna de verdad)"
+    },
+    "cortina_en_su_pared": {
+      "hecha_con": [
+        "41392198"
+      ],
+      "comprobada_en": [],
+      "resultado": "estampada 0,89, con su pareja al otro lado del hueco. Por comprobar en la casa entera"
     }
   },
   "examen_quitadas": {

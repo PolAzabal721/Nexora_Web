@@ -34,6 +34,7 @@ def aclarar(w, ven, pue, pregunta, log, suelo=0.25):
         if d == "ventana": bien.append(q); continue
         log(f"{w['nombre']}: la ventana de {an:.2f} × {q['z1']:.2f} m que llega al suelo es {dict(paso='un paso abierto', puerta='una puerta', fuera=k)[d]} ({k} {n[k]:.2f}; cristalera {n['cristalera']:.2f}, ventana {vieja:.2f})")
         if d == "paso" and an > 0.45 and not any(pisa(q, z) > 0.5 * min(an, z["u1"] - z["u0"]) for z in w.get("vanos") or []): w.setdefault("vanos", []).append(dict(u0=q["u0"], u1=q["u1"], z1=q["z1"]))
+        elif d == "fuera" and k == "cortina" and n[k] > 0.85: w["_cortina"] = dict(q)      # (30 dic) lo que se ve ahí es la tela, y de frente: que no se pierda
         elif d == "puerta" and 0.5 < an < 1.9 and not any(pisa(q, z) > 0.4 * min(an, z["u1"] - z["u0"]) for z in pue): pue.append(dict(q, z0=0.0, _k="puerta"))
     return bien, pue
 
