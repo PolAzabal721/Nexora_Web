@@ -2222,6 +2222,7 @@ def ejecutar(t, esc, cams, crudo):
                 try:
                     import camas
                     camas.poner(t, o, cams, X[Ip_].astype(float), C[Ip_], cajas_en_frente)
+                    if CFG.get("almohadas_tapadas", True) and camas.tapadas(o["cama"]): t.log(f"cama: las almohadas van debajo de la colcha (bulto de {o['cama']['bulto']['alto']:.2f} m); lo de encima son {len(o['cama']['cojines_encima'])} cojín(es)")
                 except Exception as e_: t.log(f"almohadas: {e_}")
             if CFG.get("cama_clase", True):
                 try:
@@ -2348,6 +2349,12 @@ def ejecutar(t, esc, cams, crudo):
                         P, tv_ = frentes.por_tiradores(img, tiradores_dino(img, an, al), an, al)
                         if P: u0, u1 = 0.0, 1.0; t.log(f"{o.get('nombre')}: sin juntas a la vista, pero con {len(tv_)} tiradores: {', '.join(p_['tipo'] for p_ in P)}")
                     except Exception as e_: t.log(f"hojas por sus tiradores: {type(e_).__name__} {e_}")
+                if P and not ES_ and CFG.get("espejos_en_puertas", True) and tp in ("armario", "mueble_bajo"):      # (30 dic) puertas con el espejo solo arriba
+                    try:
+                        n_ = frentes.puertas_con_espejo([dict(p_, u0=u0 + p_["u0"] * (u1 - u0), u1=u0 + p_["u1"] * (u1 - u0)) for p_ in P], img, P, an, al)
+                        if n_: o["madera"] = o.get("madera") or False; t.log(f"{o.get('nombre')}: {n_} puertas con espejo, {P[0]['_dentro']}; hueco {next(p_['cristal'] for p_ in P if p_.get('espejo_dentro'))}")
+                        for p_ in P: p_.pop("_dentro", None)
+                    except Exception as e_: t.log(f"puertas con espejo: {type(e_).__name__} {e_}")
                 if o.get("_hojas_espejo") and P: P = frentes.con_espejos([dict(p_, u0=u0 + p_["u0"] * (u1 - u0), u1=u0 + p_["u1"] * (u1 - u0)) for p_ in P], o["_hojas_espejo"], an); u0, u1 = 0.0, 1.0
                 if o.get("bajo_encimera"): u0, u1 = 0.0, 1.0                  # su ancho ya está decidido por los vecinos
                 if tp == "estanteria": u0, u1 = 0.0, 1.0
@@ -3426,6 +3433,11 @@ def ejecutar(t, esc, cams, crudo):
             R_ = sitio.rayos(cams, 90); M_ = esc.get("medidas") or {}
             if len(R_[0]) > 5000: sin_dueno.poner(t, objs, R_, cams, [(w["a"], w["b"]) for w in esc["paredes"]], M_.get("planta"), M_.get("alto") or 2.5, sin_dueno.TARDE)
         except Exception as e_: t.log(f"sin dueño: {type(e_).__name__} {e_}")
+    if CFG.get("sillas_donde_se_vieron", True):                               # (30 dic, Pol: «no se acaban de poner bien ajustadas a la mesa»)
+        try:
+            import sillas_sitio
+            sillas_sitio.poner(t, objs, esc["medidas"]["caja"].get("muros"), esc.get("cosas"))
+        except Exception as e_: t.log(f"sillas donde se vieron: {type(e_).__name__} {e_}")
     if CFG.get("sillas_con_aire", True):
         try:
             import sillas

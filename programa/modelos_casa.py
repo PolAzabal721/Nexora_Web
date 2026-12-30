@@ -175,6 +175,9 @@ def _arrugar(ob, nx, ny, R, m, uv, cuanto, semilla, k=3):
     bpy.data.objects.remove(ob); return malla(n, [tuple(q) for q in P.reshape(-1, 3).tolist()], C, [m], uvs=uvs, suave=True)
 
 
+def _rampa_colcha(t): t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)      # (30 dic) la colcha empieza a caer por encima del bulto de las almohadas: empezando a ras del colchón, nacía dentro de él y salía a picos
+
+
 def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, semilla=0, fijo=(), arrugada=0.0):
     """tela que cae sobre la cama. choque = piezas con las que tropieza; uv(x, y) → coordenadas de la foto (o None). (26 dic) arrugada, de 0 (recién planchada) a 1 (cama sin hacer)"""
     p_ = 0.035; nx, ny = max(8, int((x1 - x0) / p_)), max(8, int((y1 - y0) / p_)); rnd = random.Random(semilla); vs = []; fs = []
@@ -182,7 +185,8 @@ def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, s
     for j in range(ny + 1):
         for i in range(nx + 1):
             x, y = x0 + (x1 - x0) * i / nx, y0 + (y1 - y0) * j / ny
-            vs.append((x, y, z + 0.03 + 0.012 * math.sin(7 * x + 3 * y + fx[0]) + 0.010 * math.sin(4 * y - 6 * x + fy[1]) + 0.006 * math.sin(13 * y + fx[2])))
+            sube = max([(t_[5] - z + 0.02) * _rampa_colcha(1.0 - math.hypot(max(t_[0] - x, 0.0, x - t_[1]), max(t_[2] - y, 0.0, y - t_[3])) / 0.22) for t_ in choque if t_[5] > z + 0.04 and t_[1] - t_[0] > 0.3 and t_[3] - t_[2] > 0.2] or [0.0])
+            vs.append((x, y, z + sube + 0.03 + 0.012 * math.sin(7 * x + 3 * y + fx[0]) + 0.010 * math.sin(4 * y - 6 * x + fy[1]) + 0.006 * math.sin(13 * y + fx[2])))
     for j in range(ny):
         for i in range(nx): a = j * (nx + 1) + i; fs.append((a, a + 1, a + nx + 2, a + nx + 1))
     uvs = None
@@ -256,13 +260,16 @@ def cama_pro(o, ex, ey, z0, z1):
         bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.035; bv.segments = 4; bv.limit_method = "ANGLE"; P.append(ob)
     choque = [(-W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc)]
     if d.get("bulto") and not reales:                                         # (25 dic) las almohadas, debajo de la colcha: la tela cae por encima
-        q = d["bulto"]; y1_ = yc - 0.03; y0_ = max(yf + 0.6, y1_ - q["hasta"] + 0.06); T_ = [(-W + 0.05, -0.02), (0.02, W - 0.05)] if 2 * W > 1.25 else [(-W + 0.05, W - 0.05)]; choque += [(a_, b_, y0_, y1_, zc - 0.05, zc + q["alto"] - 0.02, 0.075) for a_, b_ in T_]
+        q = d["bulto"]; y1_ = yc - 0.03; y0_ = max(yf + 0.6, y1_ - q["hasta"] + 0.06); T_ = [(-W + 0.05, 0.015), (-0.015, W - 0.05)] if 2 * W > 1.25 else [(-W + 0.05, W - 0.05)]; choque += [(a_, b_, y0_, y1_, zc - 0.05, zc + q["alto"] - 0.03, 0.10) for a_, b_ in T_]
     # la colcha cubre desde los pies hasta las almohadas y cuelga por los lados
     lado = min(0.30, zc - 0.06); r_ = d.get("uv", [0, 1, 0, 1]); uv = (lambda x, y: (((x + W) / (2 * W) - r_[0]) / (r_[1] - r_[0]), ((y + L) / (2 * L) - r_[2]) / (r_[3] - r_[2]))); cm = d.get("colcha_m")
     if cm: uv = lambda x, y: ((x + W - cm[0]) / cm[2], (y + L - cm[1]) / cm[3])                                          # el trozo limpio, en su sitio y a su tamaño; lo demás, en espejo
     ytop = yc - 0.46 if reales is None else yc - 0.02 if not reales else yc - min(0.62, max(0.42, max((q["u"] + 1) * L for q in reales) + 0.16))   # sin almohadas, la colcha llega arriba
     larga = lambda k: (d.get(k) or {}).get("hasta", 0) > 0.75; q0, q1 = (-W + 0.10 if larga("costado_p") else -W - lado), (W - 0.10 if larga("costado_n") else W + lado)   # con lateral, la colcha se mete por dentro
     P.append(colcha(nm + "_colcha", q0, q1, yf + 0.012 if ARM and d.get("con_piecero") or d.get("piecero_visto") else yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"], fijo=tuple(e for e, k in ((q0, "costado_p"), (q1, "costado_n")) if larga(k)) if larga("costado_p") != larga("costado_n") else (), arrugada=float(d.get("arrugada") or 0.0)))
+    for j, q in enumerate(d.get("cojines_encima") or []):                     # (30 dic) un cojín tumbado encima de la colcha, sobre el bulto o donde ya baja
+        an = min(0.55, max(0.32, q["w"])); y = float(np.clip(-q["u"] * L, -L + 0.4, yc - 0.2)); h_ = d["bulto"]["alto"] * min(1.0, max(0.0, (y - (yc - d["bulto"]["hasta"]) + 0.10) / 0.20)) if d.get("bulto") else 0.0
+        a = almohada(f"{nm}_cojin{j}", an, an * 0.72, 0.11, mat(f"{nm}_cojin_{j}", q["color"], rough=0.92, sheen=0.35, pbr="lino", pbr_tile=0.22, pbr_normal=0.3), semilla=o["id"] * 7 + 90 + j); a.location = (max(-W + an / 2, min(W - an / 2, q["v"])), y, zc + 0.075 + h_); a.rotation_euler = (math.radians(4), math.radians(-3), math.radians(12 - 24 * (j % 2))); P.append(a)
     if reales is not None:                                                    # las que hay, donde están; las de delante, de pie y apoyadas en las de atrás
         for j, q in enumerate(reales):
             an = min(0.75, max(0.38, q["w"])); im_ = q.get("img") if q.get("img") and os.path.exists(os.path.join(TEX, q["img"])) else None; M_ = mat(f"{nm}_almohada_{j}", q["color"], img=im_, uv=bool(im_), rough=0.92, sheen=0.35, pbr="lino", pbr_tile=0.22, pbr_normal=0.3, **(dict(ext="MIRROR") if im_ else {})); de = max(0.0, (q["u"] + 1) * L - 0.36); pie = an < 0.56 and (de > 0 or sum(abs(z["v"] - q["v"]) < 0.3 and z["u"] < q["u"] - 0.05 for z in reales))
@@ -406,11 +413,11 @@ def frentes_pro(o, ex, ey, z0, z1):
         if p["tipo"] == "cristal": FM = mat(nm + "_cristal", (40, 44, 46), rough=0.05, coat=1.0)
         if p["tipo"] == "espejo": FM = mat("espejo", (235, 238, 238), metal=1.0, rough=0.02)
         fc = -F - (0.0018 if mv else 0.006 if o.get("con_marco") else 0.0)
-        if p.get("cristal") and foto and p["tipo"] in ("puerta", "cajon"):    # (24 dic) vitrina: marco y, detrás del cristal, lo que se ve en la foto
+        if p.get("cristal") and (foto or p.get("espejo_dentro")) and p["tipo"] in ("puerta", "cajon"):    # (24 dic) vitrina: marco y, detrás del cristal, lo que se ve en la foto
             l_, r_, b_, t_ = p["cristal"]; X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j; xa, xb, za_, zb_ = X0 + l_ * (X1 - X0), X1 - r_ * (X1 - X0), Z0 + b_ * (Z1 - Z0), Z1 - t_ * (Z1 - Z0); mo = 0.009
             for h_, q in enumerate(((X0, X1, Z0, za_), (X0, X1, zb_, Z1), (X0, xa, za_, zb_), (xb, X1, za_, zb_))): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FH if h_ < 2 else FM, bev=0.002))
             for q in ((xa, xb, za_, za_ + mo), (xa, xb, zb_ - mo, zb_), (xa, xa + mo, za_ + mo, zb_ - mo), (xb - mo, xb, za_ + mo, zb_ - mo)): P.append(caja(f"{nm}_moldura{k}", q[0], q[1], fc + 0.003, fc + 0.011, q[2], q[3], FM, bev=0.003))
-            uu = lambda x: (p["u0"] + (p["u1"] - p["u0"]) * (x - x0) / (x1 - x0)); vv = lambda z: (z - z0) / H_; yv = min(fc + 0.010, sy_ - 0.0022); P.append(malla(f"{nm}_vitrina{k}", [(xa, yv, za_), (xb, yv, za_), (xb, yv, zb_), (xa, yv, zb_)], [(0, 1, 2, 3)], [mat(f"{nm}_tras_cristal", c, img=foto, uv=True, rough=0.06, coat=1.0)], uvs=[(uu(xa), vv(za_)), (uu(xb), vv(za_)), (uu(xb), vv(zb_)), (uu(xa), vv(zb_))]))
+            uu = lambda x: (p["u0"] + (p["u1"] - p["u0"]) * (x - x0) / (x1 - x0)); vv = lambda z: (z - z0) / H_; yv = min(fc + 0.010, sy_ - 0.0022); P.append(malla(f"{nm}_vitrina{k}", [(xa, yv, za_), (xb, yv, za_), (xb, yv, zb_), (xa, yv, zb_)], [(0, 1, 2, 3)], [mat("espejo", (235, 238, 238), metal=1.0, rough=0.02) if p.get("espejo_dentro") else mat(f"{nm}_tras_cristal", c, img=foto, uv=True, rough=0.06, coat=1.0)], uvs=[(uu(xa), vv(za_)), (uu(xb), vv(za_)), (uu(xb), vv(zb_)), (uu(xa), vv(zb_))]))
         elif p.get("cuarteron") and min(x1 - x0, a1 - a0) > 0.16:               # bastidor de cuatro listones, moldura y tablero hundido
             mg = min(0.09, max(0.035, p["cuarteron"] * min(x1 - x0, a1 - a0))); X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j
             for h_, q in enumerate(((X0 + mg, X1 - mg, Z0, Z0 + mg), (X0 + mg, X1 - mg, Z1 - mg, Z1), (X0, X0 + mg, Z0, Z1), (X1 - mg, X1, Z0, Z1))): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FH if h_ < 2 else FM, bev=0.002))

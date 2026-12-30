@@ -36,6 +36,14 @@ def completar(t, objs, X, dentro=None, dist=None):
 def _en(p, b, m=0.0): c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = np.asarray(p, float) - [b["cx"], b["cy"]]; return abs(d @ [c, s]) < b["sx"] / 2 + m and abs(d @ [-s, c]) < b["sy"] / 2 + m
 
 
+def tapadas(c):
+    """(30 dic, Pol: «la cama está con un montículo, con almohadas dentro, y no lo simula») La colcha sube por encima de las almohadas, pero un cojín puesto encima, a un tercio de la cama, pasaba por ser la almohada y la cama salía abierta, con la sábana al aire.
+    Con bulto en la cabecera y ninguna almohada junto a ella, van debajo; lo que se vio es un cojín y se queda encima → si lo ha cambiado"""
+    L = c.get("almohadas") or []
+    if not c.get("bulto") or not L or min(q["u"] for q in L) < -0.42: return False
+    c["cojines_encima"] = [q for q in L if q["w"] < 0.62]; c["almohadas"] = []; return True
+
+
 def ejes(o):
     """centro en planta, eje de los pies (de la cabecera a los pies), eje a lo ancho, medio largo y medio ancho"""
     b = o["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); n = {"x0": (-1, 0), "x1": (1, 0), "y0": (0, -1), "y1": (0, 1)}[o["frente"]]; p = np.array([c * n[0] - s * n[1], s * n[0] + c * n[1]]); L, A = (b["sx"] / 2, b["sy"] / 2) if n[0] else (b["sy"] / 2, b["sx"] / 2)

@@ -2972,6 +2972,61 @@
       ],
       "comprobada_en": [],
       "resultado": "el constructor cambiaba el granate por gris de relleno, por ser igual de oscuro que la caoba"
+    },
+    "sillas_donde_se_vieron": {
+      "hecha_con": [
+        "41392198"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "41159381",
+        "42898651",
+        "45662884",
+        "47204522",
+        "47332522",
+        "47670295",
+        "48017950",
+        "48018188",
+        "48458452"
+      ],
+      "resultado": "contra las medidas de Apple, 73 sillas: error mediano 22 cm -> 7; a más de 20 cm, 55 % -> 4 %"
+    },
+    "frente_entero": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "44796311",
+        "47430271",
+        "47332243",
+        "44358295"
+      ],
+      "resultado": "los partidos que Apple midió eran de una pieza; 44358295 se sigue partiendo"
+    },
+    "puertas_con_espejo": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "44358112",
+        "47332187",
+        "47670150"
+      ],
+      "resultado": "0,84 el suyo; puerta blanca con un reflejo 0,57; vitrinas, sin tocar"
+    },
+    "almohadas_tapadas": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "47332187",
+        "47115379",
+        "41125972",
+        "45662908",
+        "47334148",
+        "47333838"
+      ],
+      "resultado": "solo cambia la suya"
     }
   },
   "examen_quitadas": {

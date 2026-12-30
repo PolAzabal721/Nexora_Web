@@ -262,6 +262,64 @@ def vitrina(q, umbral=26):
     return tuple(round(float(x), 3) for x in out)
 
 
+def hueco_del_marco(q):
+    """(30 dic) una puerta con el espejo (o el cristal) solo en la parte de arriba: vitrina() busca un marco igual por los cuatro lados y lo daba centrado. Se busca la franja de filas donde el centro ya no es del color del marco, y en ella, los lados → (izquierda, derecha, abajo, arriba) o None"""
+    h, w = q.shape[:2]
+    if min(h, w) < 50: return None
+    a = ndimage.gaussian_filter(q.astype(np.float32), (1.2, 1.2, 0)); m = max(3, int(0.09 * w)); r = max(1, int(0.02 * w)); B = np.concatenate([a[int(.05 * h):int(.95 * h), r:m].reshape(-1, 3), a[int(.05 * h):int(.95 * h), w - m:w - r].reshape(-1, 3)]); c0 = np.median(B, 0)
+    if np.median(np.abs(B - c0).max(1)) > 36: return None
+    D = np.abs(a - c0).max(2) > 34; F = ndimage.binary_closing(np.pad(D[:, int(.25 * w):int(.75 * w)].mean(1) > 0.55, h), iterations=max(1, int(0.05 * h)))[h:-h]; L, n = ndimage.label(F)
+    if not n: return None
+    k = 1 + int(np.argmax([(L == i + 1).sum() for i in range(n)])); y = np.where(L == k)[0]; y0, y1 = int(y[0]), int(y[-1]) + 1
+    if not 0.25 * h < y1 - y0 < 0.95 * h: return None
+    C = D[y0 + int(.05 * (y1 - y0)):y1 - int(.05 * (y1 - y0))].mean(0) > 0.55; C = ndimage.binary_closing(np.pad(C, w), iterations=max(1, int(0.04 * w)))[w:-w]; x = w // 2
+    if not C[x - 2:x + 3].any(): return None
+    i, j = x, x
+    while i > 0 and C[max(0, i - 3):i].any(): i -= 1
+    while j < w - 1 and C[j + 1:j + 4].any(): j += 1
+    if j - i < 0.35 * w: return None
+    return tuple(round(float(v), 3) for v in (i / w, 1 - (j + 1) / w, 1 - y1 / h, y0 / h))
+
+
+QUE_HAY_DENTRO = {"espejo": ["a mirror reflecting a room", "a mirror reflecting a bedroom with a bed", "a reflection of a room in a mirror"], "vitrina": ["objects displayed on shelves behind glass", "books and dishes inside a glass cabinet", "clothes behind a glass door"], "nada": ["frosted glass", "a plain painted panel", "a window with a view outside"]}
+
+
+def espejos_en_las_puertas(P, im, notas=None):
+    """(30 dic, Pol: «el armario con cristal, con los reflejos») el cristal de las puertas, ¿es un espejo? P: paneles de 0 a 1 sobre la foto im; se miran juntas, que son iguales → cuántas"""
+    h, w = im.shape[:2]; L = []
+    for p in P:
+        if not p.get("cristal") or p["tipo"] != "puerta": continue
+        l_, r_, b_, t_ = p["cristal"]; u0, u1, v0, v1 = p["u0"], p["u1"], p["v0"], p["v1"]; du, dv = u1 - u0, v1 - v0; q = im[int((1 - v1 + t_ * dv) * h):int((1 - v0 - b_ * dv) * h), int((u0 + l_ * du) * w):int((u1 - r_ * du) * w)]
+        if min(q.shape[:2]) > 30: L.append((p, q))
+    if not L: return 0
+    if notas is None:
+        import plantas, verificador
+        notas = lambda F: plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(z)) for z in F], QUE_HAY_DENTRO)
+    n = notas([q for _, q in L])
+    for p, _ in L: p["_dentro"] = {k: round(float(v), 2) for k, v in n.items()}
+    if n["espejo"] < 0.70: return 0                                           # (una puerta blanca de brillo con un reflejo da 0,57; las de espejo, 0,84)
+    for p, _ in L: p["espejo_dentro"] = True
+    return len(L)
+
+
+def puertas_con_espejo(Q, im, P, an, al, notas=None):
+    """Q: las hojas sobre la foto entera im; P: las mismas en el mueble (es donde se apunta). Vuelve a medir el hueco de las que tienen cristal o van revueltas, y mira si es espejo → cuántas"""
+    h, w = im.shape[:2]; H = {}
+    for i, q in enumerate(Q):
+        if q["tipo"] != "puerta" or (q["u1"] - q["u0"]) * an < 0.2 or (q["v1"] - q["v0"]) * al < 0.7 or not (q.get("cristal") or q.get("revuelto", 0) > 14): continue
+        c = hueco_del_marco(im[int((1 - q["v1"]) * h):int((1 - q["v0"]) * h), int(q["u0"] * w):int(q["u1"] * w)])
+        if c and (1 - c[2] - c[3]) * (q["v1"] - q["v0"]) * al > 0.35: H[i] = c
+    if not H: return 0
+    m = np.median(list(H.values()), 0); L = [i for i, q in enumerate(Q) if q["tipo"] == "puerta" and (i in H or q.get("cristal"))]; R = [dict(Q[i], cristal=H.get(i) or tuple(float(v) for v in m)) for i in L]; n = espejos_en_las_puertas(R, im, notas)
+    if not n: return 0
+    z0, z1 = (float(np.median([(r["v0"] + r["cristal"][2] * (r["v1"] - r["v0"])) for r in R])), float(np.median([(r["v1"] - r["cristal"][3] * (r["v1"] - r["v0"])) for r in R])))
+    for i, r in zip(L, R):                                                    # los espejos de un mismo armario van a la misma altura y con el mismo marco
+        d = r["v1"] - r["v0"]; l_ = (m[0] + m[1]) / 2; P[i]["cristal"] = tuple(round(float(np.clip(v, 0.01, 0.7)), 3) for v in (l_, l_, (z0 - r["v0"]) / d, (r["v1"] - z1) / d)); P[i]["espejo_dentro"] = True; P[i]["_dentro"] = r["_dentro"]; P[i].pop("cuarteron", None)
+        q = im[int((1 - r["v0"] - 0.6 * r["cristal"][2] * d) * h):int((1 - r["v0"] - 0.1 * r["cristal"][2] * d) * h), int(r["u0"] * w):int(r["u1"] * w)] if r["cristal"][2] > 0.12 else None
+        if q is not None and q.size: P[i]["color"] = [int(v) for v in np.median(q.reshape(-1, 3), 0)]
+    return n
+
+
 CON_CRISTAL = {"vitrina": ["a glass cabinet door with objects displayed behind it", "a display cabinet with glass doors", "a glazed bookcase door"], "maciza": ["a solid wooden cabinet door", "a plain cabinet door", "a panelled cabinet door", "a drawer front"], "hueco": ["an open shelf with objects"], "espejo": ["a mirrored wardrobe door"]}
 
 

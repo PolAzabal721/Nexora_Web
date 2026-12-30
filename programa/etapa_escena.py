@@ -145,6 +145,19 @@ def un_solo_mueble(t, o, corte, L, med):
         t.log(f"corte sin comprobar: {e_}"); return False
 
 
+def frente_entero(X, b, corte, L, h1, h2):
+    """(30 dic, Pol: «el armario con cristal, con los reflejos, no lo coge bien») En un espejo casi no hay puntos, y un armario de 1,80 con tres puertas de espejo se partía en uno estrecho y alto y otro bajo. Si en la mitad «baja», por encima de donde se corta,
+    el frente sigue teniendo puntos como por debajo, es un solo mueble. De los partidos hasta hoy que Apple midió, todos eran de una pieza"""
+    c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); e = np.array([c, s_]) if b["sx"] >= b["sy"] else np.array([-s_, c]); n = np.array([-e[1], e[0]]); d = X[:, :2] - [b["cx"], b["cy"]]; u, w, F = d @ e + L / 2, d @ n, min(b["sx"], b["sy"]) / 2
+    lo, hi = min(h1, h2), max(h1, h2); a0, a1 = (0.0, corte) if h1 < h2 else (corte, L); R = []
+    def lleno(sg, z0, z1):
+        eu, ez = np.arange(a0, a1 + 0.01, 0.1), np.arange(z0, z1 + 0.01, 0.1)
+        if len(eu) < 2 or len(ez) < 2: return 0.0
+        m = (np.abs(w * sg - F) < 0.10) & (u > a0) & (u < a1) & (X[:, 2] > z0) & (X[:, 2] < z1); return float((np.histogram2d(X[m, 2], u[m], bins=[ez, eu])[0] >= 6).mean())
+    for sg in (1, -1): R.append((lleno(sg, 0.15, max(0.36, lo - 0.04)), lleno(sg, lo + 0.12, hi)))
+    ab, ar = max(R); return ab > 0.35 and ar >= 0.30 and ar >= 0.5 * ab      # el lado que se ve por debajo es el frente (el de atrás, contra la pared, lo tapa él mismo)
+
+
 def partir_escalonados(t, objs, med=None):
     """(11 dic, Pol: «los muebles se ven apilados, con cosas encima raras») un mueble de pared con dos alturas (el de Pol: una
     parte baja de 0,85 m con marcos encima y otra alta de 1,2 m) salía como UNA caja de 1,2 m, y su cara delantera llevaba los
@@ -181,6 +194,7 @@ def partir_escalonados(t, objs, med=None):
                 mejor = (k, dif, float(np.median(a_)), float(np.median(b_)), coste)
         if mejor is None: nuevos.append(o); continue
         k, dif, h1, h2, _ = mejor; corte = -L / 2 + k * 0.1
+        if CFG.get("frente_entero", True) and frente_entero(X, b, corte + L / 2, L, h1, h2): nuevos.append(o); t.log(f"{o.get('nombre')}: no se parte ({h1:.2f} y {h2:.2f} m): el frente sigue hasta arriba"); continue
         if med and CFG.get("partir_con_foto", True) and un_solo_mueble(t, o, corte + L / 2, L, med):   # lo alto es algo apoyado encima (un equipo de música, cajas…)
             o = json.loads(json.dumps(o)); o["caja"]["z1"] = float(min(b["z1"], min(h1, h2) + 0.02)); nuevos.append(o); t.log(f"{o.get('nombre')}: no se parte, un mismo frente cruza el corte; alto {o['caja']['z1']:.2f} m"); continue
         for (ua, ub, hz, idn) in ((-L / 2, corte, h1, o["id"]), (corte, L / 2, h2, nid)):
