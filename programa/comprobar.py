@@ -247,13 +247,41 @@ def repetidas(objs, cerca=1.5):
     return [b for b in L if any(a is not b and math.hypot(a["caja"]["cx"] - b["caja"]["cx"], a["caja"]["cy"] - b["caja"]["cy"]) < cerca and b["detecciones"] <= 0.5 * a["detecciones"] and (b.get("comprobado") or 0) < (a.get("comprobado") or 0) - 0.1 for a in L)]
 
 
-def molduras(t, esc, cams):
-    M = []
+DE_CERCA = {"si": ["a horizontal wooden picture rail molding fixed on a wall", "a white dado rail running across a painted wall", "decorative plaster cornice molding"], "liso": ["a plain painted wall", "a blurry plain wall"], "pintura": ["the edge between two different paint colors on a wall", "a wall with paint test patches", "wallpaper ending in a straight line"],
+            "otro": ["furniture against a wall", "a window sill", "a curtain", "window shutters with horizontal slats", "a kitchen worktop edge", "ceiling beams", "a baseboard at the floor"]}
+
+
+def moldura_de_cerca(cams, esc, z):
+    """(30 dic) la moldura, enderezada y en una tira de 40 cm: la media de lo que dicen todos los trozos de pared → (nota, cuántos)"""
+    import geometria as g, plantas, verificador
+    R = []
+    for w in esc["paredes"]:
+        a = np.array(w["a"], float); e = np.array(w["b"], float) - a; L = float(np.hypot(*e))
+        if L < 0.7: continue
+        e = e / L; k = max(1, int(L / 1.1))
+        for i in range(k):
+            im, _ = g.textura_nitida(cams, np.array([*(a + e * L * i / k), z - 0.2]), np.array([*e, 0.0]), np.array([0, 0, 1.0]), L / k, 0.4, normal=np.array([e[1], -e[0], 0.0]), px_m=250, max_cams=3)
+            if g.ULTIMA_MASCARA.mean() >= 0.75: R.append(plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im))], DE_CERCA)["si"])
+    return (float(np.mean(R)), len(R)) if len(R) >= 4 else (None, len(R))
+
+
+def moldura_vale(tipo, antes, cerca):
+    """en doce: las siete de verdad, 0,17 o más de cerca (una de escayola oscura, 0,08, pero 0,86 antes); las cinco inventadas (dos pinturas, muestras de color, el rodapié), 0,13 o menos"""
+    return cerca is None or cerca >= 0.15 or tipo == "alta" and (antes or 0) >= 0.80
+
+
+def molduras(t, esc, cams, cerca=None):
+    M = []; antes_ = len(esc.get("molduras") or []); L = [m for m in esc.get("molduras") or [] if m["tipo"] != "techo"]
+    if CFG.get("moldura_de_cerca", True) and len(L) >= 4:                     # (30 dic) cinco alturas en una pared eran las lamas de unas contraventanas
+        t.log(f"{len(L)} molduras a la vez, a {' '.join(str(round(m['z'], 2)) for m in L)} m: son lamas, no molduras: fuera"); esc["molduras"] = [m for m in esc["molduras"] if not any(m is q for q in L)]
     for m in esc.get("molduras") or []:
         p, n, otra = moldura(cams, esc, m)
+        if CFG.get("moldura_de_cerca", True) and m["tipo"] != "techo" and not no_esta(p, n, MINIMO.get("moldura_" + m["tipo"], 0)):
+            c_, k_ = (cerca or moldura_de_cerca)(cams, esc, m["z"])
+            if not moldura_vale(m["tipo"], p, c_): t.log(f"comprobada la moldura {m['tipo']} a {m['z']:.2f} m: de lejos {p or 0:.2f}, pero de cerca no lo es ({c_:.2f} en {k_} trozos): fuera"); continue
         if no_esta(p, n, MINIMO.get("moldura_" + m["tipo"], 0)): t.log(f"comprobada la moldura {m['tipo']} a {m['z']:.2f} m: no está ({p:.2f} en {n} trozos; parece «{otra}»): fuera"); continue
         M.append(m); t.log(f"comprobada la moldura {m['tipo']} a {m['z']:.2f} m: " + ("no se ve" if p is None else f"{p:.2f} en {n} trozos"))
-    f = len(esc.get("molduras") or []) - len(M)
+    f = antes_ - len(M)
     if "molduras" in esc: esc["molduras"] = M
     return f
 

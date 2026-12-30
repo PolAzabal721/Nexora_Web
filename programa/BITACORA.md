@@ -617,6 +617,15 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Bien: colocación de la mesa, las sillas y el aparador, cortina de flores, pared a rayas, puerta con cristales, botellero.
 - Falla: el mantel blanco (dibuja una mesa lacada), la silla de oficina de malla negra (sale gris y acolchada), la vitrina (puerta de cristal solo abajo), el respaldo tapizado de las sillas de comedor, el altavoz con sus cables, el espejo dorado y los relieves del aparador.
 
+### 30 dic, 18 h UTC — la cocina crema, el fregadero del rincón y las molduras inventadas (entrarán en la ronda 16)
+- **Ronda 15, dos nuevas más:** 44358222 acierto 93,5 y parecido 53,1; 47333040, 93,1 y 51,7. Las seis nuevas: 87,9 y 47,9.
+- **Fregadero del rincón** (`cocina.un_hueco`): contaba para las dos encimeras, cada una abría su hueco y el seno caía en la que no era. Ahora se queda donde lo vio la cámara y la otra encimera acaba antes. `cocina.fregaderos`: el seno cabe en su mueble, es de acero, crema, blanco o negro según las fotos (≥ 0,60) y la repisa de la ventana no lo pisa.
+- **Encimera de laminado con veta de madera** (`tapa_de_madera`): salía gris. De 19 cocinas, solo esta cumple.
+- **Cocina crema** (`de_color_crema`): el ajuste de colores la tomaba por gris con luz de bombilla. Pide 0,59; esta da 0,62 y la siguiente, de madera clara, 0,56: margen corto.
+- **La encimera contada como armario** (`es_la_encimera`): una tabla suelta de 5 cm.
+- **Molduras** (`comprobar.molduras`): cuatro alturas o más son lamas de contraventana (44358222). Las demás se miran también de cerca, enderezadas. En doce mías: las siete de verdad se quedan y las cinco inventadas se van. Margen corto (0,17 frente a 0,13). No visto dibujado en 44358222, que no está aquí.
+- Pendiente: 44358222: butaca a rayas en dos trozos, sofá gris en marrón, mesa de tablas de colores en blanco, mueble de la tele sin sus huecos, pared blanca pintada de naranja. 47333040: silla alta de madera blanca con cojín de cuadros (sale tapizada), nevera sin imanes, altura de los muebles altos, suelo de baldosa que sale de tarima, botes que flotan un dedo.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

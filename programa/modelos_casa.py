@@ -800,13 +800,14 @@ def lavabo_pro(o, ex, ey, z0, z1):
     """encastrado en su mueble (o["sobre"] = True: solo el seno y el grifo) o con pedestal"""
     nm = f"obj{o['id']}"; fr = o.get("frente", "y0"); W, F = medidas_frente(fr, ex, ey); CR = mat("cromo", (220, 220, 222), metal=1.0, rough=0.15); W = max(0.2, min(W, 0.45)); F = max(0.18, min(F, 0.26))
     LO = mat("acero_fregadero", (200, 200, 200), metal=1.0, rough=0.28) if o.get("estilo") == "fregadero" else loza()
+    if o.get("seno"): LO = mat("seno_" + o["seno"], {"crema": (214, 203, 178), "blanca": (238, 237, 233), "negra": (46, 46, 48)}[o["seno"]], rough=0.12 if o["seno"] == "blanca" else 0.42, coat=0.5 if o["seno"] == "blanca" else 0.1)      # (30 dic) de piedra o de loza, no siempre de acero
     if o.get("encastrado"):                                                 # metido en el hueco de la encimera
         W, F = medidas_frente(fr, ex, ey)
         if o.get("senos") == 2:                                             # (26 dic) de dos senos, con su plancha alrededor
             w2 = W / 2 - 0.012; xm = W / 2 + 0.001; bo = w2 - 0.012; P = [caja(nm + "_plancha", *q, z1 - 0.001, z1 + 0.0045, LO, bev=0.0012) for q in ((-W - 0.014, W + 0.014, F - 0.020, F + 0.014), (-W - 0.014, W + 0.014, -F - 0.014, -F + 0.020), (-W - 0.014, -xm - bo, -F + 0.019, F - 0.019), (-xm + bo, xm - bo, -F + 0.019, F - 0.019), (xm + bo, W + 0.014, -F + 0.019, F - 0.019))]
             for s_ in (-1, 1): c_ = cuenco(f"{nm}_seno{s_}", w2, F - 0.010, z1 - 0.17, z1 + 0.003, LO, borde=0.016, e=7, fondo=0.012); c_.location.x = s_ * (W / 2 + 0.001); P += [c_, cil(nm + "_desague", (s_ * (W / 2 + 0.001), 0, z1 - 0.161), (s_ * (W / 2 + 0.001), 0, z1 - 0.1565), 0.045, CR, seg=32)]
             return enmarcar(P + grifo(nm, F + 0.045, z1, CR, largo=0.20, alto=0.24), fr)
-        P = [cuenco(nm + "_seno", W + 0.012, F + 0.012, z1 - 0.18, z1 + 0.004, LO, borde=0.026, e=7, fondo=0.012)]
+        P = [cuenco(nm + "_seno", W + 0.012, F + 0.012, z1 - 0.18, z1 + 0.004, LO, borde=0.026, e=7, fondo=0.012), cil(nm + "_desague", (0, 0, z1 - 0.170), (0, 0, z1 - 0.1645), 0.045, CR, seg=32)]
         if o.get("escurridor"):                                             # (24 dic) la bandeja acanalada de al lado, del mismo acero
             l_, an = o["escurridor"]; x0, x1 = (W + 0.010, W + 0.010 + an) if l_ > 0 else (-W - 0.010 - an, -W - 0.010); P.append(caja(nm + "_escurridor", x0, x1, -F - 0.012, F + 0.012, z1 - 0.002, z1 + 0.0035, LO, bev=0.0015))
             for k in range(7): y = -F * 0.78 + 1.56 * F * k / 6; P.append(caja(nm + "_canal", x0 + 0.03, x1 - 0.03, y - 0.006, y + 0.006, z1 + 0.003, z1 + 0.0062, LO, bev=0.002))

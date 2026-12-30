@@ -2090,6 +2090,11 @@ def ejecutar(t, esc, cams, crudo):
                 import vigas
                 vigas.poner(t, esc, cams, X.astype(float), N.astype(float))
             except Exception as e_: t.log(f"vigas: {type(e_).__name__} {e_}")
+    if CFG.get("cocina_crema", True) and esc.get("encimeras"):
+        try:
+            import cocina as co_
+            co_.de_color_crema(t, esc["objetos"], cams, X.astype(float)); co_.fregaderos(t, esc, cams, X.astype(float))
+        except Exception as e_: t.log(f"cocina crema: {type(e_).__name__} {e_}")
     if CFG.get("espejados", True):                                            # (30 dic) la cajonera de frentes de espejo
         try:
             import espejados
