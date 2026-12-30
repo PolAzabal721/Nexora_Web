@@ -2875,7 +2875,7 @@
         "47333838"
       ],
       "comprobada_en": [],
-      "resultado": "cuna 1,00 en sus cinco fotos; la cama grande, 0,00. Vista en la casa con el dibujo de aquí"
+      "resultado": "cuna 1,00 en sus cinco fotos; la cama grande, 0,00. Vista en la casa con el dibujo de aquí. Con la sábana azul, en la escena entera"
     },
     "espejo_liso": {
       "hecha_con": [
@@ -2894,6 +2894,36 @@
       ],
       "comprobada_en": [],
       "resultado": "jabón y vaso a la repisa del lavabo"
+    },
+    "damero": {
+      "hecha_con": [
+        "47333838"
+      ],
+      "comprobada_en": [
+        "47670150",
+        "48018838",
+        "48018361",
+        "44358693",
+        "42444474",
+        "47334148"
+      ],
+      "resultado": "0,66 el suyo (espiga 0,08); las espigas de verdad, 0,45 como mucho con otro tanto de espiga. Cuadros de 11,2 cm a 46° con fuerza 0,85"
+    },
+    "madera_a_oscuras": {
+      "hecha_con": [
+        "47333838"
+      ],
+      "comprobada_en": [
+        "41159465",
+        "43896539",
+        "44358112",
+        "44358693",
+        "44796579",
+        "44796744",
+        "47204522",
+        "47670150"
+      ],
+      "resultado": "1,77 veces más claro en el suyo; de 0,85 a 1,38 en los demás: no salta"
     }
   },
   "examen_quitadas": {

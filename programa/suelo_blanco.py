@@ -58,6 +58,12 @@ def sin_enfriar(era, sale, tramos):
     k = np.array(era, float); return [int(v) for v in np.clip(k * (sum(sale) / max(1.0, k.sum())), 3, 245)]
 
 
+def madera_a_oscuras(S, r):
+    """(30 dic) de noche, un parquet color miel se midió marrón oscuro (47333838). Si es de madera, lo comparado también tiene color de madera y sale vez y media más claro, se le cree aunque los tramos bailen un poco más"""
+    from etapa_detalle import es_de_madera
+    return S.get("tipo") in ("tarima", "espiga", "laminado") and es_de_madera(r["color"]) and sum(r["color"]) > 1.45 * sum(S["color"]) and r["fotos"] >= 8 and r["tramos"] >= 4 and r["dispersion"] <= 0.75
+
+
 def cuanto_fiarse(d):
     """d: cuánto se apartan (en logaritmo) lo que había y lo medido. De cerca, a medias; si están muy lejos, el malo es el de antes: manda lo medido"""
     return 0.65 + 0.25 * float(np.clip((d - 0.25) / 0.40, 0, 1))
@@ -78,7 +84,8 @@ def aplicar(t, esc, cams):
             c_ = sin_enfriar(S["color"], r["color"], r["tramos"])
             if c_ != [int(v) for v in r["color"]]: t.log(f"suelo {[int(v) for v in S['color']]}: comparado sale frío {r['color']} con solo {r['tramos']} tramos; se queda su tono: {c_}"); r["color"] = c_
     for i, (S, r) in enumerate(zip([S0] + Z, M)):
-        if r is None or r["fotos"] < 12 or r["tramos"] < 5 or r["dispersion"] > (0.60 if r["con"] == "la pared" else 0.75): continue
+        if r is None or r["fotos"] < 12 or r["tramos"] < 5 or r["dispersion"] > (0.60 if r["con"] == "la pared" else 0.75):
+            if not (r and CFG.get("madera_a_oscuras", True) and madera_a_oscuras(S, r)): continue
         a, b = (np.log(np.maximum(1e-3, pb.lineal(x))) for x in (S["color"], r["color"])); f = cuanto_fiarse(float(np.abs(np.log(np.maximum(5, S["color"])) - np.log(np.maximum(5, r["color"]))).max())) if antes else 0.65; n = [int(round(v)) for v in pb.srgb(np.exp(a + f * (b - a)))]; k = np.array(n, float) / np.maximum(3, np.array(S["color"], float))
         if float(np.abs(np.log(k)).max()) < 0.05: continue
         t.log(f"suelo{' de la otra zona' if i else ''} {[int(v) for v in S['color']]} → {n}, comparado con {r['con']}: {r['color']} ({r['fotos']} fotos, {r['tramos']} tramos, ± {r['dispersion']}, blanco {r['blanco']})"); S["color"] = n; R = n

@@ -1238,6 +1238,16 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
                         S["material"] = dict(color=os.path.abspath(r1), normal=os.path.abspath(r2), media=[int(x) for x in A_.reshape(-1, 3).mean(0)], m=la_, id=f"tablas de {c2[0]}"); S["giro"] = float(a_); S["tablas"] = q_; inf += f"; tablas de {100 * q_['ancho']:.0f} cm (destaca {q_['destaca']:.0f}, tono ± {100 * q_['tono']:.0f} %), montadas con {c2[0]}"
                     else: inf += "; sin juntas claras" if not q_ else ""
                 except Exception as e_: t.log(f"tablas a medida: {e_}")
+            if tipo in ("tarima", "espiga") and T and CFG.get("damero", True):
+                try:                                                          # (30 dic) el parquet de cuadros
+                    import damero
+                    si_, no_ = damero.es(su.fotos_de_suelo(cams, X, B, n=8, dentro=(lambda p: en_zona(p, zona[0]) == zona[1]) if zona else None))
+                    if si_:
+                        q_ = damero.medir(im, li, px) or dict(lado=0.15, giro=0.0, fuerza=0.0); c2 = catalogo.primero(catalogo.elegir(T, px, ("chapa",), color=S["color"]))
+                        if c2:
+                            A_, N_, la_ = damero.pintar(q_["lado"], 0.10, dict(c2[1], veta=catalogo.lista()[c2[0]]["veta"])); r1, r2 = t.ruta("texturas", f"suelo_damero{suf}.jpg"), t.ruta("texturas", f"suelo_damero{suf}_n.png"); Image.fromarray(A_).save(r1, quality=94); Image.fromarray(N_).save(r2); S.pop("tablas", None)
+                            S["material"] = dict(color=os.path.abspath(r1), normal=os.path.abspath(r2), media=[int(x) for x in A_.reshape(-1, 3).mean(0)], m=la_, id=f"damero de {c2[0]}"); S["giro"] = float(q_["giro"]); inf += f"; es parquet de cuadros (damero {no_['damero']:.2f}, espiga {no_['espiga']:.2f}) de {100 * q_['lado']:.1f} cm a {q_['giro']:.0f}° (fuerza {q_['fuerza']:.2f}), con {c2[0]}"
+                except Exception as e_: t.log(f"damero: {type(e_).__name__} {e_}")
     S.pop("aguas", None)
     if tipo == "moqueta" and CFG.get("aguas", True):
         try:

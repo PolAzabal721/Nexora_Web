@@ -577,6 +577,10 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Lección: un arreglo de dibujo se comprueba en la escena entera de esa casa, no en una sala de pruebas.
 - **Ronda 13 cerrada:** seis nuevas, 83,1 de acierto y 51,8 de parecido. Repetidas, desde la vez anterior: 43649794 56,0 → 60,8 · 45662884 56,5 → 63,7 · 47333973 50,0 → 52,0 · 47669907 64,0 → 65,5 · 42899550 60,3 → 61,3 · 41392198 50,3 → 51,1 · 48018616 46,4 → 46,4.
 - **Ronda 14 lanzada** con seis nuevas y seis repetidas.
+- **Parquet de cuadros** (`damero.py`): lo dicen las fotos; el lado y el giro salen de cómo se alterna la dirección de las tablillas. 47333838: cuadros de 11,2 cm a 46°.
+- **Madera a oscuras** (`suelo_blanco.madera_a_oscuras`): de noche un parquet miel se medía marrón oscuro.
+- 47333838 en dos fotos: parecido 42,4 → 51,3 y 40,8 → 50,7; color 12,4 → 46,6 y 40,7 → 47,1.
+- La ronda 14 salió ANTES de esto.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
