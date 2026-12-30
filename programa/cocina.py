@@ -755,6 +755,12 @@ def islas(t, esc, cams, X, N, tapa, C=None):
     E = esc.get("encimeras") or []
     if not E or X is None: return
     zt = float(np.median([e["z"] for e in E])); cz = np.median([e["color"][:3] for e in E], 0).astype(float); f = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c)))
+    ra = lambda b: 0.5 * min(b["sx"], b["sy"]) + 0.5 * max(b["sx"], b["sy"])
+    CO = [o for o in esc["objetos"] if o["tipo"] in ("armario", "mueble_bajo", "electrodomestico") and (o.get("bajo_encimera") or "encimera" in (o.get("fuentes") or []))]
+
+    def junto(o):
+        """¿toca la cocina? El mueble de la tele, a cuatro metros, también mide 82 cm"""
+        return any(q is not o and math.hypot(q["caja"]["cx"] - o["caja"]["cx"], q["caja"]["cy"] - o["caja"]["cy"]) < 0.5 * (ra(q["caja"]) + ra(o["caja"])) + 0.35 for q in CO)
     for o in esc["objetos"]:
         b = o["caja"]
         if o["tipo"] not in ("armario", "mueble_bajo") or o.get("bajo_encimera") or o.get("encastrado") or b["z0"] > 0.45 or not 0.76 < b["z1"] < 1.35 or min(b["sx"], b["sy"]) < 0.30: continue
@@ -764,8 +770,9 @@ def islas(t, esc, cams, X, N, tapa, C=None):
         if h.max() < 0.25 * len(z) or abs(z_ - zt) > 0.10: continue           # (24 dic) una isla puede ir unos centímetros más baja que la cocina: con 6 cm de margen, una de 6,5 se dibujaba como un aparador de madera
         q = tapa(cams, dict(o, caja=dict(b, z1=z_)))
         if q is None and C is not None:                                       # (24 dic) desde arriba apenas se ve (la isla de detrás de la mesa): el color de sus puntos
-            k_ = m & (np.abs(X[:, 2] - z_) < 0.02); q = [int(v) for v in np.median(np.asarray(C)[k_].astype(float), 0)] if k_.sum() > 300 else None
-        if q is None: continue
+            k_ = m & (np.abs(X[:, 2] - z_) < 0.03); q = [int(v) for v in np.median(np.asarray(C)[k_].astype(float), 0)] if k_.sum() > (80 if junto(o) else 300) else None      # (30 dic) con 300 puntos y 2 cm, la península de 43649794 se quedaba con la tapa blanca
+        if q is None and "encimera" in (o.get("fuentes") or []): q = [int(v) for v in cz]      # se puso justo porque la encimera seguía por ahí
+        if q is None: t.log(f"{o.get('nombre')}: a la altura de la encimera ({z_:.2f} m), pero no se le ve la tapa"); continue
         r = (sum(q) + 30) / (cz.sum() + 30); igual = np.abs(f(q) - f(cz)).max() < 0.05 and 0.5 < r < 2.0 or max(max(q), cz.max()) < 90
         if not igual and any(e.get("negra") for e in E):                      # pulida y negra, refleja la madera de los muebles: se mira la foto entera
             to_ = tono_de_tapa(cams, X, [dict(b, z1=z_)])

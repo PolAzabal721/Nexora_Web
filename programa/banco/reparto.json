@@ -2627,14 +2627,14 @@
         "43649794"
       ],
       "comprobada_en": [],
-      "resultado": "43649794 en la ronda 12: separa los dos suelos, pero la madera naranja sale beige"
+      "resultado": "en la ronda 12 los veía pero no guardaba el segundo; arreglado el 30 dic, con la línea por la nube (88 % frente a 65 %). Por comprobar en la casa entera"
     },
     "encimeras_vistas": {
       "hecha_con": [
         "43649794"
       ],
       "comprobada_en": [],
-      "resultado": "43649794 en la ronda 12: sale la isla, con la encimera blanca en vez de oscura"
+      "resultado": "43649794: la península sale; la tapa salía blanca (pocos puntos), arreglado el 30 dic. Por comprobar en la casa entera"
     },
     "detras_del_mueble": {
       "hecha_con": [
@@ -2744,6 +2744,17 @@
       ],
       "comprobada_en": [],
       "resultado": "visto suelto; por comprobar en la ronda 13"
+    },
+    "isla_poco_vista": {
+      "hecha_con": [
+        "43649794"
+      ],
+      "comprobada_en": [
+        "42444474",
+        "44358498",
+        "41126330"
+      ],
+      "resultado": "solo si toca la cocina; el mueble de la tele, fuera"
     }
   },
   "examen_quitadas": {

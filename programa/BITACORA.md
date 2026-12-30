@@ -554,6 +554,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - `debajo.py`: a qué altura empieza el mueble, forma de las patas, baldas y travesaños; pie central de garras; sillas del juego con patas curvas; la mesa con mantel lleva la forma de sus patas.
 - El seno del lavabo salía macizo porque la tapa del mueble lo cruzaba: `huecos_de_lavabo` se lo abre.
 - Descartado: distinguir el respaldo de pala maciza del calado; SigLIP los confunde (en el comedor de palas macizas da 0,12-0,71).
+- **Dos suelos:** `suelos_por_zonas` decía «son dos suelos» y salía sin guardar el segundo (fallo del 29 dic). Arreglado, y la línea entre los dos sale de los colores de la nube (`suelos.linea_gris_y_madera`).
+- **Tapa de la isla:** con menos de 300 puntos se quedaba blanca; ahora bastan 80 si toca la cocina.
+- **Ronda 13 mal lanzada:** `lanzar_dibujos.txt` lee TODAS las líneas sin almohadilla y se añadió la nueva sin quitar la vieja: 23 casas en vez de 11. Al lanzar hay que SUSTITUIR la línea.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

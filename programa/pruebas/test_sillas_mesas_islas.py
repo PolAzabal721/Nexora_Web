@@ -59,6 +59,14 @@ def test_isla_de_cocina():
     e = mk(); X2 = X.copy(); X2[:, 2] += 0.12; cocina.islas(T(), e, None, X2, N, lambda c, o: [62, 60, 60]); assert "isla" not in e["objetos"][0]
 
 
+
+def test_una_isla_poco_vista_solo_si_toca_la_cocina():
+    """(30 dic) con 100-300 puntos en la tapa la península salía blanca; el mueble de la tele, con los mismos, no es una isla"""
+    r = np.random.default_rng(0); n = 150; X = np.stack([2 + r.uniform(-0.25, 0.25, n), 1 + r.uniform(-0.25, 0.25, n), 0.84 + r.normal(0, 0.004, n)], 1); N = np.tile([0, 0, 1.0], (n, 1)); C = np.tile([75, 76, 78], (n, 1))
+    mk = lambda x: dict(encimeras=[dict(z=0.85, color=[70, 70, 72])], objetos=[dict(id=1, tipo="mueble_bajo", nombre="suelto", caja=caja(2, 1, 0.6, 0.6, 0, 0.84)), dict(id=2, tipo="mueble_bajo", nombre="de la cocina", bajo_encimera=True, caja=caja(x, 1, 0.6, 0.6, 0, 0.84))])
+    e = mk(2.7); cocina.islas(T(), e, None, X, N, lambda c, o: None, C); assert e["objetos"][0].get("isla")
+    e = mk(6.0); cocina.islas(T(), e, None, X, N, lambda c, o: None, C); assert not e["objetos"][0].get("isla")
+
 def test_la_junta_del_azulejo_blanco_no_es_negra():
     """si no se ve ninguna pieza entera, la junta salía del color de los trastos que hay delante"""
     r = np.random.default_rng(0); px = 300; h, w = int(.16 * px), int(2.2 * px); im = np.zeros((h, w, 3), float) + (235, 236, 233)

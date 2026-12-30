@@ -1101,14 +1101,28 @@ def suelos_por_zonas(t, esc, cams):
         except Exception as e_: t.log(f"suelos por lo que son: {e_}")
     if not r: return
     q = r["rect"]; z = tuple(None if k is None else round(float(k + B[o_]), 3) for k, o_ in zip(q, ("x0", "x0", "y0", "y0"))); t.log(f"dos suelos: el otro ocupa {z} (acierta {100 * r['acierto']:.0f} % de {r['trozos']} trozos; cambia {r['distancia']}, junto a la línea {r['salto']})"); S2 = dict(tipo=esc["suelo"].get("tipo"), color=esc["suelo"].get("color")); copia = dict(esc["suelo"])
-    yy, xx = np.mgrid[0:h, 0:w]
-    en = np.ones((h, w), bool); X_, Y_ = B["x0"] + (xx + .5) / px, B["y0"] + (h - yy - .5) / px
-    for k, A_, sg in ((z[0], X_, 1), (z[1], X_, -1), (z[2], Y_, 1), (z[3], Y_, -1)): en &= True if k is None else sg * (A_ - k) > 0
-    for m_, S_ in ((li & en, S2), (li & ~en, esc["suelo"])):                   # el color de cada zona, de todos sus trozos libres: si luego no hay ninguno grande para mirar de cerca, vale este (antes las dos zonas salían con el mismo)
-        if m_.sum() > 0.15 * px * px: S_["color"] = color_medio(im[m_]); S_["_n"] = int(m_.sum() / (0.35 * px) ** 2); S_.pop("_toda", None)
-    suelo_de_verdad(t, esc, cams, zona=(z, True), S=S2, suf="2"); suelo_de_verdad(t, esc, cams, zona=(z, False))
+    yy, xx = np.mgrid[0:h, 0:w]; X_, Y_ = B["x0"] + (xx + .5) / px, B["y0"] + (h - yy - .5) / px
+
+    def mirar(z):
+        """cada zona, con su color y su material"""
+        en = np.ones((h, w), bool)
+        for k, A_, sg in ((z[0], X_, 1), (z[1], X_, -1), (z[2], Y_, 1), (z[3], Y_, -1)): en &= True if k is None else sg * (A_ - k) > 0
+        for m_, S_ in ((li & en, S2), (li & ~en, esc["suelo"])):                   # el color de cada zona, de todos sus trozos libres: si luego no hay ninguno grande para mirar de cerca, vale este (antes las dos zonas salían con el mismo)
+            if m_.sum() > 0.15 * px * px: S_["color"] = color_medio(im[m_]); S_["_n"] = int(m_.sum() / (0.35 * px) ** 2); S_.pop("_toda", None)
+        suelo_de_verdad(t, esc, cams, zona=(z, True), S=S2, suf="2"); suelo_de_verdad(t, esc, cams, zona=(z, False))
+    mirar(z)
     c1, c2 = np.array(esc["suelo"]["color"], float), np.array(S2["color"], float)
-    if esc["suelo"]["tipo"] == S2["tipo"] and CFG.get("gris_y_madera", True) and dos_de_verdad(c1, c2, r["acierto"], r["trozos"]): t.log(f"  uno es gris y el otro de madera ({c1.astype(int).tolist()} y {c2.astype(int).tolist()}): son dos suelos"); return
+    if esc["suelo"]["tipo"] == S2["tipo"] and CFG.get("gris_y_madera", True) and dos_de_verdad(c1, c2, r["acierto"], r["trozos"]):
+        t.log(f"  uno es gris y el otro de madera ({c1.astype(int).tolist()} y {c2.astype(int).tolist()}): son dos suelos"); Z_ = np.load(t.ruta("nube.npz"))
+        try:                                                                  # (30 dic) la línea, con los colores de la nube: el reflejo de la ventana en la madera la llevaba al otro lado del salón
+            ta = []
+            for o in esc["objetos"]:
+                if o["tipo"] in ("lampara_techo", "cuadro"): continue
+                for b in g.cajas_de(o): E = np.array([esquina_mundo(b, sx * b["sx"] / 2, sy * b["sy"] / 2) for sx in (-1, 1) for sy in (-1, 1)]); ta.append((E[:, 0].min() - 0.04, E[:, 0].max() + 0.04, E[:, 1].min() - 0.04, E[:, 1].max() + 0.04))
+            pu, z2, ac = su.linea_gris_y_madera(Z_["xyz"], Z_["n"], Z_["rgb"], B, ta)
+            if z2 and ac > pu(z) + 0.08: t.log(f"  por la nube se parten en {z2} ({100 * ac:.0f} %; donde estaba, {100 * pu(z):.0f} %)"); z = z2; S2.clear(); S2.update(tipo=copia.get("tipo"), color=copia.get("color")); esc["suelo"].clear(); esc["suelo"].update(copia); mirar(z)
+        except Exception as e_: t.log(f"  la línea por la nube: {e_}")
+        esc["suelo"]["zonas"] = [dict(S2, rect=list(z), seguro=True)]; return      # (30 dic) salía sin guardar el segundo
     if esc["suelo"]["tipo"] == S2["tipo"] and (S2["tipo"] != "pieza" or np.abs(c1 - c2).max() < 26): esc["suelo"].clear(); esc["suelo"].update(copia); t.log(f"  mirados de cerca son el mismo suelo ({S2['tipo']} {c1.astype(int).tolist()} y {c2.astype(int).tolist()}): cambia la luz, no el suelo"); return      # (24 dic) dos tarimas distintas pegadas casi no existen; la misma con sol y con bombilla, en todas las casas
     if esc["suelo"]["tipo"] == S2["tipo"]:
         p2, p1 = paredes_de_zona(t, esc, z); lz = solo_es_la_luz(c1, c2, p1, p2); t.log(f"  suelo {c1.astype(int).tolist()} y {c2.astype(int).tolist()}; paredes {None if p1 is None else p1.astype(int).tolist()} y {None if p2 is None else p2.astype(int).tolist()}: " + ("el mismo suelo con otra luz" if lz else "son dos"))

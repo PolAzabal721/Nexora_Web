@@ -62,7 +62,7 @@ def aplicar(t, esc, cams):
     for i, S in enumerate([S0] + Z):
         if not S.get("color") or (S.get("pieza") or {}).get("img") and not (antes and S.get("baldosa")) or not antes and (Z or ro and de_madera_o_oscuro(ro)): M.append(None); continue      # con dibujo sacado de la foto
         M.append(medir(esc, cams, zona=S.get("rect") if i else None, fuera=[] if i else [q["rect"] for q in Z if q.get("rect")]))
-    if len(M) == 2 and all(M) and antes and min(r["fotos"] for r in M) >= 5 and min(r["tramos"] for r in M) >= 4 and S0.get("tipo") == Z[0].get("tipo") and bool(S0.get("baldosa")) == bool(Z[0].get("baldosa")):      # dos trozos del mismo suelo, uno al sol y otro bajo los focos de la cocina, parecían dos suelos
+    if len(M) == 2 and all(M) and antes and not Z[0].get("seguro") and min(r["fotos"] for r in M) >= 5 and min(r["tramos"] for r in M) >= 4 and S0.get("tipo") == Z[0].get("tipo") and bool(S0.get("baldosa")) == bool(Z[0].get("baldosa")):      # dos trozos del mismo suelo, uno al sol y otro bajo los focos de la cocina, parecían dos suelos
         d = float(np.abs(np.log(np.maximum(5, M[0]["color"])) - np.log(np.maximum(5, M[1]["color"]))).max())
         if d < 0.12: t.log(f"los dos suelos, comparados con su pared, son el mismo: {M[0]['color']} y {M[1]['color']}"); S0.pop("zonas"); Z = []; M = M[:1]
     for i, (S, r) in enumerate(zip([S0] + Z, M)):

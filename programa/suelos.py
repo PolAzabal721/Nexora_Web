@@ -207,6 +207,27 @@ def partir_por_material(R, celda=0.4, acierto=0.86):
     return me and me[1]
 
 
+def linea_gris_y_madera(X, N, C, B, tapado=(), celda=0.2, minimo=0.85):
+    """(30 dic) sabiendo que un suelo es gris y el otro de madera, por dónde se parten, con los colores de la nube: cada punto junta muchas fotos y el reflejo de una ventana no engaña tanto como en la planta cosida.
+    X, N, C: puntos, normales y colores; B: la caja; tapado: [(x0, x1, y0, y1)] de lo que no es suelo → (función que puntúa un rectángulo del mundo, rectángulo mejor o None, su acierto)"""
+    m = (np.abs(X[:, 2]) < 0.05) & (N[:, 2] > 0.8) & (X[:, 0] > B["x0"]) & (X[:, 0] < B["x1"]) & (X[:, 1] > B["y0"]) & (X[:, 1] < B["y1"])
+    for x0, x1, y0, y1 in tapado: m &= ~((X[:, 0] > x0) & (X[:, 0] < x1) & (X[:, 1] > y0) & (X[:, 1] < y1))
+    H, W = max(1, math.ceil((B["y1"] - B["y0"]) / celda)), max(1, math.ceil((B["x1"] - B["x0"]) / celda)); E = np.zeros((H, W)); i, j = np.minimum(H - 1, ((X[m, 1] - B["y0"]) / celda).astype(int)), np.minimum(W - 1, ((X[m, 0] - B["x0"]) / celda).astype(int)); k = i * W + j; o = np.argsort(k, kind="stable"); k, c = k[o], C[m][o].astype(float)
+    for q in np.split(np.arange(len(k)), np.flatnonzero(np.diff(k)) + 1):
+        if len(q) < 12: continue
+        l, a, b = _lab(np.median(c[q], 0)[None])[0]; E[k[q[0]] // W, k[q[0]] % W] = 1.0 if b > 22 and a > 5 else -1.0 if np.hypot(a, b) < 13 and b > -3 and l > 22 else 0.0
+    yy, xx = np.mgrid[0:H, 0:W]; xx, yy = B["x0"] + (xx + 0.5) * celda, B["y0"] + (yy + 0.5) * celda; n = float((E != 0).sum())
+
+    def acierto(z):
+        en = np.ones(E.shape, bool)
+        for v, A, sg in ((z[0], xx, 1), (z[1], xx, -1), (z[2], yy, 1), (z[3], yy, -1)): en &= True if v is None else sg * (A - v) > 0
+        return (n + abs(E[en].sum() - E[~en].sum())) / (2 * n) if n else 0.0
+    if min((E > 0).sum(), (E < 0).sum()) * celda ** 2 < 1.0: return acierto, None, 0.0
+    r = cortar(E, celda)
+    if r is None or r["acierto"] < minimo: return acierto, None, 0.0
+    z = tuple(None if v is None else round(float(v + B[q]), 3) for v, q in zip(r["rect"], ("x0", "x0", "y0", "y0"))); return acierto, z, float(r["acierto"])
+
+
 def afinar_linea(im, li, px, rect, margen=0.45, franja=0.28):
     """la línea entre dos suelos sale de casillas de 40 cm; aquí se lleva a donde de verdad cambia el color, si cambia de golpe cerca de ahí"""
     h, w = li.shape; r = list(rect); L = _lab(np.asarray(im)[::2, ::2].astype(float)); v = li[::2, ::2]; p = px / 2; hh, ww = v.shape; L = L * [0.45, 1.0, 1.0]
