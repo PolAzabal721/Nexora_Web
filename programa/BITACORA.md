@@ -192,6 +192,11 @@ Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera ens
   - `detras_del_mueble.py`: una esquina en mitad de la tele, o un sofá dentro del muro: si por encima no se ve esa pared, se lleva detrás. Salta en 3 de 91.
   - Descartado: volver a buscar la planta entera obligando a que quepan esos muebles (en 7 casas de 7 no cambiaba nada útil).
   - **Ojo con las pasadas:** «queued» en la lista de pasadas solo dice que quedan casas esperando; mirar siempre las casas (`gh run view <pasada> --json jobs`) antes de cancelar. El 29 dic se perdió hora y media de seis casas por no mirarlo.
+- **30 dic, 01:00 · lo que hay debajo de los muebles (lo pide Pol).** «No estamos pintando las patas, y hay mesas con conexiones por abajo que tampoco se cogen.»
+  - `debajo.py`: a qué altura empieza el frente, por donde se llena la nube (el aparador de 41392198, a 20 cm); la forma de la pata, por las fotos: rectas, finas, torneadas, curvas o de bola. El aire entre las patas se leía como un estante abierto (45662908).
+  - Baldas entre las patas de las mesas: lo que mira hacia arriba de lado a lado, si las fotos dicen balda. Travesaños en H, por las fotos.
+  - `modelos_bases.pata_de_forma`: las cinco patas dibujadas.
+  - Pendiente: pies con recorte curvo entero, pie central de cuatro garras (45662884), travesaños tallados (48458202), patas de la mesa con mantel, y las patas de sillas y sofás.
 - **30 dic, 00:30 · asientos, piano de pared y toallero.** Ronda 12: 47334698 75,0 / 40,6 / 78,5; 41392198 76,5 / 50,3 / 71,4. Sin pasos rotos.
   - `asiento_visto.py`: el color del asiento, de los puntos que miran hacia arriba a su altura; las patas, aparte.
   - `segunda_opinion.piano_de_pared`: por sus medidas y por las fotos; pasa a ser un piano, con la espalda donde estaba.

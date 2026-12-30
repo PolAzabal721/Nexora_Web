@@ -2542,6 +2542,11 @@ def ejecutar(t, esc, cams, crudo):
             import bases
             bases.poner(t, objs, cams)
         except Exception as e_: t.log(f"cómo se apoyan los muebles: {type(e_).__name__} {e_}")
+    if CFG.get("debajo_de_los_muebles", True):                               # (30 dic, Pol) las patas de los muebles bajos y lo que une las de las mesas
+        try:
+            import debajo
+            debajo.poner(t, objs, cams, X, N)
+        except Exception as e_: t.log(f"debajo de los muebles: {type(e_).__name__} {e_}")
     if any(o_.get("hornos") for o_ in objs):
         import cocina
         cocina.limpiar_columnas(objs)

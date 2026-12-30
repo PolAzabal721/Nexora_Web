@@ -429,7 +429,8 @@
      "puertas blancas macizas dibujadas con cristales, toallero cromado dibujado blanco y muy ancho (42899550)",
      "piano como un mueble colgado y chimenea de ladrillo que falta (47669907)",
      "taburete blanco de patas verdes dibujado negro (47334698)",
-     "cortina de flores dibujada lisa y oscura, y sillas de respaldo de pala como de barrotes (41392198)"
+     "cortina de flores dibujada lisa y oscura, y sillas de respaldo de pala como de barrotes (41392198)",
+     "(Pol) aparador de patas curvas dibujado hasta el suelo, y mesita de patas torneadas sin sus travesaños (41392198)"
     ]
    }
   ]
@@ -2675,6 +2676,19 @@
    ],
    "comprobada_en": [],
    "resultado": "en 12 casas locales solo cambia el color de cuatro; por comprobar en 41392198"
+  },
+  "debajo_de_los_muebles": {
+   "hecha_con": [
+    "41392198"
+   ],
+   "comprobada_en": [
+    "42899220",
+    "44796311",
+    "45662884",
+    "45662908",
+    "47670150"
+   ],
+   "resultado": "13 avisos en 60 casas locales mirados a ojo: 1 falso claro (42898212, con una silla delante) y uno con patas más cortas (47670150)"
   }
  },
  "examen_quitadas": {

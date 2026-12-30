@@ -618,12 +618,18 @@ def mesa_con_patas(o, ex, ey, z0, z1):
     else:                                                                     # una en cada esquina: finas si son de metal; cuadradas y con faldón si son de madera
         l_ = 0.017 if fina else min(0.032, max(0.02, 0.05 * F + 0.012)); m = 0.012 + l_ if not fina else 0.03 + l_; mx_, my_ = meter_patas(o, W, F, m); x, y = W - mx_, F - my_
         for sx in (-1, 1):
-            for sy in (-1, 1): P.append(cil(nm + "_pata", (sx * x, sy * y, zt), (sx * x, sy * y, 0.0), 0.021, MA, seg=28) if q == "metal" and z1 > 0.6 else caja(nm + "_pata", sx * x - l_, sx * x + l_, sy * y - l_, sy * y + l_, 0.0, zt, MA, bev=0.004))
+            for sy in (-1, 1):
+                if o.get("patas_estilo"): P += pata_de_forma(nm + "_pata", o["patas_estilo"], sx * x, sy * y, 0.0, zt, MA, sx, sy, gr=l_ * 1.12); continue      # (30 dic)
+                P.append(cil(nm + "_pata", (sx * x, sy * y, zt), (sx * x, sy * y, 0.0), 0.021, MA, seg=28) if q == "metal" and z1 > 0.6 else caja(nm + "_pata", sx * x - l_, sx * x + l_, sy * y - l_, sy * y + l_, 0.0, zt, MA, bev=0.004))
         fa = (0.035 if fina else 0.075 if z1 > 0.6 else 0.055); t_ = 0.009 if not fina else 0.012
         for sy in (-1, 1): P.append(caja(nm + "_falda", -x, x, sy * y - t_, sy * y + t_, zt - fa, zt, MA, bev=0.002))
         for sx in (-1, 1): P.append(caja(nm + "_falda", sx * x - t_, sx * x + t_, -y, y, zt - fa, zt, MA, bev=0.002))
         if o.get("patas_travesano"):
-            for sx in (-1, 1): P.append(caja(nm + "_travesano", sx * x - l_ * 0.8, sx * x + l_ * 0.8, -y, y, 0.05, 0.05 + 1.7 * l_, MA, bev=0.003))
+            todo = o["patas_travesano"] == "todo"; zv = 0.16 * zt if todo else 0.05
+            for sx in (-1, 1): P.append(caja(nm + "_travesano", sx * x - l_ * 0.8, sx * x + l_ * 0.8, -y, y, zv, zv + 1.7 * l_, MA, bev=0.003))
+            if todo: P.append(caja(nm + "_travesano", -x, x, -l_ * 0.8, l_ * 0.8, zv, zv + 1.7 * l_, MA, bev=0.003))      # (30 dic) en H: uno a cada lado y otro que los une
+        for z in o.get("baldas") or []:
+            if 0.05 < z < zt - 0.06: P.append(caja(nm + "_balda", -x - 0.2 * l_, x + 0.2 * l_, -y - 0.2 * l_, y + 0.2 * l_, z - 0.018, z, MA if not claro or q == "madera" else TA, bev=0.002))
     if giro:
         bpy.context.view_layer.update(); R = Matrix.Rotation(math.pi / 2, 4, "Z")
         for p in P: p.matrix_world = R @ p.matrix_world
