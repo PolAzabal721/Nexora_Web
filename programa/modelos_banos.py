@@ -22,7 +22,7 @@ def inodoro_segun(o, ex, ey, z0, z1):
     P = [loft(nm + "_taza", [(zb, 0, cy + 0.055, w * 0.66, ry - 0.075, 2.8), (zb + 0.05, 0, cy + 0.045, w * 0.76, ry - 0.055, 2.7), (0.26, 0, cy + 0.012, w * 0.94, ry - 0.016, 2.5), (ha - 0.03, 0, cy, w, ry, 2.4), (ha - 0.010, 0, cy, w, ry, 2.4), (ha, 0, cy, w - 0.006, ry - 0.006, 2.4)], LO, seg=56, sub=1),
          caja(nm + "_union", -w * 0.93, w * 0.93, F - 0.22, F, zb + 0.015, ha - 0.006, LO, bev=0.025)]
     for k, (a, b, d) in enumerate(((0.002, 0.020, 0.004), (0.023, 0.046, 0.002))): yb = cy - 0.012; r_ = ry - 0.014; P.append(loft(nm + ("_asiento", "_tapa")[k], [(ha + a, 0, yb, w - 0.002, r_, 2.5), (ha + a + 0.004, 0, yb, w + d, r_ + d, 2.5), (ha + b - 0.004, 0, yb, w + d, r_ + d, 2.5), (ha + b, 0, yb, w - 0.012, r_ - 0.012, 2.5)], LO, seg=56))
-    P.append(cil(nm + "_bisagra", (-0.10, F - 0.055, ha + 0.028), (0.10, F - 0.055, ha + 0.028), 0.009, CR)); PL = mat("placa_pulsador", (236, 236, 234), rough=0.25, coat=0.4); P.append(caja(nm + "_placa", -0.123, 0.123, F - 0.010, F - 0.001, 0.98, 1.145, PL, bev=0.003))
+    P.append(cil(nm + "_bisagra", (-0.10, F - 0.055, ha + 0.028), (0.10, F - 0.055, ha + 0.028), 0.009, CR)); PL = mat("placa_pulsador_" + (o.get("pulsador") or ""), **({"cromo": dict(color=(214, 215, 217), metal=1.0, rough=0.10), "negro": dict(color=(28, 28, 30), rough=0.3, coat=0.3)}.get(o.get("pulsador")) or dict(color=(236, 236, 234), rough=0.25, coat=0.4))); P.append(caja(nm + "_placa", -0.123, 0.123, F - 0.010, F - 0.001, 0.98, 1.145, PL, bev=0.003))
     for a, b in ((-0.105, -0.004), (0.004, 0.105)): P.append(caja(nm + "_pulsador", a, b, F - 0.0135, F - 0.009, 1.025, 1.10, PL, bev=0.002))
     return enmarcar(P, fr)
 

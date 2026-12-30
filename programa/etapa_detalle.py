@@ -3348,6 +3348,13 @@ def ejecutar(t, esc, cams, crudo):
                 if (o.get("cama") or {}).get(q): o["cama"][q] = up_(o["cama"][q])
         t.log(f"blanco de la casa: × {f:.2f}")
     if zocalos: t.log("rodapiés vistos: " + "; ".join(f"{r['pared']} {r['largo']:.2f} m {r['color']}" + (f" (× {r['claro']:.2f} su pared, tinte {r['tinte']:.2f})" if r.get("claro") else " (sin comparar)") for r in zocalos))
+    ZB_ = False
+    if CFG.get("zocalo_de_baldosa", True) and zocalos and esc.get("rodapie"):
+        try:
+            import suelo_blanco
+            ZB_ = suelo_blanco.zocalo_de_baldosa(zocalos, esc["suelo"], [S_["color"] for S_ in [esc["suelo"]] + (esc["suelo"].get("zonas") or []) if S_.get("color")])
+            if ZB_: esc["rodapie"]["color"] = [int(v * 0.6) for v in esc["suelo"]["color"]]; t.log("el rodapié es de la misma baldosa que el suelo, no madera pintada de blanco")      # (oscuro hasta que se sepa el color del suelo: así nadie lo toma por blanco)
+        except Exception as e_: t.log(f"zócalo de baldosa: {type(e_).__name__} {e_}")
     if CFG.get("pared_por_rodapie", True) and zocalos and min((esc.get("rodapie") or {}).get("color") or [0]) > 200:
         for a_, b_, la_, k_ in paredes_por_rodapie(esc["paredes"], RF_ or zocalos, techo=RZ_): t.log(f"pared {list(a_)}: junto a su rodapié blanco ({la_:.1f} m) sale × {1 / k_:.2f}: su color de verdad es {list(b_)}")
     if zocalos and esc.get("rodapie") and es_de_madera(esc["rodapie"]["color"]) and min(esc["rodapie"]["color"]) < 190:
@@ -3368,6 +3375,14 @@ def ejecutar(t, esc, cams, crudo):
                 import suelo_blanco
                 suelo_blanco.aplicar(t, esc, cams)
         except Exception as e_: t.log(f"pared junto a lo blanco: {type(e_).__name__} {e_}")
+    if ZB_:
+        try:
+            S_ = esc["suelo"]; Z_ = S_.get("zonas") or []
+            if len(Z_) == 1 and Z_[0].get("baldosa") and suelo_blanco.zocalo_de_baldosa(zocalos, S_, [Z_[0]["color"]]): S_.pop("zonas"); t.log("  y los dos suelos, del mismo tono que el zócalo, son uno solo")
+            n_ = suelo_blanco.tono_por_su_zocalo(zocalos, S_["color"], next((w["color_liso"] for w in esc["paredes"] if w["nombre"] == max(zocalos, key=lambda z: z["largo"])["pared"]), None))
+            if n_ != [int(v) for v in S_["color"]]: k_ = np.array(n_, float) / np.maximum(3, np.array(S_["color"], float)); t.log(f"  suelo {[int(v) for v in S_['color']]} → {n_}, con el tono de su zócalo junto a la pared blanca"); S_["color"] = n_; S_["baldosa"]["junta"] = [int(v) for v in np.clip(np.array(S_["baldosa"]["junta"], float) * k_, 0, 248)]; pintar_suelo(t, S_)
+        except Exception as e_: t.log(f"suelo con su zócalo: {type(e_).__name__} {e_}")
+        esc["rodapie"].update(color=[int(v) for v in esc["suelo"]["color"]], baldosa=True)
     misma_pintura(esc["paredes"])
     if CFG.get("muebles_claros", True):
         try:

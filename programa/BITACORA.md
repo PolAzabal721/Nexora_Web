@@ -644,6 +644,12 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Fallos vistos en las repetidas: tapete navideño que falta y mesa clara (41159856); mantel redondo que sale cuadrado (41392198); tele que cuelga dibujada sobre su mueble (47334963, ya arreglado para la 16); taburete como silla y encimera gris (47430402).
 - **Ronda 16:** nuevas 47334597, 47431046, 48018872, 42445670, 47669959, 40958748; repetidas 44796291, 47333040, 44358222, 47331188, 42446595, 47334963, 43896558.
 
+### 30 dic, 19:15 UTC — el suelo de piedra beige que salía blanco (posterior a lanzar la 16: entrará en la 17)
+- **Zócalo de baldosa** (`suelo_blanco.zocalo_de_baldosa`, 43896558): el zócalo de travertino se tomaba por madera pintada de blanco y con ese «blanco» se aclaraba el suelo. Ahora se reconoce (suelo de baldosa, zócalo 1,4 veces o más tostado que su pared y con el tono del suelo) y su comparación con la pared blanca da el tono de la piedra (`tono_por_su_zocalo`). Si el otro «suelo» tiene ese mismo tono, es uno solo. En los registros de las demás casas, solo otra lo cumpliría quizá (42444751); no se ha dibujado.
+- **Pulsador cromado, blanco o negro** (`cajon_obra.pulsador`), mirando la pared enderezada. Las dos casas que hay, cromadas.
+- Probado y descartado: preguntar a las fotos si el zócalo es de piedra; no lo distingue.
+- Pendiente ahí: la bañera de obra que no sale, el azulejo de travertino de la bañera y del lavabo, el sifón cromado y la pared gris del fondo.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

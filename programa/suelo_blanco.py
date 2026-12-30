@@ -58,6 +58,23 @@ def sin_enfriar(era, sale, tramos):
     k = np.array(era, float); return [int(v) for v in np.clip(k * (sum(sale) / max(1.0, k.sum())), 3, 245)]
 
 
+def zocalo_de_baldosa(Z, S, col=None):
+    """(30 dic) el zócalo de la misma piedra que el suelo se tomaba por madera pintada de blanco a la sombra, y con ese «blanco» se aclaraba el suelo entero: un travertino beige salía casi blanco. Es de baldosa si el suelo lo es y es cálido, si junto a su pared sale bastante más tostado
+    que ella y si tiene el mismo tono que el suelo. Z: los rodapiés vistos; col: los colores del suelo medidos → True/False"""
+    if S.get("tipo") not in ("pieza", "baldosa", "marmol", "terrazo") or not S.get("baldosa"): return False
+    V = [z for z in Z if z.get("tinte")]
+    if not V or sum(z["largo"] for z in V) < 0.6: return False
+    t = float(np.average([z["tinte"] for z in V], weights=[z["largo"] for z in V])); c = np.log(np.average([z["color"] for z in V], 0, weights=[z["largo"] for z in V]) + 3); tono = lambda c: np.array([c[0] - c[2], c[1] - c[2]])
+    return t >= 1.40 and tono(c)[0] > 0.25 and any(float(np.abs(tono(c) - tono(np.log(np.array(k, float) + 3))).max()) < 0.22 for k in col or [S["color"]])
+
+
+def tono_por_su_zocalo(Z, c, pared):
+    """el zócalo es de la misma piedra que el suelo y tiene encima una pared blanca con su misma luz: cuánto más tostado sale que ella es el tono de verdad de la piedra. La claridad, la que tenía el suelo → color (el mismo si la pared no es blanca)"""
+    if not pared or min(pared) < 190 or max(pared) - min(pared) > 0.08 * max(pared): return [int(v) for v in c]
+    V = [z for z in Z if z.get("tinte")]; w = [z["largo"] for z in V]; t = float(np.clip(np.average([z["tinte"] for z in V], weights=w), 1.2, 1.6)); q = np.average([z["color"] for z in V], 0, weights=w); k = float(np.clip((q[1] - q[2]) / max(1.0, q[0] - q[2]), 0.4, 0.75))
+    n = np.array([t, 1 + (t - 1) * k, 1.0]); l_ = np.array([0.3, 0.59, 0.11]); return [int(v) for v in np.clip(n * float(np.array(c, float) @ l_) / float(n @ l_), 0, 245)]
+
+
 def madera_a_oscuras(S, r):
     """(30 dic) de noche, un parquet color miel se midió marrón oscuro (47333838). Si es de madera, lo comparado también tiene color de madera y sale vez y media más claro, se le cree aunque los tramos bailen un poco más"""
     from etapa_detalle import es_de_madera

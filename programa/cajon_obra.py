@@ -43,6 +43,19 @@ def color(cams, w, q):
     return [int(v) for v in np.median(im[M], 0)] if M.mean() > 0.25 else None
 
 
+PULSADOR = {"cromo": ["a shiny chrome flush plate on a bathroom wall"], "blanco": ["a white plastic flush plate on a wall"], "negro": ["a black flush plate on a wall"], "nada": ["a plain wall", "a bathroom wall with tiles"]}
+
+
+def pulsador(t, o, w, u, fondo, cams):
+    """de qué es la placa del pulsador, en la pared enderezada de encima (siempre salía blanca; las dos mías son cromadas)"""
+    import geometria as g, plantas, verificador
+    from PIL import Image
+    a, e, n, _ = _ejes(w); im, _c = g.textura_nitida(cams, np.array([*(a + e * (u - 0.35) + n * fondo), 0.75]), np.array([*e, 0.0]), np.array([0, 0, 1.0]), 0.7, 0.7, normal=np.array([*n, 0.0]), px_m=400, max_cams=3)
+    if g.ULTIMA_MASCARA.mean() < 0.6: return
+    p = plantas._notas(verificador._siglip(), [Image.fromarray(np.ascontiguousarray(im))], PULSADOR); k = max(("cromo", "blanco", "negro"), key=p.get)
+    if p[k] > 0.35: o["pulsador"] = k; t.log(f"  pulsador: {k} ({p[k]:.2f})")
+
+
 def mirar(t, o, paredes, X, cams, oculta):
     """oculta: lo que dicen las fotos (0 a 1). Le pone o["estilo"] = "oculta" si toca, y a la pared su cajón → qué hay detrás o None si no se sabe"""
     if X is None: return None
@@ -58,4 +71,5 @@ def mirar(t, o, paredes, X, cams, oculta):
             n = _ejes(w)[2]; o["caja"]["cx"] += float(n[0] * q["fondo"]); o["caja"]["cy"] += float(n[1] * q["fondo"])
             t.log(f"inodoro: detrás hay un cajón de obra de {q['u1'] - q['u0']:.2f} × {q['alto']:.2f} m que sale {q['fondo']:.2f}, color {q['color']}")
         else: t.log(f"inodoro: detrás la pared está lisa: sin cisterna a la vista (en las fotos, {oculta:.2f})")
+        if cams: pulsador(t, o, w, u, q["fondo"] if q else 0.0, cams)
     return que
