@@ -2202,6 +2202,9 @@ def ejecutar(t, esc, cams, crudo):
     rehacer, hechos_ = [], set()
     for o in frentes.con_repaso(objs, rehacer):
         b = o["caja"]; tp = o["tipo"]; hechos_.add(id(o))
+        if tp == "cama" and o.get("cuna"):
+            import cunas
+            cunas.detalle(t, o, X, N, C); o["cama"]["color_colcha"] = [int(min(250, v * w)) for v, w in zip(o["cama"]["color_colcha"], o.get("_gan", (1, 1, 1)))]; continue
         if tp == "cama":
             Ip_ = IX[str(o["id"])] if IX is not None and str(o["id"]) in IX.files else None; o["frente"], o["cama"] = detalle_cama(o, X, N, C, B, Ip_, esc["paredes"])
             if o["cama"].pop("_vuelta", None): t.log(f"cama: tenía los pies contra la pared: la cabecera va ahí, pies hacia {o['frente']}")

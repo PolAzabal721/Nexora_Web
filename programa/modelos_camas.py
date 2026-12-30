@@ -86,3 +86,17 @@ def arbol_gato(o, ex, ey, z0, z1):
     for s in (-1, 1): P.append(cil(nm + "_larguero", (*r_(xs + s * 0.10, -D - 0.10), z0 + 0.01), (*r_(xs + s * 0.10, -D * 0.80), h1 + 0.02), 0.014, pe, seg=12))
     for k in (0.2, 0.42, 0.64, 0.86): y = -D - 0.10 + (0.10 + 0.2 * D) * k; z = z0 + (h1 - z0) * k; P.append(cil(nm + "_peldano", (*r_(xs - 0.10, y), z), (*r_(xs + 0.10, y), z), 0.013, pe, seg=12))
     return P
+
+
+def cuna_pro(o, ex, ey, z0, z1):
+    """(30 dic) la cuna: cuatro postes, barandilla redondeada con sus barrotes en los cuatro lados, somier y un colchón fino con la sábana ajustada"""
+    nm = f"obj{o['id']}"; d = o.get("cama") or {}; W, L = max(0.27, min(ex, ey)) - 0.012, max(ex, ey) - 0.012; giro = ex > ey; h = max(0.75, min(1.05, z1)); zc = max(0.22, min(h - 0.22, d.get("alto_colchon", 0.45))); c = d.get("color_armazon") or (238, 236, 231); m = acabado(nm + "_armazon", c); P = []
+    P += [caja(nm + "_poste", sx * (W - 0.02) - 0.02, sx * (W - 0.02) + 0.02, sy * (L - 0.02) - 0.02, sy * (L - 0.02) + 0.02, 0.0, h + 0.004, m, bev=0.008) for sx in (-1, 1) for sy in (-1, 1)]
+    zb = max(0.14, zc - 0.20)
+    for s in (-1, 1):
+        P += [caja(nm + "_barandilla", s * (W - 0.02) - 0.014, s * (W - 0.02) + 0.014, -L + 0.03, L - 0.03, h - 0.045, h, m, bev=0.010), caja(nm + "_larguero", s * (W - 0.02) - 0.011, s * (W - 0.02) + 0.011, -L + 0.03, L - 0.03, zb, zb + 0.045, m, bev=0.005), caja(nm + "_barandilla", -W + 0.03, W - 0.03, s * (L - 0.02) - 0.014, s * (L - 0.02) + 0.014, h - 0.045, h, m, bev=0.010), caja(nm + "_larguero", -W + 0.03, W - 0.03, s * (L - 0.02) - 0.011, s * (L - 0.02) + 0.011, zb, zb + 0.045, m, bev=0.005)]
+        n = max(6, round(2 * L / 0.085)); P += [cil(nm + "_barrote", (s * (W - 0.02), -L + 0.03 + (2 * L - 0.06) * (k + 1) / (n + 1), zb + 0.04), (s * (W - 0.02), -L + 0.03 + (2 * L - 0.06) * (k + 1) / (n + 1), h - 0.04), 0.0085, m, seg=14) for k in range(n)]
+        n = max(3, round(2 * W / 0.085)); P += [cil(nm + "_barrote", (-W + 0.03 + (2 * W - 0.06) * (k + 1) / (n + 1), s * (L - 0.02), zb + 0.04), (-W + 0.03 + (2 * W - 0.06) * (k + 1) / (n + 1), s * (L - 0.02), h - 0.04), 0.0085, m, seg=14) for k in range(n)]
+    SA = mat(nm + "_sabana", d.get("color_colcha") or (225, 226, 228), rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.2, pbr_normal=0.3)
+    P += [caja(nm + "_somier", -W + 0.035, W - 0.035, -L + 0.035, L - 0.035, zc - 0.135, zc - 0.11, m), blando_pro(nm + "_colchon", -W + 0.036, W - 0.036, -L + 0.036, L - 0.036, zc - 0.11, zc, SA, 0.030, 0.003)]
+    return enmarcar(P, "x0" if giro else "y0")

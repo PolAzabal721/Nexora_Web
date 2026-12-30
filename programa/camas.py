@@ -15,7 +15,7 @@ def completar(t, objs, X, dentro=None, dist=None):
     n = 0
     for o in objs:
         b = o["caja"]
-        if o["tipo"] != "cama" or max(b["sx"], b["sy"]) >= 1.72 or abs(math.remainder(b["yaw"], math.pi / 2)) > 0.09: continue
+        if o["tipo"] != "cama" or o.get("cuna") or max(b["sx"], b["sy"]) >= 1.72 or abs(math.remainder(b["yaw"], math.pi / 2)) > 0.09: continue
         k = int(round(b["yaw"] / (math.pi / 2))) % 2; hx, hy = (b["sx"] / 2, b["sy"] / 2) if k == 0 else (b["sy"] / 2, b["sx"] / 2); c = np.array([b["cx"], b["cy"]]); z1 = b["z1"]; T = X[(X[:, 2] > max(0.22, z1 - 0.30)) & (X[:, 2] < z1 + 0.22)][:, :2] - c; me = None
         for eje, sg in ((0, 1), (0, -1), (1, 1), (1, -1)):
             lar, an = (hx, hy) if eje == 0 else (hy, hx)

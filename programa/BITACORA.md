@@ -568,6 +568,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Sillas forradas** (`respaldos.py`): el color sale del centro del respaldo en las fotos, votando todas las iguales. Ocho de piel negra salían beige.
 - **Suelo cálido** (`suelo_blanco.sin_enfriar`): con menos de diez tramos, la comparación con el rodapié cambia la claridad, no el tono.
 - **Ojo con el «parecido»:** pasar esas sillas de beige a negro no lo mueve (47,5 → 47,0). Casi no mira el color: falta una medida de color aparte.
+- **Cunas** (`cunas.py`, `cuna_pro`): una cama de 1,20 × 0,60 ya no se alarga; si las fotos dicen que es cuna, se dibuja con sus barrotes.
+- **Nota de color** (`parecido.nota_color`, en `informe.json` como `color`): 0 = otra casa, 100 = los mismos tonos. Distingue la casa propia de otra en el 99 % de 105 fotos. Media de las rondas 12 y 13, unos 46.
+- **45662884 con el programa entero:** 56,5 (ronda 5) → 63,7. La mesa barnizada ya no sale de cristal.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

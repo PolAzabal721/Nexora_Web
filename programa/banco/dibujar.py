@@ -67,11 +67,11 @@ def main(vid, fold, salida, modelo, blender):
         S.save(os.path.join(D, "hoja.jpg"), quality=88)
         try:                                                                  # (24 dic) la nota del dibujo: cuánto se parece a la foto, trozo a trozo, y dónde no
             import parecido
-            N = []; Q = []
+            N = []; Q = []; K = []
             for a, z in zip(A, Z):
                 if not os.path.exists(z): continue
-                b = Image.open(z).convert("RGB"); n_, M_ = parecido.nota(a, b); N.append(round(n_, 1)); Q.append(parecido.pintar(a, b, M_))
-            inf["parecido"] = round(float(np.mean(N)), 1); inf["parecido_fotos"] = N; X = Image.new("RGB", (max(q.width for q in Q), sum(q.height + 6 for q in Q)), "white"); y = 0
+                b = Image.open(z).convert("RGB"); n_, M_ = parecido.nota(a, b); N.append(round(n_, 1)); Q.append(parecido.pintar(a, b, M_)); K.append(round(parecido.nota_color(a, b)[0], 1))
+            inf["parecido"] = round(float(np.mean(N)), 1); inf["parecido_fotos"] = N; inf["color"] = round(float(np.mean(K)), 1); inf["color_fotos"] = K; X = Image.new("RGB", (max(q.width for q in Q), sum(q.height + 6 for q in Q)), "white"); y = 0
             for q in Q: X.paste(q, (0, y)); y += q.height + 6
             X.save(os.path.join(D, "donde.jpg"), quality=85)
         except Exception: traceback.print_exc()

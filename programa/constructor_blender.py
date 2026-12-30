@@ -640,7 +640,7 @@ def plantilla(o):
     if CASA:   # (23 dic) modelos_casa.py
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
         fr_ = lambda f: (lambda: f(o, ex, ey, z0, z1))
-        PRO.update(lampara_techo=lambda: lampara_techo_segun(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
+        PRO.update(lampara_techo=lambda: lampara_techo_segun(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), lampara_pie=fr_(lampara_segun) if "base" in o else PRO["lampara_pie"], sofa=fr_(sofa_segun), sillon=fr_(sofa_segun), silla=fr_(silla_segun), mesa=fr_(mesa_segun), mesita=fr_(frentes_pro) if o.get("paneles") else fr_(mesa_segun), cama=fr_(cuna_pro if o.get("cuna") else cama_pro), armario=fr_(frentes_pro), mueble_bajo=fr_(frentes_pro),
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_segun), lavabo=fr_(lavabo_segun), banera=fr_(banera_segun if o.get("estilo") or o.get("mirada") else banera_pro), alfombra=fr_(alfombra_segun if o.get("clase") else alfombra_pro))
         if (o.get("opaca") or o.get("visillo")) and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)

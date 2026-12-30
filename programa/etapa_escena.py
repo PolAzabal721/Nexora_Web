@@ -301,6 +301,11 @@ def ejecutar(t):
             comprobar.objetos(t, objs, cams, menos=("lampara_pie",))          # (las lámparas de pie aún no tienen su medida buena)
         except Exception as e_: t.log(f"comprobar: {e_}")
     if CFG.get("cama_entera", True) and any(o["tipo"] == "cama" for o in objs):
+        if CFG.get("cunas", True):                                            # (30 dic) una de 1,20 × 0,60 está entera: es una cuna
+            try:
+                import cunas
+                cunas.marcar(t, objs, cams, np.load(t.ruta("nube.npz"))["xyz"])
+            except Exception as e_: t.log(f"cunas: {type(e_).__name__} {e_}")
         try:
             import camas
             camas.completar(t, objs, np.load(t.ruta("nube.npz"))["xyz"], (lambda p: hb.distancia(p, MU) > 0.0) if MU else (lambda p: B["x0"] < p[0] < B["x1"] and B["y0"] < p[1] < B["y1"]), (lambda p: abs(hb.distancia(p, MU))) if MU else (lambda p: min(abs(p[0] - B["x0"]), abs(B["x1"] - p[0]), abs(p[1] - B["y0"]), abs(B["y1"] - p[1]))))
