@@ -11,15 +11,16 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 18)
+### Dónde estamos (última nota de cada casa, hasta la ronda 19)
 | | 24 dic | 28 dic | 31 dic |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,6 (106) |
-| Parecido | 44,1 (6) | 51,7 (36) | 52,5 (101) |
-| Color | sin medir | sin medir | 47,4 (37) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,1 (112) |
+| Parecido | 44,1 (6) | 51,7 (36) | 52,8 (107) |
+| Color | sin medir | sin medir | 46,3 (45) |
 
 Mismas casas, primera vez → última: parecido 50,1 → 55,4 (34 casas; suben 30, baja 1); muebles 79,3 → 81,2 (33); color 46,1 → 47,5 (11). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-En marcha: ronda 19.
+**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7.
+En marcha: ronda 20 (diez nuevas y tres repetidas).
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -881,6 +882,9 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Dormitorio 47334148:** cabecero recto, pantallas cuadradas, seis cristales en la puerta y la balda de los archivadores (lo de la esquina cuenta para las dos paredes; en una cocina, a la altura de la encimera, no). **Armarios 43828463:** `empotrados.py`, el armario empotrado con su hueco y el espejo dentro.
 - **Baño 47430236:** en la ronda 19 se cayó la máquina de GitHub («lost communication»), no el programa. Pasado aquí entero: azulejo de flores, bañera forrada y lavadora en su sitio. Mal: albornoz como toallero, alfombra naranja que no se ve, baldosa del suelo como terrazo, puerta como pared, frutero inventado.
 - Cola: camas deshechas; color rosado de la madera blanca (chat B); lo de arriba del baño.
+
+### Chat A — 31 dic, 16:45 UTC — ronda 19 cerrada, lanzada la 20
+Nuevas (6): muebles 73,8, parecido 52,0, color 39,7: la peor en muebles de las últimas. Pesan un baño (47430543: 47,1) y la librería de 47334578, que Apple cuenta como una pieza. Repetidas (6): muebles 89,5 → 89,5, parecido 51,3 → 56,8. Otra vez suben las repetidas y las nuevas no. La 20 lleva diez nuevas.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
