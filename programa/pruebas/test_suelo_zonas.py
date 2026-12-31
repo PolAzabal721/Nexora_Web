@@ -18,3 +18,14 @@ def test_moqueta_de_pared_a_pared():
     assert ed.misma_moqueta(m, ta, z)                                          # 42446595
     assert not ed.misma_moqueta(m, dict(ta, _nota=0.9), z)                     # tarima clara y moqueta: dos suelos
     assert not ed.misma_moqueta(m, dict(ta, tablas={"ancho": 0.1}), z) and not ed.misma_moqueta(dict(m, _nota=0.5), ta, z) and not ed.misma_moqueta(dict(m, tipo="tarima"), ta, z)
+
+
+def test_lo_de_al_lado_no_tine_el_suelo():
+    assert ed.color_del_suelo([180, 121, 61], 29, [197, 145, 104]) == [197, 145, 104]      # moqueta beis entre sofás rojos (42445670)
+    assert ed.color_del_suelo([149, 79, 47], 16, [103, 73, 55]) == [103, 73, 55]           # roble con la pared naranja (44358222)
+
+
+def test_la_moqueta_puede_ser_gris():
+    import suelo_blanco as sb
+    r = dict(color=[198, 193, 196], fotos=17, tramos=8); c = sb.moqueta_a_medias(dict(tipo="moqueta", color=[227, 167, 120]), r); assert c[0] > c[1] > c[2] and 1.2 < c[0] / c[2] < 1.5
+    assert sb.moqueta_a_medias(dict(tipo="tarima", color=[227, 167, 120]), r) is None

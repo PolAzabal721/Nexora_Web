@@ -81,6 +81,12 @@ def madera_a_oscuras(S, r):
     return S.get("tipo") in ("tarima", "espiga", "laminado") and es_de_madera(r["color"]) and sum(r["color"]) > 1.45 * sum(S["color"]) and r["fotos"] >= 8 and r["tramos"] >= 4 and r["dispersion"] <= 0.75
 
 
+def moqueta_a_medias(S, r):
+    """(31 dic) `sin_enfriar` es para la madera, que gris no puede ser. Una moqueta sí: con las bombillas encendidas se quedaba con todo su amarillo (42445670) → el tono de en medio entre el que tenía y el comparado, con la claridad del comparado, o None"""
+    if S.get("tipo") != "moqueta" or r["fotos"] < 8 or r["tramos"] < 5: return None
+    a, b = np.maximum(np.array(S["color"], float), 5), np.maximum(np.array(r["color"], float), 5); q = np.sqrt(a / a.mean() * b / b.mean()); return [int(v) for v in np.clip(q / q.mean() * b.mean(), 0, 246)]
+
+
 def cuanto_fiarse(d):
     """d: cuánto se apartan (en logaritmo) lo que había y lo medido. De cerca, a medias; si están muy lejos, el malo es el de antes: manda lo medido"""
     return 0.65 + 0.25 * float(np.clip((d - 0.25) / 0.40, 0, 1))
@@ -99,6 +105,7 @@ def aplicar(t, esc, cams):
     for S, r in zip([S0] + Z, M):
         if r and CFG.get("suelo_sin_enfriar", True):
             c_ = sin_enfriar(S["color"], r["color"], r["tramos"])
+            if c_ != [int(v) for v in r["color"]] and CFG.get("moqueta_a_medias", True) and moqueta_a_medias(S, r): q = moqueta_a_medias(S, r); t.log(f"suelo {[int(v) for v in S['color']]}: es moqueta y contra lo blanco sale {r['color']}: su tono, a medias: {q}"); r["color"] = c_ = q
             if c_ != [int(v) for v in r["color"]]: t.log(f"suelo {[int(v) for v in S['color']]}: comparado sale frío {r['color']} con solo {r['tramos']} tramos; se queda su tono: {c_}"); r["color"] = c_
     for i, (S, r) in enumerate(zip([S0] + Z, M)):
         if r is None or r["fotos"] < 12 or r["tramos"] < 5 or r["dispersion"] > (0.60 if r["con"] == "la pared" else 0.75):

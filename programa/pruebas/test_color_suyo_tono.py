@@ -48,3 +48,8 @@ def test_el_tope_es_en_total():
     s = np.array([0.8, 0.78, 0.75]); b = np.array([0.61, 0.39, 0.24]); assert np.allclose(F(s, b), s, rtol=0.03)      # lo que cambia poco se queda
     s = np.array([0.63, 0.62, 1.14]); u = F(F(s, b), b); assert np.allclose(u, F(s, b), rtol=0.02)      # aplicarlo otra vez no lo mueve
     l = np.array([0.2126, 0.7152, 0.0722]); assert abs(float((b * F(s, b)) @ l) / float((b * s) @ l) - 1) < 1e-6      # la misma claridad
+
+
+def test_un_rojo_no_acaba_granate():
+    """42445670: al sillón se le quería dejar en 0,70 de claridad y salía en 0,28"""
+    b = np.array([0.72, 0.011, 0.012]); z = N["_tono_total"](np.array([0.276, 0.58, 0.588]), b, np.log(0.70)); l = np.array([0.2126, 0.7152, 0.0722]); assert 0.6 < float((b * z) @ l) / float(b @ l) < 0.8

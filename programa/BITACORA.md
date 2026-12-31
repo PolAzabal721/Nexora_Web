@@ -5,6 +5,13 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (21:40) · CHAT B: COLOR — ensayo 4, siete casas de diez; ensayo 5 rehecho
+- **tope_15 contra «hoy»**: 48018872 33,5 → 33,3; 42446595 37,1 → 37,6; 47333040 58,6 → 58,7; 44358222 30,4 → 30,5; 41159856 24,2 → 25,1; 42445670 32,2 → 33,3; 47334597 48,0 → 50,2. Sube en seis de siete (media 37,7 → 38,4), pero cuatro de ellas menos de un punto o casi nada, y **en 42445670 estropea**: un sillón rojo sale granate y la lámpara, verde oliva. Por eso NO se deja puesto todavía. hoy_tope, descartado (baja en 42445670 y 44358222).
+- **El granate**: `_tono_total` conservaba la claridad que quedaba después de quitarle rojo, y en un sofá rojo el rojo es la luz. Ahora se le da la que se le quería dar.
+- **Moqueta beis que sale amarilla en 42445670, en todas las variantes**: de cerca se medía bien ([197, 145, 104]) y mandaba la casa entera ([180, 121, 61]), con los sofás rojos dentro. Es el mismo fallo del roble rojizo de 44358222. `color_del_suelo` se queda con lo de cerca si ya es cálido. Y contra el rodapié blanco salía gris y se descartaba por frío: a una moqueta se le da el tono a medias (`moqueta_a_medias`).
+- **Vistas en foto**: 42446595, moqueta entera de un color (la nota baja de 42,0 a 37,1 y a la vista está mejor que con media habitación azul); 47333040, la cocina vuelve a ser crema (58,6). 47334597 sigue algo verdosa.
+- **Sin arreglar**: en 42446595 la cortina verde sale naranja en una foto y la pared que en la foto se ve cálida, gris; en 41159856, la mesa oscura sale clara y la cortina azul, morada; en 42445670, la lámpara naranja, amarilla.
+
 ## 31 dic 2026 (18:50) · CHAT B: COLOR — ensayo 3 cerrado; ensayo 4, dos casas de diez
 - **Ensayo 3, final**: vivo_15 sube en 5 (41159856, 47334597, 42446595, 42445670, 47334963) y baja en 7 (42899567 44,7 → 40,3: pared gris que sale rosa). Descartado.
 - **Ensayo 4**: 44358222 hoy 30,4, hoy_tope 29,3, tope_15 30,5; 48018872 33,5, 33,5, 33,3, 33,3. A la vista: el suelo de 44358222 ya es roble, la pared no se va a roja y el escritorio de 48018872 ya es de madera. Nada sale rosa.

@@ -1056,6 +1056,7 @@ def color_del_suelo(toda, n, cerca):
     """(25 dic) el mismo suelo, medido dos veces: la mediana de todos los trozos libres (toda, con n trozos) y los seis más nítidos, de cerca (cerca). Si no son del mismo tono, los nítidos eran los de un rincón en sombra con luz de ventana: una moqueta beige salía gris azulada. Entonces manda el tono de todos, y la claridad, a medias"""
     if not toda or n < 15: return list(cerca)
     a, b = np.maximum(np.array(toda, float), 4), np.maximum(np.array(cerca, float), 4); d = np.log(a / b); d = d - d.mean()
+    if CFG.get("suelo_sin_lo_de_al_lado", True) and b[0] >= b[1] >= b[2] and b[0] / b[2] > 1.30 and np.log(a[0] / a[2]) > np.log(b[0] / b[2]) + 0.20: return list(cerca)      # (31 dic) de cerca ya es cálido, no hay luz fría que quitar: lo que pone más tostada la casa entera no es suelo. Una moqueta beis salía amarilla por los sofás rojos (42445670) y un roble, rojizo por la pared naranja (44358222)
     return list(cerca) if np.abs(d).max() < 0.07 else [int(v) for v in np.clip(a * math.sqrt(b.mean() / a.mean()), 0, 250)]
 
 
