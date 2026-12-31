@@ -5,6 +5,14 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (11:50) · CHAT B: COLOR — ensayo 3, cuatro casas de doce; ensayo 4 en cola
+- **Nota** (hoy del ensayo 1 / hoy / vivo_15, que corrige más y quita menos bombilla): 41159856 24,2 / 24,2 / 24,8; 47334597 46,0 / 47,7 / 51,1; 42446595 37,3 / 42,0 / 43,7; 44358222 27,2 / 30,2 / 27,8. Los arreglos de sofá y rodapié ya van en «hoy».
+- **44358222 bajaba con razón**: la pared naranja se iba a roja y el cojín salmón a rosa. `_sin_apagar` limita ahora también cuánto gira un color vivo.
+- **Suelo rojizo en 44358222** (en la foto, roble): el color de la casa entera llevaba dentro la pared naranja y la alfombra roja. `color_de_las_dos`: si las dos zonas del suelo coinciden en el tono y el entero no, vale el de las zonas.
+- **Media habitación azul en 42446595**: una moqueta beis de pared a pared partida en «tarima» y moqueta azul por la luz de la ventana. `misma_moqueta` la deja entera.
+- **`techo_mejor` descartado**: en 47334597 la pared ya la corrige lo blanco de al lado y su tono contra el techo es el bueno; se ve verdosa porque el dibujo quita más amarillo de la bombilla que la foto. Eso lo arregla vivo_15.
+- **Caché de detecciones**: la ruta buena es `salon3d_trabajos/`. Corregida en mi flujo, por comprobar en el ensayo 4.
+
 ## 31 dic 2026 (10:10) · CHAT B: COLOR — sillas forradas y escritorio con papeles (sin probar todavía en casas)
 - `etapa_detalle.tapiceria`: en una silla de madera con el asiento forrado, el color de la tela sale de lo que no es madera; `sillas.a_juego`: las que se le ha visto la tela mandan sobre las demás del juego. Caso: 48018872, verdes que salían camel.
 - `tapas.papeles_azulados`: un tablero celeste muy claro en un mueble de madera son papeles con luz de ventana: se busca la madera que asoma. Caso: el escritorio de la misma casa.
@@ -21,7 +29,7 @@ los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 - **Cómo se prueba**: `banco/color/ensayo.py` hace la casa una vez y la pinta de varias maneras (`variantes.json`, `parches.py`); se lanza cambiando `banco/color/lanzar.txt` en la rama `color`. Flujo «Ensayo de color», clave propia (`banco/color/publica.pem`). `estudiar.py` prueba ajustes en segundos con los puntos guardados.
 - **Ensayo 1, tres casas de ocho** (nota de color): hoy 24,2 / 46,0 / 37,3; sin ajustar 21,9 / 44,3 / 32,2; corrigiendo más fuerte y sin contar lo de encima 24,6 / 50,1 / 39,3; igual, sin quitar nada del tono de la bombilla, 26,5 / 51,7 / 39,6 (pero las paredes grises de 42446595 salen beis). Poner a cada pared el tono de su foto parte la misma pintura en varios colores: descartado.
 - **Dónde pierde el amarillo 47334597**: en `pintura()` ([178, 149, 87] → [154, 146, 114]) y en `repartir_pinturas` (todas a [152, 143, 115]). `por_el_techo`, que lo arreglaba, no actuaba: hacía la media de las paredes y dos en sombra la dejaban por debajo del mínimo. Nuevo `mejor=True`: manda la pared mejor iluminada. En prueba; el programa normal no lo usa todavía.
-- **AVISO AL CHAT A**: en `dibujar-casas.yml` la caché de lo ya detectado nunca se guarda («Path(s) … do(es) not exist»): la ruta es `programa/trabajos/arkit-…/*.pkl`, no `trabajos/…`. Arreglarlo ahorra casi una hora por casa repetida. No lo he tocado, es suyo.
+- **AVISO AL CHAT A**: en `dibujar-casas.yml` la caché de lo ya detectado nunca se guarda («Path(s) … do(es) not exist»): la ruta es `salon3d_trabajos/arkit-…/*.pkl` (en Linux, `cargar_config` pone la carpeta al lado de `programa`), no `trabajos/…`; corregido el 31 a las 11:50, antes ponía otra que tampoco era. Arreglarlo ahorra casi una hora por casa repetida. No lo he tocado, es suyo.
 
 ## REPARTO DE TRABAJO (31 dic, 00:56 UTC) — LEE ESTO ANTES DE TOCAR NADA
 Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video`:

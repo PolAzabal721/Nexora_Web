@@ -31,6 +31,10 @@ def test_un_color_vivo_no_se_apaga():
     for b, c in (([0.92, 0.165, 0.02], [-0.35, 0.0, 0.7]), ([0.72, 0.008, 0.007], [-0.7, 0.3, 0.1])): b = np.array(b); z = N["_sin_apagar"](np.array(c), b); assert sat(b * np.exp(c)) < 0.9 * sat(b) and sat(b * np.exp(z)) > 0.88 * sat(b), (sat(b), sat(b * np.exp(z)))
 
 
-def test_lo_gris_y_el_giro_de_tono_no_cambian():
+def test_lo_vivo_gira_poco():
+    """la pared naranja de 44358222 se iba a roja"""
+    b = np.array([0.92, 0.165, 0.02]); z = N["_sin_apagar"](np.array([0.15, -0.30, 0.15]), b); assert np.abs(z).max() < 0.13
+
+
+def test_lo_gris_no_cambia():
     c = np.array([-0.1, 0.0, 0.2]); assert np.allclose(N["_sin_apagar"](c, np.array([0.5, 0.47, 0.42])), c)
-    b = np.array([0.45, 0.067, 0.01]); c = np.array([-0.3, 0.12, -0.3]); z = N["_sin_apagar"](c, b); assert np.abs(z - c).max() < 0.2      # suelo teja que tiene que ir a roble

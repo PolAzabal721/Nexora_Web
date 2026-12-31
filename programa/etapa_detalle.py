@@ -1059,6 +1059,20 @@ def color_del_suelo(toda, n, cerca):
     return list(cerca) if np.abs(d).max() < 0.07 else [int(v) for v in np.clip(a * math.sqrt(b.mean() / a.mean()), 0, 250)]
 
 
+def color_de_las_dos(c, c1, c2, n1=1, n2=1):
+    """(31 dic) c: el color del suelo entero; c1 y c2: el de sus dos zonas, medidas aparte, que han resultado ser el mismo suelo. Si las dos coinciden en el tono y el entero no, el entero lleva dentro algo que no es suelo: un roble claro salía rojizo por la pared naranja y la alfombra roja (44358222) → su color, con el tono de las zonas"""
+    T = lambda q: (lambda v: v - v.mean())(np.log(np.maximum(np.asarray(q, float), 4))); a, b, d = T(c1), T(c2), T(c); m = (a * n1 + b * n2) / max(1, n1 + n2)
+    if np.abs(a - b).max() > 0.12 or np.abs(d - m).max() < 0.10: return [int(v) for v in c]
+    q = np.exp(m); return [int(v) for v in np.clip(q * max(np.mean(c), (np.mean(c1) * n1 + np.mean(c2) * n2) / max(1, n1 + n2)) / q.mean(), 0, 250)]
+
+
+def misma_moqueta(antes, s1, s2):
+    """(31 dic) antes: lo que era el suelo entero; s1 y s2: sus dos zonas. Una moqueta de pared a pared, vista clarísima en las fotos enteras y sin juntas, partida en dos por la luz: junto a la ventana salía azul y en lo demás, una «tarima» de la que nadie estaba seguro (42446595)"""
+    if antes.get("tipo") != "moqueta" or antes.get("_nota", 0) < 0.85 or any(s.get("tablas") or s.get("baldosa") for s in (s1, s2)): return False
+    M = [s.get("tipo") == "moqueta" for s in (s1, s2)]
+    return any(M) and all(m or s.get("_nota", 1) < 0.45 for m, s in zip(M, (s1, s2)))
+
+
 def solo_es_la_luz(c1, c2, p1=None, p2=None):
     """(24 dic) ¿el mismo suelo con dos luces? La bombilla de la cocina quita azul y algo de verde; un suelo distinto cambia de otra manera, o las paredes de esa zona no cambian con él. c1, c2: color del suelo en cada zona; p1, p2: el de sus paredes (o None)"""
     li = lambda c: (np.maximum(np.array(c, float), 4) / 255) ** 2.2; r = np.log(li(c1) / li(c2)); luz = float(r @ [.3, .6, .1]); r = r - r.mean(); s_ = 1 if r[0] >= r[2] else -1
@@ -1133,6 +1147,8 @@ def suelos_por_zonas(t, esc, cams):
         t.log("  las tablas de uno miden y van giradas como las baldosas del otro: es el mismo suelo de baldosa")
         if ig_ is S2: S2 = dict(S2); esc["suelo"].clear(); esc["suelo"].update(S2)
         return
+    if CFG.get("moqueta_entera", True) and misma_moqueta(copia, esc["suelo"], S2):
+        t.log(f"  de pared a pared es la misma moqueta (una zona parecía {esc['suelo']['tipo']} a {esc['suelo'].get('_nota', 0):.2f}; la otra, {S2['tipo']} {S2['color']}): es la luz de la ventana"); esc["suelo"].clear(); esc["suelo"].update(copia); return
     c1, c2 = np.array(esc["suelo"]["color"], float), np.array(S2["color"], float)
     if esc["suelo"]["tipo"] == S2["tipo"] and CFG.get("gris_y_madera", True) and dos_de_verdad(c1, c2, r["acierto"], r["trozos"]):
         t.log(f"  uno es gris y el otro de madera ({c1.astype(int).tolist()} y {c2.astype(int).tolist()}): son dos suelos"); Z_ = np.load(t.ruta("nube.npz"))
@@ -1145,7 +1161,7 @@ def suelos_por_zonas(t, esc, cams):
             if z2 and ac > pu(z) + 0.08: t.log(f"  por la nube se parten en {z2} ({100 * ac:.0f} %; donde estaba, {100 * pu(z):.0f} %)"); z = z2; S2.clear(); S2.update(tipo=copia.get("tipo"), color=copia.get("color")); esc["suelo"].clear(); esc["suelo"].update(copia); mirar(z)
         except Exception as e_: t.log(f"  la línea por la nube: {e_}")
         esc["suelo"]["zonas"] = [dict(S2, rect=list(z), seguro=True)]; return      # (30 dic) salía sin guardar el segundo
-    if esc["suelo"]["tipo"] == S2["tipo"] and (S2["tipo"] != "pieza" or np.abs(c1 - c2).max() < 26): esc["suelo"].clear(); esc["suelo"].update(copia); t.log(f"  mirados de cerca son el mismo suelo ({S2['tipo']} {c1.astype(int).tolist()} y {c2.astype(int).tolist()}): cambia la luz, no el suelo"); return      # (24 dic) dos tarimas distintas pegadas casi no existen; la misma con sol y con bombilla, en todas las casas
+    if esc["suelo"]["tipo"] == S2["tipo"] and (S2["tipo"] != "pieza" or np.abs(c1 - c2).max() < 26): cz_ = color_de_las_dos(copia["color"], c1, c2) if CFG.get("suelo_de_sus_zonas", True) else copia["color"]; esc["suelo"].clear(); esc["suelo"].update(copia); t.log(f"  mirados de cerca son el mismo suelo ({S2['tipo']} {c1.astype(int).tolist()} y {c2.astype(int).tolist()}): cambia la luz, no el suelo" + (f"; de color, el de las dos: {copia['color']} → {cz_}" if list(cz_) != list(copia["color"]) else "")); esc["suelo"]["color"] = cz_; return      # (24 dic) dos tarimas distintas pegadas casi no existen; la misma con sol y con bombilla, en todas las casas
     if esc["suelo"]["tipo"] == S2["tipo"]:
         p2, p1 = paredes_de_zona(t, esc, z); lz = solo_es_la_luz(c1, c2, p1, p2); t.log(f"  suelo {c1.astype(int).tolist()} y {c2.astype(int).tolist()}; paredes {None if p1 is None else p1.astype(int).tolist()} y {None if p2 is None else p2.astype(int).tolist()}: " + ("el mismo suelo con otra luz" if lz else "son dos"))
         if lz:                                                                # manda la zona con la luz más blanca
@@ -1229,7 +1245,7 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         if su.es_moqueta_sin_juntas(P, q_): t.log(f"suelo: parecía {tipo} ({P[tipo]:.2f}), pero sin juntas y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
     if r and r["claridad"] > 0.62 and tipo in ("moqueta", "vinilo", "cemento", "marmol", "terrazo"): t.log(f"suelo: parecía {tipo}, pero tiene juntas cada {r['ancho']:.2f} × {r['alto']:.2f} m: baldosa"); tipo = "baldosa"
     if tb_ and tb_.get("color") and tipo in ("tarima", "espiga") and (not col or min(col) > 180 and max(col) - min(col) < 0.13 * max(col) and sum(tb_["color"]) < 0.82 * sum(col)): t.log(f"suelo: color de las tablas, donde se ven ({100 * tb_['parte']:.0f} % del suelo mirado): {tb_['color']}; antes {col}"); col = list(tb_["color"])
-    S.pop("pieza", None); S.pop("_n", None); S.pop("_toda", None); S.update(tipo=tipo, color=col or [170, 160, 145]); inf = ""
+    S.pop("pieza", None); S.pop("_n", None); S.pop("_toda", None); S.update(tipo=tipo, color=col or [170, 160, 145], _nota=round(float(P.get(tipo, 0)), 2)); inf = ""
     if tipo in ("baldosa", "marmol", "terrazo"):
         c = catalogo.elegir(T, px, ("marmol", "piedra", "cemento", "terrazo") if tipo == "baldosa" else (tipo,)) if T else []; gr = float(np.median([ma.grano(z, px)[0] for z in T])) if T else 0.0; di = None
         fz = 1.0; m_ = catalogo.primero(c) if c and (gr > 1.6 or tipo != "baldosa") else None

@@ -118,12 +118,14 @@ SUYO_TONO = os.environ.get("CAL_SUYO_TONO", "1" if E["render"].get("suyo_tono", 
 NO_APAGA = os.environ.get("CAL_NO_APAGA", "1" if E["render"].get("no_apaga", False) else "0") == "1"      # (31 dic) a un color vivo no se le quita viveza
 
 
-def _sin_apagar(c, b, deja=0.15):
+def _sin_apagar(c, b, deja=0.15, gira=0.08):
     """(31 dic) c: lo que se le va a cambiar el tono a un acabado; b: su color. Un color vivo (pared naranja, sofá rojo) se midió en su sitio; si los puntos lo quieren gris, es que ahí la foto enseña otra cosa: la butaca roja salía granate y la pared naranja, marrón.
-    Puede girar de tono y avivarse, pero no apagarse más de un poco. En lo que tiene poco color no cambia nada"""
+    Puede avivarse, pero no apagarse ni girar de tono más de un poco. En lo que tiene poco color no cambia nada"""
     t = np.log(np.maximum(np.asarray(b, float), 0.004)); t = t - t.mean(); n2 = float(t @ t); viva = float(np.clip((np.ptp(t) - 0.45) / 0.6, 0, 1))
     if viva <= 0: return c
-    p = float(c @ t) / n2; m = -deja / math.sqrt(n2); return c if p >= m else c + (m - p) * viva * t
+    p = float(c @ t) / n2; o = c - p * t; g = float(np.abs(o).max())
+    if g > gira: c = p * t + o * (1 - viva * (1 - gira / g))                  # (31 dic) girar, poco: la pared naranja se iba a roja y el cojín salmón, a rosa chicle (44358222)
+    m = -deja / math.sqrt(n2); return c if p >= m else c + (m - p) * viva * t
 
 
 def _lo_suyo_tono(C, ancho=0.07, lejos=0.35):
