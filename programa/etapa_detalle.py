@@ -536,6 +536,19 @@ def de_que_es(t, objs, tipos=("sofa", "sillon")):
         t.log(f"{o.get('nombre')}: {'piel' if q > 0.62 else 'tela'} ({q:.2f})")
 
 
+def tapiceria(A, R):
+    """(31 dic) silla de madera con el asiento forrado: el marco de madera del respaldo y el asiento iban en la misma media, y unas verdes salían camel (48018872). A, R: los colores del asiento y del respaldo.
+    Lo que no tiene color de madera, si es bastante, si está sobre todo en el asiento y si es todo de un tono → color o None (y se queda como estaba)"""
+    def suelta(Q): x = Q.max(1) - Q.min(1); return ~((Q[:, 0] >= Q[:, 1]) & (Q[:, 1] >= Q[:, 2]) & (x > 0.30 * Q.max(1)) & ((Q[:, 1] - Q[:, 2]) / np.maximum(1, Q[:, 0] - Q[:, 2]) < 0.74))
+    if len(A) < 60: return None
+    n = suelta(A)
+    if n.sum() < 40 or n.mean() < 0.35: return None
+    V = A[n]; l = V.mean(1); V = V[(l > np.percentile(l, 25)) & (l < np.percentile(l, 92))]; T = np.log(np.maximum(V, 6.0)); T = T - T.mean(1, keepdims=True); m = np.median(V, 0)
+    if len(V) < 25 or np.median(np.abs(T - np.median(T, 0)).max(1)) > 0.13 or max(m) > 205: return None      # (muy claro: la pared o el mantel que asoman)
+    if len(R) >= 60 and suelta(R).mean() < 0.12: return None                  # en el respaldo no hay ni rastro: será el suelo o la mesa
+    return m
+
+
 def colores_silla(o, P, Q, gan=None):
     """(24 dic) el color de la silla por partes: respaldo y asiento por un lado, patas por otro. Antes se cogía el 30 % más claro de toda la silla: bien para una silla blanca, pero una morada salía rosa y una gris, blanca.
     Si asiento y patas son de colores muy distintos, no es una silla toda de madera: va tapizada"""
@@ -554,6 +567,9 @@ def colores_silla(o, P, Q, gan=None):
             if o["estilo"] == "clasica": o["color"] = f(zona(A, 20, 80)) if A.sum() >= 40 else o["color"]
             else: o["color"] = f(m_)
             return float(np.abs(np.array(o["color"], float) - o["color_patas"]).max())
+    if CFG.get("tapiceria_aparte", True) and o.get("estilo") == "tapizada" and es_de_madera(p):
+        q = tapiceria(Q[a], Q[r])
+        if q is not None: o["color"] = f(q); o["_tapiceria"] = True; return float(np.abs(q - p).max())
     if o.get("estilo") in ("madera", None) and d > 45 and (np.abs(tono_(c) - tono_(p)).max() > 0.05 or d > 90) and not es_de_madera(c): o["estilo"] = "tapizada"
     return d
 
@@ -3499,7 +3515,7 @@ def ejecutar(t, esc, cams, crudo):
             n_ = sillas.a_juego(objs)
             if n_: t.log(f"sillas a juego: {n_} con el color de las demás")
         except Exception as e_: t.log(f"sillas a juego: {e_}")
-        for o in objs: o.pop("_juego", None); o.pop("_silla", None)
+        for o in objs: o.pop("_juego", None); o.pop("_silla", None); o.pop("_tapiceria", None)
     for tp in ("silla", "sofa", "sillon"):                                    # dos iguales de tamaño y tono parecido son del mismo juego
         G_ = [o for o in objs if o["tipo"] == tp and o.get("color")]
         if len(G_) > 1:

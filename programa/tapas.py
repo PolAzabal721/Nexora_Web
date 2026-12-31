@@ -247,7 +247,13 @@ def color_de_madera(o, X, C, madera, era_cristal=False):
     if r is None or max(r[0]) < 30: return None
     a = [float(v) for v in (o.get("color_tablero") or o["color"])[:3]]; sat = (max(a) - min(a)) / max(1.0, max(a)); su = (r[0][0] - r[0][2]) / r[0][0]
     if era_cristal: return r[0] if r[1] >= 0.12 and su > 0.30 else None
-    return r[0] if madera > 0.35 and r[1] >= 0.22 and sat < 0.22 and max(a) > 120 else None
+    if madera > 0.35 and r[1] >= 0.22 and sat < 0.22 and max(a) > 120: return r[0]
+    return r[0] if papeles_azulados(a, o.get("color")) and r[1] >= 0.12 and su > 0.30 else None
+
+
+def papeles_azulados(a, cuerpo):
+    """(31 dic) el tablero sale azul muy clarito y el mueble es de madera: son papeles blancos con la luz de la ventana (48018872, un escritorio de roble que salía celeste)"""
+    c = [float(v) for v in (cuerpo or [0, 0, 0])[:3]]; return a[2] >= a[1] >= a[0] and a[2] > 200 and (a[2] - a[0]) < 0.36 * a[2] and c[0] > c[1] > c[2] and c[0] - c[2] > 0.32 * c[0] and c[0] > 70
 
 
 def _vistas_de_la_tapa(o, cams, tope=90):

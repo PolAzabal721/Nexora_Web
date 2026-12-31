@@ -5,6 +5,11 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (10:10) · CHAT B: COLOR — sillas forradas y escritorio con papeles (sin probar todavía en casas)
+- `etapa_detalle.tapiceria`: en una silla de madera con el asiento forrado, el color de la tela sale de lo que no es madera; `sillas.a_juego`: las que se le ha visto la tela mandan sobre las demás del juego. Caso: 48018872, verdes que salían camel.
+- `tapas.papeles_azulados`: un tablero celeste muy claro en un mueble de madera son papeles con luz de ventana: se busca la madera que asoma. Caso: el escritorio de la misma casa.
+- Ensayo 1, octava casa (40958748): hoy 61,6; ninguna variante la mejora. El ensayo 3 está en marcha y NO lleva todavía estos dos arreglos: van en el 4.
+
 ## 31 dic 2026 (07:05) · CHAT B: COLOR — ensayo 1 acabado en siete casas; ensayo 3 lanzado
 - **Nota de color, media de siete casas**: sin ajustar 32,9; hoy 37,5; más fuerte 38,0; más fuerte y sin quitar nada de la bombilla 39,4. **Pero mirando las fotos, más fuerte estropea**: la pared naranja de 44358222 salía marrón y una de las butacas rojas de 42445670, granate. La nota no lo castigaba (los puntos de ahí enseñan otra cosa). Descartado tal cual.
 - **Arreglo**: `calibrar._sin_apagar`: un color vivo puede girar o avivarse, pero no apagarse más de un poco. Apagado por defecto (`CAL_NO_APAGA`); se prueba en el ensayo 3.

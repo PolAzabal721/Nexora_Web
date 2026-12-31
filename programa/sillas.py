@@ -275,6 +275,10 @@ def a_juego(objs):
     for G in J.values():
         C = [o for o in G if o.get("color")]
         if len(C) < 2: continue
+        T_ = [o for o in C if o.get("_tapiceria")]                            # (31 dic) a las que se les ha visto la tela mandan sobre las que llevan la mezcla con el marco
+        if len(T_) >= 2 and len(T_) >= 0.3 * len(C):
+            q_ = [int(v) for v in np.median([o["color"][:3] for o in T_], 0)]
+            for o in C: o["color"] = list(q_)
         A = np.array([o["color"][:3] for o in C], float); m = np.median(A, 0); f = lambda c: c / max(1.0, c.sum()) * 3
         ok = [np.abs(f(c) - f(m)).max() < 0.30 and 0.45 < (c.sum() + 30) / (m.sum() + 30) < 2.2 for c in A]
         if sum(ok) < 2: continue
