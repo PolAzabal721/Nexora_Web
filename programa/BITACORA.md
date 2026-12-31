@@ -784,6 +784,16 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Nada de esto se ha visto en una ronda: entra en la 18.
 - **Fallos nuevos:** 47332796: estantes de cubos llenos dibujados como dos baldas vacías, alfombra amarilla que sale verde, silla de metal con agujeros como butaca, espejo del armario tapado. 42899905 (de noche, casi a oscuras): cama negra con la bajera blanca, tocador de espejos como mueble negro, cesta de mimbre como troncos, rodapié oscuro que sale claro.
 
+### 31 dic 04:24 UTC — Puerta en medio de la habitación, fotos mal colocadas, madera de las mesas (chat A)
+
+- **Ronda 17, tres repetidas hechas:** 44796291 parecido 45,2 → 39,7 · 43896558 54,5 → 53,2 (aún sin bañera: eso va en la 18) · 40958748 52,7 → 53,8 y color 53,5 → 63,8 (la pared azul marino ya sale oscura).
+- **La bajada de la 44796291 no es del dibujo:** una de las cinco fotos elegidas (0009) tiene la cámara a 2,67 m, por encima del techo, y salía el cielo (0 puntos). En las cuatro fotos comunes, 46,5 → 49,7. Las vigas y la chimenea ya se ejecutan y se ven.
+- `banco/dibujar.vistas`: ya no elige fotos con la cámara por encima del techo o pegada al suelo. En 22 casas, solo esa tiene fotos así (cinco).
+- `sitio.puertas_atravesadas`: una puerta abierta a través de la que se ve lo de detrás no está ahí. La falsa, 77 % de las miradas; las otras quince, 24 % como mucho.
+- `tapas.chapa_de_mesa`: a las mesas de madera también se les busca la madera del catálogo (antes, todas el mismo roble). A la vista mejora en la 47431046; en la nota, casi nada (50,4 → 50,8 en la foto que la enseña).
+- Sin ver en una ronda todavía. La butaca giratoria de la 41291626 se queda en la cola: es la única entre doce butacas y pufs.
+- **Ronda 18 preparada:** nuevas 45261407 47331700 47331365 47331893 47204362 43828463; repetidas 47204591 48458329 43896469 43896558 47334597 42446595 47334963. Se lanza cuando acabe la 17. Después quedan 11 casas nuevas en `lista_dibujo.json`: habrá que ampliarla.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

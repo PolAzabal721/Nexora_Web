@@ -139,7 +139,7 @@ def foto(cams, o, X=None, tapan=None, minimo=0.085, mira=None):
     if mira is not None: mira.update(im=im, M=M, V=V, S=S)
     if (M & F).sum() < 0.62 * F.sum(): return None
     Z = sin_luz(im, M); d = dibujo(Z, M, px)
-    if d < minimo: return dict(dibujo=d, img=None)
+    if d < minimo: return dict(dibujo=d, img=None, Z=Z, M=M, px=px)
     if d > 0.35: return None                                                  # eso no es una tapa: es lo que hay encima (las teclas de un piano, un montón de cosas)
     R = tapar(Z, hu | ~V, px)
     return None if R is None else dict(img=np.clip(R, 0, 250).astype(np.uint8), ancho=w / px, alto=h / px, dibujo=d, tapado=round(float(1 - (M & F).sum() / F.sum()), 3), color=[int(v) for v in np.median(Z[M], 0)])
@@ -206,6 +206,23 @@ def poner(t, objs, cams, X=None):
     return n
 
 
+def chapa_de_mesa(t, esc, o, r):
+    """(31 dic) a los armarios se les buscaba la madera del catálogo que más se parece a la suya, con la veta tan marcada como en la foto; las mesas llevaban todas el mismo roble de relleno, que de cerca parece una cebra (19 de 19 mesas en las rondas 16 y 17)"""
+    import catalogo, materiales as ma
+    c = np.array(o.get("color_tablero") or o["color"], float)
+    if o.get("chapa") or o.get("tablero_que") in ("mantel", "piedra", "blanco", "negra") or not (c[0] >= c[1] >= c[2] and c[0] - c[2] > 0.12 * c[0]): return False
+    T, _ = ma.mejores_trozos(np.clip(r["Z"], 0, 255).astype(np.uint8), r["M"], r["px"], lados=(0.35, 0.25, 0.17), n=4)
+    if not T: return False
+    q = catalogo.elegir(T, r["px"], ("chapa",), color=c)
+    if not q: return False
+    k = q[0][0]; M = esc.setdefault("materiales", {})
+    if f"cat:{k}|h" not in M:
+        for v in (True, False): M[f"cat:{k}|{'v' if v else 'h'}"] = catalogo.material(k, vertical=v)
+        f = round(catalogo.contraste(T, r["px"], M[f"cat:{k}|h"]), 2)
+        for v in "vh": M[f"cat:{k}|{v}"]["contraste"] = f
+    o["chapa"] = k; t.log(f"  {o.get('nombre')}: madera de {k} ({q[0][1]:.2f}); vetas al {100 * M[f'cat:{k}|h'].get('contraste', 1.0):.0f} %"); return True
+
+
 def fotos(t, esc, cams, X=None):
     """después de colocar las cosas pequeñas: o["tapa_foto"] en las mesas cuya tapa tiene dibujo → cuántas"""
     from PIL import Image
@@ -216,7 +233,11 @@ def fotos(t, esc, cams, X=None):
         try: r = foto(cams, o, X, g.estorban([q for q in esc["objetos"] if q["caja"]["z1"] > b["z1"] + 0.05], menos=(o,)))
         except Exception as e: t.log(f"{o.get('nombre')}: foto de la tapa: {type(e).__name__} {e}"); continue
         if not r: t.log(f"{o.get('nombre')}: la tapa no se ve lo bastante limpia para copiarla"); continue
-        if r["img"] is None: t.log(f"{o.get('nombre')}: tapa lisa (dibujo {r['dibujo']:.3f})"); continue
+        if r["img"] is None:
+            t.log(f"{o.get('nombre')}: tapa lisa (dibujo {r['dibujo']:.3f})")
+            try: chapa_de_mesa(t, esc, o, r)
+            except Exception as e: t.log(f"{o.get('nombre')}: chapa de la mesa: {type(e).__name__} {e}")
+            continue
         nm = f"tapa_{o['id']}.jpg"; Image.fromarray(r["img"]).save(t.ruta("texturas", nm), quality=93); o["tapa_foto"] = dict(img=nm, ancho=round(r["ancho"], 4), alto=round(r["alto"], 4)); o["color_tablero"] = r["color"]; n += 1; t.log(f"{o.get('nombre')}: su tapa de verdad, con su dibujo ({r['dibujo']:.3f}), color {r['color']}")
     return n
 

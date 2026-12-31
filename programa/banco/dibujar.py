@@ -24,7 +24,7 @@ def vistas(e, cams, n=5):
     G = [dict(desde=[float(p[0]), float(p[1]), min(1.6, alto(*p) - 0.2)], hacia=[float(p[0] + 2.4 * math.cos(a)), float(p[1] + 2.4 * math.sin(a)), 0.75], lente=16) for p, a in ((p1, a1), (p2, a2))]
     C = np.array([[o["caja"]["cx"], o["caja"]["cy"], (o["caja"]["z0"] + o["caja"]["z1"]) / 2] for o in O]) if O else np.zeros((1, 3)); M = []
     # (24 dic) solo fotos hechas desde dentro de lo dibujado: desde el pasillo solo se veía la espalda de la puerta, y con eso no se puede comparar nada
-    den = np.array([techos.dentro(c.C, B, 0.12) for c in cams])
+    den = np.array([techos.dentro(c.C, B, 0.12) and 0.25 < float(c.C[2]) < alto(float(c.C[0]), float(c.C[1])) - 0.08 for c in cams])      # (31 dic) ni con la cámara por encima del techo: es una foto mal colocada, y salía el cielo
     for c in cams: u, v, z = c.proyectar(C); M.append((z > .6) & (z < 6) & (u > .08 * c.w) & (u < .92 * c.w) & (v > .08 * c.h) & (v < .92 * c.h))
     M = np.array(M); nz = np.zeros(len(C)); I = []
     while len(I) < n:
