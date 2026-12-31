@@ -415,7 +415,18 @@ def frentes_pro(o, ex, ey, z0, z1):
         if p["tipo"] == "cristal": FM = mat(nm + "_cristal", (40, 44, 46), rough=0.05, coat=1.0)
         if p["tipo"] == "espejo": FM = mat("espejo", (235, 238, 238), metal=1.0, rough=0.02)
         fc = -F - (0.0018 if mv else 0.006 if o.get("con_marco") else 0.0)
-        if p.get("cristal") and (foto or p.get("espejo_dentro")) and p["tipo"] in ("puerta", "cajon"):    # (24 dic) vitrina: marco y, detrás del cristal, lo que se ve en la foto
+        if p.get("lamas") and min(x1 - x0, a1 - a0) > 0.14:                     # (31 dic) bastidor y lamas inclinadas (puertas_lamas.py)
+            q_ = p["lamas"]; X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j; xa, xb = X0 + max(0.02, q_["u"][0] * (X1 - X0)), X1 - max(0.02, (1 - q_["u"][1]) * (X1 - X0)); TR = [(max(Z0 + 0.02, Z0 + a_ * (Z1 - Z0)), min(Z1 - 0.02, Z0 + b_ * (Z1 - Z0))) for a_, b_ in q_["v"]]; zz = Z0
+            P += [caja(f"{nm}_liston{k}", X0, xa, fc, yd - 0.001, Z0, Z1, FM, bev=0.002), caja(f"{nm}_liston{k}", xb, X1, fc, yd - 0.001, Z0, Z1, FM, bev=0.002)]
+            for a_, b_ in TR + [(Z1, Z1)]: P.append(caja(f"{nm}_liston{k}", xa, xb, fc, yd - 0.001, zz, a_, FH, bev=0.002)); zz = b_
+            yv = min(yd, sy_) - 0.0025; VL, CL = [], []
+            for a_, b_ in TR:
+                m_ = max(1, round((b_ - a_) / q_["paso"])); st = (b_ - a_) / m_; P.append(malla(f"{nm}_traslamas{k}", [(xa, yv, a_), (xb, yv, a_), (xb, yv, b_), (xa, yv, b_)], [(0, 1, 2, 3)], [OSC]))
+                for i_ in range(m_):
+                    zl = a_ + st * i_; n_ = len(VL); T_ = ((fc + 0.002, zl + 0.06 * st), (fc + 0.002, zl + 0.26 * st), (yv - 0.0005, zl + 0.74 * st), (yv - 0.0005, zl + 0.54 * st)); VL += [(xa - 0.002, y_, min(z_, b_)) for y_, z_ in T_] + [(xb + 0.002, y_, min(z_, b_)) for y_, z_ in T_]      # de fuera y abajo a dentro y arriba
+                    CL += [(n_, n_ + 4, n_ + 5, n_ + 1), (n_ + 1, n_ + 5, n_ + 6, n_ + 2), (n_ + 3, n_ + 2, n_ + 6, n_ + 7), (n_, n_ + 3, n_ + 7, n_ + 4)]
+            P.append(malla(f"{nm}_lamas{k}", VL, CL, [FH]))
+        elif p.get("cristal") and (foto or p.get("espejo_dentro")) and p["tipo"] in ("puerta", "cajon"):    # (24 dic) vitrina: marco y, detrás del cristal, lo que se ve en la foto
             l_, r_, b_, t_ = p["cristal"]; X0, X1, Z0, Z1 = x0 + j, x1 - j, a0 + j, a1 - j; xa, xb, za_, zb_ = X0 + l_ * (X1 - X0), X1 - r_ * (X1 - X0), Z0 + b_ * (Z1 - Z0), Z1 - t_ * (Z1 - Z0); mo = 0.009
             for h_, q in enumerate(((X0, X1, Z0, za_), (X0, X1, zb_, Z1), (X0, xa, za_, zb_), (xb, X1, za_, zb_))): P.append(caja(f"{nm}_liston{k}", q[0], q[1], fc, yd - 0.001, q[2], q[3], FH if h_ < 2 else FM, bev=0.002))
             for q in ((xa, xb, za_, za_ + mo), (xa, xb, zb_ - mo, zb_), (xa, xa + mo, za_ + mo, zb_ - mo), (xb - mo, xb, za_ + mo, zb_ - mo)): P.append(caja(f"{nm}_moldura{k}", q[0], q[1], fc + 0.003, fc + 0.011, q[2], q[3], FM, bev=0.003))

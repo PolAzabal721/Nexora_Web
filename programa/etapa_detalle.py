@@ -1210,7 +1210,8 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
             if tipo != antes: t.log(f"suelo: parecía {antes}, pero {'las juntas son de tablas' if tb_ else 'no tiene juntas'}: {tipo}"); r = None
     if CFG.get("moqueta_sin_juntas", True) and tipo in ("tarima", "baldosa") and not tb_ and not r and max(P.values()) < 0.62:      # (31 dic) unas tablas dudosas y sin una sola junta
         q_ = su.con_la_habitacion([c for c, _ in F])
-        if su.es_moqueta_sin_juntas(P, q_): t.log(f"suelo: parecía {tipo} ({P[tipo]:.2f}), pero sin juntas y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
+        if zona and esc["suelo"].get("moqueta_vista"): t.log(f"suelo: esta zona parecía {tipo} ({P[tipo]:.2f}), pero la casa entera es de moqueta"); tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}      # (31 dic) 42446595: acertaba con todo el suelo y, al mirarlo por zonas, volvía a poner tablas
+        elif su.es_moqueta_sin_juntas(P, q_): t.log(f"suelo: parecía {tipo} ({P[tipo]:.2f}), pero sin juntas y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); S["moqueta_vista"] = True; tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
     if r and r["claridad"] > 0.62 and tipo in ("moqueta", "vinilo", "cemento", "marmol", "terrazo"): t.log(f"suelo: parecía {tipo}, pero tiene juntas cada {r['ancho']:.2f} × {r['alto']:.2f} m: baldosa"); tipo = "baldosa"
     if tb_ and tb_.get("color") and tipo in ("tarima", "espiga") and (not col or min(col) > 180 and max(col) - min(col) < 0.13 * max(col) and sum(tb_["color"]) < 0.82 * sum(col)): t.log(f"suelo: color de las tablas, donde se ven ({100 * tb_['parte']:.0f} % del suelo mirado): {tb_['color']}; antes {col}"); col = list(tb_["color"])
     S.pop("pieza", None); S.pop("_n", None); S.pop("_toda", None); S.update(tipo=tipo, color=col or [170, 160, 145]); inf = ""
@@ -3430,6 +3431,11 @@ def ejecutar(t, esc, cams, crudo):
             import filetes
             filetes.poner(t, esc["objetos"], lambda f: np.asarray(Image.open(t.ruta("texturas", f)).convert("RGB")) if os.path.exists(t.ruta("texturas", f)) else None)
         except Exception as e_: t.log(f"filetes: {type(e_).__name__} {e_}")
+    if CFG.get("puertas_lamas", True):
+        try:
+            import puertas_lamas
+            puertas_lamas.poner(t, esc["objetos"], lambda f: np.asarray(Image.open(t.ruta("texturas", f)).convert("RGB")) if os.path.exists(t.ruta("texturas", f)) else None)
+        except Exception as e_: t.log(f"puertas de lamas: {type(e_).__name__} {e_}")
     if CFG.get("silla_de_malla", True):
         try:
             import sillas

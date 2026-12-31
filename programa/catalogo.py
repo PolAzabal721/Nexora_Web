@@ -1,7 +1,7 @@
 """(24 dic) Catálogo de materiales libres (CC0: Poly Haven y ambientCG). El programa compara el trozo de foto enderezado con la huella de cada muestra
 (SigLIP2 en gris: solo cuenta el dibujo, no el color) y se queda con la que más se parece; luego se tiñe con el color real medido. Solo se descargan las que se usan.
 catalogo.json: id, fuente, tipo, m (lado real en metros), veta («h» horizontal, «v» vertical, «» sin veta) · catalogo_huellas.npz: una fila por muestra."""
-import os, json, io, zipfile, urllib.request, numpy as np
+import os, json, io, time, zipfile, urllib.request, numpy as np
 from PIL import Image
 from scipy import ndimage
 import biblioteca
@@ -54,16 +54,17 @@ def elegir(trozos, px, tipos, sin=(), color=None):
     return sorted(c, key=lambda q: -q[1])
 
 
-_CAIDA = {"n": 0}
+_CAIDA = {"n": 0, "t": 0.0}
 
 
 def _acg(id_, res="2K"):
     """material de ambientCG (zip con sus mapas) → dict con rutas"""
     d = os.path.join(biblioteca.CARPETA, "tex", id_); h = os.path.join(d, "mapas.json")
     if os.path.exists(h): return json.load(open(h))
-    if _CAIDA["n"] >= 2: raise OSError("ambientCG no responde")               # (24 dic) desde GitHub hay ratos en que no contesta: dos minutos de espera por material y el suelo entero se quedaba sin hacer
+    if _CAIDA["n"] >= 2 and time.time() - _CAIDA["t"] < 90: raise OSError("ambientCG no responde")      # (31 dic) y al minuto y medio se vuelve a probar: con dos fallos seguidos se rendía para toda la casa y la moqueta salía sin pelo
+    #             # (24 dic) desde GitHub hay ratos en que no contesta: dos minutos de espera por material y el suelo entero se quedaba sin hacer
     try: b = urllib.request.urlopen(urllib.request.Request(f"https://ambientcg.com/get?file={id_}_{res}-JPG.zip", headers={"User-Agent": "salon3d"}), timeout=30).read(); _CAIDA["n"] = 0
-    except Exception: _CAIDA["n"] += 1; raise
+    except Exception: _CAIDA["n"] += 1; _CAIDA["t"] = time.time(); raise
     os.makedirs(d, exist_ok=True); out = {}; z = zipfile.ZipFile(io.BytesIO(b))
     for n in z.namelist():
         k = next((k for k, s in (("color", "_Color.jpg"), ("normal", "_NormalGL.jpg"), ("rugosidad", "_Roughness.jpg")) if n.endswith(s)), None)

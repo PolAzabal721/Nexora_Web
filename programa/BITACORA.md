@@ -835,6 +835,15 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Queda: el segundo estante de la 47334148, el de los archivadores, está a más de 2 m y solo se ven dos cosas; las baldas del hueco de la chimenea de la 43896539 no salen.
 - Pruebas: `test_estantes_deducidos.py`.
 
+### 31 dic, 10:36 UTC — puertas de lamas, y la moqueta que volvía a ser tarima (chat A)
+- **Puertas de lamas** (`puertas_lamas.py`, lo llama `etapa_detalle`; se dibujan en `modelos_casa.py`). Hace falta que en la hoja enderezada haya un ritmo tumbado cada 16 a 55 mm y que SigLIP diga que son lamas (0,60 o más). En las casas que hay a mano, las 6 hojas de la 43828463 dan 0,91 o más y ninguna otra pasa de 0,46. Largueros y travesaños salen de donde deja de haber ritmo; una hoja ancha con un larguero en medio son dos. Interruptor `puertas_lamas`.
+- Detectadas en la cadena entera de la 43828463. El dibujo final (lamas más abiertas) se probó sobre la escena acabada: las dos fotos de los armarios, 52,1 → 64,3 y 27,5 → 42,4. Lo de que las hojas que no se ven bien copien a las demás (`_las_demas`) solo tiene prueba propia.
+- **Moqueta 42446595.** En la ronda 18 la regla acertó, pero al mirar el suelo por zonas (`dos_suelos`) se volvió a decidir y puso tablas. Ahora lo visto con la casa entera manda también en las zonas (`moqueta_vista`).
+- **Materiales «sin poder bajarlo»** (2 casas, rondas 17 y 18): con dos fallos seguidos de la web de materiales se rendía para toda la casa. Ahora lo reintenta pasados 90 segundos (`catalogo._acg`).
+- **Descartado:** cortar los radiadores que atraviesan una pared. De los tres que hay, solo uno (47204591) mejoraría; en la 42898212 no hay radiador y en la 47430800 el radiador es bueno y lo que sobra es la pared.
+- **A la cola:** hueco abierto entre salón y cocina (47331700); sofá de dos telas, asiento liso y respaldo de círculos (47331893); cómoda blanca con patas (43828463); balda con cuadros sobre el escritorio (45261407).
+- Pruebas: `test_puertas_lamas.py`, `test_material_reintento.py`.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
