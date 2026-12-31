@@ -89,8 +89,17 @@ def hacer(im, m, u0, u1, px, fuera=()):
 
 
 def relieve(R, px):
-    """de la foto, cuánto sale cada punto: las piedras claras hacia fuera y las juntas y sombras hacia dentro, sin que mande el color de cada piedra → 0 a 255"""
-    l = R.astype(np.float32).mean(-1); f = ndimage.gaussian_filter(l, 0.0025 * px); d = f - ndimage.gaussian_filter(l, 0.05 * px); s = max(1.0, float(np.std(d))); return np.clip(128 + 46 * np.clip(d / s, -2.4, 2.4), 0, 255).astype(np.uint8)
+    """de la foto, cuánto sale cada punto → 0 (el fondo de la junta) a 255 (la cara de la piedra). (31 dic) No vale «lo claro, hacia fuera»: el cemento entre ladrillos suele ser más claro que el ladrillo, y salía la junta y se hundía el ladrillo.
+    La junta es una raya fina: si lo que se aparta del resto en rayas finas es lo claro, la junta es clara; si es lo oscuro, oscura"""
+    l = R.astype(np.float32).mean(-1); f = ndimage.gaussian_filter(l, 0.0025 * px); d = f - ndimage.gaussian_filter(l, 0.05 * px); s = max(1.0, float(np.std(d))); d = np.clip(d / s, -2.4, 2.4)
+    if junta_clara(d): d = -d
+    c = np.clip((d + 1.15) / 1.0, 0, 1); c = c * c * (3 - 2 * c); e, n = ndimage.label(c < 0.5); ar = ndimage.sum(np.ones_like(c), e, np.arange(n + 1)); suelto = (ar < (0.055 * px) ** 2)[e] & (e > 0)      # un poro o una mancha dentro de una piedra no es junta: las juntas van unidas unas con otras
+    c = np.where(suelto | ndimage.binary_dilation(suelto, iterations=4) & (c > 0.02), np.maximum(c, 0.92), c); c = ndimage.gaussian_filter(c, 0.0035 * px); return np.clip(255 * (0.80 * ndimage.gaussian_filter(c, 0.002 * px) + 0.20 * np.clip((d + 1) / 2.6, 0, 1)), 0, 255).astype(np.uint8)
+
+
+def junta_clara(d):
+    """d: lo que se aparta cada punto de lo que tiene alrededor. La cara de las piezas ocupa mucho y se aparta poco; las juntas, poco y mucho: la cola larga es la suya"""
+    a, b = np.percentile(d, [4, 96]); m = float(np.median(d)); return (b - m) > 1.08 * (m - a)
 
 
 def poner(t, esc, cams, ims, det, notas=None, PX=260):

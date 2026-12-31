@@ -126,6 +126,16 @@ CAE = {"cuelga": ["a table covered with a tablecloth hanging down over the sides
        "desnuda": ["a bare table without any cloth", "a wooden table"]}
 
 
+FALDON = {"mantel": ["a table covered with a tablecloth hanging down the sides", "a round table with a draped tablecloth"], "camino": ["a table with a small table runner or placemats"], "desnuda": ["a bare wooden table", "a plain table without tablecloth", "a desk", "a glass table", "a coffee table"]}
+
+
+def con_faldon(I_):
+    """¿le cuelga un mantel por los lados? Entonces no se le pueden ver cajones: lo oscuro de debajo es la sombra o una silla metida. (31 dic) una mesa ovalada con mantel salía de escritorio con un cajón (42899650). En 82 mesas: ella da 0,76; las que tienen cajones de verdad, 0,27 como mucho"""
+    if not I_: return False, 0.0
+    import plantas, verificador
+    v = float(plantas._notas(verificador._siglip(), I_, FALDON)["mantel"]); return v > 0.45, v
+
+
 def solo_un_tapete(n):
     """(30 dic) una mesa de alas de madera, con un camino navideño encima, salía con un mantel marrón hasta media pata. En siete mesas: las de mantel dan 0,44-0,60 en «cuelga»; la del camino y la del tapete de ganchillo, 0,14 y 0,17"""
     return n["encima"] > 0.5 and n["encima"] > 2.5 * n["cuelga"]

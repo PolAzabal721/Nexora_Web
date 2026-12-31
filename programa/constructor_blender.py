@@ -284,6 +284,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_banos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aseo.py"), encoding="utf8").read())      # (25 dic) el baño según lo que se ve
 exec(open(os.path.join(AQUI_PROG, "modelos_menudo.py"), encoding="utf8").read())      # (25 dic) copas, platos, botes, mandos, bolsos… y lo torneado o inflado de su silueta
 exec(open(os.path.join(AQUI_PROG, "modelos_asiento.py"), encoding="utf8").read())      # (31 dic) el asiento con su propia foto
+exec(open(os.path.join(AQUI_PROG, "modelos_tapiceria.py"), encoding="utf8").read())      # (31 dic) de qué es la tapicería y qué costuras lleva
 exec(open(os.path.join(AQUI_PROG, "modelos_grandes.py"), encoding="utf8").read())      # (29 dic) espejo de pie y piano
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes

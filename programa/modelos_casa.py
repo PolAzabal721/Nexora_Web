@@ -721,6 +721,7 @@ def mesa_con_patas(o, ex, ey, z0, z1):
 
 def mesa_segun(o, ex, ey, z0, z1):
     e = o.get("estilo"); nm = f"obj{o['id']}"; ct = o.get("color_tablero", o["color"])
+    if e == "redonda" and o.get("tablero_que") == "mantel" and z1 > 0.55: return con_mantel(dict(o, tapa_forma="ovalada"), ex, ey, z0, z1)      # (31 dic) la redonda con mantel salía con la tabla pelada
     if e == "redonda":
         T_ = acabado(nm + "_tablero", ct); r = (ex + ey) / 2; P = [torno(nm + "_tablero", [(0, 0), (r - 0.012, 0), (r, 0.01), (r, 0.024), (r - 0.004, 0.03), (0, 0.03)], T_, c=(0, 0, z1 - 0.03), seg=96)]
         P[0].scale = (ex / r, ey / r, 1); MA = pata_de(nm, o, ct)
@@ -1517,7 +1518,21 @@ def con_relieve(m, ruta, fuerza, hondo):
 
 def piedra_pro(n, q, huecos=()):
     """(25 dic) pared de piedra o de ladrillo a la vista (piedra.py): su propia foto, ya sin la luz, con el relieve de las piedras y las juntas hundidas"""
-    m = mat(n + "_piedra", img=q["img"], uv=True, rough=0.92); con_relieve(m, q.get("relieve"), 0.85, 0.014 if q.get("clase") == "piedra" else 0.007).inputs["Specular IOR Level"].default_value = 0.25; return forro(n + "_piedra", q, huecos, m, 0.004)[0]
+    m = mat(n + "_piedra", img=q["img"], uv=True, rough=0.92); con_relieve(m, q.get("relieve"), 0.85 if not con_bulto(q) else 0.35, 0.014 if q.get("clase") == "piedra" else 0.007).inputs["Specular IOR Level"].default_value = 0.25; P = forro(n + "_piedra", q, huecos, m, 0.004)[0]
+    return [en_relieve(p, q) for p in P] if con_bulto(q) else P
+
+
+def con_bulto(q): return E["render"].get("pared_en_relieve", True) and q.get("relieve") and os.path.exists(os.path.join(TEX, q["relieve"]))
+
+
+def en_relieve(p, q, paso=0.006, tope=260000):
+    """(31 dic, Pol: «paredes de ladrillo sin reborde, que parece una pared plana») la lámina, con cada piedra y cada ladrillo saliendo de verdad y la junta al fondo: así hace sombra y se nota de lado"""
+    hondo = 0.017 if q.get("clase") == "piedra" else 0.009; V = np.array([v.co for v in p.data.vertices]); a, b, c, d = V[:, 0].min(), V[:, 0].max(), V[:, 2].min(), V[:, 2].max(); y = V[0, 1]; paso = max(paso, math.sqrt((b - a) * (d - c) / tope)); nx, nz = max(1, int((b - a) / paso)), max(1, int((d - c) / paso))
+    im = bpy.data.images.load(os.path.join(TEX, q["relieve"]), check_existing=True); w, h = im.size; A = np.empty(w * h * im.channels, np.float32); im.pixels.foreach_get(A); A = A.reshape(h, w, im.channels)[..., 0]
+    X, Z = np.meshgrid(np.linspace(a, b, nx + 1), np.linspace(c, d, nz + 1)); u, v = (X - q["fu"]) / q["ancho"], (Z - q["fz"]) / q["alto"]; i, j = np.clip(u * w - 0.5, 0, w - 1.001), np.clip(v * h - 0.5, 0, h - 1.001); i0, j0 = i.astype(int), j.astype(int); i1, j1 = np.minimum(i0 + 1, w - 1), np.minimum(j0 + 1, h - 1); fi, fj = i - i0, j - j0
+    S = (A[j0, i0] * (1 - fi) + A[j0, i1] * fi) * (1 - fj) + (A[j1, i0] * (1 - fi) + A[j1, i1] * fi) * fj; me = bpy.data.meshes.new(p.name + "_r"); N = (nx + 1) * (nz + 1); co = np.stack([X, y - hondo * S, Z], -1).reshape(-1, 3).astype(np.float32)
+    k = (np.arange(nz)[:, None] * (nx + 1) + np.arange(nx)).ravel(); F = np.stack([k, k + 1, k + nx + 2, k + nx + 1], 1).astype(np.int32); me.vertices.add(N); me.vertices.foreach_set("co", co.ravel()); me.loops.add(4 * len(F)); me.loops.foreach_set("vertex_index", F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, 4 * len(F), 4, dtype=np.int32)); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+    l = me.uv_layers.new(name="UVMap"); me.update(calc_edges=True); l.data.foreach_set("uv", np.stack([u.ravel(), v.ravel()], 1)[F.ravel()].ravel().astype(np.float32)); [me.materials.append(m_) for m_ in p.data.materials]; p.data = me; return p
 
 
 def alicatado_pro(n, q, huecos=()):

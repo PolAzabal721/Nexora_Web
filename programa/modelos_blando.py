@@ -112,3 +112,27 @@ def tela_de_la_foto(P, o):
                     if q == "asiento": y = v.y + (math.copysign(zt - v.z, n.y) if abs(n.z) < 0.5 and abs(n.y) > abs(n.x) else 0.0); x = v.x + (math.copysign(zt - v.z, n.x) if abs(n.z) < 0.5 and abs(n.x) >= abs(n.y) else 0.0); l.data[i].uv = (x / f["ancho"] + 0.5, y / f["fondo"] + 0.5)
                     else: l.data[i].uv = (sg * v.x / f["ancho"] + 0.5, (v.z - f["z"]) / f["alto"])
     return P
+
+
+def mantel_caido(n, C, ex, ey, z1, cae, m, semilla=0, cuadros=70):
+    """(1 ene) un mantel de verdad: un paño mayor que la mesa que se deja caer encima. Los pliegues salen solos, donde sobra tela; en las mesas de esquinas, la punta cuelga más. C: el borde de la tapa. → la malla, o None si algo va mal"""
+    T = ob = None
+    try:
+        r = random.Random(semilla * 7 + 3); oval = len(C) > 40 and abs(max(math.hypot(x / ex, y / ey) for x, y in C) - min(math.hypot(x / ex, y / ey) for x, y in C)) < 0.08; z = z1 + 0.008; vs, fs, paso = [], [], 0.022
+        if oval:                                                              # redondo u ovalado: en anillos
+            k = 96 if ex + ey < 1.3 else 144; R = [i / 10 for i in range(1, 11)] + [1 + (j + 1) * paso / min(ex, ey) for j in range(int(cae / paso))]; vs = [(0.0, 0.0, z)] + [(ex * q * math.cos(2 * math.pi * i / k) if q <= 1 else (ex + (q - 1) * min(ex, ey)) * math.cos(2 * math.pi * i / k), ey * q * math.sin(2 * math.pi * i / k) if q <= 1 else (ey + (q - 1) * min(ex, ey)) * math.sin(2 * math.pi * i / k), z + r.uniform(0, 0.002)) for q in R for i in range(k)]
+            fs = [(0, 1 + i, 1 + (i + 1) % k) for i in range(k)] + [(1 + j * k + i, 1 + (j + 1) * k + i, 1 + (j + 1) * k + (i + 1) % k, 1 + j * k + (i + 1) % k) for j in range(len(R) - 1) for i in range(k)]
+        else:
+            a, b = ex + cae, ey + cae; nx, ny = int(2 * a / paso), int(2 * b / paso); vs = [(-a + 2 * a * i / nx, -b + 2 * b * j / ny, z + r.uniform(0, 0.002)) for j in range(ny + 1) for i in range(nx + 1)]; fs = [(j * (nx + 1) + i, j * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i + 1, (j + 1) * (nx + 1) + i) for j in range(ny) for i in range(nx)]
+        if len(vs) > 24000: return None
+        c = len(C); T = malla(n + "_molde", [(x, y, z1 - 0.03) for x, y in C] + [(x, y, z1) for x, y in C], [tuple(range(c))[::-1], tuple(range(c, 2 * c))] + [(i, (i + 1) % c, c + (i + 1) % c, c + i) for i in range(c)], [m]); T.modifiers.new("choque", "COLLISION"); T.collision.thickness_outer = 0.004; T.collision.cloth_friction = 30; T.collision.use_culling = False
+        ob = malla(n, vs, fs, [m], suave=True); q = ob.modifiers.new("tela", "CLOTH"); s = q.settings; s.quality = 6; s.mass = 0.25; s.tension_stiffness = 18; s.compression_stiffness = 12; s.shear_stiffness = 3; s.bending_stiffness = 0.04; s.air_damping = 1.5; q.collision_settings.distance_min = 0.004; q.collision_settings.collision_quality = 3
+        g_ = ob.vertex_groups.new(name="quieto"); g_.add([i for i, v in enumerate(vs) if math.hypot(v[0] / ex, v[1] / ey) < 0.55], 1.0, "REPLACE"); s.vertex_group_mass = "quieto"; _fijar(ob, cuadros); zz = [v.co.z for v in ob.data.vertices]
+        if any(v != v for v in zz) or min(zz) < z1 - 2.2 * cae - 0.05 or min(zz) > z1 - 0.4 * cae or max(zz) > z1 + 0.05: raise RuntimeError(f"no cae bien ({min(zz):.2f}, {max(zz):.2f})")
+        _sin_costura(ob); so = ob.modifiers.new("g", "SOLIDIFY"); so.thickness = 0.0016; so.offset = 1; sb = ob.modifiers.new("s", "SUBSURF"); sb.levels = sb.render_levels = 1; ob["blanda"] = 1; return ob
+    except Exception as e_:
+        print("mantel sin caer:", type(e_).__name__, e_)
+        if ob: bpy.data.objects.remove(ob)
+        return None
+    finally:
+        if T: bpy.data.objects.remove(T)

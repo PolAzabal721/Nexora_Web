@@ -23,7 +23,7 @@ def reposapies(o, ex, ey, z0, z1):
 
 def con_mantel(o, ex, ey, z0, z1):
     """la mesa con el mantel puesto: cae unos 22 cm por los lados, con sus pliegues, y las patas asoman debajo"""
-    nm = f"obj{o['id']}"; c = o.get("color_tablero") or o["color"]; T_ = mat(nm + "_mantel", c, rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.35, pbr_normal=0.35); MA = acabado(nm + "_p", o.get("color_patas") or [96, 66, 44]); cae = min(0.24, 0.35 * z1); P = []; mx, my = meter_patas(o, ex, ey, 0.10)
+    nm = f"obj{o['id']}"; c = o.get("color_tablero") or o["color"]; T_ = mat(nm + "_mantel", c, rough=0.9, sheen=0.3, pbr="lino", pbr_tile=0.35, pbr_normal=0.35); MA = acabado(nm + "_p", o.get("color_patas") or [96, 66, 44]); cae = min(0.24, 0.35 * z1); P = []; mx, my = meter_patas(o, ex, ey, 0.10); mx, my = (max(mx, 0.36 * ex), max(my, 0.36 * ey)) if o.get("tapa_forma") == "ovalada" else (mx, my)      # (1 ene) en una redonda, las patas de las esquinas asomaban por fuera del mantel
     for sx in (-1, 1):
         for sy in (-1, 1):
             if o.get("patas_estilo"): P += pata_de_forma(nm + "_pata", o["patas_estilo"], sx * (ex - mx), sy * (ey - my), 0.0, z1 - 0.03, MA, sx, sy, gr=0.036); continue      # (30 dic)
@@ -31,6 +31,7 @@ def con_mantel(o, ex, ey, z0, z1):
     P.append(tablero(o, nm + "_tabla", ex - 0.012, ey - 0.012, z1 - 0.028, z1 - 0.004, MA, bev=0.003))
     C = contorno_tapa(o, ex, ey) if o.get("tapa_forma") else _contorno(ex, ey, 0.03, 7); L = [0.0]
     for a, b in zip(C, C[1:]): L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    if E["render"].get("mantel_caido", True) and (m_ := mantel_caido(nm + "_mantel", C, ex, ey, z1, cae, T_, o["id"])): return P + [m_]
     Q = []; tot = L[-1] + math.hypot(C[0][0] - C[-1][0], C[0][1] - C[-1][1]); n = max(120, int(tot / 0.02)); k = 0      # el borde, a puntos seguidos cada 2 cm
     C2, L2 = C + [C[0]], L + [tot]
     for i in range(n):

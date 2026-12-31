@@ -2357,6 +2357,10 @@ def ejecutar(t, esc, cams, crudo):
         if tp == "mesa" and CFG.get("cajones_mesa", True) and o.get("estilo") in ("escritorio", None) and 0.6 < b["z1"] < 0.95 and max(b["sx"], b["sy"]) > 0.75:   # (24 dic) los cajones del escritorio
             try:
                 fr_ = o.get("frente") or cara_frente(b, B); c_ = g.cara(dict(b, z0=0.0), fr_); i_, co_ = g.textura_nitida(cams, *c_[:5], normal=c_[5], px_m=400); q_ = cajones_de_mesa(i_, b["sx"] if fr_[0] == "y" else b["sy"], b["z1"]) if co_ > 0.4 else None
+                if q_ and CFG.get("mantel_sin_cajones", True):
+                    import mesas, verificador
+                    fa_, va_ = mesas.con_faldon([f[0] for f in verificador.recortes(cams, o, X, n=4)])
+                    if fa_: q_ = None; t.log(f"  {o.get('nombre')}: lleva un mantel que cuelga ({va_:.2f}): lo de debajo no son cajones")
                 if q_: o["cajones"] = q_; o["estilo"] = "escritorio"; o["frente"] = fr_; t.log(f"  escritorio con {len(q_['cuerpos'])} cajonera(s) y {len(q_['sueltos'])} cajón(es) bajo el tablero")
             except Exception as e_: t.log(f"cajones: {e_}")
         if o.get("estilo") == "arcon":                                        # (25 dic) sin puertas ni cajones: su color y la talla del frente
@@ -2547,6 +2551,11 @@ def ejecutar(t, esc, cams, crudo):
                 import asiento_foto
                 asiento_foto.poner(t, objs, cams, X)
             except Exception as e_: t.log(f"asiento de la foto: {type(e_).__name__} {e_}")
+        if CFG.get("tapiceria", True):                                        # (31 dic) de qué va forrado cada asiento y qué costuras lleva
+            try:
+                import tapiceria
+                tapiceria.poner(t, objs, cams, X)
+            except Exception as e_: t.log(f"tapicería: {type(e_).__name__} {e_}")
         if CFG.get("telas_de_cuadros", True):
             try:
                 import telas_cuadros
