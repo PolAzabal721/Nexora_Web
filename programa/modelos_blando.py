@@ -92,3 +92,23 @@ def ablandar(P, nm, cuanto, semilla=0):
             for p in me.polygons: p.use_smooth = True
         except Exception as e_: print("sofá sin ablandar", ob.name, type(e_).__name__, e_)
     return P
+
+
+def tela_de_la_foto(P, o):
+    """al asiento y al respaldo, la tela que tienen en las fotos, cada cosa en su sitio (blandura.su_tela)"""
+    f = o.get("sofa_foto"); nm = f"obj{o['id']}"
+    if not f or not os.path.exists(os.path.join(TEX, f["asiento"])): return P
+    c = (o.get("colores") or [o["color"]])[0]; bpy.context.view_layer.update()
+    for q in ("asiento", "respaldo"):
+        if not f.get(q) or not os.path.exists(os.path.join(TEX, f[q])): continue
+        M = mat(f"{nm}_foto_{q}", c, img=f[q], uv=True, ext="MIRROR", rough=0.92, sheen=0.35, pbr="tela_sofa", pbr_tile=0.35, pbr_normal=0.5)
+        for ob in P:
+            if ob.type != "MESH" or not ob.name.startswith(f"{nm}_{q}") or "_vivo" in ob.name: continue
+            me = ob.data; W = ob.matrix_world; R = W.to_3x3(); V = [W @ v.co for v in me.vertices]; l = me.uv_layers[0] if me.uv_layers else me.uv_layers.new(name="UVMap"); me.uv_layers.active = l; zt = max(v.z for v in V); sg = f["respaldo_a"]; me.materials.clear(); me.materials.append(M)
+            for p in me.polygons:
+                p.material_index = 0; n = R @ p.normal
+                for i in p.loop_indices:
+                    v = V[me.loops[i].vertex_index]
+                    if q == "asiento": y = v.y + (math.copysign(zt - v.z, n.y) if abs(n.z) < 0.5 and abs(n.y) > abs(n.x) else 0.0); x = v.x + (math.copysign(zt - v.z, n.x) if abs(n.z) < 0.5 and abs(n.x) >= abs(n.y) else 0.0); l.data[i].uv = (x / f["ancho"] + 0.5, y / f["fondo"] + 0.5)
+                    else: l.data[i].uv = (sg * v.x / f["ancho"] + 0.5, (v.z - f["z"]) / f["alto"])
+    return P

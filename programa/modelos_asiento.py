@@ -31,4 +31,4 @@ def silla_segun(o, ex, ey, z0, z1):
 _sofa_duro = sofa_segun
 
 
-def sofa_segun(o, ex, ey, z0, z1): nm = f"obj{o['id']}"; return cojines_blandos(ablandar(_sofa_duro(o, ex, ey, z0, z1), nm, float(o.get("blandura", 0.35)), o["id"]), nm)      # (31 dic) y sus cojines, asentados por su peso
+def sofa_segun(o, ex, ey, z0, z1): nm = f"obj{o['id']}"; return cojines_blandos(tela_de_la_foto(ablandar(_sofa_duro(o, ex, ey, z0, z1), nm, float(o.get("blandura", 0.35)), o["id"]), o), nm)      # (31 dic) y sus cojines, asentados por su peso

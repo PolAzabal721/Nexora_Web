@@ -1418,7 +1418,8 @@ def lamparas(t, esc):
     for o in L:
         b = o["caja"]
         te_ = techos_bajos.alto_en(esc, b["cx"], b["cy"])
-        if o["tipo"] == "lampara_techo" and (b["z1"] < te_ - 0.75 or esc.get("techo_inclinado") and b["z1"] < min(1.7, te_ - 0.15)): o["tipo"] = "lampara_pie"; o["nombre"] = "lámpara de mesa" if b["z0"] > 0.35 else "lámpara de pie"
+        alta_ = CFG.get("lampara_alta", True) and b["z0"] > 1.55 and not any(q["tipo"] in ("armario", "estanteria", "mueble_bajo", "electrodomestico") and abs(q["caja"]["z1"] - b["z0"]) < 0.30 and math.hypot(q["caja"]["cx"] - b["cx"], q["caja"]["cy"] - b["cy"]) < max(q["caja"]["sx"], q["caja"]["sy"]) / 2 + 0.15 for q in objs)      # (31 dic) a más de metro y medio del suelo y sin nada debajo, cuelga: bajo un techo inclinado mal medido salía con un palo hasta el suelo
+        if o["tipo"] == "lampara_techo" and not alta_ and (b["z1"] < te_ - 0.75 or esc.get("techo_inclinado") and b["z1"] < min(1.7, te_ - 0.15)): o["tipo"] = "lampara_pie"; o["nombre"] = "lámpara de mesa" if b["z0"] > 0.35 else "lámpara de pie"
         if o["tipo"] != "lampara_pie": continue
         o["base"] = 0.0
         if b["z0"] > 0.35:
@@ -2539,6 +2540,7 @@ def ejecutar(t, esc, cams, crudo):
             try:
                 import blandura
                 blandura.poner(t, objs, cams, X)
+                if CFG.get("sofa_de_la_foto", True): blandura.su_tela(t, objs, cams, X)
             except Exception as e_: t.log(f"blandura: {type(e_).__name__} {e_}")
         if CFG.get("asiento_foto", True):
             try:

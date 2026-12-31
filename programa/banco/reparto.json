@@ -696,7 +696,17 @@
           "47334148"
         ],
         "estado": "lanzada",
-        "fallos": []
+        "fallos": [
+          "baño pequeño casi sin acertar: lavadora como armario, azulejo de otro color, toalla tendida como radiador (47430773)",
+          "tabla de planchar como mesa, montones de ropa sobre la cama que no salen (44796198)",
+          "mesa con mantel redondo como caja (42899650)",
+          "moqueta clara como mármol (45261598; arreglado)",
+          "fregadero, encimera marrón que sale negra (42444849)",
+          "sofás tiesos en casi todas (arreglado)"
+        ],
+        "acierto": 82.5,
+        "parecido": 53.4,
+        "color": 39.4
       }
     ]
   },
@@ -3814,6 +3824,23 @@
         "47204362"
       ],
       "resultado": "a la vista, en sofás sueltos; sin comprobar en la cadena entera"
+    },
+    "sofa_de_la_foto": {
+      "hecha_con": [
+        "43649408",
+        "47331904"
+      ],
+      "comprobada_en": [
+        "47334963"
+      ],
+      "resultado": "por la cadena entera; en tres fotos, 73,6 → 74,8, 76,8 → 78,4 y 65,5 → 65,4 (el último repaso de los cojines, sobre la escena acabada)"
+    },
+    "lampara_alta": {
+      "hecha_con": [
+        "47332187"
+      ],
+      "comprobada_en": [],
+      "resultado": "SIN COMPROBAR en otra casa; quedan igual las de encima de mesas y armarios (pruebas)"
     }
   },
   "examen_quitadas": {

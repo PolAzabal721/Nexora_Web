@@ -908,6 +908,12 @@ Nuevas (6): muebles 73,8, parecido 52,0, color 39,7: la peor en muebles de las �
 - **`blandura.py` + `ablandar`:** SigLIP dice de 0 a 1 cómo de tieso se ve el sofá, y el asiento se hunde (hasta 3 cm) y se arruga en esa medida; la costura no se mueve.
 - Falta: la funda o la manta por encima (nota > 0,85) debería ser una tela aparte, y se le podría dar su foto como a la cama.
 
+### Chat A — 31 dic, 21:47 UTC — sofás con su tela y las diez nuevas de la ronda 20
+- **Ronda 20, las 10 nuevas:** muebles 82,5, parecido 53,4, color 39,4. Sin el baño 47430773 (23,6 / 24,8 / 19,0) serían 89,0, 56,6 y 41,6. Faltan por acabar dos repetidas (47334148 y 43828463): no está cerrada. Se lanzó antes de lo de camas, sofás, moqueta y lámparas.
+- **Lo que se repite en las nuevas: los baños pequeños** (47430543: 47,1 en la 19; 47430773: 23,6 en la 20). Es lo siguiente.
+- **Sofás (`blandura.su_tela`, `tela_de_la_foto`):** a los blandos o con funda (desde 0,45; no los de piel, de esquina ni con chaise), el asiento con su foto proyectada sobre su forma medida. Lo que sube más de 4,5-8 cm (cojines, mantas dobladas) se quita y se pone el color de la tela; si se ve menos del 45 % del asiento, no se toca. El respaldo solo sin cojines delante. 47334963 por la cadena entera: 73,6 → 74,8, 76,8 → 78,4 y 65,5 → 65,4.
+- **Lámpara del techo como lámpara de pie (47332187):** en techos inclinados mal medidos salía un palo hasta el suelo. A más de 1,55 m del suelo y sin mueble debajo, cuelga (`lampara_alta`).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
