@@ -36,6 +36,14 @@ def vistas(e, cams, n=5):
     return G, sorted(I)
 
 
+def las_de_siempre(vid, cams, R=None):
+    """(31 dic) en una casa que ya se midió, las mismas fotos: la elección dependía de los muebles encontrados y cambiaba de una ronda a otra, y con ella la nota (47333040, dos de cinco) → [cuáles] o None"""
+    if R is None:
+        try: R = json.load(open(os.path.join(AQUI, "fotos_fijas.json"), encoding="utf8"))["casas"]
+        except Exception: return None
+    N = {c.nombre: i for i, c in enumerate(cams)}; I = [N[n] for n in R.get(str(vid), []) if n in N]; return sorted(I) if len(I) >= 3 else None
+
+
 def main(vid, fold, salida, modelo, blender):
     from nube import bajar, URL
     H = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "arkit", vid); os.makedirs(salida, exist_ok=True); D = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "dibujo", vid); shutil.rmtree(D, ignore_errors=True); os.makedirs(D); t0 = time.time(); inf = dict(video=vid); hitos = lambda n: (inf.setdefault("tiempos", []).append([n, round(time.time() - t0)]), print(vid, n, round(time.time() - t0), "s", flush=True))
@@ -51,7 +59,7 @@ def main(vid, fold, salida, modelo, blender):
             import repaso
             inf["repaso"] = repaso.ejecutar(t, H); print("REPASO", {k: v for k, v in inf["repaso"].items() if k not in ("fichas", "de_mas")}, flush=True)
         except Exception: traceback.print_exc()
-        e = t.leer("escena.json"); cams = g.camaras(t); G, I = vistas(e, cams); T = os.path.join(D, "escena"); os.makedirs(T); shutil.copy(t.ruta("escena.json"), T); shutil.copytree(t.ruta("texturas"), os.path.join(T, "texturas")); shutil.copy(t.ruta("camaras.json"), T); [os.symlink(os.path.abspath(t.ruta(f)), os.path.join(T, f)) for f in ("fotos", "fotos_luz") if os.path.isdir(t.ruta(f))]
+        e = t.leer("escena.json"); cams = g.camaras(t); G, I = vistas(e, cams); I = las_de_siempre(vid, cams) or I; T = os.path.join(D, "escena"); os.makedirs(T); shutil.copy(t.ruta("escena.json"), T); shutil.copytree(t.ruta("texturas"), os.path.join(T, "texturas")); shutil.copy(t.ruta("camaras.json"), T); [os.symlink(os.path.abspath(t.ruta(f)), os.path.join(T, f)) for f in ("fotos", "fotos_luz") if os.path.isdir(t.ruta(f))]
         r = subprocess.run([blender, "-b", "-P", os.path.join(PROG, "constructor_blender.py"), "--", T, "solo_escena"], capture_output=True, text=True); open(os.path.join(D, "blender.log"), "w").write(r.stdout[-20000:] + r.stderr[-8000:]); hitos("escena 3D")
         C = json.load(open(t.ruta("camaras.json"))); F = [next(c for c in C if c["nombre"] == cams[k].nombre) for k in I]; json.dump(dict(salida=D, generales=G, fotos=F, muestras=24), open(os.path.join(D, "plan.json"), "w")); r = subprocess.run([blender, "-b", os.path.join(T, "escena.blend"), "-P", os.path.join(AQUI, "dibujar_blender.py"), "--", os.path.join(D, "plan.json")], capture_output=True, text=True); open(os.path.join(D, "blender.log"), "a").write(r.stdout[-6000:] + r.stderr[-6000:]); hitos("dibujos")
         try: inf["rotos"] = [l.strip()[9:230] for l in open(t.ruta("proceso.log"), errors="replace") if "PASO ROTO" in l or "Traceback" in l]      # (29 dic) que un fallo tragado no pase por casa floja

@@ -3438,7 +3438,7 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("cocina_crema", True) and esc.get("encimeras"):
         try:
             import cocina as co_
-            co_.de_color_crema(t, esc["objetos"], cams, X_f); co_.fregaderos(t, esc, cams, X_f)
+            co_.de_color_crema(t, esc["objetos"], cams, X_f); co_.fregaderos(t, esc, cams, X_f); co_.su_mueble(esc["objetos"])
         except Exception as e_: t.log(f"cocina crema: {type(e_).__name__} {e_}")
     if CFG.get("espejados", True):                                            # (30 dic) la cajonera de frentes de espejo
         try:

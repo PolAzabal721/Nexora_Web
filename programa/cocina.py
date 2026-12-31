@@ -368,6 +368,19 @@ def es_la_encimera(E, W, o):
 SENO = {"acero": ["a stainless steel kitchen sink", "a brushed metal sink bowl"], "crema": ["a beige composite granite kitchen sink", "a cream colored resin kitchen sink"], "blanca": ["a white ceramic kitchen sink", "a white porcelain sink"], "negra": ["a black composite kitchen sink", "a dark grey granite sink"]}
 
 
+def su_mueble(objs):
+    """(31 dic) a cada fregadero metido en la encimera, el mueble que tiene debajo: al dibujar se le abre el hueco. Sin eso, la tabla de un estante abierto le cruzaba el seno (47333040) → cuántos"""
+    n = 0
+    for o in objs:
+        if o["tipo"] != "lavabo" or not o.get("encastrado"): continue
+        p = np.array([o["caja"]["cx"], o["caja"]["cy"]]); q = None
+        for z in objs:
+            b = z["caja"]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = p - [b["cx"], b["cy"]]
+            if z["tipo"] in ("armario", "mueble_bajo", "estanteria") and b["z0"] < 0.4 and abs(b["z1"] - o["caja"]["z1"]) < 0.15 and abs(d @ [c, s]) < b["sx"] / 2 and abs(d @ [-s, c]) < b["sy"] / 2: q = z; break
+        o["mueble"] = q["id"] if q else None; n += q is not None
+    return n
+
+
 def fregaderos(t, esc, cams, X, notas=None):
     """(30 dic) el seno cabe entre los costados de su mueble (salían atravesándolo), es de lo que se ve (siempre salía de acero) y la repisa de la ventana de encima no lo pisa. En ocho fregaderos: el crema 0,96, el negro 0,66, los de acero 0,62 o más"""
     W = {w["nombre"]: w for w in esc["paredes"]}; n = 0

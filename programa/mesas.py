@@ -131,12 +131,18 @@ def solo_un_tapete(n):
     return n["encima"] > 0.5 and n["encima"] > 2.5 * n["cuelga"]
 
 
+def parda(c):
+    """(31 dic) un tablero blanco con luz de bombilla sale crema, no marrón oscuro: [123, 101, 77] es madera (47333040), aunque la foto entera, con sus patas blancas, pareciera de una mesa blanca (0,48)"""
+    return max(c) < 150 and c[0] >= c[1] >= c[2] and max(c) - min(c) > 0.33 * max(c)
+
+
 def rematar(t, objs):
     """(25 dic) la mesa que en las fotos se diría blanca se dibuja blanca: medida de noche salía gris verdosa y con vetas de madera. Las patas, igual si son del mismo color que el tablero (o si se han visto blancas)"""
     n = 0
     for o in objs:
         if o.get("tablero_que") != "blanco": continue
         c = list(o.get("color_tablero") or o["color"])[:3]; p = o.get("color_patas")
+        if parda(c): t.log(f"{o.get('nombre')}: parecía blanca, pero mide {[int(v) for v in c]}: se queda con su color"); o["tablero_que"] = None; continue
         if max(c) - min(c) > 0.55 * max(c): continue                          # un color de verdad (amarillo, rojo): el modelo se ha equivocado
         o["color_tablero"] = blanquear(c); o["sin_tono"] = True; n += 1
         if p is None or o.get("patas_que") == "blancas" or o.pop("_patas_blanca", None) == "blancas" or max(p[:3]) - min(p[:3]) < 0.22 * max(p[:3]) and sum(p[:3]) > 0.7 * sum(c):
