@@ -1634,6 +1634,11 @@ def sin_tono_de_bombilla(c, luz):
     return [float(v) for v in d]
 
 
+def rodapie_como_la_pared(R):
+    """(31 dic) R: el rodapié de cada pared en las fotos sueltas (blancos.rodapie_y_pared). ¿Sale igual de tostado que su pared y no más oscuro en la mayoría? Un naranja medido en un palmo (la madera de una escalera, 42445670) no es el rodapié de la casa"""
+    p = [r["largo"] * min(12, r["fotos"]) for r in R]; si = [r["tinte"] < 1.12 and r["claro"] > 0.78 for r in R]; return sum(si) >= 2 and sum(q for q, s in zip(p, si) if s) > 0.7 * sum(p)
+
+
 _PASO_PARED = {}
 
 
@@ -3138,7 +3143,7 @@ def ejecutar(t, esc, cams, crudo):
         cl_ = [r for r in zocalos if sum(r["color"]) > 3 * 105 or es_de_madera(r["color"])]; os_ = [r for r in zocalos if not any(r is q for q in cl_)]
         if os_ and sum(r["largo"] for r in os_) < max(1.6, 1.5 * sum(r["largo"] for r in cl_)): t.log(f"rodapié oscuro visto en {sum(r['largo'] for r in os_):.1f} m: es sombra, no cuenta"); zocalos = cl_
     if zocalos:
-        esc["rodapie"] = dict(alto=float(np.median([r["alto"] for r in zocalos])), color=[int(v) for v in np.median([r["color"] for r in zocalos], 0)]); V_ = [r for r in zocalos if r.get("tinte")]
+        esc["rodapie"] = dict(alto=float(np.median([r["alto"] for r in zocalos])), color=[int(v) for v in np.median([r["color"] for r in zocalos], 0)]); V_ = [r for r in zocalos if r.get("tinte")]; RF_ = []
         if CFG.get("rodapie_en_fotos", True):                                 # (24 dic) en las fotos sueltas se ve mucho más rodapié que en la pared enderezada
             try:
                 import blancos
@@ -3146,6 +3151,7 @@ def ejecutar(t, esc, cams, crudo):
                 if RF_: V_ = [q for r in RF_ for q in [r] * max(1, int(round(r["largo"] * min(12, r["fotos"]) / 4)))]; t.log("rodapié en las fotos: " + "; ".join(f"{r['pared']} × {r['claro']:.2f} su pared (tinte {r['tinte']:.2f}; {r['largo']:.1f} m, {r['fotos']} fotos)" for r in RF_))
             except Exception as e_: RF_ = []; t.log(f"rodapié en las fotos: {e_}")
         cr_ = lambda c: (max(c) - min(c)) / max(1.0, max(c))
+        if CFG.get("rodapie_por_mayoria", True) and RF_ and rodapie_como_la_pared(RF_) and cr_(esc["rodapie"]["color"]) >= 0.5: t.log(f"rodapié {esc['rodapie']['color']}: en las fotos sale del color de su pared o más claro en casi todas: pintado de blanco"); esc["rodapie"]["color"] = [234, 232, 227]
         if V_ and cr_(esc["rodapie"]["color"]) < 0.5 and rodapie_pintado(float(np.median([r["tinte"] for r in V_])), float(np.median([r["claro"] for r in V_]))) and (es_de_madera(esc["rodapie"]["color"]) or max(esc["rodapie"]["color"]) < 235): t.log(f"rodapié {esc['rodapie']['color']}: junto a su pared sale × {np.median([r['claro'] for r in V_]):.2f} y no más tostado ({np.median([r['tinte'] for r in V_]):.2f}): pintado de blanco"); esc["rodapie"]["color"] = [234, 232, 227]
         t.log(f"rodapié: {esc['rodapie']}")
         c = esc["rodapie"]["color"]; pd_ = [sum(w["color_liso"]) / 3 for w in esc["paredes"] if w.get("color_liso")]

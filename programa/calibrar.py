@@ -115,6 +115,17 @@ def _lo_suyo(d, ancho=0.14, lejos=0.55):
 SUYO_TONO = os.environ.get("CAL_SUYO_TONO", "1" if E["render"].get("suyo_tono", False) else "0") == "1"      # (31 dic) lo de encima, también por el tono
 
 
+NO_APAGA = os.environ.get("CAL_NO_APAGA", "1" if E["render"].get("no_apaga", False) else "0") == "1"      # (31 dic) a un color vivo no se le quita viveza
+
+
+def _sin_apagar(c, b, deja=0.15):
+    """(31 dic) c: lo que se le va a cambiar el tono a un acabado; b: su color. Un color vivo (pared naranja, sofá rojo) se midió en su sitio; si los puntos lo quieren gris, es que ahí la foto enseña otra cosa: la butaca roja salía granate y la pared naranja, marrón.
+    Puede girar de tono y avivarse, pero no apagarse más de un poco. En lo que tiene poco color no cambia nada"""
+    t = np.log(np.maximum(np.asarray(b, float), 0.004)); t = t - t.mean(); n2 = float(t @ t); viva = float(np.clip((np.ptp(t) - 0.45) / 0.6, 0, 1))
+    if viva <= 0: return c
+    p = float(c @ t) / n2; m = -deja / math.sqrt(n2); return c if p >= m else c + (m - p) * viva * t
+
+
 def _lo_suyo_tono(C, ancho=0.07, lejos=0.35):
     """(31 dic) C: cuánto se aparta de color la foto del dibujo en cada punto de un acabado (sin la claridad). Una toalla blanca echada en una silla de madera no se distingue por lo clara, pero sí por el color: con la media, la silla salía gris.
     Se mira en la dirección en la que más se separan los puntos y vale la misma regla que con la claridad → (qué puntos cuentan, cuánto bailan los que cuentan)"""
@@ -287,6 +298,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             if E["render"].get("tela_de_foto_fija", True) and any(m in DE_FOTO for m in L): cr = cr * 0.25; l_ = float(np.clip(l_, -0.45 - ya_, 0.45 - ya_)); YA[k] = ya_ + l_      # (29 dic) una tela sacada de las fotos ya trae su color: a una butaca de cuadros celestes, con un cojín encima que no está dibujado, la ponía naranja
             if any(m.endswith("_ladrillo") for m in L): cr = cr * 0.15; l_ = float(np.clip(l_, -0.3 - ya_, 0.3 - ya_)); YA[k] = ya_ + l_      # (29 dic) su color ya es el de las fotos; con los cacharros de delante salía rosa pálido
             if any(m.startswith("chimenea") and "_viga" in m or m.endswith("_jamba") for m in L): cr = cr * 0.25; l_ = float(np.clip(l_, -0.45 - ya_, 0.45 - ya_)); YA[k] = ya_ + l_      # (30 dic) la viga y la piedra de la chimenea ya traen su color: con cuatro puntos a oscuras, la viga marrón salía granate
+            if NO_APAGA: cr = _sin_apagar(cr, np.mean([base[m] for m in L], 0))
             if any(_es_blanco(m) for m in L): cr = cr * 0.12; l_ = float(np.clip(l_, -0.22 - ya_, 0.35 - ya_)); YA[k] = ya_ + l_
             s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = s * min(1.0, 3.2 / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
             if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f} (baila {ma_:.2f}, {int(q.sum())} puntos); matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")

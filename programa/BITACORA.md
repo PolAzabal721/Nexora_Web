@@ -5,6 +5,12 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (07:05) · CHAT B: COLOR — ensayo 1 acabado en siete casas; ensayo 3 lanzado
+- **Nota de color, media de siete casas**: sin ajustar 32,9; hoy 37,5; más fuerte 38,0; más fuerte y sin quitar nada de la bombilla 39,4. **Pero mirando las fotos, más fuerte estropea**: la pared naranja de 44358222 salía marrón y una de las butacas rojas de 42445670, granate. La nota no lo castigaba (los puntos de ahí enseñan otra cosa). Descartado tal cual.
+- **Arreglo**: `calibrar._sin_apagar`: un color vivo puede girar o avivarse, pero no apagarse más de un poco. Apagado por defecto (`CAL_NO_APAGA`); se prueba en el ensayo 3.
+- **Rodapié naranja en 42445670** (en la foto es crema): se medía en la madera de la escalera. `rodapie_como_la_pared`: si en las fotos sueltas la mayoría sale como su pared o más claro, es pintado. Encendido en la rama.
+- **Cuánto se puede ganar** (con los puntos del ensayo, sin margen): hoy 13,8; acertando el tono de cada acabado 17,2; tono y claridad 22,7; por foto 30,5. Lo gordo que queda es el color mal medido de muebles sueltos: sillón gris claro que sale marrón oscuro (44358222), sillas verdes que salen camel y escritorio de madera que sale azul por los papeles (48018872).
+
 ## 31 dic 2026 (05:15) · CHAT B: COLOR, rama `color` — ensayo 1 a medias y ensayo 2 lanzado
 - **Cómo se prueba**: `banco/color/ensayo.py` hace la casa una vez y la pinta de varias maneras (`variantes.json`, `parches.py`); se lanza cambiando `banco/color/lanzar.txt` en la rama `color`. Flujo «Ensayo de color», clave propia (`banco/color/publica.pem`). `estudiar.py` prueba ajustes en segundos con los puntos guardados.
 - **Ensayo 1, tres casas de ocho** (nota de color): hoy 24,2 / 46,0 / 37,3; sin ajustar 21,9 / 44,3 / 32,2; corrigiendo más fuerte y sin contar lo de encima 24,6 / 50,1 / 39,3; igual, sin quitar nada del tono de la bombilla, 26,5 / 51,7 / 39,6 (pero las paredes grises de 42446595 salen beis). Poner a cada pared el tono de su foto parte la misma pintura en varios colores: descartado.

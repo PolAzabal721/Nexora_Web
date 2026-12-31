@@ -1,8 +1,8 @@
 [
  {"nombre": "hoy", "puntos": true},
- {"nombre": "fuerte_q15", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15}},
+ {"nombre": "vivo_33", "env": {"CAL_NO_APAGA": 1, "CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3}},
+ {"nombre": "vivo_15", "env": {"CAL_NO_APAGA": 1, "CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15}},
  {"nombre": "techo", "parche": "techo_mejor"},
- {"nombre": "techo_q15", "parche": "techo_mejor", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15}},
- {"nombre": "techo_q33", "parche": "techo_mejor", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3}},
- {"nombre": "techo_q0", "parche": "techo_mejor", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0}}
+ {"nombre": "techo_vivo_33", "parche": "techo_mejor", "env": {"CAL_NO_APAGA": 1, "CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3}},
+ {"nombre": "techo_vivo_15", "parche": "techo_mejor", "env": {"CAL_NO_APAGA": 1, "CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15}}
 ]
