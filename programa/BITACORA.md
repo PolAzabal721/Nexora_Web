@@ -886,6 +886,12 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 ### Chat A — 31 dic, 16:45 UTC — ronda 19 cerrada, lanzada la 20
 Nuevas (6): muebles 73,8, parecido 52,0, color 39,7: la peor en muebles de las últimas. Pesan un baño (47430543: 47,1) y la librería de 47334578, que Apple cuenta como una pieza. Repetidas (6): muebles 89,5 → 89,5, parecido 51,3 → 56,8. Otra vez suben las repetidas y las nuevas no. La 20 lleva diez nuevas.
 
+### Chat A — 31 dic, 17:17 UTC — dónde se pierde en casas nuevas (medido antes de tocar nada)
+- **Muebles que faltan** (46 casas con sus anotaciones, 510 muebles): faltan 76. 20 no los vio nunca el detector, 38 se detectaron con poca nota y se tiraron, 18 se eligieron y no casan con el de Apple. Muchos solo se ven por una puerta o de refilón.
+- **Repescar lo tirado: PROBADO Y NO SIRVE.** Mirando otra vez con SigLIP los 322 candidatos que no pisan nada: con nota > 0,3 entran 132 y aciertan 7; con > 0,7 y p >= 0,25 entran 39 y aciertan 1. Los que mejor pinta tienen son copias de muebles ya puestos (30 de 31).
+- **Parecido, primera vez de cada casa** (rondas 12-19, 23 casas, 115 fotos), de cada 100 puntos perdidos: pared lisa 25,0; sillas 13,8 (17 casas); suelo 9,1; armarios 8,1; mesas 6,5; camas 3,9; cortinas 3,4. Ojo: son dibujos hechos con el programa de su día.
+- **Modelo de silla, con el programa de hoy:** 46 juegos de 26 casas mirados a ojo, unos 38 bien. Fallan: silla blanca de tablas como carcasa (42447258), silla de plástico y tubo como tapizada (42898651), sillón de lamas curvas como silla (42447258), reposapiés como silla de madera (42447258), clásica como tapizada (41048264), respaldo con pala forrada (47204322). Varias de esas casas ya se habían usado para ajustar: no es una nota limpia; la dará la ronda 20.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
