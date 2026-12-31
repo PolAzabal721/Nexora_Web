@@ -5,6 +5,12 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (05:15) · CHAT B: COLOR, rama `color` — ensayo 1 a medias y ensayo 2 lanzado
+- **Cómo se prueba**: `banco/color/ensayo.py` hace la casa una vez y la pinta de varias maneras (`variantes.json`, `parches.py`); se lanza cambiando `banco/color/lanzar.txt` en la rama `color`. Flujo «Ensayo de color», clave propia (`banco/color/publica.pem`). `estudiar.py` prueba ajustes en segundos con los puntos guardados.
+- **Ensayo 1, tres casas de ocho** (nota de color): hoy 24,2 / 46,0 / 37,3; sin ajustar 21,9 / 44,3 / 32,2; corrigiendo más fuerte y sin contar lo de encima 24,6 / 50,1 / 39,3; igual, sin quitar nada del tono de la bombilla, 26,5 / 51,7 / 39,6 (pero las paredes grises de 42446595 salen beis). Poner a cada pared el tono de su foto parte la misma pintura en varios colores: descartado.
+- **Dónde pierde el amarillo 47334597**: en `pintura()` ([178, 149, 87] → [154, 146, 114]) y en `repartir_pinturas` (todas a [152, 143, 115]). `por_el_techo`, que lo arreglaba, no actuaba: hacía la media de las paredes y dos en sombra la dejaban por debajo del mínimo. Nuevo `mejor=True`: manda la pared mejor iluminada. En prueba; el programa normal no lo usa todavía.
+- **AVISO AL CHAT A**: en `dibujar-casas.yml` la caché de lo ya detectado nunca se guarda («Path(s) … do(es) not exist»): la ruta es `programa/trabajos/arkit-…/*.pkl`, no `trabajos/…`. Arreglarlo ahorra casi una hora por casa repetida. No lo he tocado, es suyo.
+
 ## REPARTO DE TRABAJO (31 dic, 00:56 UTC) — LEE ESTO ANTES DE TOCAR NADA
 Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video`:
 

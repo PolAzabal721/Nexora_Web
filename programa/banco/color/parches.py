@@ -23,3 +23,11 @@ def _pared_de_foto(e, crudo, quita):
 
 def pared_foto_33(e, crudo): return _pared_de_foto(e, crudo, 0.33)
 def pared_foto_70(e, crudo): return _pared_de_foto(e, crudo, 0.70)
+
+
+def techo_mejor(e, crudo):
+    """la claridad y el tono de las paredes que nadie ha comparado con nada, por la pared mejor iluminada contra el techo"""
+    import pared_blanco
+
+    class T: log = staticmethod(lambda x: print("   ", x, flush=True))
+    pared_blanco.por_el_techo(T, e, crudo.get("paredes") or {}, crudo.get("techo"), crudo.get("antes") or {}, mejor=True); return e

@@ -128,7 +128,12 @@ def oscuras(t, esc, cams, medidas=None):
     t.log(f"pintura oscura: {int(ig.sum())} paredes, cada una con su luz, dicen lo mismo contra el rodapié blanco: {z} (" + "; ".join(f"{w['nombre']} {r['color']}" for w, r in B) + ")"); return n
 
 
-def por_el_techo(t, esc, crudo, techo, antes):
+def _bien_iluminada(k, p, pct=0.75):
+    """de lo que dicen varias paredes (k) de largo p, lo de las mejor iluminadas: la que hace tres cuartos del largo, de oscura a clara"""
+    o = np.argsort(k); a = np.cumsum(np.array(p, float)[o]); return float(np.array(k, float)[o][int(np.searchsorted(a, pct * a[-1]))])
+
+
+def por_el_techo(t, esc, crudo, techo, antes, mejor=False):
     """(30 dic) sin rodapié blanco ni nada con que comparar, la pintura se quedaba con la claridad de la pared peor iluminada: paredes blancas en gris y una amarilla en verdoso (47334597). El techo es blanco y le da la misma luz. En las veinte casas que sí tenían referencia, esta cuenta se aparta 14 de 255.
     crudo: {pared: su color en las fotos}; techo: el del techo en las fotos; antes: {pared: el color que tenía antes de compararla con lo blanco}. Solo aclara, y solo grupos de dos paredes o más que nadie haya corregido ya → [(antes, después)]"""
     if not techo or min(techo) < 100: return []
@@ -139,7 +144,9 @@ def por_el_techo(t, esc, crudo, techo, antes):
     for c, L in G.items():
         V = [(w, np.array(crudo[w["nombre"]], float)) for w in L if crudo.get(w["nombre"])]
         if len(V) < 2 or any(antes.get(w["nombre"]) and list(antes[w["nombre"]]) != list(w["color_liso"]) for w in L): continue
-        p = [de(w) for w, _ in V]; k = float(np.average([min(1.15, x.sum() / T.sum()) for _, x in V], weights=p)); me = 235 * 0.97 * min(1.0, k); a = np.array(c, float)
+        p = [de(w) for w, _ in V]; k = float(np.average([min(1.15, x.sum() / T.sum()) for _, x in V], weights=p))
+        if mejor: k = max(k, 0.94 * min(1.0, _bien_iluminada([x.sum() / T.sum() for _, x in V], p)))      # (31 dic) la misma pintura en la pared en sombra sale a la mitad: con la media, una cocina amarilla clara (47334597) se quedaba verdosa y oscura
+        me = 235 * 0.97 * min(1.0, k); a = np.array(c, float)
         if k < 0.85 or me < 1.10 * a.mean(): continue
         q = np.average([np.log(np.maximum(x, 6) / T) for _, x in V], axis=0, weights=p); tb, ta = float(q[0] - q[2]), float(np.log(max(6, a[0]) / max(6, a[2]))); n = a
         if 0.22 < tb < 0.9 and tb > ta + 0.04: n = np.exp(q)                  # de color de verdad: con el tono que le saca al techo

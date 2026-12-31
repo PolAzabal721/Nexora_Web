@@ -1,11 +1,8 @@
 [
  {"nombre": "hoy", "puntos": true},
- {"nombre": "sin_ajuste", "env": {"SIN_CALIBRAR": 1}},
- {"nombre": "tono_suyo", "env": {"CAL_SUYO_TONO": 1}},
- {"nombre": "medio", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.6,0.6,0.25,0.5", "CAL_VUELTAS": 3}},
- {"nombre": "fuerte", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.8,0.35,0.7", "CAL_VUELTAS": 3}},
- {"nombre": "fuerte_q0", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.8,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0}},
- {"nombre": "fuerte_q6", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.8,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.6}},
- {"nombre": "pared33_medio", "parche": "pared_foto_33", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.6,0.6,0.25,0.5", "CAL_VUELTAS": 3}},
- {"nombre": "pared70_medio", "parche": "pared_foto_70", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.6,0.6,0.25,0.5", "CAL_VUELTAS": 3}}
+ {"nombre": "fuerte_q15", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15}},
+ {"nombre": "techo", "parche": "techo_mejor"},
+ {"nombre": "techo_q15", "parche": "techo_mejor", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15}},
+ {"nombre": "techo_q33", "parche": "techo_mejor", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3}},
+ {"nombre": "techo_q0", "parche": "techo_mejor", "env": {"CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0}}
 ]

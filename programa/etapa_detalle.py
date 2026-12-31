@@ -3380,6 +3380,7 @@ def ejecutar(t, esc, cams, crudo):
     if zocalos: t.log("rodapiés vistos: " + "; ".join(f"{r['pared']} {r['largo']:.2f} m {r['color']}" + (f" (× {r['claro']:.2f} su pared, tinte {r['tinte']:.2f})" if r.get("claro") else " (sin comparar)") for r in zocalos))
     CP0_ = {w["nombre"]: list(w["color_liso"]) for w in esc["paredes"] if w.get("color_liso")}
     seguir_paredes(t, esc, "blanco de la casa")
+    if os.path.exists(t.ruta("color_crudo.json")): c_ = json.load(open(t.ruta("color_crudo.json"))); c_["antes"] = CP0_; json.dump(c_, open(t.ruta("color_crudo.json"), "w"))
     ZB_ = False
     if CFG.get("zocalo_de_baldosa", True) and zocalos and esc.get("rodapie"):
         try:

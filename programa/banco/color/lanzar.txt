@@ -1,3 +1,6 @@
 # casas para el ensayo de color (banco/color/ensayo.py). Solo en la rama color. Una pasada nueva cada vez que cambia este archivo; solo cuentan las líneas sin almohadilla
 # 31 dic, ensayo 1: nueve maneras de ajustar el color, en ocho casas ya miradas
-41159856 44358222 47334597 42446595 48018872 42445670 47333040 40958748
+#   41159856 44358222 47334597 42446595 48018872 42445670 47333040 40958748
+# (el ensayo 1 fue con las ocho de arriba; las casas de cada ensayo son las de la última línea sin almohadilla)
+# 31 dic, ensayo 2: la pared por la mejor iluminada contra el techo, y cuánto quitar del tono de la bombilla (0, 0,15 o 0,33); doce casas
+47334597 42446595 44358222 41159856 48018872 42445670 47333040 40958748 47430402 47204322 42899567 47334963
