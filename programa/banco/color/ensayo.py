@@ -48,7 +48,9 @@ def main(vid, fold, salida, modelo, blender):
                 e_ = json.loads(json.dumps(e)); e_["render"].update(v.get("render") or {}); e_ = parchear(e_, v["parche"], crudo) if v.get("parche") else e_; json.dump(e_, open(os.path.join(T, "escena.json"), "w")); S = os.path.join(D, n); os.makedirs(S)
                 for f in ("calibrado.json", "escena.blend"): os.path.exists(os.path.join(T, f)) and os.remove(os.path.join(T, f))
                 am = dict(os.environ, **{k: str(x) for k, x in (v.get("env") or {}).items()}, **(dict(CAL_PUNTOS=os.path.join(S, "puntos")) if v.get("puntos") else {}))
-                r = subprocess.run([blender, "-b", "-P", os.path.join(PROG, "constructor_blender.py"), "--", T, "solo_escena"], capture_output=True, text=True, env=am); open(os.path.join(S, "blender.log"), "w").write(r.stdout[-30000:] + r.stderr[-8000:]); [print("   ", l.strip()[:300]) for l in r.stdout.splitlines() if "vuelta" in l or "tono de la luz" in l or "por el tono" in l or "sin calibrar" in l]
+                r = subprocess.run([blender, "-b", "-P", os.path.join(PROG, "constructor_blender.py"), "--", T, "solo_escena"], capture_output=True, text=True, env=am)
+                if not os.path.exists(os.path.join(T, "escena.blend")): print("Blender se ha cerrado solo en", n, r.returncode, "→ otra vez", flush=True); r = subprocess.run(r.args, capture_output=True, text=True, env=am)      # (31 dic) 44358222, a los 15 s y sin error escrito
+                open(os.path.join(S, "blender.log"), "w").write(r.stdout[-30000:] + r.stderr[-8000:]); [print("   ", l.strip()[:300]) for l in r.stdout.splitlines() if "vuelta" in l or "tono de la luz" in l or "por el tono" in l or "sin calibrar" in l]
                 json.dump(dict(salida=S, generales=G[:1] if v.get("puntos") else [], fotos=F, muestras=24), open(os.path.join(S, "plan.json"), "w")); r = subprocess.run([blender, "-b", os.path.join(T, "escena.blend"), "-P", os.path.join(BANCO, "dibujar_blender.py"), "--", os.path.join(S, "plan.json")], capture_output=True, text=True); K, N = [], []
                 for a, c in zip(A, F):
                     z = os.path.join(S, "dibujo_" + os.path.basename(c["nombre"]))
@@ -62,7 +64,7 @@ def main(vid, fold, salida, modelo, blender):
         for r_, _, F_ in os.walk(D):
             for n in sorted(F_): z.write(os.path.join(r_, n), os.path.relpath(os.path.join(r_, n), D))
     k = os.path.join(R, vid + ".k"); open(k, "w").write(os.urandom(32).hex()); subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-in", f, "-out", os.path.join(salida, vid + ".cifrado"), "-pass", "file:" + k], check=True); subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", os.path.join(AQUI, "publica.pem"), "-in", k, "-out", os.path.join(salida, vid + ".clave")], check=True)
-    print("RESULTADO", vid, {n: q["color"] for n, q in inf["variantes"].items()}, "con error" if inf.get("error") else "bien", flush=True)
+    print("RESULTADO", vid, {n: q["color"] for n, q in inf["variantes"].items()}, "con error" if inf.get("error") or any(not q["fotos"] for q in inf["variantes"].values()) else "bien", flush=True)
 
 
 if __name__ == "__main__": main(*sys.argv[1:6])

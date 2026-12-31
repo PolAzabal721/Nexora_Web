@@ -31,3 +31,12 @@ def test_el_travertino_no_se_vuelve_gris():
     import suelo_blanco as s
     c = s.sin_enfriar([170, 161, 149], [221, 235, 236], 7); assert c[0] > c[1] > c[2] and sum(c) > 600
     assert s.sin_enfriar([170, 161, 149], [221, 235, 236], 25) == [221, 235, 236] and s.sin_enfriar([196, 158, 126], [181, 149, 121], 7) == [181, 149, 121]
+
+
+def test_el_marco_de_madera_no_es_la_tela():
+    """(31 dic) seis sillas verdes de madera tallada (48018872)"""
+    import respaldos
+    C = [[100, 101, 85], [199, 138, 77], [129, 87, 51], [76, 83, 73], [89, 98, 90], [250, 191, 117]]; c = respaldos.del_marco([104, 76, 45], C); assert c is not None and c[1] >= c[0] - 3 and c[1] > c[2]
+    assert respaldos.del_marco([30, 30, 32], C) is None                       # piel negra: lo votado no es madera
+    assert respaldos.del_marco([104, 76, 45], [[110, 80, 50]] * 5 + [[90, 98, 90]]) is None      # una sola distinta: son marrones
+    assert respaldos.del_marco([104, 76, 45], [[100, 101, 85], [60, 60, 130], [129, 87, 51], [120, 80, 50]]) is None      # no están de acuerdo

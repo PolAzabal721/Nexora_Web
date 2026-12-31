@@ -5,6 +5,16 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (18:50) · CHAT B: COLOR — ensayo 3 cerrado; ensayo 4, dos casas de diez
+- **Ensayo 3, final**: vivo_15 sube en 5 (41159856, 47334597, 42446595, 42445670, 47334963) y baja en 7 (42899567 44,7 → 40,3: pared gris que sale rosa). Descartado.
+- **Ensayo 4**: 44358222 hoy 30,4, hoy_tope 29,3, tope_15 30,5; 48018872 33,5, 33,5, 33,3, 33,3. A la vista: el suelo de 44358222 ya es roble, la pared no se va a roja y el escritorio de 48018872 ya es de madera. Nada sale rosa.
+- **Ojo con la nota**: el escritorio de 48018872 acierta y la nota de esa foto baja (18–19 → 10,8). En la foto está lleno de papeles azulados y el azul equivocado se les parecía más. Mirar siempre las fotos.
+- **Sillas verdes de 48018872, que seguían marrones**: tres de las seis ya tenían el verde y `respaldos.poner` lo pisaba con el marrón del marco (15 votos de 17). `respaldos.del_marco`: si lo votado es madera y la mitad de las sillas ya tenían otro color en el que están de acuerdo, vale ese.
+- **Sofá gris de 47334963, que salía blanco**: los modelos usan `colores[0]` (206), no `color` (135), y el montón más visto era lo que le daba el sol. `ni_tan_claro` coge lo de en medio si se llevan mucho en claridad.
+- **Una variante sin dibujar** (44358222, tope_medio_15): Blender se cerró solo a los 15 s. Ahora se repite una vez y, si falta alguna, el RESULTADO sale «con error».
+- **La caché ya se guarda** («Cache saved»). AVISO AL CHAT A: la ruta buena es `salon3d_trabajos/arkit-…/*.pkl`, comprobada.
+- Estos dos arreglos (sillas y sofá) NO van en el ensayo 4; irán en el 5.
+
 ## 31 dic 2026 (15:45) · CHAT B: COLOR — ensayo 3, diez casas; el tope del tono, en total
 - **vivo_15, descartado**: contra «hoy» sube en cuatro casas (41159856, 47334597, 42446595, 42445670) y baja en seis. Nuevas: 48018872 38,0 → 37,7; 42445670 41,5 → 43,8; 47430402 45,6 → 42,8; 47204322 35,0 → 30,7. A la vista: suelo de roble rosa y rodapié amarillo (47204322), mesa de pino rosa (47430402).
 - **Por qué**: `_sin_apagar` limitaba cada vuelta, no el total, y en tres vueltas se juntaba. `calibrar._tono_total` limita lo que se cambia el tono en total. También «hoy» deja gris ese roble: por eso se prueba `hoy_tope` (lo de hoy, con el tope).

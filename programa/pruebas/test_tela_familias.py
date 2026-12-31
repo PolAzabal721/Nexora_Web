@@ -10,3 +10,11 @@ def test_sofa_claro_con_cojines_negros():
 
 def test_sofa_oscuro_de_verdad(): assert f(np.array([[40, 38, 36], [58, 55, 52], [80, 76, 71], [200, 190, 180], [150, 60, 40]]), np.array([3000, 2500, 1200, 900, 400]))[0] == 0
 def test_rojo(): assert 0 in f(np.array([[205, 5, 26], [160, 4, 20], [193, 89, 49], [248, 185, 121], [90, 60, 40]]), np.array([4000, 2000, 700, 700, 600]))
+
+
+def test_un_sofa_gris_al_sol_no_es_blanco():
+    """47334963: el montón claro, 206; lo de en medio, 135"""
+    import etapa_objetos as eo
+    c = eo.ni_tan_claro([206, 211, 207], [135, 130, 119]); assert 155 < c.mean() < 178
+    assert list(eo.ni_tan_claro([165, 149, 129], [137, 116, 92])) == [165, 149, 129]      # se llevan poco (44358222)
+    assert list(eo.ni_tan_claro([206, 211, 207], [47, 36, 19])) == [206, 211, 207]      # sofá claro lleno de cojines negros

@@ -28,6 +28,16 @@ def votar(V, cerca=13.0):
     return np.median(C[g], 0), float(s[g].sum() / s.sum()), int(g.sum())
 
 
+def del_marco(c, C):
+    """(31 dic) c: el color más votado en los respaldos; C: el que ya tenía cada silla. En una silla de madera tallada con el tapizado pequeño, casi todo el respaldo es marco: seis verdes salían marrones con 15 votos de 17 (48018872).
+    Si lo votado es color de madera y la mitad de las sillas o más ya tenían otro, que no lo es y en el que están de acuerdo → ese color; si no, None"""
+    ma = lambda q: q[0] >= q[1] >= q[2] and q[0] - q[2] > 0.30 * max(1.0, q[0])
+    if not ma(c): return None
+    N = [(1.0, np.asarray(q, float)) for q in C if not ma(q) and max(q) < 205]
+    if len(N) < 2 or 2 * len(N) < len(C): return None
+    r = votar(N); return r[0] if r[2] >= 2 and 2 * r[2] >= len(C) else None
+
+
 def poner(t, objs, cams, X, detectar, fotos=None):
     """las sillas forradas que se repiten, con el color de su respaldo → cuántas cambian. Las de concha, no: son de madera o de plástico y ya se nombran bien"""
     G = {}; n = 0
@@ -42,6 +52,11 @@ def poner(t, objs, cams, X, detectar, fotos=None):
         V = [m for f in F[:24] for m in muestras(f, detectar)]; r = votar(V)
         if r is None or r[2] < 5 or r[1] < 0.55: t.log(f"respaldos de {len(S)} sillas ({es}): sin color claro ({len(V)} vistos" + (f", el más votado {[int(v) for v in r[0]]} con {r[1]:.2f}" if r else "") + ")"); continue
         t.log(f"respaldos de {len(S)} sillas ({es}): {[int(v) for v in r[0]]} en {r[2]} de {len(V)} ({r[1]:.2f}); antes {[[int(v) for v in o['color']] for o in S]}")
+        q_ = del_marco(r[0], [o["color"] for o in S])
+        if q_ is not None:
+            t.log(f"  pero eso es la madera del marco: la tela es {[int(v) for v in q_]}, como ya la tenían las sillas en que se ve")
+            for o in S: o["color"] = [int(v) for v in q_]; o["_tapiceria"] = True; n += 1
+            continue
         for o in S:
             g_ = o.get("_gan"); c = np.clip(r[0] * (np.ones(3) if g_ is None else np.array(g_, float)), 0, 250); p, q = lab(np.array(o["color"], np.float32)), lab(c.astype(np.float32))
             if np.linalg.norm((p - q) * [0.5, 1, 1]) > 7: o["color"] = [int(v) for v in c]; n += 1

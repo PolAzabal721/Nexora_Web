@@ -1797,6 +1797,13 @@ def de_la_misma_tela(cen, cuenta, salto=0.42):
     m = max(set(f), key=lambda q: sum(cuenta[k] for k in range(n) if f[k] == q)); return sorted([k for k in range(n) if f[k] == m], key=lambda k: -cuenta[k])
 
 
+def ni_tan_claro(tela, todo):
+    """(31 dic) tela: el montón de color más visto de un sofá; todo: el color de en medio de todos sus puntos. Uno gris con la ventana encima salía blanco (47334963): el montón es lo que le da el sol, y lo de en medio lleva sombras y cojines.
+    Si son del mismo tono y se llevan mucho en claridad, lo de en medio de los dos; si no, la tela"""
+    a, b = np.maximum(np.asarray(tela, float), 6.0), np.maximum(np.asarray(todo, float), 6.0); d = np.log(a) - np.log(b); m = float(d.mean())
+    return np.sqrt(a * b) if m > 0.28 and np.ptp(d) < 0.25 and b.mean() > 70 else np.asarray(tela, float)
+
+
 def colores_detalle(o, X, C):
     """colores reales por partes: tela y cojines del sofá, tablero y patas de la mesa, huella de la escalera…"""
     idx = np.array(o["idx"]); P = X[idx]; Cc = C[idx].astype(np.float32); b = o["caja"]
@@ -1807,7 +1814,7 @@ def colores_detalle(o, X, C):
         cen, lab = kmeans2(Cc[sel], 5, seed=1, minit="++")
         cuenta = np.bincount(lab, minlength=5); orden = np.argsort(-cuenta)
         g_ = de_la_misma_tela(cen, cuenta) if CFG.get("tela_por_familias", True) else [orden[0]]      # (31 dic) la tela clara se reparte en tres tonos por las sombras y ganaba un cojín negro
-        tela = (cen[g_] * cuenta[g_][:, None]).sum(0) / cuenta[g_].sum() if orden[0] not in g_ else cen[orden[0]]; cols = [tela]
+        tela = (cen[g_] * cuenta[g_][:, None]).sum(0) / cuenta[g_].sum() if orden[0] not in g_ else cen[orden[0]]; tela = ni_tan_claro(tela, np.median(Cc, 0)) if CFG.get("tela_ni_tan_clara", True) else tela; cols = [tela]
         sat = lambda c: float(c.max() - c.min())
         if orden[0] not in g_: orden = [g_[0]] + [k for k in orden if k not in g_]
         orden = [orden[0]] + sorted(orden[1:], key=lambda k: -sat(cen[k]))   # cojines: primero los colores con más color (terracota, gris…)
