@@ -768,6 +768,13 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - La cama que faltaba en la 47431046 ya la coloca lo que lleva la 17 (`sin_dueno.cama`).
 - Para el chat B: los armarios de la 47204591 son crema y salen gris lila.
 
+### 31 dic 02:29 UTC — Ronda 17: cuatro nuevas hechas, y lo que falla
+
+- Muebles / parecido / color: 47204591 100/52,7/47,4 · 41291626 78,6/47,6/44,6 · 43896469 100/47,4/52,0 · 48458329 87,5/63,2/58,2.
+- **48458329:** el fregadero de la isla sale como lavabo de porcelana (como en 42446444), nevera panelada dibujada con su foto, dos taburetes (sale uno), diana que falta, trastos y silla de bebé.
+- **41291626:** butaca giratoria de rayas dibujada como sillón partido, su reposapiés como banco blanco, enchufe negro que sale blanco, mesa y sillas que faltan, muebles negros de brillo.
+- **43896469:** la silla y el radiador quedan dentro de la ducha (es más pequeña y está al lado), radiador toallero que falta, tarima de baldosa oscura que sale gris clara, inodoro inventado delante de la bañera, dos muebles de lavabo unidos por una encimera, bañera con el borde ondulado.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
