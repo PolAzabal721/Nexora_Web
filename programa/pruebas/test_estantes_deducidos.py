@@ -30,3 +30,10 @@ def test_dentro_de_un_mueble_o_sobre_la_chimenea_no():
 
 def test_lo_apilado_no_es_otro_estante():
     assert len(ed.deducir(_esc(), FILA + [_q(0.1, y, 1.36) for y in (1.0, 1.2, 1.5)])) == 1
+
+
+def test_la_balda_que_ya_esta_sube_a_sus_cosas():
+    class T:
+        def log(s, m): pass
+    b = dict(id=1, nombre="balda 1", tipo="estanteria", balda=True, desde_fotos=True, caja=dict(cx=0.12, cy=1.25, sx=1.0, sy=0.24, yaw=1.5708, z0=1.04, z1=1.08)); e = _esc(b); assert ed.poner(T(), e, [], FILA) == 1 and len(e["objetos"]) == 1 and abs(b["caja"]["z1"] - 1.21) < 0.02 and abs(b["caja"]["z1"] - b["caja"]["z0"] - 0.04) < 0.002
+    assert ed.poner(T(), e, [], FILA) == 0                                    # ya está en su sitio

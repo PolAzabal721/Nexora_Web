@@ -359,6 +359,7 @@ def poner(t, esc, cams, detectar):
             try:
                 import estantes_deducidos
                 if estantes_deducidos.poner(t, esc, cams, aire):              # (31 dic) con los estantes puestos, sus cosas ya tienen dónde apoyarse
+                    za_ = {o["id"]: o["caja"]["z1"] for o in esc["objetos"] if o.get("balda")}; S = [dict(s, z=za_[s["de"]]) if s["de"] in za_ else s for s in S]
                     ya_ = {s["de"] for s in S}; S = S[:-1] + [s for s in apoyos(esc) if s["de"] not in ya_] + S[-1:]; C, aire = seguidas(t, esc, cams, S, ocupado)
             except Exception as e_: t.log(f"estantes deducidos: {type(e_).__name__} {e_}")
             t.log(f"cosas pequeñas: {len(C)} sobre los muebles y el suelo; {len(aire)} sin nada debajo: " + ", ".join(f"{q['tipo']} a {100 * q['X'][2]:.0f} cm" for q in aire[:14]))

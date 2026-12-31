@@ -861,6 +861,15 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Ronda 19, primeras dos nuevas:** 47115148 muebles 81,8, parecido 64,7; 47331904 78,6 y 55,8. Las estanterías de pared con lo de dentro ya salen en ronda.
 - Pruebas: `test_respaldos.py`, `test_mantel_cuadros.py`, `test_cortina_detras.py`.
 
+### 31 dic, 14:35 UTC — azulejo de dos tonos, cisternas y baldas a su altura (chat A, para la ronda 20)
+- **Azulejo a franjas** (`azulejo_dibujo.a_franjas`). La 47430543 (muebles 47,1, parecido 24,4, la peor de la ronda 19) tiene azulejo granate abajo y claro arriba, con brillos: las juntas de pie se ven como en ningún otro (nota 10,3; los demás baños, 5,4 como mucho) y las tumbadas no, y se quedaba con las paredes lisas. Con las columnas medidas y el tono de cada altura (`por_alturas`, `_mas_repetido`) se monta la pared. Hace falta nota 8 y dos paredes con 4 o más. La foto del váter, sobre la escena acabada: 24,7 → 35,0. En esa prueba faltaba la textura del suelo, así que las demás fotos no valen para comparar. Interruptor `azulejo_a_franjas`.
+- **Cisterna** (`banos.cisterna_vista`): se pregunta con lo de alrededor en la foto. Con cisterna, 0,56 a 0,78; empotrados, 0,19 como mucho (seis baños). Interruptor `cisterna_alrededor`. Falta verlo en la cadena entera.
+- **Baldas a la altura de sus cosas** (`estantes_deducidos._la_que_ya_esta`): en la 47334148 otro paso había puesto la balda unos 10 cm por debajo de las cajas y en la ronda 19 salió vacía. Ahora sube hasta ellas: 13 → 16 cosas puestas.
+- **Cortina imposible:** ya vista en la cadena entera de la 43828463 (nueve fotos desde detrás, fuera).
+- **Ronda 19, lo que va:** estante de zapatos en fila deducido en la 42898160; 43828463 sube en parecido de 43,1 a 49,6 y 47334148 de 50,3 a 52,7 (mismas fotos).
+- **A la cola:** perchero lleno de abrigos dibujado como armario blanco (42898160; no ha salido otro igual); manteles de color liso que salen blancos y muebles de salón con más puertas de las que tienen (47334578); pared con dos colores en vertical (47334578).
+- Pruebas: `test_azulejo_franjas.py`, `test_cisterna.py`, y una más en `test_estantes_deducidos.py`.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

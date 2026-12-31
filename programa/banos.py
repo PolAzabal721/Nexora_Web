@@ -59,6 +59,23 @@ def _notas(F, Q):
     return plantas._notas(ve._siglip(), F, Q) if F else None
 
 
+CISTERNA = {"cisterna": ["a toilet with a ceramic cistern tank behind it", "a close coupled toilet with a water tank and a flush button on top"], "oculta": ["a wall-hung toilet with a flush plate on the wall", "a toilet against a flat wall with no water tank"], "otro": ["a washbasin", "a floor", "a door"]}
+
+
+def cisterna_vista(o, cams, X):
+    """(31 dic) ¿se le ve la cisterna?, con lo de alrededor en la foto (ceñida, el tapón de tela o el recorte la cortaban) → de 0 a 1, o None. Las que la llevan, 0,56 a 0,78; las empotradas, 0,19 como mucho"""
+    import plantas, verificador
+    F = [f[1].convert("RGB") for f in verificador.recortes(cams, dict(o, caja=dict(o["caja"], z1=1.0)), X, n=6)]
+    if not F: return None
+    N = [plantas._notas(verificador._siglip(), [f], CISTERNA) for f in F]; w = [1 - n["otro"] for n in N]
+    return float(np.average([n["cisterna"] / (n["cisterna"] + n["oculta"] + 1e-6) for n in N], weights=w)) if max(w) > 0.3 else None
+
+
+def quien_manda(p, oculta):
+    """p: la de alrededor; oculta: la de siempre → la nota de «oculta» con la que se sigue"""
+    return oculta if p is None or 0.28 < p < 0.45 else 0.05 if p >= 0.45 else 0.95
+
+
 def _fotos(cams, b, margen=0.10, n=5):
     """las que enseñan un buen trozo de la caja sin nada delante: en un baño pequeño no sale nada entero"""
     import comprobar
@@ -257,12 +274,15 @@ def poner(t, esc, cams, detectar, X=None):
         b = o["caja"]
         if o["tipo"] == "inodoro":
             n = _notas(_fotos(cams, dict(b, z1=0.9)), INODORO); k = _bajo(X, o, o.get("frente", "y0"), 0.20, (0.06, 0.26), (0.55, 0.85))      # la cisterna, si se ve, tiene puntos
+            p_ = cisterna_vista(o, cams, X) if n and CFG.get("cisterna_alrededor", True) else None
+            if p_ is not None: n["oculta"] = quien_manda(p_, n["oculta"]); t.log(f"  con lo de alrededor, cisterna a la vista: {p_:.2f}")
             if n and CFG.get("cajon_de_obra", True):
                 try:
                     import cajon_obra
                     cajon_obra.mirar(t, o, esc["paredes"], X, cams, n["oculta"])
                 except Exception as e_: t.log(f"detrás del inodoro: {type(e_).__name__} {e_}")
-            if n and (o.get("estilo") == "oculta" or n["oculta"] > float(CFG.get("cisterna_oculta", 0.68)) and (k is None or k < 150) or n["oculta"] > 0.55 and k is not None and k < 15):
+            if p_ is not None and p_ >= 0.45 and o.get("estilo") == "oculta": o.pop("estilo")
+            if n and (p_ is not None and p_ <= 0.28 or o.get("estilo") == "oculta" or n["oculta"] > float(CFG.get("cisterna_oculta", 0.68)) and (k is None or k < 150) or n["oculta"] > 0.55 and k is not None and k < 15):
                 o["estilo"] = "oculta"; b = o["caja"]; m = _notas(_fotos(cams, dict(b, z1=0.5), 0.15), COLGADO); o["colgado"] = bool(m and m["si"] > 0.4)
             if n: t.log(f"inodoro: cisterna {'metida en la pared' if o.get('estilo') == 'oculta' else 'a la vista'} ({n['oculta']:.2f}; {k} puntos donde iría)" + (", colgado" if o.get("colgado") else ""))
             if CFG.get("inodoro_como_es", True):                              # (25 dic) la tapa, como esté, y su forma

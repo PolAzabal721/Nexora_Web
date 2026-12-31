@@ -23,7 +23,7 @@ def _ocupado(esc, w, u, z, p):
     """¿hay ya algo ahí que lo sostenga (un mueble, la encimera, el alféizar, la chimenea)?"""
     for o in esc["objetos"]:
         b = o["caja"]
-        if o["tipo"] not in MUEBLES: continue
+        if o["tipo"] not in MUEBLES or o.get("balda") and o.get("desde_fotos"): continue      # las baldas vistas en la pared se ajustan a sus cosas (poner)
         c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = p - [b["cx"], b["cy"]]
         if abs(d @ [c, s]) < b["sx"] / 2 + 0.06 and abs(d @ [-s, c]) < b["sy"] / 2 + 0.10 and b["z0"] - 0.10 < z < b["z1"] + (0.06 if o["tipo"] == "electrodomestico" else 0.16): return True
     if any(e["pared"] == w["nombre"] and e["u0"] - 0.1 < u < e["u1"] + 0.1 and z < float(e["z"]) + 0.16 for e in esc.get("encimeras") or []): return True
@@ -56,6 +56,17 @@ def deducir(esc, aire, minimo=3):
     return out
 
 
+def _la_que_ya_esta(esc, r, alto=0.20):
+    """la balda que otro paso ya puso en ese trozo de pared, a menos de dos palmos → o None"""
+    p = r["a"] + r["e"] * (r["u0"] + r["u1"]) / 2 + r["n"] * r["fondo"] / 2; me = None
+    for o in esc["objetos"]:
+        b = o["caja"]
+        if not (o.get("balda") and o.get("desde_fotos")) or abs(b["z1"] - r["z"]) > alto: continue
+        c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); d = p - [b["cx"], b["cy"]]
+        if abs(d @ [c, s]) < b["sx"] / 2 + 0.15 and abs(d @ [-s, c]) < b["sy"] / 2 + 0.20 and (me is None or abs(b["z1"] - r["z"]) < abs(me["caja"]["z1"] - r["z"])): me = o
+    return me
+
+
 def color(cams, r):
     """el canto de la tabla, en las fotos que mejor lo ven → [r, g, b]"""
     U = np.linspace(r["u0"] + 0.03, r["u1"] - 0.03, 40); X = np.array([[*(r["a"] + r["e"] * u + r["n"] * r["fondo"]), r["z"] - 0.014] for u in U]); V = []
@@ -72,9 +83,16 @@ def poner(t, esc, cams, aire):
     """→ cuántos estantes se han puesto (como las baldas de baldas.py)"""
     if not CFG.get("estantes_deducidos", True): return 0
     R = deducir(esc, aire); n0 = sum(bool(o.get("balda")) for o in esc["objetos"])
-    for i, r in enumerate(R):
+    n = 0
+    for r in R:
+        v = _la_que_ya_esta(esc, r)
+        if v is not None:                                                     # (31 dic) 47334148: la balda, vista de canto, se había puesto 13 cm por debajo de las cajas que sostiene, y salía vacía
+            b = v["caja"]; d = r["z"] - b["z1"]
+            if abs(d) > 0.03: b["z0"] = round(b["z0"] + d, 3); b["z1"] = round(b["z1"] + d, 3); n += 1; t.log(f"{v.get('nombre')}: {100 * abs(d):.0f} cm {'más arriba' if d > 0 else 'más abajo'}, a la altura de las {r['cuantas']} cosas que tiene encima")
+            continue
+        i = n
         co = color(cams, r); an, f = r["u1"] - r["u0"], r["fondo"]; c = r["a"] + r["e"] * (r["u0"] + r["u1"]) / 2 + r["n"] * (f / 2 + 0.004)
         esc["objetos"].append(dict(id=max([o["id"] for o in esc["objetos"]] + [-1]) + 1, tipo="estanteria", nombre=f"balda {n0 + i + 1}", confianza=0.5, detecciones=1, puntos=0, sin_puntos=True, desde_fotos=True, balda=True, deducida=True, detras=1, frente="y0", color=co, color_tapa=list(co), texturas={},
                                    caja=dict(cx=float(c[0]), cy=float(c[1]), sx=float(an), sy=float(f), yaw=float(math.atan2(r["e"][1], r["e"][0])), z0=round(r["z"] - 0.03, 3), z1=round(r["z"], 3))))
-        t.log(f"estante deducido por {r['cuantas']} cosas en fila: {an:.2f} × {f:.2f} m en {r['pared']}, a {r['z']:.2f} m del suelo, color {co}")
-    return len(R)
+        n += 1; t.log(f"estante deducido por {r['cuantas']} cosas en fila: {an:.2f} × {f:.2f} m en {r['pared']}, a {r['z']:.2f} m del suelo, color {co}")
+    return n
