@@ -839,7 +839,7 @@ H = H_ALTO
 def huecos_de_lavabo():
     """(30 dic) el seno baja unos diez centímetros dentro de su mueble: sin abrirle el hueco, la tapa del mueble lo cruzaba y el lavabo salía macizo"""
     for o in E["objetos"]:
-        if o["tipo"] != "lavabo" or not o.get("sobre") or o.get("mueble") is None: continue
+        if o["tipo"] != "lavabo" or not (o.get("sobre") or o.get("encastrado")) or o.get("mueble") is None: continue
         S = [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith(f"obj{o['id']}_seno")]; M_ = [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith(f"obj{o['mueble']}_")]
         if not S or not M_: continue
         bpy.context.view_layer.update(); b = o["caja"]; R = Matrix.Translation((b["cx"], b["cy"], 0)) @ Matrix.Rotation(b["yaw"], 4, "Z"); I = R.inverted(); V = [I @ (q.matrix_world @ v.co) for q in S for v in q.data.vertices]

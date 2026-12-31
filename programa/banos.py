@@ -141,7 +141,7 @@ def esquinas_libres(paredes):
 
 def candidatas_ducha(esc):
     """cajas donde cabría un plato de ducha: en cada rincón, de las medidas que se venden, sin pisar lo que ya hay → [dict(caja, lados abiertos, frente)]"""
-    O = [o for o in esc["objetos"] if o["tipo"] in ("inodoro", "lavabo", "banera", "armario", "mueble_bajo", "estanteria", "electrodomestico", "cama", "sofa", "mesa", "silla")]; out = []
+    O = [o for o in esc["objetos"] if o["tipo"] in ("inodoro", "lavabo", "banera", "armario", "mueble_bajo", "estanteria", "electrodomestico", "cama", "sofa", "mesa", "silla", "escalera")]; out = []
     def pisa(c, ex, ey, sx, sy):
         P = np.array([[u, v] for u in np.linspace(-0.45, 0.45, 5) for v in np.linspace(-0.45, 0.45, 5)]); P = c + P[:, :1] * sx * ex + P[:, 1:] * sy * ey; n = np.zeros(len(P), bool)
         for o in O: b = o["caja"]; q = P - [b["cx"], b["cy"]]; co, si = math.cos(b["yaw"]), math.sin(b["yaw"]); n |= (np.abs(q[:, 0] * co + q[:, 1] * si) < b["sx"] / 2) & (np.abs(-q[:, 0] * si + q[:, 1] * co) < b["sy"] / 2)
@@ -153,6 +153,15 @@ def candidatas_ducha(esc):
                 x_, y_ = (min(L, x) if L - x < 0.25 else x), (min(M, y) if M - y < 0.25 else y); c = v + e * x_ / 2 + f * y_ / 2
                 if pisa(c, e, f, x_, y_) > 0.12: continue
                 out.append(dict(c=c, e=e, f=f, x=x_, y=y_, cierra=(L - x_ < 0.08, M - y_ < 0.08)))
+    if CFG.get("ducha_en_la_pared", True):                                    # (31 dic) no siempre va en un rincón: una de 1,40 entre la escalera y una silla se ponía en la esquina, con la silla dentro
+        for w in esc["paredes"]:
+            a = np.asarray(w["a"], float); e = np.asarray(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6); f = np.array([e[1], -e[0]])
+            for x in (0.9, 1.0, 1.2, 1.4, 1.6):
+                for y in (0.76, 0.9):
+                    for u in np.arange(0.30, L - x - 0.25, 0.12):
+                        c = a + e * (u + x / 2) + f * y / 2
+                        if pisa(c, e, f, x, y) > 0.04: continue
+                        out.append(dict(c=c, e=e, f=f, x=x, y=y, cierra=(False, False), pared=True))
     return out
 
 
@@ -177,14 +186,15 @@ def buscar_ducha(t, esc, cams, detectar):
             if m.sum() < 4: N.append(0.0); continue
             r = ve.girar_caja((u[m].min(), v[m].min(), u[m].max(), v[m].max()), c.w, c.h, k); r = (max(0, r[0]), max(0, r[1]), min(w, r[2]), min(h, r[3])); a = max(0, min(q[2], r[2]) - max(q[0], r[0])) * max(0, min(q[3], r[3]) - max(q[1], r[1])); N.append(a / max(1.0, (q[2] - q[0]) * (q[3] - q[1]) + max(0, r[2] - r[0]) * max(0, r[3] - r[1]) - a))
         n = float(np.average(N, weights=[x[4] for x in V])) - 0.01 * (z["x"] * z["y"])      # a igualdad, la más pequeña
+        if z.get("pared"): n -= 0.06                                          # a igualdad, en un rincón
         if best is None or n > best[0]: best = (n, z)
     n, z = best
     if n < float(CFG.get("ducha_minimo", 0.42)): t.log(f"ducha de cristales: vista en {len(V)} fotos, pero no cae bien en ningún rincón ({n:.2f})"); return None
-    yaw = math.atan2(z["e"][1], z["e"][0]); eje_y = np.array([-math.sin(yaw), math.cos(yaw)]); sg = 1 if z["f"] @ eje_y > 0 else -1; ab = [] if z["cierra"][0] else ["x1"]; ab += [] if z["cierra"][1] else ["y1" if sg > 0 else "y0"]      # lados abiertos, en los ejes de su caja (el vértice está en −x y en −sg·y)
+    yaw = math.atan2(z["e"][1], z["e"][0]); eje_y = np.array([-math.sin(yaw), math.cos(yaw)]); sg = 1 if z["f"] @ eje_y > 0 else -1; ab = [] if z["cierra"][0] else ["x1"]; ab += [] if z["cierra"][1] else ["y1" if sg > 0 else "y0"]; ab += ["x0"] if z.get("pared") else []      # lados abiertos, en los ejes de su caja (el vértice está en −x y en −sg·y)
     if not ab: ab = ["x1"]
     fr = max(ab, key=lambda l: z["y"] if l[0] == "x" else z["x"]); o = dict(id=max([q["id"] for q in esc["objetos"]] + [-1]) + 1, tipo="banera", nombre="ducha", estilo="ducha", confianza=round(float(np.mean([x[4] for x in V])), 2), detecciones=len(V), puntos=0, desde_fotos=True, color=[236, 236, 234], frente=fr, texturas={}, caja=dict(cx=float(z["c"][0]), cy=float(z["c"][1]), sx=float(z["x"]), sy=float(z["y"]), yaw=float(yaw), z0=0.0, z1=0.075))
     _, ex, _, _, _ = marco(o); R = lambda l: np.array([math.cos(yaw) * SALE[l][0] - math.sin(yaw) * SALE[l][1], math.sin(yaw) * SALE[l][0] + math.cos(yaw) * SALE[l][1]]); o["lados"] = [int(round(float(R(l) @ ex))) for l in ab if l != fr]
-    t.log(f"ducha de cristales de {z['x']:.2f} × {z['y']:.2f} m en un rincón: {len(V)} fotos, cae al {100 * n:.0f} %, abierta por {len(ab)} lado(s)"); return o
+    t.log(f"ducha de cristales de {z['x']:.2f} × {z['y']:.2f} m {'contra la pared' if z.get('pared') else 'en un rincón'}: {len(V)} fotos, cae al {100 * n:.0f} %, abierta por {len(ab)} lado(s)"); return o
 
 
 def _bajo(X, o, fr, x=0.13, y=(0.07, 0.32), z=(0.10, 0.50)):

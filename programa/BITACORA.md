@@ -775,6 +775,15 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **41291626:** butaca giratoria de rayas dibujada como sillón partido, su reposapiés como banco blanco, enchufe negro que sale blanco, mesa y sillas que faltan, muebles negros de brillo.
 - **43896469:** la silla y el radiador quedan dentro de la ducha (es más pequeña y está al lado), radiador toallero que falta, tarima de baldosa oscura que sale gris clara, inodoro inventado delante de la bañera, dos muebles de lavabo unidos por una encimera, bañera con el borde ondulado.
 
+### 31 dic 03:16 UTC — Fregadero de la isla, ducha contra la pared, inodoro que era la bañera (chat A)
+
+- **Ronda 17, las seis nuevas:** muebles 90,1, parecido 49,7, color 45,7 (47332796 88,7/45,5/35,9 · 42899905 85,7/41,7/36,2; las otras cuatro, más abajo). Siguen dibujándose seis repetidas.
+- `cocina.fregadero_de_isla`: el lavabo que cae encima de una isla es su fregadero, metido en el tablero; si cae entre dos muebles de la isla, se pone el que falta. Y `islas`: si la encimera no se vio de cerca, su gris de relleno ya no sirve para decir que la isla «no es de la cocina». Probado sobre la escena acabada de la 48458329.
+- `banos.candidatas_ducha`: la ducha también se busca a mitad de pared, no solo en los rincones. 43896469: encaja al 68 % (antes 49 %) y la silla queda fuera. La 43896558 no cambia.
+- `segunda_opinion.es_la_banera`: un inodoro inventado que era la punta de la bañera (0,86). En los otros seis, 0,31 como mucho.
+- Nada de esto se ha visto en una ronda: entra en la 18.
+- **Fallos nuevos:** 47332796: estantes de cubos llenos dibujados como dos baldas vacías, alfombra amarilla que sale verde, silla de metal con agujeros como butaca, espejo del armario tapado. 42899905 (de noche, casi a oscuras): cama negra con la bajera blanca, tocador de espejos como mueble negro, cesta de mimbre como troncos, rodapié oscuro que sale claro.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

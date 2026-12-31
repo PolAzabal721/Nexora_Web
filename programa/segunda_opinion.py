@@ -26,6 +26,17 @@ def aparatos(t, objs, cams, D=None):
     return n
 
 
+QUE_WC = {"inodoro": ["a toilet", "a white toilet bowl with a lid"], "banera": ["a bathtub", "a freestanding bath"], "otro": ["a washbasin", "a bathroom floor", "a cabinet"]}
+
+
+def es_la_banera(b, cams, t, notas=None):
+    """(31 dic) la punta de una bañera exenta, vista de lejos y con otro mueble delante, pasaba por un inodoro (0,87 en 8 fotos). En siete inodoros: 0,86 de bañera el falso; los demás, 0,31 como mucho → cuánto, o 0"""
+    if notas is None:
+        import plantas, verificador
+        F = [f[0] for f in verificador.recortes(cams, dict(caja=b), np.load(t.ruta("nube.npz"))["xyz"].astype(float), n=5)]; notas = plantas._notas(verificador._siglip(), F, QUE_WC) if F else None
+    return float(notas["banera"]) if notas and notas["banera"] >= 0.6 and notas["inodoro"] <= 0.2 else 0.0
+
+
 def inodoros(t, esc, cams, D=None):
     """los inodoros que se ven y no están: pegados a la pared que tienen detrás, con su tamaño de siempre → cuántos"""
     import paredes_vistas as pv
@@ -46,6 +57,9 @@ def inodoros(t, esc, cams, D=None):
         def pisa(q): k, s = math.cos(q["yaw"]), math.sin(q["yaw"]); dx, dy = c[0] - q["cx"], c[1] - q["cy"]; return abs(dx * k + dy * s) < q["sx"] / 2 - 0.05 and abs(-dx * s + dy * k) < q["sy"] / 2 - 0.05
         for o in [o for o in objs if o["tipo"] in ("silla", "mesita", "mueble_bajo", "armario", "otro", "puf", "papelera") and pisa(o["caja"]) and o["caja"]["z1"] < 1.1 and max(o["caja"]["sx"], o["caja"]["sy"]) < 0.95]: objs.remove(o); t.log(f"{o.get('nombre', o['tipo'])}: era el inodoro")
         if any(o["tipo"] in ("banera", "lavabo", "electrodomestico") and pisa(o["caja"]) for o in objs): continue
+        if CFG.get("inodoro_o_banera", True) and any(o["tipo"] == "banera" and math.hypot(o["caja"]["cx"] - b["cx"], o["caja"]["cy"] - b["cy"]) < 1.3 for o in objs):
+            v = es_la_banera(b, cams, t)
+            if v: t.log(f"inodoro en {w['nombre']}: es la punta de la bañera ({v:.2f})"); continue
         objs.append(dict(id=max([o["id"] for o in objs] + [-1]) + 1, tipo="inodoro", nombre="inodoro", confianza=round(float(G["voto"]), 2), detecciones=int(G["veces"]), puntos=0, sin_puntos=True, desde_fotos=True, color=[238, 238, 236], texturas={}, frente="y0", caja=b)); n += 1; t.log(f"inodoro visto foto a foto en {w['nombre']}, a {u:.2f} m ({G['veces']} fotos, {G['voto']:.2f})")
     return n
 

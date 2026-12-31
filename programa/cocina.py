@@ -902,6 +902,7 @@ def islas(t, esc, cams, X, N, tapa, C=None):
     tapa(cams, o) da el color de lo de arriba. Pone o["isla"] = {color, material} de la encimera y ajusta su altura (la cafetera de encima la subía)"""
     E = esc.get("encimeras") or []
     if not E or X is None: return
+    sin_ver = CFG.get("encimera_sin_ver", True) and not any(e.get("medido") for e in E)      # (31 dic) la encimera no se vio de cerca: su gris (70, 70, 72) es el de relleno, y comparada con él la isla «no era de la cocina»
     zt = float(np.median([e["z"] for e in E])); cz = np.median([e["color"][:3] for e in E], 0).astype(float); f = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c)))
     ra = lambda b: 0.5 * min(b["sx"], b["sy"]) + 0.5 * max(b["sx"], b["sy"])
     CO = [o for o in esc["objetos"] if o["tipo"] in ("armario", "mueble_bajo", "electrodomestico") and (o.get("bajo_encimera") or "encimera" in (o.get("fuentes") or []))]
@@ -925,8 +926,35 @@ def islas(t, esc, cams, X, N, tapa, C=None):
         if not igual and any(e.get("negra") for e in E):                      # pulida y negra, refleja la madera de los muebles: se mira la foto entera
             to_ = tono_de_tapa(cams, X, [dict(b, z1=z_)])
             if to_: igual = to_["negra"] > 0.45 and to_["negra"] > to_["madera"]; t.log(f"  {o.get('nombre')}: de arriba parece {max(to_, key=to_.get)} (negra {to_['negra']:.2f}, madera {to_['madera']:.2f})")
+        pila_ = any(z["tipo"] == "lavabo" and abs((z["caja"]["cx"] - b["cx"]) * c + (z["caja"]["cy"] - b["cy"]) * s) < b["sx"] / 2 + 0.05 and abs(-(z["caja"]["cx"] - b["cx"]) * s + (z["caja"]["cy"] - b["cy"]) * c) < b["sy"] / 2 + 0.05 for z in esc["objetos"]) and not any(z["tipo"] in ("inodoro", "banera") for z in esc["objetos"])      # con un fregadero encima, es de la cocina aunque la separe un pasillo
+        if sin_ver and not igual and (junto(o) or pila_):
+            igual = True; cz = np.asarray(q, float); t.log(f"  la encimera no se vio de cerca: su color, el de la isla, {[int(v) for v in q]}")
+            for e in E: e["color"] = [int(v) for v in q]
         t.log(f"{o.get('nombre')}: a la altura de la encimera ({z_:.2f} m), tablero {[int(v) for v in q]}" + (": es de la cocina (isla o barra)" if igual else f"; no es como la encimera {[int(v) for v in cz]}"))
         if igual: o["isla"] = dict(color=[int(v) for v in cz], material=next((e["material"] for e in E if e.get("material")), None), que=E[0].get("que"), negra=any(e.get("negra") for e in E)); b["z1"] = z_; o.pop("color_tapa", None)
+
+
+def fregadero_de_isla(t, objs):
+    """(31 dic) el fregadero de una isla o península salía como un lavabo de porcelana puesto encima (48458329, 42446444). Se mete en su tablero; y si cae entre dos muebles de la isla, falta el del medio y se pone → cuántos"""
+    if any(o["tipo"] in ("inodoro", "banera") for o in objs): return 0
+    n = 0; I = [o for o in objs if o.get("isla")]
+    def dentro(q, p): b = q["caja"]; d = np.array(p) - [b["cx"], b["cy"]]; c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); return abs(d @ [c, s]) - b["sx"] / 2, abs(d @ [-s, c]) - b["sy"] / 2
+    for o in [o for o in objs if o["tipo"] == "lavabo" and not o.get("encastrado")]:
+        p = [o["caja"]["cx"], o["caja"]["cy"]]; q = next((q for q in I if max(dentro(q, p)) < 0.08 and abs(o["caja"]["z1"] - q["caja"]["z1"]) < 0.16), None)
+        if q is None:                                                         # ¿en el hueco entre dos?
+            for a in I:
+                for b in I:
+                    A, B = a["caja"], b["caja"]
+                    if a is b or abs(math.sin(A["yaw"] - B["yaw"])) > 0.1 or q is not None: continue
+                    d = np.array([B["cx"] - A["cx"], B["cy"] - A["cy"]]); L = float(np.hypot(*d)); e = d / max(L, 1e-6); k = abs(e @ [math.cos(A["yaw"]), math.sin(A["yaw"])]) > 0.7; la, lb = (A["sx"], B["sx"]) if k else (A["sy"], B["sy"]); h = L - (la + lb) / 2; u = float((np.array(p) - [A["cx"], A["cy"]]) @ e); v = abs(float((np.array(p) - [A["cx"], A["cy"]]) @ [-e[1], e[0]]))
+                    if not 0.25 < h < 0.95 or not la / 2 - 0.1 < u < L - lb / 2 + 0.1 or v > 0.3: continue
+                    m = np.array([A["cx"], A["cy"]]) + e * (la / 2 + h / 2); q = dict(tipo="mueble_bajo", nombre="mueble del fregadero", id=max(z["id"] for z in objs) + 1, confianza=0.5, detecciones=1, puntos=0, sin_puntos=True, texturas={}, frente=a.get("frente", "y0"), isla=dict(a["isla"]), color=list(a["color"]), caja=dict(A, cx=float(m[0]), cy=float(m[1]), **({"sx": h} if k else {"sy": h}))); objs.append(q)
+        if q is None: continue
+        b = q["caja"]; an, fo = max(b["sx"], b["sy"]), min(b["sx"], b["sy"]); yaw = b["yaw"] + (0.0 if b["sx"] >= b["sy"] else math.pi / 2); c, s = math.cos(yaw), math.sin(yaw); d = np.array(p) - [b["cx"], b["cy"]]; W = float(np.clip(max(o["caja"]["sx"], o["caja"]["sy"]), 0.40, min(0.60, max(0.40, an - 0.10)))); F = float(min(0.40, fo - 0.16))
+        if F < 0.26: continue
+        u, v = float(np.clip(d @ [c, s], -(an - W) / 2 + 0.05, (an - W) / 2 - 0.05)) if an - W > 0.1 else 0.0, float(np.clip(d @ [-s, c], -(fo - F) / 2 + 0.06, (fo - F) / 2 - 0.09)) if fo - F > 0.15 else 0.0
+        o["caja"] = dict(cx=float(b["cx"] + c * u - s * v), cy=float(b["cy"] + s * u + c * v), sx=W, sy=F, yaw=float(yaw), z0=float(b["z1"] - 0.18), z1=float(b["z1"])); o.update(frente="y0", encastrado=True, estilo="fregadero", mueble=q["id"], nombre="fregadero"); n += 1; t.log(f"  el fregadero va en la isla ({q.get('nombre')}), de {W:.2f} × {F:.2f} m")
+    return n
 
 
 TIRADOR = {"sin": ["modern handleless kitchen cabinets", "kitchen cabinet doors without any handles"], "barra": ["kitchen cabinets with metal bar handles", "kitchen drawers with long steel handles"], "pomo": ["kitchen cabinets with round knobs"], "arco": ["kitchen cabinets with bow handles", "kitchen cabinets with cup handles"]}
