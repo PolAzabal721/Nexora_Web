@@ -112,6 +112,18 @@ def _lo_suyo(d, ancho=0.14, lejos=0.55):
     return todos if k is None or M[k].mean() < 0.62 and max(M[j].mean() for j in range(len(M)) if j != k) > 0.36 else M[k]      # (26 dic) mitad y mitad no es algo echado encima, es el sol o la sombra: vale lo de en medio de todo
 
 
+SUYO_TONO = os.environ.get("CAL_SUYO_TONO", "1" if E["render"].get("suyo_tono", False) else "0") == "1"      # (31 dic) lo de encima, también por el tono
+
+
+def _lo_suyo_tono(C, ancho=0.07, lejos=0.35):
+    """(31 dic) C: cuánto se aparta de color la foto del dibujo en cada punto de un acabado (sin la claridad). Una toalla blanca echada en una silla de madera no se distingue por lo clara, pero sí por el color: con la media, la silla salía gris.
+    Se mira en la dirección en la que más se separan los puntos y vale la misma regla que con la claridad → (qué puntos cuentan, cuánto bailan los que cuentan)"""
+    C = np.asarray(C, float); q = np.ones(len(C), bool)
+    if len(C) >= 24:
+        m = np.median(C, 0); X = np.clip(C - m, -0.8, 0.8); _, _, V = np.linalg.svd(X - X.mean(0), full_matrices=False); q = _lo_suyo(C @ V[0], ancho, lejos)
+    return q, float(np.median(np.abs(C[q] - np.median(C[q], 0)).max(1)))
+
+
 def _sin_reflejo(r, d, p=35):
     """(26 dic) de un suelo duro, lo que se ve es su color más lo que refleja (la ventana, la pared clara), y eso solo suma: vale lo del tercio más oscuro de los puntos, no lo de en medio"""
     t = np.percentile(d, p); q = np.abs(d - t) <= np.percentile(np.abs(d - t), 40); return np.median(r[q], 0)
@@ -221,7 +233,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         q = m[3:].split("_")[0] if m.startswith("obj") else ""; tp = BL_.get(int(q)) if q.isdigit() else None
         return m == "radiador" or tp == "cama" and any(k in m for k in ("_colcha", "_sabana", "_almohada")) or tp is not None and tp != "cama"
     lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); EE = []; tinte = np.ones(3); vistas = {}
-    for v in range(vueltas + (1 if prueba else 0)):
+    for v in range(vueltas + (1 if prueba or os.environ.get("CAL_PUNTOS") else 0)):
         M_, R_, P_, I_ = [], [], [], []; VV = []
         for i, (c, M, H, P, ok) in enumerate(F):
             R = _casillas(_dibujar_desde(c, M, ancho, os.path.join(T, f"calibrar{i}.exr")), *H.shape); q = ok & (R.min(-1) > 1e-4); M_ += list(H[q]); R_.append(R[q]); P_.append(P[q]); I_ += [i] * int(q.sum())
@@ -242,13 +254,15 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         lp = lp - np.log(tinte); ex = np.zeros(len(F)); a = lp @ lum - contraste * (lr @ lum)
         for i in range(len(F)):
             q = (I_ == i) & usa; ex[i] = np.median(a[q]) if q.sum() > 15 else np.median(a[usa])
-        if E["render"].get("vista_con_su_luz", True): vistas = _luz_de_la_vista(VV, ex, contraste)      # (la de la última vuelta, con los colores ya corregidos)
+        if E["render"].get("vista_con_su_luz", True) and (v < vueltas or prueba): vistas = _luz_de_la_vista(VV, ex, contraste)      # (la de la última vuelta, con los colores ya corregidos)
         r = lp - ex[I_][:, None] - contraste * lr - (1 - contraste) * (lr - (lr @ lum)[:, None]); nf = np.arange(len(F)) < (len(F) - prueba); ap = usa & nf[I_]; med = lambda q: (float(np.median(np.abs(r[q] @ lum))), float(np.median(np.abs(r[q] - (r[q] @ lum)[:, None]).mean(1))))
         EE.append((med(ap), med(usa & ~nf[I_]) if prueba and (usa & ~nf[I_]).any() else None)); print(f"  vuelta {v}: se aparta de las fotos {EE[-1][0][0]:.2f} en claridad y {EE[-1][0][1]:.2f} en color" + (f"; en {prueba} fotos no usadas {EE[-1][1][0]:.2f} y {EE[-1][1][1]:.2f}" if EE[-1][1] else "") + f" ({time.time() - t0:.0f} s)")
         if prueba:
             for k in sorted(set(gru.values()), key=lambda k: -np.isin(M_, [m for m in gru if gru[m] == k]).sum())[:40]:
                 L_ = [m for m in gru if gru[m] == k]; q = usa & np.isin(M_, L_)
                 if q.sum() > 25: print(f"    {L_[0]:28s} {int(q.sum()):5d} puntos: {np.median(r[q] @ lum):+.2f} (±{np.median(np.abs(r[q] @ lum - np.median(r[q] @ lum))):.2f}); ya × {float(np.mean(S.get(k, np.ones(3)))):.2f}")
+        if os.environ.get("CAL_PUNTOS"):                                  # (31 dic) para estudiar el color fuera de aquí (banco/color): cada punto, con lo dibujado, lo de la foto y su material
+            u_, k_ = np.unique(M_, return_inverse=True); np.savez_compressed(os.environ["CAL_PUNTOS"] + f"_{v}.npz", materiales=u_, m=k_, foto=I_, dibujo=R_.astype(np.float32), real=P_.astype(np.float32), usa=usa, tinte=tinte, base=np.array([base.get(m, np.full(3, np.nan)) for m in u_]), factor=np.array([S.get(gru.get(m), np.ones(3)) for m in u_]), grupo=np.array([str(gru.get(m)) for m in u_]))
         if v == vueltas: break
         G = {}
         for m, k in gru.items(): G.setdefault(k, []).append(m)
@@ -263,6 +277,9 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
                     print(f"  {L[0]}: {100 * (1 - su_.mean()):.0f} % de sus puntos son de otra cosa ({np.median(d_[~su_]):+.2f}); los suyos, {np.median(d_[su_]):+.2f}"); q = np.flatnonzero(q)[su_]; q = np.isin(np.arange(len(M_)), q); d_ = d_[su_]
             SU_ = any(m.startswith("m_suelo") for m in L) and E["suelo"].get("tipo") not in ("moqueta", None) and E["render"].get("suelo_sin_reflejo", True)
             ma_ = float(np.median(np.abs(d_ - np.median(d_)))); x = (np.median(r[q], 0) if not SU_ else _sin_reflejo(r[q], d_)) * q.sum() / (q.sum() + 25.0) * min(1.0, (0.32 / max(0.32, ma_)) ** 1.5)      # si cada punto dice una cosa, hay algo delante que no está dibujado: se corrige menos
+            if SUYO_TONO:                                                 # el tono, solo de los puntos que son suyos; y si aun así cada uno dice un color, se corrige menos
+                C_ = r[q] - d_[:, None]; qt_, bt_ = _lo_suyo_tono(C_); t_ = np.median(C_[qt_], 0) * qt_.sum() / (qt_.sum() + 12.0) * min(1.0, (0.16 / max(0.16, bt_)) ** 1.5); x = x - (x - float(x @ lum)) + t_ - float(t_ @ lum)
+                if not qt_.all(): print(f"  {L[0]}: por el tono, {100 * (1 - qt_.mean()):.0f} % de sus puntos son de otra cosa")
             l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) or any(m.startswith("encimera") for m in L) and float(np.mean([base[m] for m in L])) < 0.16 else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel y la encimera oscura ya se midieron sin brillos (en la foto reflejan la ventana: aclararlas las dejaba grises); los muebles, con su color medido, tampoco se van lejos
             if E["render"].get("blanco_es_blanco", True) and any(m.startswith(BLANCOS) or m.endswith(("_esmalte", "_loza")) for m in L) and float(np.mean([base[m] for m in L])) > 0.45: l_ = max(l_, BLANCO_MIN - ya_)
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope

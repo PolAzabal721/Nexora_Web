@@ -1634,6 +1634,16 @@ def sin_tono_de_bombilla(c, luz):
     return [float(v) for v in d]
 
 
+_PASO_PARED = {}
+
+
+def seguir_paredes(t, esc, paso):
+    """(31 dic) deja en el registro de qué color va cada pared después de cada paso, solo si ha cambiado: para saber cuál le quita (o le pone) color"""
+    for w in esc["paredes"]:
+        c = [int(v) for v in w["color_liso"]] if w.get("color_liso") else None
+        if _PASO_PARED.get(w["nombre"]) != c: t.log(f"COLOR {paso}: {w['nombre']} {_PASO_PARED.get(w['nombre'])} -> {c}"); _PASO_PARED[w["nombre"]] = c
+
+
 LUZ_TECHO = [None]
 
 
@@ -3096,11 +3106,12 @@ def ejecutar(t, esc, cams, crudo):
         if not cr_ or (LUZ_TECHO[0] is None or not CFG.get("silla_sin_luz", True)) and not pa_: continue
         import sillas
         k_ = sillas.pintura_con_luz(cr_, LUZ_TECHO[0]) if LUZ_TECHO[0] is not None and CFG.get("silla_sin_luz", True) else list(o["color_patas"]); k_ = sillas.con_tono(k_, pa_) if pa_ else k_; t.log(f"{o.get('nombre')}: pintada de {k_} sin la luz de la casa (antes {o['color_patas']})"); o["color"] = list(k_) if o["color"] == o["color_patas"] else o["color"]; o["color_patas"] = k_
-    conocidas = [w["_lisa"] for w in esc["paredes"] if w.get("_lisa")]
+    _PASO_PARED.clear(); conocidas = [w["_lisa"] for w in esc["paredes"] if w.get("_lisa")]; t.log("COLOR crudo: " + "; ".join(f"{w['nombre']} {[int(v) for v in w['_lisa']]}" for w in esc["paredes"] if w.get("_lisa")) + f"; techo {esc['techo'].get('_medido')}"); json.dump(dict(paredes={w["nombre"]: [float(v) for v in w["_lisa"]] for w in esc["paredes"] if w.get("_lisa")}, techo=esc["techo"].get("_medido"), luz=esc.get("luz_fotos")), open(t.ruta("color_crudo.json"), "w"), default=lambda v: np.asarray(v).tolist())
     for w in esc["paredes"]:
         c = w.pop("_lisa", None)
         if c: w["color_liso"] = pintura(c); w["_crudo"] = list(c)
         elif c == [] and conocidas: w["color_liso"] = [int(v) for v in np.median(conocidas, 0)]
+    seguir_paredes(t, esc, "pintura")
     if CFG.get("papel_pintado", True) and PAREDES:                            # (25 dic) papel pintado de verdad: su pieza entera, en su sitio
         try:
             import papel
@@ -3120,6 +3131,7 @@ def ejecutar(t, esc, cams, crudo):
     ENC_ = {q["pared"] for q in esc.get("encimeras", [])}                    # (24 dic) en la pared de la encimera apenas asoma pintura (azulejo, un panel oscuro, sombra de los muebles): cuenta menos
     CR0_ = {w["nombre"]: list(w["_crudo"]) for w in esc["paredes"] if w.get("_crudo")}
     if CFG.get("repartir_pinturas", True): repartir_pinturas(esc["paredes"], lambda w: math.hypot(w["b"][0] - w["a"][0], w["b"][1] - w["a"][1]) * (0.3 if w["nombre"] in ENC_ else 1.0), esc.get("luz_fotos"))
+    seguir_paredes(t, esc, "repartir_pinturas")
     RZ_ = {w["nombre"]: sum(w["_crudo"]) / max(1.0, sum(esc["techo"]["_medido"])) for w in esc["paredes"] if w.get("_crudo")} if LUZ_TECHO[0] is not None else {}
     if LUZ_TECHO[0] is not None: t.log(f"luz de la casa, por el techo {[int(v) for v in esc['techo']['_medido']]}: × {np.round(LUZ_TECHO[0], 2).tolist()}; paredes " + ", ".join(sorted({str(w['color_liso']) for w in esc['paredes'] if w.get('color_liso')})))
     if zocalos:                                                               # (24 dic) casi todos son blancos o de madera: uno negruzco visto en un palmo de pared es la sombra de abajo
@@ -3284,6 +3296,7 @@ def ejecutar(t, esc, cams, crudo):
             c = np.array(w["color_liso"], float); k = c * (sum(M) / max(1.0, c.sum()))
             if np.abs(c - M).mean() < 55 and np.abs(k - M).max() < 24: w["color_liso"] = list(M)
     TECHO_ME = esc["techo"].get("_medido")
+    seguir_paredes(t, esc, "igualar parecidas")
     ref = [w["color_liso"] for w in lis if sum(w["color_liso"]) > 3 * 178] or ([esc["techo"].pop("_medido")] if esc["techo"].get("_medido") else [])
     bl_ = max(ref, key=sum) if ref else None; oscura = bool(lis) and max(sum(w["color_liso"]) for w in lis) < 3 * 165 and not (bl_ and max(sum(w["color_liso"]) for w in lis) > 0.74 * sum(bl_))   # paredes oscuras: se quedan oscuras. (24 dic) si el techo blanco sale igual de apagado, no es la pared: es que hay poca luz
     luz = esc.pop("_luz", None)
@@ -3295,6 +3308,7 @@ def ejecutar(t, esc, cams, crudo):
     else: wb_ = lambda c: c
     for w in esc["paredes"]: w.pop("_crudo", None); (w.get("franja") or {}).pop("_crudo", None)
     if luz is not None and not ref: ref = [[226, 226, 226]]
+    seguir_paredes(t, esc, "luz de las fotos")
     if ref:                                                                   # la pintura más clara (o el techo, si las paredes son oscuras) marca el blanco de la casa: todo sube o baja con ella
         M = max(ref, key=sum); f = float(np.clip(226.0 / max(M), 0.85, 1.0 if oscura else 1.35)); up_ = lambda c: subir(wb_(c), f)
         for w in esc["paredes"]:
@@ -3365,6 +3379,7 @@ def ejecutar(t, esc, cams, crudo):
         t.log(f"blanco de la casa: × {f:.2f}")
     if zocalos: t.log("rodapiés vistos: " + "; ".join(f"{r['pared']} {r['largo']:.2f} m {r['color']}" + (f" (× {r['claro']:.2f} su pared, tinte {r['tinte']:.2f})" if r.get("claro") else " (sin comparar)") for r in zocalos))
     CP0_ = {w["nombre"]: list(w["color_liso"]) for w in esc["paredes"] if w.get("color_liso")}
+    seguir_paredes(t, esc, "blanco de la casa")
     ZB_ = False
     if CFG.get("zocalo_de_baldosa", True) and zocalos and esc.get("rodapie"):
         try:
@@ -3392,6 +3407,7 @@ def ejecutar(t, esc, cams, crudo):
                 import suelo_blanco
                 suelo_blanco.aplicar(t, esc, cams)
         except Exception as e_: t.log(f"pared junto a lo blanco: {type(e_).__name__} {e_}")
+    seguir_paredes(t, esc, "rodapie y blanco de al lado")
     if ZB_:
         try:
             S_ = esc["suelo"]; Z_ = S_.get("zonas") or []
@@ -3405,6 +3421,7 @@ def ejecutar(t, esc, cams, crudo):
             import pared_blanco
             pared_blanco.por_el_techo(t, esc, CR0_, TECHO_ME, CP0_)
         except Exception as e_: t.log(f"pared por el techo: {type(e_).__name__} {e_}")
+    seguir_paredes(t, esc, "techo blanco")
     misma_pintura(esc["paredes"])
     X_f = np.load(t.ruta("nube.npz"))["xyz"].astype(float)                    # (30 dic) estos van al final: necesitan las encimeras, los frentes y las ventanas ya puestos (estaban al principio y en la ronda 16 no hacían nada)
     if CFG.get("encimeras_de_madera", True):                                  # (31 dic) después de quitar los reflejos, que las volvía grises
