@@ -1788,6 +1788,15 @@ def forma_sofa(P, b):
     return [[float(v) for v in principal], [float(v) for v in chaise]], lado
 
 
+def de_la_misma_tela(cen, cuenta, salto=0.42):
+    """(31 dic) los tonos de una tela con sus sombras forman una escalera: cada uno se parece al siguiente. cen: los colores del sofá, cuenta: cuántos puntos tiene cada uno → los de la familia más grande, del más visto al menos"""
+    L = np.log(np.maximum(np.asarray(cen, float), 8.0)); n = len(L); f = list(range(n))
+    for i in range(n):
+        for j in range(i):
+            if cuenta[i] and cuenta[j] and np.abs(L[i] - L[j]).max() < salto and np.ptp(L[i] - L[j]) < 0.30: a, b = f[i], f[j]; f = [b if q == a else q for q in f]
+    m = max(set(f), key=lambda q: sum(cuenta[k] for k in range(n) if f[k] == q)); return sorted([k for k in range(n) if f[k] == m], key=lambda k: -cuenta[k])
+
+
 def colores_detalle(o, X, C):
     """colores reales por partes: tela y cojines del sofá, tablero y patas de la mesa, huella de la escalera…"""
     idx = np.array(o["idx"]); P = X[idx]; Cc = C[idx].astype(np.float32); b = o["caja"]
@@ -1797,8 +1806,10 @@ def colores_detalle(o, X, C):
         sel = rng.choice(len(Cc), min(len(Cc), 8000), replace=False)
         cen, lab = kmeans2(Cc[sel], 5, seed=1, minit="++")
         cuenta = np.bincount(lab, minlength=5); orden = np.argsort(-cuenta)
-        tela = cen[orden[0]]; cols = [tela]
+        g_ = de_la_misma_tela(cen, cuenta) if CFG.get("tela_por_familias", True) else [orden[0]]      # (31 dic) la tela clara se reparte en tres tonos por las sombras y ganaba un cojín negro
+        tela = (cen[g_] * cuenta[g_][:, None]).sum(0) / cuenta[g_].sum() if orden[0] not in g_ else cen[orden[0]]; cols = [tela]
         sat = lambda c: float(c.max() - c.min())
+        if orden[0] not in g_: orden = [g_[0]] + [k for k in orden if k not in g_]
         orden = [orden[0]] + sorted(orden[1:], key=lambda k: -sat(cen[k]))   # cojines: primero los colores con más color (terracota, gris…)
         for k in orden[1:]:   # cojines: colores distintos de la tela y con algo de presencia
             if cuenta[k] > 0.04 * len(sel) and np.linalg.norm(cen[k] - tela) > 35 and all(np.linalg.norm(cen[k] - c) > 30 for c in cols) \

@@ -1,0 +1,12 @@
+import re, os
+import numpy as np
+S = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "etapa_objetos.py"), encoding="utf8").read(); N = dict(np=np); exec(re.search(r"^def de_la_misma_tela\(.*?(?=^\S)", S, re.S | re.M).group(0), N); f = N["de_la_misma_tela"]
+
+
+def test_sofa_claro_con_cojines_negros():
+    """44358222: el cojín negro era el grupo más grande y el sofá beis salía marrón oscuro"""
+    c = np.array([[58, 44, 36], [129, 97, 68], [171, 142, 112], [209, 188, 159], [242, 248, 240]]); g = f(c, np.array([2300, 1700, 2100, 1500, 400])); assert 0 not in g and 2 in g
+
+
+def test_sofa_oscuro_de_verdad(): assert f(np.array([[40, 38, 36], [58, 55, 52], [80, 76, 71], [200, 190, 180], [150, 60, 40]]), np.array([3000, 2500, 1200, 900, 400]))[0] == 0
+def test_rojo(): assert 0 in f(np.array([[205, 5, 26], [160, 4, 20], [193, 89, 49], [248, 185, 121], [90, 60, 40]]), np.array([4000, 2000, 700, 700, 600]))

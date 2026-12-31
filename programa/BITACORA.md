@@ -9,6 +9,7 @@ los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 - **Nota de color, media de siete casas**: sin ajustar 32,9; hoy 37,5; más fuerte 38,0; más fuerte y sin quitar nada de la bombilla 39,4. **Pero mirando las fotos, más fuerte estropea**: la pared naranja de 44358222 salía marrón y una de las butacas rojas de 42445670, granate. La nota no lo castigaba (los puntos de ahí enseñan otra cosa). Descartado tal cual.
 - **Arreglo**: `calibrar._sin_apagar`: un color vivo puede girar o avivarse, pero no apagarse más de un poco. Apagado por defecto (`CAL_NO_APAGA`); se prueba en el ensayo 3.
 - **Rodapié naranja en 42445670** (en la foto es crema): se medía en la madera de la escalera. `rodapie_como_la_pared`: si en las fotos sueltas la mayoría sale como su pared o más claro, es pintado. Encendido en la rama.
+- **Sofá claro que salía marrón oscuro (44358222)**: el color de la tela era el grupo de color más numeroso, y una tela clara se reparte en varios por las sombras; ganaba el cojín negro. `etapa_objetos.de_la_misma_tela` junta los tonos que van en escalera. Encendido en la rama.
 - **Cuánto se puede ganar** (con los puntos del ensayo, sin margen): hoy 13,8; acertando el tono de cada acabado 17,2; tono y claridad 22,7; por foto 30,5. Lo gordo que queda es el color mal medido de muebles sueltos: sillón gris claro que sale marrón oscuro (44358222), sillas verdes que salen camel y escritorio de madera que sale azul por los papeles (48018872).
 
 ## 31 dic 2026 (05:15) · CHAT B: COLOR, rama `color` — ensayo 1 a medias y ensayo 2 lanzado
