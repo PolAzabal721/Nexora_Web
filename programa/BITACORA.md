@@ -11,16 +11,16 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 19)
+### Dónde estamos (última nota de cada casa, hasta la ronda 20)
 | | 24 dic | 28 dic | 31 dic |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,1 (112) |
-| Parecido | 44,1 (6) | 51,7 (36) | 52,8 (107) |
-| Color | sin medir | sin medir | 46,3 (45) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,3 (122) |
+| Parecido | 44,1 (6) | 51,7 (36) | 52,9 (117) |
+| Color | sin medir | sin medir | 44,7 (56) |
 
 Mismas casas, primera vez → última: parecido 50,1 → 55,4 (34 casas; suben 30, baja 1); muebles 79,3 → 81,2 (33); color 46,1 → 47,5 (11). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7.
-En marcha: ronda 20 (diez nuevas y tres repetidas).
+**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82.5, parecido 53.4, color 39.4.
+En marcha: ronda 21 (diez nuevas y tres repetidas), la primera con camas, almohadas y sofás blandos.
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -913,6 +913,11 @@ Nuevas (6): muebles 73,8, parecido 52,0, color 39,7: la peor en muebles de las �
 - **Lo que se repite en las nuevas: los baños pequeños** (47430543: 47,1 en la 19; 47430773: 23,6 en la 20). Es lo siguiente.
 - **Sofás (`blandura.su_tela`, `tela_de_la_foto`):** a los blandos o con funda (desde 0,45; no los de piel, de esquina ni con chaise), el asiento con su foto proyectada sobre su forma medida. Lo que sube más de 4,5-8 cm (cojines, mantas dobladas) se quita y se pone el color de la tela; si se ve menos del 45 % del asiento, no se toca. El respaldo solo sin cojines delante. 47334963 por la cadena entera: 73,6 → 74,8, 76,8 → 78,4 y 65,5 → 65,4.
 - **Lámpara del techo como lámpara de pie (47332187):** en techos inclinados mal medidos salía un palo hasta el suelo. A más de 1,55 m del suelo y sin mueble debajo, cuelga (`lampara_alta`).
+
+### Chat A — 31 dic, 22:02 UTC — ronda 20 cerrada, lanzada la 21; la cámara que salta
+- Repetidas de la 20 (parecido): 47430236 26.7 → 35.9; 43828463 49.6 → 52.5; 47334148 52.7 → 53.1. Sin lo de camas ni sofás: se lanzó antes.
+- **El baño 47430773 (23,6) no fallaba por los muebles.** En el segundo 7,1 la posición del iPad salta 1,6 m en una décima: el móvil perdió el hilo y las 50 primeras fotos (el pasillo) quedaron colocadas dentro del baño. De ahí que a la lavadora se la mirase en fotos del suelo del pasillo. Pasa en 7 de 123 casas, casi siempre en los primeros segundos: 42898024, 42444998, 44796291 (4 veces), 42899905, 43828463, 42899650 y 47430773.
+- `banco/desde_arkit.tramo_bueno`: a más de 5 m/s se parte y se queda el tramo más largo. La numeración de las fotos no cambia. Es un arreglo del banco de casas, no del programa: con el vídeo de un cliente las posiciones las calcula COLMAP. Además, la nota de este baño sale de solo tres muebles anotados: cada uno pesa mucho.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

@@ -29,4 +29,6 @@
 # 31 dic, ronda 19: estanterías de pared llenas, alfombras de colores, cosas en alto, estantes deducidos, puertas de lamas, moqueta por zonas y reintento de materiales (las seis primeras, nuevas; las siete últimas, repetidas)
 # lanzada: 47429886 42898160 47430543 47334578 47115148 47331904 47332796 43828463 42446595 47334148 47430236 45261407 44796579
 # 31 dic, ronda 20: DIEZ casas nuevas y tres repetidas (Pol: que no se las aprenda). La tela de los asientos, armarios empotrados, menos armarios inventados, pantallas cuadradas, cristales de las puertas
-41159672 43896510 47115649 45261598 42898785 42899650 47430658 44796198 42444849 47430773 47430236 43828463 47334148
+# lanzada: 41159672 43896510 47115649 45261598 42898785 42899650 47430658 44796198 42444849 47430773 47430236 43828463 47334148
+# 31 dic, ronda 21: diez nuevas y tres repetidas. Camas con su forma y su ropa, almohadas y cojines con peso, sofás con su tela, moqueta dudosa, lámpara alta, sillas y el tramo bueno de la cámara
+41159828 47331552 41098157 47429750 41098062 45663007 42447226 45261027 41126494 47334326 47430773 43828463 47334148

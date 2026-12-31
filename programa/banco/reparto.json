@@ -695,7 +695,7 @@
           "43828463",
           "47334148"
         ],
-        "estado": "lanzada",
+        "estado": "cerrada",
         "fallos": [
           "baño pequeño casi sin acertar: lavadora como armario, azulejo de otro color, toalla tendida como radiador (47430773)",
           "tabla de planchar como mesa, montones de ropa sobre la cama que no salen (44796198)",
@@ -706,7 +706,31 @@
         ],
         "acierto": 82.5,
         "parecido": 53.4,
-        "color": 39.4
+        "color": 39.4,
+        "repetidas_parecido": "47430236 26.7 → 35.9; 43828463 49.6 → 52.5; 47334148 52.7 → 53.1"
+      },
+      {
+        "ronda": 21,
+        "fecha": "2026-12-31",
+        "casas": [
+          "41159828",
+          "47331552",
+          "41098157",
+          "47429750",
+          "41098062",
+          "45663007",
+          "42447226",
+          "45261027",
+          "41126494",
+          "47334326"
+        ],
+        "repetidas": [
+          "47430773",
+          "43828463",
+          "47334148"
+        ],
+        "estado": "lanzada",
+        "fallos": []
       }
     ]
   },
@@ -3841,6 +3865,20 @@
       ],
       "comprobada_en": [],
       "resultado": "SIN COMPROBAR en otra casa; quedan igual las de encima de mesas y armarios (pruebas)"
+    },
+    "tramo_bueno": {
+      "hecha_con": [
+        "47430773"
+      ],
+      "comprobada_en": [
+        "42444998",
+        "44796291",
+        "43828463",
+        "42899650",
+        "42898024",
+        "42899905"
+      ],
+      "resultado": "salta la cámara en 7 de 123 casas; en las otras 116, nada. El efecto en la nota, sin medir"
     }
   },
   "examen_quitadas": {

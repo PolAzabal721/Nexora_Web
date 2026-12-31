@@ -39,6 +39,14 @@ def escribir_bin(ruta, D):
         f.write(f"{D.shape[1]}&{D.shape[0]}&1&".encode()); D.astype(np.float32).tofile(f)
 
 
+def tramo_bueno(traj, rapido=5.0, salto=0.35):
+    """(31 dic) cuando el iPad pierde el hilo y lo recupera, su posición salta: 1,6 m en una décima, en un baño (47430773), y el pasillo quedaba montado sobre el baño. Pasa en 7 de 123 casas, casi siempre en los primeros segundos.
+    Nadie se mueve a más de 5 m/s: se parte por ahí y se queda el tramo más largo → (desde, hasta, cuántos saltos), en segundos del vídeo"""
+    T = np.array([q[0] for q in traj]); C = np.array([-q[1].T @ q[2] for q in traj]); d = np.linalg.norm(np.diff(C, axis=0), axis=1); j = np.flatnonzero((d / np.maximum(np.diff(T), 0.05) > rapido) & (d > salto))
+    if not len(j): return float(T[0]), float(T[-1]), 0
+    i = np.r_[0, j + 1]; f = np.r_[j, len(T) - 1]; k = int(np.argmax(T[f] - T[i])); return float(T[i[k]]), float(T[f[k]]), len(j)
+
+
 def main(H, tid, max_fotos=180):
     t = Trabajo(tid)
     traj = []
@@ -49,6 +57,9 @@ def main(H, tid, max_fotos=180):
     fotos = sorted(glob.glob(os.path.join(H, "vga_wide", "*.png")), key=ts_de)
     fotos = [f for f in fotos if TT[0] <= ts_de(f) <= TT[-1]]
     if len(fotos) > max_fotos: fotos = [fotos[i] for i in np.linspace(0, len(fotos) - 1, max_fotos).round().astype(int)]
+    d0, d1, ns = tramo_bueno(traj); buenas = [d0 - 0.02 <= ts_de(f) <= d1 + 0.02 for f in fotos]
+    if ns: print(f"la posición salta {ns} veces: valen {sum(buenas)} de {len(fotos)} fotos, de {d0 - TT[0]:.1f} a {d1 - TT[0]:.1f} s", flush=True)
+    if sum(buenas) < 40: buenas = [True] * len(fotos)
     profs = sorted(glob.glob(os.path.join(H, "lowres_depth", "*.png")), key=ts_de); TP = np.array([ts_de(p) for p in profs])
     dintr = {os.path.basename(p).rsplit(".", 1)[0]: p for p in glob.glob(os.path.join(H, "lowres_wide_intrinsics", "*.pincam"))}
     vintr = {os.path.basename(p).rsplit(".", 1)[0]: p for p in glob.glob(os.path.join(H, "vga_wide_intrinsics", "*.pincam"))}
@@ -75,6 +86,7 @@ def main(H, tid, max_fotos=180):
     txt = t.ruta("colmap", "txt"); dense = t.ruta("colmap", "dense"); os.makedirs(txt, exist_ok=True)
     lin_cam, lin_img, tiempos, P_, C_, N_ = [], [], {}, [], [], []
     for k, f in enumerate(fotos):
+        if not buenas[k]: continue                                            # (la numeración de las demás no cambia: las fotos fijas siguen siendo las mismas)
         ts = ts_de(f); i = int(np.argmin(np.abs(TT - ts))); _, R, tv = traj[i]
         base = os.path.basename(f).rsplit(".", 1)[0]
         if base not in vintr: continue
@@ -119,7 +131,7 @@ def main(H, tid, max_fotos=180):
                  "".join(f"property uchar {k_}\n" for k_ in ("red", "green", "blue")) + "end_header\n").encode())
         f.write(a.tobytes())
     json.dump(tiempos, open(t.ruta("tiempos_v00.json"), "w"))
-    t.escribir("colmap.json", {"txt": txt, "fused": ply, "dense": dense, "imagenes": len(fotos), "total": len(fotos), "origen": "arkit"})
+    t.escribir("colmap.json", {"txt": txt, "fused": ply, "dense": dense, "imagenes": sum(buenas), "total": len(fotos), "origen": "arkit"})
     t.guardar_estado(nombre=f"Banco ARKit {tid}", altura_techo=2.5)
     print("PREPARADO", tid, len(fotos), "fotos", len(P), "puntos", flush=True)
 
