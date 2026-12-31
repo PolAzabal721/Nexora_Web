@@ -794,6 +794,14 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Sin ver en una ronda todavía. La butaca giratoria de la 41291626 se queda en la cola: es la única entre doce butacas y pufs.
 - **Ronda 18 preparada:** nuevas 45261407 47331700 47331365 47331893 47204362 43828463; repetidas 47204591 48458329 43896469 43896558 47334597 42446595 47334963. Se lanza cuando acabe la 17. Después quedan 11 casas nuevas en `lista_dibujo.json`: habrá que ampliarla.
 
+### 31 dic 05:30 UTC — Repetidas de la 17, y las mismas fotos en cada ronda (chat A)
+
+- **OJO con las comparaciones de antes:** las cinco fotos de cada casa se elegían según los muebles encontrados, así que cambiaban de una ronda a otra (47333040, dos de cinco; 44796291, una). Desde la 18, `banco/fotos_fijas.json`: las casas ya medidas usan siempre las mismas (101 casas). Al cerrar cada ronda, añadir las nuevas.
+- **Con las mismas cinco fotos:** 47204322 parecido 49,3 → 50,4 y color 34,1 → 36,8 (sale la silla de malla) · 47431046 50,7 → 54,1 y 60,0 → 61,0 (sale la cama que faltaba).
+- **47333040:** 58,9 → 56,3 y color 60,8 → 52,8. Dos fotos son otras; en las tres comunes, 64,9 → 62,1 y 66,4 → 65,8. Dos fallos de verdad, ya corregidos: el estante del mueble de debajo cruzaba el fregadero (`cocina.su_mueble`: se le abre el hueco) y la mesa de madera pasó por blanca (`mesas.parda`).
+- Falta la 47334597 (la cocina de la nevera).
+- **Probado y descartado:** poner mantel preguntando por la mesa. La que lo lleva y no lo tiene (47204322) da 0,36; otras sin mantel dan hasta 0,54.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
