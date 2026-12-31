@@ -589,6 +589,43 @@
           "47333040",
           "47334597"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "butaca giratoria de rayas partida, reposapiés como banco, enchufe negro blanco (41291626)",
+          "fregadero como lavabo, muebles blancos en madera, puerta cerrada como balda, radiador de otra habitación (47204591)",
+          "cubos llenos como baldas vacías, alfombra amarilla que sale verde (47332796)",
+          "silla y radiador dentro de la ducha, inodoro inventado, radiador toallero que falta (43896469)",
+          "fregadero de la isla como lavabo, nevera panelada con su foto, trastos (48458329)",
+          "cama negra con bajera blanca, tocador de espejos, cesta como troncos (42899905)",
+          "puerta en medio de la habitación (44796291)",
+          "encimera de madera repintada de verdoso (47334597)"
+        ],
+        "acierto": 90.1,
+        "parecido": 49.7,
+        "color": 45.7,
+        "repetidas_parecido": "54,1 → 55,1 (las mismas fotos; con las elegidas en cada ronda, 53,1 → 52,8)",
+        "repetidas_color": "53,2 → 55,9 (las mismas fotos)"
+      },
+      {
+        "ronda": 18,
+        "fecha": "2026-12-31",
+        "casas": [
+          "45261407",
+          "47331700",
+          "47331365",
+          "47331893",
+          "47204362",
+          "43828463"
+        ],
+        "repetidas": [
+          "47204591",
+          "48458329",
+          "43896469",
+          "43896558",
+          "47334597",
+          "42446595",
+          "47334963"
+        ],
         "estado": "lanzada",
         "fallos": []
       }
@@ -3428,6 +3465,96 @@
         "47334395"
       ],
       "resultado": "la de madera, reconocida; las demás, como estaban"
+    },
+    "telas_de_cuadros": {
+      "hecha_con": [
+        "47334597"
+      ],
+      "comprobada_en": [
+        "47430800",
+        "47333838"
+      ],
+      "resultado": "solo la que se repite claro"
+    },
+    "moqueta_sin_juntas": {
+      "hecha_con": [
+        "42446595"
+      ],
+      "comprobada_en": [
+        "48458221",
+        "41125972"
+      ],
+      "resultado": "las de madera siguen siendo madera"
+    },
+    "banera_vista": {
+      "hecha_con": [
+        "43896558"
+      ],
+      "comprobada_en": [
+        "47331188",
+        "42445884"
+      ],
+      "resultado": "ninguna inventada"
+    },
+    "ducha_alicatada": {
+      "hecha_con": [
+        "43896558"
+      ],
+      "comprobada_en": [
+        "47331696"
+      ],
+      "resultado": "sin cambios donde ya estaba"
+    },
+    "hasta_el_fregadero": {
+      "hecha_con": [
+        "47204591"
+      ],
+      "comprobada_en": [
+        "47333040"
+      ],
+      "resultado": "sin cambios"
+    },
+    "huecos_cerrados": {
+      "hecha_con": [
+        "47204591",
+        "42444751",
+        "47430949",
+        "47670150"
+      ],
+      "comprobada_en": [
+        "48017950",
+        "48018361"
+      ],
+      "resultado": "dos puertas más, bien"
+    },
+    "mesa_lacada_negra": {
+      "hecha_con": [
+        "47334963"
+      ],
+      "comprobada_en": [
+        "40958748"
+      ],
+      "resultado": "también es negra"
+    },
+    "ducha_en_la_pared": {
+      "hecha_con": [
+        "43896469"
+      ],
+      "comprobada_en": [
+        "43896558"
+      ],
+      "resultado": "la del rincón no cambia"
+    },
+    "puerta_atravesada": {
+      "hecha_con": [
+        "44796291"
+      ],
+      "comprobada_en": [
+        "41392198",
+        "42446595",
+        "42898651"
+      ],
+      "resultado": "las de verdad se quedan"
     }
   },
   "examen_quitadas": {

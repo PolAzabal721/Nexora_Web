@@ -3420,7 +3420,7 @@ def ejecutar(t, esc, cams, crudo):
         except Exception as e_: t.log(f"pared por el techo: {type(e_).__name__} {e_}")
     misma_pintura(esc["paredes"])
     X_f = np.load(t.ruta("nube.npz"))["xyz"].astype(float)                    # (30 dic) estos van al final: necesitan las encimeras, los frentes y las ventanas ya puestos (estaban al principio y en la ronda 16 no hacían nada)
-    if CFG.get("encimeras_de_madera", True):                                  # (31 dic) después de quitar los reflejos, que las volvía grises
+    if CFG.get("encimeras_de_madera", True):                                  # (31 dic) va ANTES de quitar los reflejos (muebles_claros), que por eso se salta las de madera
         try:
             import cocina as co_
             co_.encimeras_de_madera(t, esc, cams, X_f)
@@ -3462,11 +3462,12 @@ def ejecutar(t, esc, cams, crudo):
             if esc.get("luz_fotos"):
                 import luz
                 luz.maderas(t, objs)
-            if CFG.get("encimera_sin_reflejos", True) and esc.get("encimeras") and not esc["encimeras"][0].get("negra"):
+            if CFG.get("encimera_sin_reflejos", True) and esc.get("encimeras") and not esc["encimeras"][0].get("negra") and not all(q.get("que") == "madera" and q.get("medido") for q in esc["encimeras"]):
                 n_ = np.load(t.ruta("nube.npz")); c_ = blancos.encimera_sin_reflejos(t, esc, cams, n_["xyz"], n_["n"])
                 if c_:
                     t.log(f"encimera {esc['encimeras'][0]['color']}: sin los reflejos es más oscura: {c_}")
-                    for q in esc["encimeras"]: q["color"] = list(c_)
+                    for q in esc["encimeras"]:
+                        if q.get("que") != "madera" or not CFG.get("encimeras_de_madera", True): q["color"] = list(c_)      # (31 dic) la que se miró sola y es de madera ya tiene su color: aquí volvía a salir verdosa (47334597, ronda 17)
                     for o in objs:
                         if o.get("isla"): o["isla"]["color"] = list(c_)
         except Exception as e_: t.log(f"muebles claros: {e_}")

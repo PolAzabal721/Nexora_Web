@@ -11,15 +11,15 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 16)
+### Dónde estamos (última nota de cada casa, hasta la ronda 17)
 | | 24 dic | 28 dic | 31 dic |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 81,8 (94) |
-| Parecido | 44,1 (6) | 51,7 (36) | 52,5 (89) |
-| Color | sin medir | sin medir | 46,4 (25) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,4 (100) |
+| Parecido | 44,1 (6) | 51,7 (36) | 52,3 (95) |
+| Color | sin medir | sin medir | 46,4 (31) |
 
 Mismas casas, primera vez → última: parecido 50,1 → 55,4 (34 casas; suben 30, baja 1); muebles 79,3 → 81,2 (33); color 46,1 → 47,5 (11). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-En marcha: ronda 17, pasada 52867243745.
+En marcha: ronda 18.
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -801,6 +801,14 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **47333040:** 58,9 → 56,3 y color 60,8 → 52,8. Dos fotos son otras; en las tres comunes, 64,9 → 62,1 y 66,4 → 65,8. Dos fallos de verdad, ya corregidos: el estante del mueble de debajo cruzaba el fregadero (`cocina.su_mueble`: se le abre el hueco) y la mesa de madera pasó por blanca (`mesas.parda`).
 - Falta la 47334597 (la cocina de la nevera).
 - **Probado y descartado:** poner mantel preguntando por la mesa. La que lo lleva y no lo tiene (47204322) da 0,36; otras sin mantel dan hasta 0,54.
+
+### 31 dic 06:07 UTC — Ronda 17 cerrada y ronda 18 lanzada
+
+- **Ronda 17 (pasada 52867243745), 13 de 13.** Seis nuevas: muebles 90,1, parecido 49,7, color 45,7. Siete repetidas, comparando las mismas fotos: parecido 54,1 → 55,1, color 53,2 → 55,9 (suben 5 y bajan 2: 43896558 −1,3 y 47333040 −2,8). Ningún mueble roto.
+- **Última nota de cada casa:** muebles 82,4 (100 casas), parecido 52,3 (95), color 46,4 (31).
+- **47334597, la cocina que señaló Pol:** en su ronda salen la fila entera, el marco oscuro, los pomos y la misma madera arriba y abajo. La foto de la nevera, 58,2 → 70,2; la casa, 60,2 → 62,4.
+- **Fallo que quedaba:** su encimera seguía verdosa. Se decidía «de madera», pero el paso que quita los reflejos va DESPUÉS y la repintaba. Lo que se apuntó el 30 («después de quitar los reflejos») era falso. Ahora ese paso se salta las de madera. No se ha visto dibujado en la cadena entera: entra en la 18.
+- **Ronda 18 lanzada:** nuevas 45261407 47331700 47331365 47331893 47204362 43828463; repetidas 47204591 48458329 43896469 43896558 47334597 42446595 47334963. Lleva todo lo del 31 dic y mide con las fotos de siempre.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
