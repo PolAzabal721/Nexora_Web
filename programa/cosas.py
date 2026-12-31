@@ -354,7 +354,14 @@ def poner(t, esc, cams, detectar):
         return any(abs(local(b, p)[0]) < b["sx"] / 2 - 0.02 and abs(local(b, p)[1]) < b["sy"] / 2 - 0.02 and not (al is not None and b["tp"] in ("mesa", "mesita") and al < b["z1"] - 0.06) for b in MU)
     I, C = [], None
     if CFG.get("menudo", True):                                               # (25 dic) con el segundo detector, muchas fotos en vez de 5
-        try: C, aire = seguidas(t, esc, cams, S, ocupado); t.log(f"cosas pequeñas: {len(C)} sobre los muebles y el suelo; {len(aire)} sin nada debajo: " + ", ".join(f"{q['tipo']} a {100 * q['X'][2]:.0f} cm" for q in aire[:14]))
+        try:
+            C, aire = seguidas(t, esc, cams, S, ocupado)
+            try:
+                import estantes_deducidos
+                if estantes_deducidos.poner(t, esc, cams, aire):              # (31 dic) con los estantes puestos, sus cosas ya tienen dónde apoyarse
+                    ya_ = {s["de"] for s in S}; S = S[:-1] + [s for s in apoyos(esc) if s["de"] not in ya_] + S[-1:]; C, aire = seguidas(t, esc, cams, S, ocupado)
+            except Exception as e_: t.log(f"estantes deducidos: {type(e_).__name__} {e_}")
+            t.log(f"cosas pequeñas: {len(C)} sobre los muebles y el suelo; {len(aire)} sin nada debajo: " + ", ".join(f"{q['tipo']} a {100 * q['X'][2]:.0f} cm" for q in aire[:14]))
         except Exception as e_: t.log(f"cosas pequeñas: {type(e_).__name__} {e_}")
     if C is None:
         I = fotos_de(cams, S[:-1]); T = []

@@ -827,6 +827,14 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Descartado:** alargar los armarios altos hasta la pared cuando queda un hueco de 12 a 70 cm. En seis casos mirados en foto el hueco es real; el del armario de espejos de la 47332796 es un caso suelto.
 - Pruebas: `test_cosas_en_alto.py`.
 
+### 31 dic, 08:14 UTC — estantes deducidos por lo que sostienen (chat A, sin ver aún en ronda)
+- **Idea.** De lo que `cosas.py` tiraba por «sin nada debajo», había filas de botes, tazas y libros a la misma altura y a un palmo de la pared: están en un estante que ni la nube ni el detector ven.
+- **Módulo nuevo `estantes_deducidos.py`**, llamado desde `cosas.poner`: tres cosas o más, vistas en tres fotos o más, a menos de 8 cm de diferencia de altura y separadas menos de 55 cm. No vale si ahí ya hay mueble, encimera, alféizar, puerta o chimenea, ni con lo que cuelga (marcos, bolsos). El color sale del canto de la tabla en las fotos. Después se vuelven a colocar las cosas. Interruptor `estantes_deducidos`.
+- **Comprobado** con las detecciones de 33 casas: salen 5 estantes en 3 casas (47334148, 47430236, 44796579) y los 5 están en las fotos. No aparece ninguno en las otras 30.
+- **Medido** sobre la escena acabada, en fotos elegidas porque enseñan los estantes (no son las fijas de las rondas): 47334148, cuatro fotos, 48,3 → 56,2 (cosas: 8 → 16); 47430236, cuatro fotos, 14,4 → 23,2 (cosas: 13 → 29; aquí el «antes» no lleva tampoco las cosas de encima de lo alto).
+- Queda: el segundo estante de la 47334148, el de los archivadores, está a más de 2 m y solo se ven dos cosas; las baldas del hueco de la chimenea de la 43896539 no salen.
+- Pruebas: `test_estantes_deducidos.py`.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
