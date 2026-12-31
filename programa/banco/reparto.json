@@ -553,6 +553,42 @@
           "47334963",
           "43896558"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "media fila de cocina sin hacer, puertas sin marco oscuro, encimera de madera gris, sofá de cuadros liso, visillos como lamas (47334597)",
+          "sofás sin brazos y arrugados (42445670)",
+          "suelo oscuro que sale claro, tablero de piedra como madera (47669959)",
+          "escritorio de madera azul, sillas talladas (48018872)",
+          "escritorio de patas finas de metal, butaca capitoné, radiador de columnas (40958748)",
+          "moqueta como tablas, patas torneadas y celosía (42446595)",
+          "azulejo de la ducha y bañera que faltan (43896558)",
+          "mesa negra con tablero de madera, puerta del balcón como estor (47334963)"
+        ],
+        "acierto": 83.9,
+        "parecido": 56.5,
+        "color": 49.8,
+        "repetidas_parecido": "53,2 → 55,0"
+      },
+      {
+        "ronda": 17,
+        "fecha": "2026-12-31",
+        "casas": [
+          "41291626",
+          "47204591",
+          "47332796",
+          "43896469",
+          "48458329",
+          "42899905"
+        ],
+        "repetidas": [
+          "44796291",
+          "43896558",
+          "40958748",
+          "47204322",
+          "47431046",
+          "47333040",
+          "47334597"
+        ],
         "estado": "lanzada",
         "fallos": []
       }
@@ -3359,6 +3395,39 @@
         "44796311"
       ],
       "resultado": "cinco inodoros bien"
+    },
+    "filas_de_cocina": {
+      "hecha_con": [
+        "47334597"
+      ],
+      "comprobada_en": [
+        "47333040",
+        "47670150"
+      ],
+      "resultado": "fila entera; en la 42444474, duda con la campana"
+    },
+    "filetes": {
+      "hecha_con": [
+        "47334597"
+      ],
+      "comprobada_en": [
+        "47670150",
+        "42899486",
+        "48017950"
+      ],
+      "resultado": "ningún marco inventado"
+    },
+    "encimeras_de_madera": {
+      "hecha_con": [
+        "47334597",
+        "47670150"
+      ],
+      "comprobada_en": [
+        "47333040",
+        "42444474",
+        "47334395"
+      ],
+      "resultado": "la de madera, reconocida; las demás, como estaban"
     }
   },
   "examen_quitadas": {

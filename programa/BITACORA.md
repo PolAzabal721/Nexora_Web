@@ -687,6 +687,12 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Un mueble sin la foto de su frente tumbaba el paso de las chapas de toda la casa: ahora se salta solo ese.
 - **Comprobado:** filas y marco se ejecutan en la cadena entera (47334597, corrida aquí). La encimera, la madera igual y no poner el marco enfrente se han probado sobre esa escena ya acabada, no en una ronda. Entran en la 17.
 
+### 31 dic 00:04 UTC — Ronda 16 cerrada y ronda 17 lanzada
+
+- **Ronda 16 (pasada 52814770579), 13 de 13.** Seis nuevas: muebles 83,9, parecido 56,5, color 49,8. Siete repetidas: parecido 53,2 → 55,0, color 49,5 → 50,5; ningún mueble roto. La que más sube, la 47333040 (51,7 → 58,9). Bajan un poco 44796291 (−0,6) y 43896558 (−0,4), y el color de la 44358222 (31,8 → 28,2).
+- **Ronda 17:** nuevas 41291626 47204591 47332796 43896469 48458329 42899905; repetidas 44796291 43896558 40958748 47204322 47431046 47333040 47334597. Lleva todo lo del 30 dic.
+- **Visto y pendiente:** moqueta que sale como tablas (42446595); azulejo de la ducha y bañera (43896558); mesa negra que sale con tablero de madera (47334963).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
