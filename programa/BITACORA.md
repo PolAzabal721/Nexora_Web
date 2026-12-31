@@ -745,6 +745,17 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Ronda 17:** nuevas 41291626 47204591 47332796 43896469 48458329 42899905; repetidas 44796291 43896558 40958748 47204322 47431046 47333040 47334597. Lleva todo lo del 30 dic.
 - **Visto y pendiente:** moqueta que sale como tablas (42446595); azulejo de la ducha y bañera (43896558); mesa negra que sale con tablero de madera (47334963).
 
+### 31 dic 01:44 UTC — Dónde se pierde el parecido, y visillos, bañera y ducha (chat A)
+
+- **Medido en 74 fotos de las rondas 15 y 16:** lo que más resta no son los muebles, es lo que hay en el fondo: paredes 12 puntos, suelo 4,1. Mirado foto a foto, casi todo son cosas que faltan contra la pared (bañera, alicatado, media cortina, trastos en el suelo). Después: mesas 3,7, armarios 2,7, sillas de madera 2,5, camas 2,0, cortinas 1,9.
+- **Visillos** (`modelos_casa.visillo_caido`): ondas anchas y estrechas en vez de pliegues iguales, que parecían lamas; se ve la ventana detrás. En la 47334597, con el sofá de cuadros: 57,6 → 63,4 y 66,9 → 70,7. Falta el borde de abajo recortado en curva.
+- **La bañera que nadie decía** (`banera_vista.py`, desde `sin_dueno.py`): el programa veía el bulto en 35 fotos y no lo dibujaba. Ahora le mide el borde, el vaso desde arriba, la repisa de obra y hasta dónde sube la piedra. En otros dos baños sin bañera no inventa ninguna.
+- `muretes.con_banera`: el borde de la bañera pasaba por un murete.
+- **Ducha alicatada** (`ducha_alicatada.py`): mira solo sus paredes, foto a foto.
+- **43896558, las mismas cinco fotos:** parecido 54,5 → 59,4 (37,7 → 50,8 · 42,6 → 45,7 · 54,4 → 64,0 · 74,3 → 73,3 · 63,3 = 63,3). La bañera se ha comprobado en la cadena entera; el alicatado, el murete y los visillos, sobre la escena acabada. Entran en la 18.
+- Para el chat B: en ese baño la balda y la placa del inodoro salen ahora oscuras (antes claras), y el rodapié, amarillento.
+- **Pendiente del baño:** radiador toallero, estante de barras con toallas, lavabo con el desagüe a la vista, alicatado sobre el lavabo.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

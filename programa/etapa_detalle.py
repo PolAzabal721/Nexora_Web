@@ -3224,6 +3224,11 @@ def ejecutar(t, esc, cams, crudo):
             import banos
             banos.poner(t, esc, cams, cajas_en_foto, X)
         except Exception as e_: t.log(f"baño: {e_}")
+        if CFG.get("ducha_alicatada", True):
+            try:
+                import ducha_alicatada
+                ducha_alicatada.poner(t, esc, cams)
+            except Exception as e_: t.log(f"ducha alicatada: {type(e_).__name__} {e_}")
     if CFG.get("especies", True):
         try:
             import plantas

@@ -58,11 +58,22 @@ def de_verdad(cams, w, q, notas=None):
     return float(notas(F)["murete"])
 
 
+def con_banera(w, objs):
+    """¿hay una bañera a lo largo de esa pared?"""
+    a = np.asarray(w["a"], float); d = np.asarray(w["b"], float) - a; L = float(np.hypot(*d)); d = d / max(L, 1e-6)
+    for o in objs:
+        if o["tipo"] != "banera" or o.get("estilo") == "ducha": continue
+        q = np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a; e = np.array([np.cos(o["caja"]["yaw"]), np.sin(o["caja"]["yaw"])])
+        if 0 < q @ d < L and abs(q @ [-d[1], d[0]]) < min(o["caja"]["sx"], o["caja"]["sy"]) / 2 + 0.12 and abs(e @ d) > 0.9 and o["caja"]["sx"] >= o["caja"]["sy"]: return True
+    return False
+
+
 def poner(t, esc, X, N, cams=None):
     n = 0
     for w in esc["paredes"]:
         w.pop("muretes", None); R = []
         if any(q["pared"] == w["nombre"] and q["u1"] > v["u0"] and q["u0"] < v["u1"] for q in esc.get("encimeras") or [] for v in w.get("ventanas") or []): continue      # lo de debajo es la encimera de la cocina
+        if con_banera(w, esc["objetos"]): continue                            # (31 dic) su borde a 65 cm, pegado a la ventana, parecía un murete
         for v in w.get("ventanas") or []:
             r = medir(w, v, X, N, esc["objetos"])
             if not r: continue

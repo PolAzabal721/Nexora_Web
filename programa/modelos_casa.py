@@ -880,8 +880,33 @@ def barras_de_cortina(O):
 def visillo_mat(n, c):
     """(29 dic) un visillo deja ver la ventana: de frente pasa más de la mitad de la luz y en los pliegues, que se ven de canto, se va cerrando. Salía como una cortina gorda y tapaba la calle, las flores y el radiador"""
     m = bpy.data.materials.new(n); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); N = nt.nodes.new; L = nt.links.new; sa, mx, tr, ad, df, tl, lw, rp = N("ShaderNodeOutputMaterial"), N("ShaderNodeMixShader"), N("ShaderNodeBsdfTransparent"), N("ShaderNodeMixShader"), N("ShaderNodeBsdfDiffuse"), N("ShaderNodeBsdfTranslucent"), N("ShaderNodeLayerWeight"), N("ShaderNodeMapRange")
-    k = srgb(c); df.inputs[0].default_value = k; tl.inputs[0].default_value = k; ad.inputs[0].default_value = 0.22; L(df.outputs[0], ad.inputs[1]); L(tl.outputs[0], ad.inputs[2]); lw.inputs[0].default_value = 0.5; L(lw.outputs["Facing"], rp.inputs[0]); rp.inputs[1].default_value, rp.inputs[2].default_value, rp.inputs[3].default_value, rp.inputs[4].default_value = 0.0, 0.85, 0.30, 0.88
+    k = srgb(c); df.inputs[0].default_value = k; tl.inputs[0].default_value = k; ad.inputs[0].default_value = 0.22; L(df.outputs[0], ad.inputs[1]); L(tl.outputs[0], ad.inputs[2]); lw.inputs[0].default_value = 0.5; L(lw.outputs["Facing"], rp.inputs[0]); rp.inputs[1].default_value, rp.inputs[2].default_value, rp.inputs[3].default_value, rp.inputs[4].default_value = 0.0, 0.92, 0.34, 0.80
     L(rp.outputs[0], mx.inputs[0]); L(tr.outputs[0], mx.inputs[1]); L(ad.outputs[0], mx.inputs[2]); L(mx.outputs[0], sa.inputs[0]); return m
+
+
+def ondas_visillo(L, rnd):
+    """(31 dic) las ondas de una tela fina: anchas y estrechas, unas hondas y otras casi planas, a tramos → [(sitio, ancho, hondo, deriva)]. Con pliegues iguales cada 6 cm parecía un estor de lamas"""
+    W, u = [], -L / 2
+    while u < L / 2:
+        a = min(0.17, max(0.035, rnd.lognormvariate(math.log(0.056), 0.45))); W.append((u + a / 2, a, rnd.uniform(0.006, 0.014) if rnd.random() < 0.3 else rnd.uniform(0.018, 0.034), rnd.uniform(-0.035, 0.035))); u += a
+    return W
+
+
+def visillo_caido(o, nm, L, z0, z1, m, rnd):
+    W = ondas_visillo(L, rnd); nx = max(24, int(L / 0.009)); nz = 18; fa = [rnd.uniform(0, 6.28) for _ in range(3)]; V, F = [], []
+    for k in range(nz + 1):
+        s = k / nz; ab = 1 - s                                                # 1 abajo, 0 arriba: arriba va fruncida menuda y abajo se abre
+        for i in range(nx + 1):
+            x = -L / 2 + L * i / nx; y = 0.0
+            for c, a, h, d in W:
+                t = (x - c - d * ab ** 1.4) / (a * (0.62 + 0.16 * ab))
+                if abs(t) < 2.2: y += h * (0.55 + 0.45 * ab) * math.exp(-1.6 * t * t)
+            y += 0.007 * math.sin(2 * math.pi * x / 0.55 + fa[0]) * (0.4 + 0.6 * ab) + 0.0035 * math.sin(2 * math.pi * x / 0.028 + fa[1]) * max(0.0, 1 - 6 * ab)
+            V.append((x, -y, z0 + (z1 - z0) * s + (0.006 * math.sin(2 * math.pi * x / 0.23 + fa[2]) if k == 0 else 0.0)))
+    n = nx + 1; F = [(k * n + i, k * n + i + 1, (k + 1) * n + i + 1, (k + 1) * n + i) for k in range(nz) for i in range(nx)]; P = [malla(nm + "_cortina", V, F, [m], suave=True)]; MD = mat(f"{nm}_dobladillo", o["color"], rough=0.95, sheen=0.3)
+    P.append(malla(nm + "_dobladillo", [(x, y - 0.0015, z + h) for x, y, z in V[:n] for h in (0.0, 0.022)], [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(nx)], [MD], suave=True)); x0, x1 = o.get("barra") or (-L / 2 - 0.06, L / 2 + 0.06)
+    if not o.get("con_galeria") and o.get("barra") is not False: P.append(caja(nm + "_riel", x0, x1, -0.012, 0.012, z1 - 0.004, z1 + 0.016, mat("riel_blanco", (232, 231, 228), rough=0.4), bev=0.003))      # un visillo cuelga de su riel blanco, no de una barra oscura
+    return P
 
 
 def cortina_tela(o, ex, ey, z0, z1, H):
@@ -889,6 +914,7 @@ def cortina_tela(o, ex, ey, z0, z1, H):
     nm = f"obj{o['id']}"; rnd = random.Random(17 + o["id"]); L = 2 * max(ex, ey); te = (o.get("texturas") or {}).get("tela_cortina"); tm = o.get("tela_m"); m = mat(f"{nm}_tela", o["color"], img=te, uv=True, rough=0.92, sheen=0.4, pbr="lino", pbr_tile=0.16, pbr_normal=0.4, ext="MIRROR") if te and tm else mat(f"{nm}_tela", o["color"], rough=0.92, sheen=0.5, pbr="lino", pbr_tile=0.16, pbr_normal=0.45)
     if o.get("visillo"): m = visillo_mat(f"{nm}_visillo", o["color"])
     uv_ = (lambda a, b: ((a * L - tm[0]) / tm[1], 1 - ((1 - b) * (z1 - z0) - tm[2]) / tm[3])) if te and tm else lambda a, b: (a, b)      # (25 dic) su dibujo, a su tamaño y contado desde arriba
+    if o.get("visillo") and not o.get("recogida"): return visillo_caido(o, nm, L, z0, z1, m, rnd)
     n = max(2, round(L / (0.095 if not o.get("visillo") else 0.062))); an = [rnd.uniform(0.8, 1.2) for _ in range(n)]; an = [v * L / sum(an) for v in an]; pr = [rnd.uniform(0.036, 0.052) * (1 if not o.get("visillo") else 0.62) for _ in range(n)]; giro = [rnd.uniform(-0.25, 0.25) for _ in range(n)]
     re_ = o.get("recogida"); me = bpy.data.meshes.new(nm); bm = bmesh.new(); R = 14; nz = 26 if not re_ else 44; filas = []
 
