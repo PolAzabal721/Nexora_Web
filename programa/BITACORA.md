@@ -902,6 +902,12 @@ Nuevas (6): muebles 73,8, parecido 52,0, color 39,7: la peor en muebles de las �
 - **Sillas:** 89 juegos de 52 casas a ojo, unos 72 bien. Una carcasa de plástico no pasa de 91 cm; y sin nada claro, si lo que más parece es de madera o de tubo, eso.
 - Falta: cojines encima y sofás con la misma blandura; cuántas almohadas hay (43828463: dos y un cojín de pico, salen cuatro).
 
+### Chat A — 31 dic, 20:48 UTC — sofás y cojines blandos; la cama, en la cadena entera
+- **47332187 entera por la cadena** con lo de las camas: forma medida (de -0,01 a 0,32 m), foto entera (100 % a la vista). Edredón de rayas con sus corazones, manta gris y pliegues en su sitio. Fallan ahí: una barra de metal inventada en medio del cuarto y la alfombra (piel blanca y negra que sale de lana amarilla).
+- **Cojines de sofá (`modelos_blando.cojines_blandos`):** chocan con el asiento, el respaldo y los brazos de verdad. Hacía falta `collision.use_culling = False` (el brazo mira hacia dentro y los absorbía), `_separar` por el camino más corto y no solo hacia delante, y una postura floja (`firme` 0,15): sin ella se derrumbaban como trapos.
+- **`blandura.py` + `ablandar`:** SigLIP dice de 0 a 1 cómo de tieso se ve el sofá, y el asiento se hunde (hasta 3 cm) y se arruga en esa medida; la costura no se mueve.
+- Falta: la funda o la manta por encima (nota > 0,85) debería ser una tela aparte, y se le podría dar su foto como a la cama.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

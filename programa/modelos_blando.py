@@ -11,30 +11,45 @@ def _sin_costura(ob):
     for m_ in list(ob.modifiers): ob.modifiers.remove(m_)
 
 
-def _separar(ob, H, paso=0.015, tope=0.24):
-    """que no nazca metido dentro de otro: se sube hasta que no se tocan (la tela, si empieza cruzada, se hace un gurruño)"""
+def _arbol(q):
     from mathutils.bvhtree import BVHTree
-    A = [BVHTree.FromPolygons([tuple(v.co) for v in q.data.vertices], [tuple(p.vertices) for p in q.data.polygons]) for q in H]; C = [tuple(p.vertices) for p in ob.data.polygons]; s = 0.012
-    while s < tope and any(BVHTree.FromPolygons([(v.co.x, v.co.y, v.co.z + s) for v in ob.data.vertices], C).overlap(a) for a in A): s += paso
-    for v in ob.data.vertices: v.co.z += s
+    M = q.matrix_world; return BVHTree.FromPolygons([tuple(M @ v.co) for v in q.data.vertices], [tuple(p.vertices) for p in q.data.polygons])
 
 
-def asentar(piezas, topes, telas=(), cuadros=40, presion=12.0, peso=0.30, doblez=0.10):
+def _separar(ob, H, paso=0.015, tope=0.24, hacia=(0, 0, 1)):
+    """que no nazca metido dentro de otro: se aparta por el camino más corto hasta que no se tocan (la tela, si empieza cruzada, se hace un gurruño). H: árboles de lo que estorba. → False si no hay salida"""
+    from mathutils.bvhtree import BVHTree
+    C = [tuple(p.vertices) for p in ob.data.polygons]; f = Vector(hacia).normalized(); D = [f]
+    if abs(f.z) < 0.9: l = Vector((-f.y, f.x, 0.0)).normalized(); u = Vector((0, 0, 1)); D += [l, -l, (f + l).normalized(), (f - l).normalized(), (f + u).normalized(), (f + l + u).normalized(), (f - l + u).normalized()]
+    s = 0.0
+    while s < tope:
+        for d in D:
+            if not any(BVHTree.FromPolygons([tuple(v.co + d * s) for v in ob.data.vertices], C).overlap(a) for a in H):
+                for v in ob.data.vertices: v.co += d * (s + 0.006)
+                return True
+        s += paso
+    return False
+
+
+def asentar(piezas, topes, telas=(), cuadros=40, presion=12.0, peso=0.30, doblez=0.10, hacia=(0, 0, 1), lejos=0.30, firme=0.0):
     """almohadas y cojines ya colocados: cada uno, de abajo arriba, es una funda con relleno flojo que cae por su peso, se aplasta contra el colchón, se dobla en el cabecero y se amolda a los de debajo. topes: cajas (x0, x1, y0, y1, z0, z1)"""
     if not piezas: return piezas
-    m = piezas[0].data.materials[0]; T = [caja("tope", *t_, m, bev=0.012) for t_ in topes]; bpy.context.view_layer.update()
+    m = piezas[0].data.materials[0] if piezas[0].data.materials else None; T = [caja("tope", *t_, m, bev=0.012) for t_ in topes]; bpy.context.view_layer.update()
     for t_ in T: t_.modifiers.new("choque", "COLLISION"); t_.collision.thickness_outer = 0.006; t_.collision.cloth_friction = 25
-    for t_ in telas: t_.modifiers.new("choque", "COLLISION"); t_.collision.thickness_outer = 0.006; t_.collision.cloth_friction = 25
-    H = []
+    for t_ in telas: t_.modifiers.new("choque", "COLLISION"); t_.collision.use_culling = False; t_.collision.thickness_outer = 0.006; t_.collision.cloth_friction = 25
+    bpy.context.view_layer.update(); AT = [_arbol(t_) for t_ in telas]; H = []
     for ob in sorted(piezas, key=lambda p: p.location.z):
         antes = [tuple(v.co) for v in ob.data.vertices]; M0 = ob.matrix_world.copy(); mo = [(q.type, getattr(q, "levels", 1)) for q in ob.modifiers]
         try:
             _sin_costura(ob); _hornear(ob); z0 = min(v.co.z for v in ob.data.vertices); alto = [v.co.z for v in ob.data.vertices]; cen = sum((v.co for v in ob.data.vertices), Vector()) / len(alto)
-            an = max(max(v.co[k] for v in ob.data.vertices) - min(v.co[k] for v in ob.data.vertices) for k in (0, 1)); chico = an < 0.56; _separar(ob, H)
+            an = max(max(v.co[k] for v in ob.data.vertices) - min(v.co[k] for v in ob.data.vertices) for k in (0, 1)); chico = an < 0.56; libre = _separar(ob, [_arbol(q) for q in H] + AT, hacia=hacia)
+            if not libre: raise RuntimeError("no cabe")
             c = ob.modifiers.new("tela", "CLOTH"); s = c.settings; s.quality = 5; s.mass = peso; s.tension_stiffness = 14; s.compression_stiffness = 6; s.shear_stiffness = 4; s.bending_stiffness = 0.35 if chico else doblez; s.tension_damping = s.compression_damping = 8; s.air_damping = 2.5
             s.use_pressure = True; s.uniform_pressure_force = 2.0 * presion if chico else presion; s.use_pressure_volume = False; c.collision_settings.use_collision = True; c.collision_settings.collision_quality = 3; c.collision_settings.distance_min = 0.006; c.collision_settings.use_self_collision = False
+            if firme:                                                         # un cojín de sofá se tiene de pie: tira de vuelta a su postura, flojo, y cede donde tropieza
+                s.tension_stiffness = s.compression_stiffness = 30; s.shear_stiffness = 15; s.bending_stiffness = 1.5; vg = ob.vertex_groups.new(name="postura"); vg.add(list(range(len(ob.data.vertices))), firme, "REPLACE"); s.vertex_group_mass = "postura"; s.pin_stiffness = 1.0
             _fijar(ob, cuadros); c2 = sum((v.co for v in ob.data.vertices), Vector()) / max(1, len(ob.data.vertices)); zz = [v.co.z for v in ob.data.vertices]
-            if (c2 - cen).length > 0.30 or max(zz) - min(zz) > 0.75 or min(zz) < z0 - 0.35 or any(z != z for z in zz): raise RuntimeError("se ha ido")
+            if (c2 - cen).length > lejos or max(zz) - min(zz) > 0.75 or min(zz) < z0 - 0.35 or any(z != z for z in zz): raise RuntimeError("se ha ido")
         except Exception as e_:
             print("sin asentar", ob.name, e_)
             for v, q in zip(ob.data.vertices, antes): v.co = q
@@ -46,3 +61,34 @@ def asentar(piezas, topes, telas=(), cuadros=40, presion=12.0, peso=0.30, doblez
     for t_ in telas: t_.modifiers.remove(t_.modifiers["choque"])
     for t_ in T: bpy.data.objects.remove(t_)
     return piezas
+
+
+def cojines_blandos(P, nm):
+    """los cojines sueltos de un sofá o un sillón, asentados: chocan con su asiento, su respaldo y sus brazos de verdad"""
+    B = [p for p in P if p.type == "MESH" and p.name.startswith(nm + "_cojin")]
+    if not B or not E["render"].get("cojines_blandos", True): return P
+    try:
+        bpy.context.view_layer.update(); R = [p for p in P if p not in B and p.type == "MESH" and 40 < len(p.data.vertices) < 9000 and "_pata" not in p.name]; cen = lambda k: [sum((p.matrix_world @ v.co for v in p.data.vertices), Vector()) / len(p.data.vertices) for p in R if k in p.name]; A, D = cen("_asiento"), cen("_respaldo")
+        if not A or not R: return P
+        f = sum(A, Vector()) / len(A) - (sum(D, Vector()) / len(D) if D else sum((b.location for b in B), Vector()) / len(B)); f.z = 0.0
+        if f.length < 0.03: return P
+        f.normalize(); asentar(B, [], R, hacia=(f.x, f.y, 0.15), lejos=0.34, **{**dict(cuadros=30, presion=9.0, peso=0.25, firme=0.15), **json.loads(os.environ.get("COJIN", "{}"))})
+    except Exception as e_: print("cojines sin asentar", type(e_).__name__, e_)
+    return P
+
+
+def ablandar(P, nm, cuanto, semilla=0):
+    """el asiento y el respaldo de un sofá, tan hundidos y arrugados como se ven: el asiento cede en medio y la tela hace pliegues; el canto, con su vivo, se queda en su sitio"""
+    c = min(1.0, max(0.0, (cuanto - 0.15) / 0.70))
+    if c < 0.08: return P
+    for k, ob in enumerate(p for p in P if p.type == "MESH" and (p.name.startswith(nm + "_asiento") or p.name.startswith(nm + "_respaldo")) and "_vivo" not in p.name and 200 < len(p.data.vertices) < 6000):
+        try:
+            for m_ in list(ob.modifiers): ob.modifiers.remove(m_)
+            sb = ob.modifiers.new("s", "SUBSURF"); sb.levels = sb.render_levels = 2; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(ob.evaluated_get(dg)); ob.modifiers.clear(); ob.data = me
+            n = len(me.vertices); V = np.empty(3 * n); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3); N = np.empty(3 * n); me.vertices.foreach_get("normal", N); N = N.reshape(-1, 3); a, b = np.abs(V[:, 0]).max(), np.abs(V[:, 1]).max(); u, v = np.abs(V[:, 0]) / a, np.abs(V[:, 1]) / b; z0, z1 = V[:, 2].min(), V[:, 2].max()
+            r_ = lambda q: np.clip(q, 0, 1) ** 2 * (3 - 2 * np.clip(q, 0, 1)); borde = r_(np.minimum(1 - u, (1 - v) * b / a) * a / 0.07); arriba = r_((V[:, 2] - (z0 + z1) / 2) / max(1e-3, (z1 - z0) / 2) * 1.6)
+            h = arrugas(V[:, 0], V[:, 1], 0.25 + 0.75 * c, semilla * 7 + k); h = (h - np.median(h)) * (0.25 + 0.75 * borde) * (0.55 + 0.45 * c); hunde = 0.0 if "_respaldo" in ob.name else 0.032 * c * np.exp(-((u / 0.62) ** 2 + (v / 0.62) ** 2)) * borde * arriba
+            V = V + N * h[:, None]; V[:, 2] -= hunde; me.vertices.foreach_set("co", V.ravel()); me.update()
+            for p in me.polygons: p.use_smooth = True
+        except Exception as e_: print("sofá sin ablandar", ob.name, type(e_).__name__, e_)
+    return P

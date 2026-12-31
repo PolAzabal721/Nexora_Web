@@ -3755,7 +3755,7 @@
         "40958748",
         "48018838"
       ],
-      "resultado": "24 de 24 camas se ven lo bastante (83-100 %); parecido en dos casas, cinco fotos de seis suben de 3 a 11 puntos y una baja 0,8"
+      "resultado": "24 de 24 camas se ven lo bastante (83-100 %); parecido en dos casas, cinco fotos de seis suben de 3 a 11 puntos y una baja 0,8; 47332187 por la cadena entera, de principio a fin: bien a la vista en tres fotos"
     },
     "almohadas_blandas": {
       "hecha_con": [
@@ -3788,6 +3788,32 @@
         "42444474"
       ],
       "resultado": "una de verdad (0,81 m) sigue igual"
+    },
+    "blandura": {
+      "hecha_con": [
+        "47204362"
+      ],
+      "comprobada_en": [
+        "44358693",
+        "42898651",
+        "44796744",
+        "47670011",
+        "47334963",
+        "48458202",
+        "47334685",
+        "47430800"
+      ],
+      "resultado": "la nota ordena bien 74 asientos de más de 40 casas; el dibujo solo está mirado en un sofá suelto"
+    },
+    "cojines_blandos": {
+      "hecha_con": [
+        "45261598"
+      ],
+      "comprobada_en": [
+        "41291626",
+        "47204362"
+      ],
+      "resultado": "a la vista, en sofás sueltos; sin comprobar en la cadena entera"
     }
   },
   "examen_quitadas": {

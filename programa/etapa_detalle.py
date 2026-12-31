@@ -2535,6 +2535,11 @@ def ejecutar(t, esc, cams, crudo):
             telas.poner(t, objs, cams, X, IX, cajas_en_foto)
             if CFG.get("asientos", True): telas.asientos(t, objs, cams, X)    # (25 dic) la de las sillas de madera con el asiento tapizado
         except Exception as e_: t.log(f"telas: {e_}")
+        if CFG.get("blandura", True):
+            try:
+                import blandura
+                blandura.poner(t, objs, cams, X)
+            except Exception as e_: t.log(f"blandura: {type(e_).__name__} {e_}")
         if CFG.get("asiento_foto", True):
             try:
                 import asiento_foto

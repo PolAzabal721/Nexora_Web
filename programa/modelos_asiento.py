@@ -26,3 +26,9 @@ def silla_segun(o, ex, ey, z0, z1):
         for i in range(len(p.data.materials)): p.data.materials[i] = M
         uv_de_asiento(p, te)
     return P
+
+
+_sofa_duro = sofa_segun
+
+
+def sofa_segun(o, ex, ey, z0, z1): nm = f"obj{o['id']}"; return cojines_blandos(ablandar(_sofa_duro(o, ex, ey, z0, z1), nm, float(o.get("blandura", 0.35)), o["id"]), nm)      # (31 dic) y sus cojines, asentados por su peso
