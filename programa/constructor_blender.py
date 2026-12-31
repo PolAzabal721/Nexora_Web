@@ -260,6 +260,7 @@ except NameError:
     AQUI_PROG = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("-P") + 1]))
 exec(open(os.path.join(AQUI_PROG, "modelos_pro.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_casa.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_blando.py"), encoding="utf8").read())      # (31 dic) lo blando, con su peso
 exec(open(os.path.join(AQUI_PROG, "modelos_cosas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_plantas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_sofas.py"), encoding="utf8").read())

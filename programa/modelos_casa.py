@@ -169,9 +169,16 @@ def _afinar_malla(P, k):
     return una(una(P).transpose(1, 0, 2)).transpose(1, 0, 2)
 
 
-def _arrugar(ob, nx, ny, R, m, uv, cuanto, semilla, k=3):
+def _de_la_foto(G, uv, X, Y):
+    """las arrugas que tiene la cama en la foto, cada una en su sitio; fuera de la foto, en espejo como el dibujo"""
+    U = np.array([uv(float(a), float(b)) for a, b in zip(X.ravel(), Y.ravel())]); U = np.abs((U + 1) % 2 - 1); h, w = G.shape; x, y = U[:, 0] * (w - 1), (1 - U[:, 1]) * (h - 1); i, j = np.minimum(x.astype(int), w - 2), np.minimum(y.astype(int), h - 2); u, v = x - i, y - j
+    return ((G[j, i] * (1 - u) + G[j, i + 1] * u) * (1 - v) + (G[j + 1, i] * (1 - u) + G[j + 1, i + 1] * u) * v).reshape(X.shape)
+
+
+def _arrugar(ob, nx, ny, R, m, uv, cuanto, semilla, k=3, foto=None):
     """la tela ya posada, tres veces más fina y con sus arrugas hacia fuera"""
     v = np.empty(3 * len(ob.data.vertices), np.float64); ob.data.vertices.foreach_get("co", v); P = _afinar_malla(v.reshape(ny + 1, nx + 1, 3), k); Y, X = np.meshgrid(np.linspace(R[2], R[3], P.shape[0]), np.linspace(R[0], R[1], P.shape[1]), indexing="ij"); N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.maximum(1e-9, np.linalg.norm(N, axis=-1, keepdims=True)); h = arrugas(X, Y, min(1.0, cuanto), semilla)
+    if foto is not None: h = 0.4 * h + _de_la_foto(foto, uv, X, Y)
     P = P + N * (h - np.percentile(h, 25))[..., None]; H_, W_ = P.shape[:2]; i = np.arange((H_ - 1) * W_).reshape(H_ - 1, W_)[:, :-1].ravel(); C = np.stack([i, i + 1, i + W_ + 1, i + W_], 1).tolist(); n = ob.name; uvs = None
     if uv: UV = [uv(float(a), float(b)) for a, b in zip(X.ravel(), Y.ravel())]; uvs = [UV[j] for c in C for j in c]
     bpy.data.objects.remove(ob); return malla(n, [tuple(q) for q in P.reshape(-1, 3).tolist()], C, [m], uvs=uvs, suave=True)
@@ -180,7 +187,18 @@ def _arrugar(ob, nx, ny, R, m, uv, cuanto, semilla, k=3):
 def _rampa_colcha(t): t = min(1.0, max(0.0, t)); return t * t * (3 - 2 * t)      # (30 dic) la colcha empieza a caer por encima del bulto de las almohadas: empezando a ras del colchón, nacía dentro de él y salía a picos
 
 
-def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, semilla=0, fijo=(), arrugada=0.0):
+def _con_relieve(ob, zc, r, W, L):
+    """(31 dic) la colcha toma la forma medida en la cama de verdad; en los bordes y por lo que cuelga se queda como cayó"""
+    Z, nx, ny = r["z"], r["nx"], r["ny"]
+    def en(x, y):
+        u, v = min(nx - 1.0, max(0.0, (x + W) / (2 * W) * nx - 0.5)), min(ny - 1.0, max(0.0, (y + L) / (2 * L) * ny - 0.5)); i, j = min(nx - 2, int(u)), min(ny - 2, int(v)); u, v = _rampa_colcha(u - i), _rampa_colcha(v - j)
+        return (Z[j][i] * (1 - u) + Z[j][i + 1] * u) * (1 - v) + (Z[j + 1][i] * (1 - u) + Z[j + 1][i + 1] * u) * v
+    for v in ob.data.vertices:
+        b = min(W - abs(v.co.x), v.co.y + L)
+        if b > 0 and v.co.z > zc - 0.03: v.co.z += _rampa_colcha(b / 0.12) * max(-0.04, en(v.co.x, v.co.y) - 0.025); v.co.z = max(v.co.z, zc + 0.022)
+
+
+def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, semilla=0, fijo=(), arrugada=0.0, relieve=None, foto=None):
     """tela que cae sobre la cama. choque = piezas con las que tropieza; uv(x, y) → coordenadas de la foto (o None). (26 dic) arrugada, de 0 (recién planchada) a 1 (cama sin hacer)"""
     p_ = 0.035; nx, ny = max(8, int((x1 - x0) / p_)), max(8, int((y1 - y0) / p_)); rnd = random.Random(semilla); vs = []; fs = []
     fx, fy = [rnd.uniform(0, 6.28) for _ in range(4)], [rnd.uniform(0, 6.28) for _ in range(4)]
@@ -199,15 +217,16 @@ def colcha(n, x0, x1, y0, y1, z, choque, m, uv=None, suelo=0.03, grosor=0.018, s
     for q in topes:
         c = q.modifiers.new("choque", "COLLISION"); q.collision.thickness_outer = 0.012; q.collision.cloth_friction = 18
     c = ob.modifiers.new("tela", "CLOTH"); s = c.settings; s.quality = 7; s.mass = 0.35
-    s.tension_stiffness = s.compression_stiffness = 18; s.shear_stiffness = 8; s.bending_stiffness = 1.2; s.air_damping = 2.0
+    s.tension_stiffness = s.compression_stiffness = 18; s.shear_stiffness = 8; s.bending_stiffness = 0.35; s.air_damping = 2.0
     c.collision_settings.collision_quality = 3; c.collision_settings.distance_min = 0.01; c.collision_settings.use_self_collision = False
     if fijo:                                                                  # (25 dic) remetida por un lado (hay un brazo): sin sujetarla ahí, lo que cuelga por el otro tiraba de toda la colcha y dejaba el colchón al aire
         q = [i for i, v in enumerate(vs) if any(abs(v[0] - e) < 0.03 for e in fijo)]; vg = ob.vertex_groups.new(name="remetida"); vg.add(q, 1.0, "REPLACE"); s.vertex_group_mass = "remetida"; s.pin_stiffness = 1.0
     try: _fijar(ob, 70)
     except Exception as e_: print("colcha sin simular", e_)
     for q in topes: bpy.data.objects.remove(q)
+    if relieve: _con_relieve(ob, z - 0.02, *relieve)
     if arrugada > 0.02 and len(ob.data.vertices) == (nx + 1) * (ny + 1):
-        try: ob = _arrugar(ob, nx, ny, (x0, x1, y0, y1), m, uv, arrugada, semilla); g_ = ob.modifiers.new("g", "SOLIDIFY"); g_.thickness = grosor; g_.offset = 1; return ob
+        try: ob = _arrugar(ob, nx, ny, (x0, x1, y0, y1), m, uv, arrugada, semilla, k=4 if foto is not None else 3, foto=foto); g_ = ob.modifiers.new("g", "SOLIDIFY"); g_.thickness = grosor; g_.offset = 1; return ob
         except Exception as e_: print("colcha sin arrugas", e_)
     for p in ob.data.polygons: p.use_smooth = True
     g_ = ob.modifiers.new("g", "SOLIDIFY"); g_.thickness = grosor; g_.offset = 1
@@ -224,6 +243,16 @@ ALTO_DE_DOS = 0.18                                                            # 
 
 
 def cama_pro(o, ex, ey, z0, z1):
+    """la cama, y encima sus almohadas y cojines asentados por su peso"""
+    P, AS = _cama_pro(o, ex, ey, z0, z1); fr = o.get("frente", "x0" if ex >= ey else "y0")
+    if E["render"].get("almohadas_blandas", True):
+        B = [p for p in P if "_almohada" in p.name or "_cojin" in p.name]
+        try: asentar(B, AS["topes"])
+        except Exception as e_: print("almohadas sin asentar", type(e_).__name__, e_)
+    return enmarcar(P, fr)
+
+
+def _cama_pro(o, ex, ey, z0, z1):
     """frente = los pies; la cabecera va a +y (marco propio). Colchón, base, cabecero, almohadas y colcha con su dibujo real"""
     nm = f"obj{o['id']}"; fr = o.get("frente", "x0" if ex >= ey else "y0"); W, L = medidas_frente(fr, ex, ey); d = o.get("cama", {})
     if d.get("clase") == "trineo" and L > 0.95: L -= 0.12                     # (29 dic) lo que sobresalen las volutas también está dentro de su caja
@@ -261,14 +290,15 @@ def cama_pro(o, ex, ey, z0, z1):
         fs += [(0, 1, 2, 3), tuple(4 * n_ + r for r in (3, 2, 1, 0))]; ob = malla(nm + "_" + k_, vs, fs, [BR], suave=True); bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
         bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.035; bv.segments = 4; bv.limit_method = "ANGLE"; P.append(ob)
     choque = [(-W + 0.01, W - 0.01, yf + 0.01, yc, 0.10, zc)]
-    if d.get("bulto") and not reales:                                         # (25 dic) las almohadas, debajo de la colcha: la tela cae por encima
+    if d.get("bulto") and not reales and not d.get("relieve"):                                         # (25 dic) las almohadas, debajo de la colcha: la tela cae por encima
         q = d["bulto"]; y1_ = yc - 0.03; y0_ = max(yf + 0.6, y1_ - q["hasta"] + 0.06); T_ = [(-W + 0.05, 0.015), (-0.015, W - 0.05)] if 2 * W > 1.25 else [(-W + 0.05, W - 0.05)]; choque += [(a_, b_, y0_, y1_, zc - 0.05, zc + q["alto"] - 0.03, 0.10) for a_, b_ in T_]
     # la colcha cubre desde los pies hasta las almohadas y cuelga por los lados
     lado = min(0.30, zc - 0.06); r_ = d.get("uv", [0, 1, 0, 1]); uv = (lambda x, y: (((x + W) / (2 * W) - r_[0]) / (r_[1] - r_[0]), ((y + L) / (2 * L) - r_[2]) / (r_[3] - r_[2]))); cm = d.get("colcha_m")
     if cm: uv = lambda x, y: ((x + W - cm[0]) / cm[2], (y + L - cm[1]) / cm[3])                                          # el trozo limpio, en su sitio y a su tamaño; lo demás, en espejo
     ytop = yc - 0.46 if reales is None else yc - 0.02 if not reales else yc - min(0.62, max(0.42, max((q["u"] + 1) * L for q in reales) + 0.16))   # sin almohadas, la colcha llega arriba
+    if d.get("foto_entera"): ytop = yc - 0.015                                # (31 dic) con la foto de la cama entera, la ropa llega hasta el cabecero y las almohadas van encima
     larga = lambda k: (d.get(k) or {}).get("hasta", 0) > 0.75; q0, q1 = (-W + 0.10 if larga("costado_p") else -W - lado), (W - 0.10 if larga("costado_n") else W + lado)   # con lateral, la colcha se mete por dentro
-    P.append(colcha(nm + "_colcha", q0, q1, yf + 0.012 if ARM and d.get("con_piecero") or d.get("piecero_visto") else yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"], fijo=tuple(e for e, k in ((q0, "costado_p"), (q1, "costado_n")) if larga(k)) if larga("costado_p") != larga("costado_n") else (), arrugada=float(d.get("arrugada") or 0.0)))
+    P.append(colcha(nm + "_colcha", q0, q1, yf + 0.012 if ARM and d.get("con_piecero") or d.get("piecero_visto") else yf - lado, ytop, zc + 0.02, choque, COL, uv=uv, semilla=o["id"], fijo=tuple(e for e, k in ((q0, "costado_p"), (q1, "costado_n")) if larga(k)) if larga("costado_p") != larga("costado_n") else (), arrugada=min(0.12, float(d.get("arrugada") or 0.0)) if d.get("foto_entera") else float(d.get("arrugada") or 0.0), relieve=(d["relieve"], W, L) if d.get("relieve") else None, foto=np.load(os.path.join(TEX, d["pliegues"]))["g"].astype(float) if d.get("pliegues") and foto and os.path.exists(os.path.join(TEX, d["pliegues"])) else None))
     for j, q in enumerate(d.get("cojines_encima") or []):                     # (30 dic) un cojín tumbado encima de la colcha, sobre el bulto o donde ya baja
         an = min(0.55, max(0.32, q["w"])); y = float(np.clip(-q["u"] * L, -L + 0.4, yc - 0.2)); h_ = d["bulto"]["alto"] * min(1.0, max(0.0, (y - (yc - d["bulto"]["hasta"]) + 0.10) / 0.20)) if d.get("bulto") else 0.0
         a = almohada(f"{nm}_cojin{j}", an, an * 0.72, 0.11, mat(f"{nm}_cojin_{j}", q["color"], rough=0.92, sheen=0.35, pbr="lino", pbr_tile=0.22, pbr_normal=0.3), semilla=o["id"] * 7 + 90 + j); a.location = (max(-W + an / 2, min(W - an / 2, q["v"])), y, zc + 0.075 + h_); a.rotation_euler = (math.radians(4), math.radians(-3), math.radians(12 - 24 * (j % 2))); P.append(a)
@@ -283,14 +313,14 @@ def cama_pro(o, ex, ey, z0, z1):
             if not pie and an > 0.56 and (d.get("bulto") or {}).get("alto", 0) >= ALTO_DE_DOS:      # (25 dic) la cabecera sube 23 cm sobre el colchón: son dos, una encima de otra
                 for v in a.data.vertices: v.co.z *= 0.88
                 b_ = almohada(f"{nm}_almohada{j}_debajo", min(0.75, an + 0.02), 0.45, 0.13, M_, semilla=o["id"] * 7 + j + 50); b_.location = (x + 0.015 * (1 - 2 * (j % 2)), a.location.y - 0.03, zc + 0.082); b_.rotation_euler = (math.radians(3), 0.0, math.radians(-2 + 4 * (j % 2))); P.append(b_); a.location.z = zc + 0.082 + 0.055 + 0.062; a.rotation_euler.x = math.radians(9)
-        return enmarcar(P, fr)
+        return P, dict(topes=[(-W + 0.015, W - 0.015, yf + 0.015, yc, 0.10, zc), (-W, W, yf, ytop - 0.02, 0.10, zc + 0.045), (-W - 0.02, W + 0.02, yc, yc + 0.10, 0.05, max(zc + 0.10, hc or (d.get("cabecero") or {}).get("alto") or d.get("alto_cabecero") or 0.0))])
     # embozo: la vuelta de la sábana sobre la colcha
     k = 2 if 2 * W > 1.3 else 1; an = min(0.72, (2 * W - 0.10) / k - 0.04)
     for j in range(k):
         x = 0.0 if k == 1 else (-1 + 2 * j) * (an / 2 + 0.03)
         a = almohada(f"{nm}_almohada{j}", an, 0.44, 0.17, ALM, semilla=o["id"] * 7 + j)
         a.location = (x, yc - 0.25, zc + 0.105); a.rotation_euler = (math.radians(13), math.radians(1.5 - 3 * j), math.radians(3 - 5 * j)); P.append(a)
-    return enmarcar(P, fr)
+    return P, dict(topes=[(-W + 0.015, W - 0.015, yf + 0.015, yc, 0.10, zc), (-W, W, yf, ytop - 0.02, 0.10, zc + 0.045), (-W - 0.02, W + 0.02, yc, yc + 0.10, 0.05, max(zc + 0.10, hc or (d.get("cabecero") or {}).get("alto") or d.get("alto_cabecero") or 0.0))])
 
 
 # ------------------------------------------------------------------ armarios, cómodas, aparadores, muebles de cocina y estanterías

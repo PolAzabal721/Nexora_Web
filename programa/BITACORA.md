@@ -892,6 +892,16 @@ Nuevas (6): muebles 73,8, parecido 52,0, color 39,7: la peor en muebles de las �
 - **Parecido, primera vez de cada casa** (rondas 12-19, 23 casas, 115 fotos), de cada 100 puntos perdidos: pared lisa 25,0; sillas 13,8 (17 casas); suelo 9,1; armarios 8,1; mesas 6,5; camas 3,9; cortinas 3,4. Ojo: son dibujos hechos con el programa de su día.
 - **Modelo de silla, con el programa de hoy:** 46 juegos de 26 casas mirados a ojo, unos 38 bien. Fallan: silla blanca de tablas como carcasa (42447258), silla de plástico y tubo como tapizada (42898651), sillón de lamas curvas como silla (42447258), reposapiés como silla de madera (42447258), clásica como tapizada (41048264), respaldo con pala forrada (47204322). Varias de esas casas ya se habían usado para ajustar: no es una nota limpia; la dará la ronda 20.
 
+### Chat A — 31 dic, 19:29 UTC — camas y almohadas de verdad (Pol: «es como si la hicieras con aluminio»)
+- **Almohadas (`modelos_blando.asentar`):** se inflaban sin peso, con la costura clavada y sin chocar con nada, y se colocaban tal cual. Ahora, ya colocadas, son una funda con relleno flojo (presión 12, peso 0,30; las pequeñas, el doble de presión) que cae, se aplasta y se dobla contra el cabecero y contra las otras, de abajo arriba. `_separar` evita que nazcan cruzadas (una cruzada se hace un gurruño). Unos 15-30 s por cama. Si algo se va, se queda la de antes.
+- **La forma de la cama (`camas.relieve`):** cuánto sube la ropa en cada palmo de 4,5 cm, medido en la nube. Sin las almohadas, que van aparte.
+- **La foto de la cama entera (`camas.foto_entera`):** enderezada y proyectada sobre esa forma, no en plano (`textura_nitida(sube=)`, que además descarta lo que se ve más allá). Con `cubrir=True` se ven 24 de 24 camas, del 83 al 100 %. `a_su_luz` quita la luz de la bombilla sin tocar mantas de otro color.
+- **Las arrugas (`camas.pliegues`):** su altura sale de la propia foto; si la tela lleva dibujo (`estampado`: curtosis < 2,45; solo las rayas de 47332187 y el zigzag de 48458221), casi nada.
+- Medido con la habitación entera, sin y con la ropa real (las dos ya con almohadas blandas): 47334148 63,0 → 73,8, 69,8 → 75,9 y 59,2 → 58,4; 43828463 78,9 → 81,6, 71,6 → 75,6 y 72,1 → 75,5. Después se han tocado el bulto del cabecero, las mantas oscuras y el canto: eso solo está mirado a ojo. `relieve` y `foto_entera` pasaron por la cadena entera en 48458221 en su primera versión; la última, no.
+- **Suelo (`moqueta_dudosa`):** la moqueta clara de 45261598 salía de mármol con una nota de 0,28.
+- **Sillas:** 89 juegos de 52 casas a ojo, unos 72 bien. Una carcasa de plástico no pasa de 91 cm; y sin nada claro, si lo que más parece es de madera o de tubo, eso.
+- Falta: cojines encima y sofás con la misma blandura; cuántas almohadas hay (43828463: dos y un cojín de pico, salen cuatro).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

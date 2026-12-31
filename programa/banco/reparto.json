@@ -3739,6 +3739,55 @@
       ],
       "comprobada_en": [],
       "resultado": "SIN COMPROBAR en ninguna otra"
+    },
+    "cama_de_la_foto": {
+      "hecha_con": [
+        "47334148"
+      ],
+      "comprobada_en": [
+        "43828463",
+        "48458221",
+        "47332187",
+        "47332796",
+        "47333973",
+        "47333838",
+        "44796291",
+        "40958748",
+        "48018838"
+      ],
+      "resultado": "24 de 24 camas se ven lo bastante (83-100 %); parecido en dos casas, cinco fotos de seis suben de 3 a 11 puntos y una baja 0,8"
+    },
+    "almohadas_blandas": {
+      "hecha_con": [
+        "43828463",
+        "47334148"
+      ],
+      "comprobada_en": [],
+      "resultado": "a la vista, en dos casas: SIN COMPROBAR en la cadena entera"
+    },
+    "moqueta_dudosa": {
+      "hecha_con": [
+        "45261598"
+      ],
+      "comprobada_en": [
+        "40958748",
+        "41392198",
+        "42446595",
+        "44796311",
+        "45662884",
+        "47334148"
+      ],
+      "resultado": "en unas 75 casas, ningún suelo que no sea moqueta pasa de 0,63; se pide 0,85"
+    },
+    "concha_baja": {
+      "hecha_con": [
+        "48018188",
+        "48018838"
+      ],
+      "comprobada_en": [
+        "42444474"
+      ],
+      "resultado": "una de verdad (0,81 m) sigue igual"
     }
   },
   "examen_quitadas": {

@@ -197,14 +197,14 @@ class con_crudas:
             if d != c.dir_fotos: c.libre(); c.dir_fotos = d
 
 
-def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03, tapan=None, cubrir=False):
+def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03, tapan=None, cubrir=False, sube=None):
     """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
     centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color.
     (24 dic) En un plano grande (el suelo de un salón, una pared larga) ninguna foto ve ni la octava parte: antes no valía ninguna y el suelo se quedaba sin mirar. Ahí se eligen las fotos que entre todas lo cubren mejor"""
     # (31 dic) cubrir: aunque no sea tan grande, elegir las fotos que entre todas la cubren mejor (la mitad amarilla de una alfombra se veía en dos fotos que no entraban entre las diez)
     global ULTIMA_MASCARA
     W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
-    X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []; area = ancho_m * alto_m; grande = area > 7.0 or cubrir; minimo = min(0.12, 0.6 / area); VI = {}
+    X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None] + (0 if sube is None else np.asarray(sube).reshape(-1, 1) * normal[None]); Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []; area = ancho_m * alto_m; grande = area > 7.0 or cubrir; minimo = min(0.12, 0.6 / area); VI = {}
     for c in cams:
         if (c.C - cen) @ normal < 0.05: continue                             # cámara detrás del plano: ve la otra cara (la pared desde el pasillo)
         d = cen - c.C; dist = np.linalg.norm(d); fr = abs(d @ normal) / dist
@@ -241,6 +241,9 @@ def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300
         if not q.any(): c.libre(); continue
         fj, fi = np.flatnonzero(q.any(1)), np.flatnonzero(q.any(0)); s_ = np.s_[max(0, J[fj[0]] - P_):J[fj[-1]] + P_ + 1, max(0, I[fi[0]] - P_):I[fi[-1]] + P_ + 1]; x_ = XX[s_].reshape(-1, 3); fo = XX[s_].shape[:2]
         ok, u, v, z = visibles(c, x_, margen)
+        if sube is not None and ok.any():                                     # (31 dic) con la forma de verdad (alto, ancho, en metros sobre el plano): lo que se ve MÁS ALLÁ tampoco es esa superficie
+            D_ = c.profundidad()
+            if D_ is not None: d_ = D_[np.clip((v[ok] * D_.shape[0] / c.h).astype(int), 0, D_.shape[0] - 1), np.clip((u[ok] * D_.shape[1] / c.w).astype(int), 0, D_.shape[1] - 1)]; ok[ok] = ~((d_ > 0) & (d_ > z[ok] + 0.10 + 0.03 * z[ok]))
         if tapan and ok.any(): ok[ok] = ~cortado(c.C, x_[ok], tapan)          # (solo lo que se ve: con todos los puntos de un suelo grande eran minutos)
         if ok.sum() / len(X) < min(0.02, 0.1 / area): c.libre(); continue
         acc_, pes_ = AC[s_].reshape(-1, 3), PE[s_].ravel(); col = np.zeros((len(x_), 3), np.float32); col[ok] = muestrear(c.imagen(), u[ok], v[ok]) * getattr(c, "gan", 1.0); c.libre()

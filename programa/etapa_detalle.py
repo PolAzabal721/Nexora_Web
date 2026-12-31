@@ -1212,6 +1212,9 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         q_ = su.con_la_habitacion([c for c, _ in F])
         if zona and esc["suelo"].get("moqueta_vista"): t.log(f"suelo: esta zona parecía {tipo} ({P[tipo]:.2f}), pero la casa entera es de moqueta"); tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}      # (31 dic) 42446595: acertaba con todo el suelo y, al mirarlo por zonas, volvía a poner tablas
         elif su.es_moqueta_sin_juntas(P, q_): t.log(f"suelo: parecía {tipo} ({P[tipo]:.2f}), pero sin juntas y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); S["moqueta_vista"] = True; tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
+    if CFG.get("moqueta_dudosa", True) and tipo != "moqueta" and not r and (not tb_ or tb_["fuerza"] < 0.15) and max(P.values()) < 0.62:      # (31 dic) una moqueta clara y pisada salía de mármol: ninguna nota pasaba de 0,28. En 57 casas, con la habitación entera delante, las de madera no pasan de 0,75 y las moquetas no bajan de 0,90
+        q_ = su.con_la_habitacion([c for c, _ in F])
+        if q_ and q_["moqueta"] >= 0.85: t.log(f"suelo: parecía {tipo}, pero sin nada claro ({P[tipo]:.2f}), y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); S["moqueta_vista"] = True; tb_ = None; tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
     if r and r["claridad"] > 0.62 and tipo in ("moqueta", "vinilo", "cemento", "marmol", "terrazo"): t.log(f"suelo: parecía {tipo}, pero tiene juntas cada {r['ancho']:.2f} × {r['alto']:.2f} m: baldosa"); tipo = "baldosa"
     if tb_ and tb_.get("color") and tipo in ("tarima", "espiga") and (not col or min(col) > 180 and max(col) - min(col) < 0.13 * max(col) and sum(tb_["color"]) < 0.82 * sum(col)): t.log(f"suelo: color de las tablas, donde se ven ({100 * tb_['parte']:.0f} % del suelo mirado): {tb_['color']}; antes {col}"); col = list(tb_["color"])
     S.pop("pieza", None); S.pop("_n", None); S.pop("_toda", None); S.update(tipo=tipo, color=col or [170, 160, 145]); inf = ""
@@ -2326,6 +2329,12 @@ def ejecutar(t, esc, cams, crudo):
                         import plantas, verificador as ve_
                         F_ = [f[0] for f in ve_.recortes(cams, o, X, n=3)]
                         if F_: o["cama"]["arrugada"] = camas.arrugada(plantas._notas(ve_._siglip(), F_, camas.ARRUGAS)); t.log(f"colcha: arrugada {o['cama']['arrugada']}")
+                    if CFG.get("relieve_de_cama", True):
+                        r_ = camas.relieve(o, X)
+                        if r_: o["cama"]["relieve"] = r_; q_ = np.array(r_["z"]); t.log(f"colcha: con su forma medida, de {q_.min():.2f} a {q_.max():.2f} m sobre el colchón")
+                        if r_ and CFG.get("cama_de_la_foto", True):
+                            f_ = camas.foto_entera(t, o, cams, objs)
+                            if f_: t.log(f"colcha: la de la foto, entera ({f_:.0%} a la vista)")
                     if CFG.get("tono_de_colcha", True) and not (o.get("texturas") or {}).get("colcha"):
                         c_ = camas.tono_de_la_colcha(o, cams)
                         if c_:

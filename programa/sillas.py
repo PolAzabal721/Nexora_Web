@@ -34,6 +34,7 @@ def por_medidas(o, d):
         for k in ("barra", "barra_patas"): d[k] = d.get(k, 0) * 0.15
     if z > 0.97:
         for k in ("concha", "moderna", "chapa"): d[k] = d[k] * 0.3
+    if 0.91 < z <= 0.97 and CFG.get("concha_baja", True): d["concha"] = d["concha"] * 0.35      # (31 dic) una carcasa de plástico no pasa de 85 cm: tres juegos de sillas de respaldo alto, borrosas, salían así
     if z < 0.70: d["alta"] = d["alta"] * 0.2; d["patin"] = d["patin"] * 0.4
     if z < 0.84: d["clasica"] = d.get("clasica", 0) * 0.3
     for k, v in RARAS.items(): d[k] = d.get(k, 0) * v
@@ -237,7 +238,7 @@ def poner(t, objs, cams, X):
         g = [o for o in G if o["id"] in R]
         if not g: continue
         D = {o["id"]: por_medidas(o, R[o["id"]][0]) for o in g}; J = juntar([D[o["id"]] for o in g]); k = max(J, key=J.get)
-        if J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else "tapizada"      # sin nada claro, la de siempre
+        if J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else k if CFG.get("duda_de_madera", True) and k in ("madera", "clasica", "tubo") and J[k] >= 0.20 else "tapizada"      # sin nada claro, la de siempre; (31 dic) si lo que más parece es de madera vista o de tubo, eso
         PI_ = (None, 0.0)
         if k in ("barra", "barra_patas") and CFG.get("pie_del_taburete", True):
             PI_ = pie_del_taburete(g, cams, X); t.log(f"taburetes de barra: {PI_[0] or 'sin saber el pie'} ({PI_[1]:.2f})")

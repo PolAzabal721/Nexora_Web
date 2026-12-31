@@ -36,3 +36,10 @@ def test_respaldo_por_los_puntos_de_arriba():
     import etapa_escena as es
     a = math.radians(140); u = np.array([math.cos(a), math.sin(a)]); P = np.c_[R.normal(1 + .24 * u[0], .06, 600), R.normal(2 + .24 * u[1], .06, 600), R.uniform(.5, .8, 600)]; v = es.respaldo(P, dict(cx=1, cy=2, sx=.6, sy=.55, yaw=.2, z1=.54), (0, 0)); assert v @ u > .97
     v = es.respaldo(P[:10], dict(cx=1, cy=2, sx=.6, sy=.55, yaw=.2, z1=.54), (0, 0)); assert v @ np.array([1, 2]) / 5 ** .5 > .99      # sin puntos: de espaldas a la pared, mirando al centro
+
+
+def test_carcasa_de_plastico_no_pasa_de_91():
+    """(31 dic) borrosa y de 95 cm de alto: no es una carcasa"""
+    import sillas
+    d = {k: 0.05 for k in sillas.QUE}; d.update(concha=0.36, alta=0.20); b = lambda z: dict(caja=dict(sx=0.47, sy=0.47, z0=0.0, z1=z))
+    p = sillas.por_medidas(b(0.95), d); assert max(p, key=p.get) == "alta"; p = sillas.por_medidas(b(0.82), d); assert max(p, key=p.get) == "concha"
