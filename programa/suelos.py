@@ -42,6 +42,11 @@ def con_la_habitacion(cams):
     F = [Image.open(os.path.join(c.dir_fotos, c.nombre)).convert("RGB") for c in list(dict.fromkeys(cams))[:6]]; return plantas._notas(verificador._siglip(), F, HABITACION) if F else None
 
 
+def es_moqueta_sin_juntas(P, q):
+    """(31 dic) de 57 casas: las de madera dan 0,75 o menos con la habitación entera delante; las once moquetas, 0,90 o más; la 42446595, dibujada con tablas siendo moqueta beis, 0,87"""
+    return bool(q) and q["moqueta"] >= 0.85 and P.get("moqueta", 0) >= 0.10
+
+
 def tipo_de_suelo(fotos, trozos=(), px=300):
     """→ {tipo: probabilidad} con SigLIP2 sobre la foto entera y sobre la zona de suelo; y la veta: la madera la tiene en una dirección, la moqueta y el vinilo moteado no (62 casas: 87 % → 92 %)"""
     import torch, os, verificador

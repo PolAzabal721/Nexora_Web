@@ -5,6 +5,58 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## REPARTO DE TRABAJO (31 dic, 00:56 UTC) — LEE ESTO ANTES DE TOCAR NADA
+Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video`:
+
+- **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
+- **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
+
+### Dónde estamos (última nota de cada casa, hasta la ronda 16)
+| | 24 dic | 28 dic | 31 dic |
+|---|---|---|---|
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 81,8 (94) |
+| Parecido | 44,1 (6) | 51,7 (36) | 52,5 (89) |
+| Color | sin medir | sin medir | 46,4 (25) |
+
+Mismas casas, primera vez → última: parecido 50,1 → 55,4 (34 casas; suben 30, baja 1); muebles 79,3 → 81,2 (33); color 46,1 → 47,5 (11). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
+En marcha: ronda 17, pasada 52867243745.
+
+### COLOR: lo que se sabe (para el chat B)
+**Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
+
+**Dónde se pierde** (95 dibujos de 15 casas, rondas 15 y 16; `banco/color/medir.py`). Hoy 49,2. Si cada mancha de color del dibujo tuviera…
+- …su claridad: 54,4 · …su tono: 57,5 · …las dos: 64,8. **Hay unos 15 puntos en el color de cada cosa, y el tono pesa más que la claridad.** El resto hasta 100 son formas, sombras y cosas que faltan: no es de color. Es un cálculo de lo máximo, no una nota conseguida.
+- Corregir solo el tono general de toda la imagen: +2. No es el balance de blancos de la foto.
+
+**Probado y NO sirve:** dar más viveza a todo el dibujo por igual (× 1,2 → 45,9; × 1,4 → 41,2; × 1,8 → 30,0) o más contraste (× 1,15 → 48,1; × 1,3 → 46,6). La causa va material a material.
+
+**Causa 1, la más clara: se quita color de verdad creyendo que es la bombilla.** Casa 47334597: en las fotos la pared mide [222, 186, 133] (amarillo claro) y se dibuja [173, 164, 135], casi gris. El camino, en `etapa_detalle.py`: `_crudo` → `pintura(c)` (línea ~1648) → igualar paredes (`solo_la_bombilla`, ~1587) → `luz_del_techo` (~1641; multiplica × [1,07 0,98 0,88]) → blanco de la casa (× 1,18, ~3298). Falta saber cuánto quita cada paso: imprimir el color de cada pared después de cada uno. Idea: comparar la pared con algo blanco de la MISMA foto (nevera, rodapié, puerta), como hace `suelo_blanco.py`; si lo blanco sale blanco y la pared amarilla, el amarillo es suyo.
+
+**Causa 2: el ajuste final contra las fotos casi no corrige.** `calibrar.py` dibuja en pequeño desde 10 fotos y compara material a material, pero `_matiz` solo aplica 0,35 de lo que falta de naranja a azul y 0,25 de verde a rosa, con tope 0,10 en lo casi neutro y 0,25 en lo demás, y solo dos vueltas. En siete casas el error de tono apenas baja: 0,27 → 0,25; 0,16 → 0,12; 0,22 → 0,21; 0,22 → 0,21; 0,35 → 0,32; 0,23 → 0,19; 0,19 → 0,16.
+
+**Primera prueba, SIN ACTIVAR:** en la 47334597, con `CAL_MATIZ=0.9,0.8,0.25,0.6 CAL_QUITA=0`, color 41,4 → 43,7 (6 fotos, una sola casa). Pero una silla de madera salió gris, porque en la foto lleva una toalla encima, y la pared siguió apagada, por la causa 1 y el tope de lo neutro. Antes de subir la fuerza hace falta que un material tapado por otra cosa no se corrija (ver `_lo_suyo`, que ahora solo mira la claridad, no el tono).
+- Interruptores nuevos en `calibrar.py`, para probar sin tocar código: `CAL_MATIZ` (naranja-azul, verde-rosa, tope de lo neutro, tope de lo demás), `CAL_QUITA` (cuánto se quita de la luz de la foto; hoy 0,33), `CAL_VUELTAS`, `CAL_PRUEBA` (fotos que no se usan para ajustar). Fijo por casa: `render.matiz` en `escena.json`. Sin ellos, todo sale como antes.
+
+**Peores casas de color:** 41159856 (22,7), 44358222 (28,2; el sofá gris sale marrón, y es la que más ha bajado: 31,8 → 28,2), 47204322 (34,1), 42446595 (35,2), 48018872 (38,2; escritorio de madera que sale azul), 42445670 (40,5), 47334597 (43,7). Otras vistas: suelo oscuro que sale claro (47669959), mesa oscura que sale naranja (41159856), pared azul marino que sale beis (40958748).
+
+**Orden propuesto:** 1) seguir el color de la pared paso a paso y no quitar lo que es suyo; 2) `_lo_suyo` también por tono; 3) subir la fuerza de `_matiz` y las vueltas; 4) la claridad (reparto de la luz de las ventanas). Cada cosa, en cinco casas o más antes de darla por buena.
+
+### Cómo trabajar los dos sin pisarse
+1. El chat B, en su propia rama `color`, sacada de `subir-video`. Cuando algo suba la media en cinco casas o más sin estropear ninguna a la vista: `git pull --rebase origin subir-video`, batería entera y subir a `subir-video`.
+2. **Solo el chat A toca `banco/lanzar_dibujos.txt`**: cambiarlo en `subir-video` lanza una ronda de unas 5 horas. Lo del chat B entra solo en la ronda siguiente y el chat A le deja las notas en `banco/notas_rondas.json`.
+3. No cancelar pasadas. Nada a `main`. No entrenar el detector ni usar el PC de Pol sin su permiso.
+4. **El repositorio es público: nunca subir fotos, nubes, objetos ni dibujos de las casas de Apple.** Los resultados de las rondas van cifrados y solo los abre el chat A; no cambiar la clave pública. El chat B se baja las casas con `banco/nube.py` y `banco/desde_arkit.py` y las pasa por el programa en su máquina (sin gráfica, una casa tarda horas).
+5. Batería: `for f in pruebas/test_*.py; do python -m pytest -q $f; done`, desde `programa/`, archivo por archivo. GitHub usa Python 3.11.
+6. Antes de crear un archivo, mirar que no exista: hoy un `cuadros.py` nuevo pisó el de los cuadros de pared. Lo cazó la batería y no llegó a subirse.
+7. Apuntarlo todo aquí, con la hora, lo que sube y lo que baja. No usar las casas del examen (`banco/lista_val.json`) para ajustar.
+
+**Herramientas de color:** `banco/color/medir.py` (dónde se pierde la nota) y `banco/color/misma.py` (dibuja desde el mismo sitio que una foto: `blender -b escena.blend -P misma.py -- camaras.json salida muestras 107 88`, con `EXPO=auto PCT=35` para ir rápido).
+
+### MUEBLES y PARECIDO: lo que sigue (chat A)
+- **Hecho hoy, entra en la ronda 18:** `telas_cuadros.py` (sofá con manta de cuadros: mide cada cuánto se repite y lo teje; 47334597, 18 × 16 cm, seguridad 0,99) y moqueta que salía como tablas (`suelos.es_moqueta_sin_juntas`; 42446595). La moqueta se ha comprobado en el paso del suelo y la manta sobre la escena acabada; ninguna de las dos en una ronda.
+- **Cola:** visillos como lamas (47334597) · azulejo de la ducha y bañera que faltan (43896558) · mesa negra con tablero de madera y puerta del balcón como estor (47334963) · sofás sin brazos y arrugados (42445670) · escritorio de patas finas, butaca capitoné y radiador de columnas (40958748) · mantel y vitrina (47204322) · sillas talladas (48018872) · patas torneadas y celosía (42446595) · taburete como silla (47430402) · fila alta de cocina que podría cruzar la campana (42444474) · dintel de dos tonos (41048172).
+- La 47431046 es la más floja en muebles de la ronda 16 (56,1): mirar por qué.
+
 ## REABIERTO (23 dic) — dibujo realista — LEE ESTO PRIMERO
 Pol pidió el 23 dic mejorar el realismo «hasta un 80 %» y que se le fuera enseñando. Trabajo hecho en la rama LOCAL `dibujo` (sale de `subir-video`).
 **Sin subir, sin entrenar y sin tocar su PC.** Hecho en un ordenador sin gráfica, así que las notas de aquí (modo rápido) NO se comparan con las del banco.

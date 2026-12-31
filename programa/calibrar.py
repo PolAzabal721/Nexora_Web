@@ -84,9 +84,12 @@ def _dibujar_desde(c, M, ancho, ruta):
     sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = ancho, int(round(ancho * c["h"] / c["w"])); sc.render.filepath = ruta; bpy.ops.render.render(write_still=True); bpy.data.objects.remove(o); bpy.data.cameras.remove(d); v = _pixeles(ruta); os.remove(ruta); return v
 
 
-def _matiz(x, c):
+MATIZ = tuple(float(v) for v in os.environ["CAL_MATIZ"].split(",")) if os.environ.get("CAL_MATIZ") else tuple(E["render"].get("matiz", (0.35, 0.25, 0.10, 0.25)))      # cuánto se corrige de naranja a azul y de verde a rosa, y los topes de lo neutro y de lo que tiene color
+
+
+def _matiz(x, c, k=(0.35, 0.25, 0.10, 0.25)):
     """cuánto cambiar el tono: lo que va de naranja a azul es casi siempre la luz (bombilla o ventana), no la pintura; lo que va de verde a rosa, a medias. Lo que ya era neutro no se tiñe"""
-    u, v = np.array([1, 0, -1]) / math.sqrt(2), np.array([1, -2, 1]) / math.sqrt(6); d = 0.35 * float(x @ u) * u + 0.25 * float(x @ v) * v; t = np.log(np.maximum(c, 1e-3)); t = t - t.mean(); q = 0.10 if np.abs(t).max() < 0.12 else 0.25
+    u, v = np.array([1, 0, -1]) / math.sqrt(2), np.array([1, -2, 1]) / math.sqrt(6); kn, kv, q0, q1 = k; d = kn * float(x @ u) * u + kv * float(x @ v) * v; t = np.log(np.maximum(c, 1e-3)); t = t - t.mean(); q = q0 if np.abs(t).max() < 0.12 else q1
     if t[2] - t[0] < 0.05: d = d - max(0.0, float((t + d)[2] - (t + d)[0])) * np.array([-0.5, 0, 0.5])   # nada gris o cálido acaba azulado
     if t[1] - t[0] < 0.05: d = d - max(0.0, float((t + d)[1] - (t + d)[0]) - max(0.7 * float(t[1] - t[0]), float(t[1] - t[0]))) * np.array([-0.5, 0.5, 0])      # (24 dic) ni verdoso: una pared crema acababa de color menta
     return np.clip(d, -q, q)
@@ -226,7 +229,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
         M_, R_, P_, I_ = np.array(M_), np.concatenate(R_), np.concatenate(P_), np.array(I_); usa = np.array([m in base for m in M_]); lr, lp = np.log(R_), np.log(P_)
         if v == 0:                                                            # el tono de la luz de las fotos: lo que tienen de color las cosas blancas (a medias: si se quita entero, la madera sale gris y no se parece a la foto)
             bl = np.array([any(m.startswith(b) for b in BLANCO) for m in M_])
-            if bl.sum() > 40: x = P_[bl] / (P_[bl] @ lum)[:, None]; tinte = np.clip(np.median(x, 0), 0.6, 1.6) ** float(E.get("quita_tono", 0.33))
+            if bl.sum() > 40: x = P_[bl] / (P_[bl] @ lum)[:, None]; tinte = np.clip(np.median(x, 0), 0.6, 1.6) ** float(os.environ.get("CAL_QUITA", E.get("quita_tono", 0.33)))
             if bl.sum() > 40:                                                 # lo que es gris o negro de verdad y salía marrón
                 G_ = {}; lz_ = np.clip(np.median(x, 0), 0.6, 1.45); lz_ = lz_ / float(lz_ @ lum)
                 for m, k in gru.items(): G_.setdefault(k, []).append(m)
@@ -263,7 +266,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) or any(m.startswith("encimera") for m in L) and float(np.mean([base[m] for m in L])) < 0.16 else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel y la encimera oscura ya se midieron sin brillos (en la foto reflejan la ventana: aclararlas las dejaba grises); los muebles, con su color medido, tampoco se van lejos
             if E["render"].get("blanco_es_blanco", True) and any(m.startswith(BLANCOS) or m.endswith(("_esmalte", "_loza")) for m in L) and float(np.mean([base[m] for m in L])) > 0.45: l_ = max(l_, BLANCO_MIN - ya_)
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
-            x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3))) * (0.0 if k in NEUTRO else 1.0)
+            x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3)), MATIZ) * (0.0 if k in NEUTRO else 1.0)
             if E["render"].get("tela_de_foto_fija", True) and any(m in DE_FOTO for m in L): cr = cr * 0.25; l_ = float(np.clip(l_, -0.45 - ya_, 0.45 - ya_)); YA[k] = ya_ + l_      # (29 dic) una tela sacada de las fotos ya trae su color: a una butaca de cuadros celestes, con un cojín encima que no está dibujado, la ponía naranja
             if any(m.endswith("_ladrillo") for m in L): cr = cr * 0.15; l_ = float(np.clip(l_, -0.3 - ya_, 0.3 - ya_)); YA[k] = ya_ + l_      # (29 dic) su color ya es el de las fotos; con los cacharros de delante salía rosa pálido
             if any(m.startswith("chimenea") and "_viga" in m or m.endswith("_jamba") for m in L): cr = cr * 0.25; l_ = float(np.clip(l_, -0.45 - ya_, 0.45 - ya_)); YA[k] = ya_ + l_      # (30 dic) la viga y la piedra de la chimenea ya traen su color: con cuatro puntos a oscuras, la viga marrón salía granate

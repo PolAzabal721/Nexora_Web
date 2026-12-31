@@ -1208,6 +1208,9 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         if ju_ and not r2 and (tb_ or ju_["ventanas"] >= 6):                  # una baldosa sin una sola junta en metros de suelo no es baldosa; y si las rayas van en una sola dirección, son tablas
             antes = tipo; P = {k_: x * ({"baldosa": 0.15, "tarima": 4.0, "vinilo": 0.6, "moqueta": 0.4, "cemento": 0.4}.get(k_, 1.0) if tb_ else 0.5 if k_ == "baldosa" else 1.0) for k_, x in P.items()}; n_ = sum(P.values()); P = {k_: x / n_ for k_, x in P.items()}; tipo = max(P, key=P.get)
             if tipo != antes: t.log(f"suelo: parecía {antes}, pero {'las juntas son de tablas' if tb_ else 'no tiene juntas'}: {tipo}"); r = None
+    if CFG.get("moqueta_sin_juntas", True) and tipo in ("tarima", "baldosa") and not tb_ and not r and max(P.values()) < 0.62:      # (31 dic) unas tablas dudosas y sin una sola junta
+        q_ = su.con_la_habitacion([c for c, _ in F])
+        if su.es_moqueta_sin_juntas(P, q_): t.log(f"suelo: parecía {tipo} ({P[tipo]:.2f}), pero sin juntas y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
     if r and r["claridad"] > 0.62 and tipo in ("moqueta", "vinilo", "cemento", "marmol", "terrazo"): t.log(f"suelo: parecía {tipo}, pero tiene juntas cada {r['ancho']:.2f} × {r['alto']:.2f} m: baldosa"); tipo = "baldosa"
     if tb_ and tb_.get("color") and tipo in ("tarima", "espiga") and (not col or min(col) > 180 and max(col) - min(col) < 0.13 * max(col) and sum(tb_["color"]) < 0.82 * sum(col)): t.log(f"suelo: color de las tablas, donde se ven ({100 * tb_['parte']:.0f} % del suelo mirado): {tb_['color']}; antes {col}"); col = list(tb_["color"])
     S.pop("pieza", None); S.pop("_n", None); S.pop("_toda", None); S.update(tipo=tipo, color=col or [170, 160, 145]); inf = ""
@@ -2503,6 +2506,11 @@ def ejecutar(t, esc, cams, crudo):
             telas.poner(t, objs, cams, X, IX, cajas_en_foto)
             if CFG.get("asientos", True): telas.asientos(t, objs, cams, X)    # (25 dic) la de las sillas de madera con el asiento tapizado
         except Exception as e_: t.log(f"telas: {e_}")
+        if CFG.get("telas_de_cuadros", True):
+            try:
+                import telas_cuadros
+                telas_cuadros.poner(t, objs, cams, X)
+            except Exception as e_: t.log(f"telas de cuadros: {type(e_).__name__} {e_}")
     MA_ = [o for o in objs if o.get("con_marco")]
     for o in MA_:                                                             # muebles leídos hoja a hoja: el cuerpo es del color de sus hojas
         c_ = [p["color"] for p in o.get("paneles") or [] if p.get("color") and p["tipo"] != "hueco"]
