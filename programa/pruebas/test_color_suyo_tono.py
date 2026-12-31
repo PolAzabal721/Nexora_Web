@@ -2,7 +2,7 @@
 import os, re, math
 import numpy as np
 S = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calibrar.py"), encoding="utf8").read()
-N = dict(np=np, math=math); [exec(re.search(r"^def " + f + r"\(.*?(?=^\S)", S, re.S | re.M).group(0), N) for f in ("_lo_suyo", "_lo_suyo_tono", "_sin_apagar")]
+N = dict(np=np, math=math); [exec(re.search(r"^def " + f + r"\(.*?(?=^\S)", S, re.S | re.M).group(0), N) for f in ("_lo_suyo", "_lo_suyo_tono", "_sin_apagar", "_tono_total")]
 R = np.random.default_rng(1)
 
 
@@ -38,3 +38,13 @@ def test_lo_vivo_gira_poco():
 
 def test_lo_gris_no_cambia():
     c = np.array([-0.1, 0.0, 0.2]); assert np.allclose(N["_sin_apagar"](c, np.array([0.5, 0.47, 0.42])), c)
+
+
+def test_el_tope_es_en_total():
+    """roble que acababa rosa (47204322), rodapié blanco que acababa amarillo; da igual en cuántas vueltas"""
+    F = N["_tono_total"]; ptp = lambda c: float(np.ptp(np.log(c)))
+    b = np.array([0.61, 0.39, 0.24]); z = b * F([0.63, 0.62, 1.14], b); assert z[0] > z[1] * 1.3 and z[1] > z[2] * 1.3 and ptp(z) > 0.7 * ptp(b)
+    b = np.array([0.90, 0.88, 0.84]); assert ptp(b * F([1.01, 0.90, 0.52], b)) < 0.35
+    s = np.array([0.8, 0.78, 0.75]); b = np.array([0.61, 0.39, 0.24]); assert np.allclose(F(s, b), s, rtol=0.03)      # lo que cambia poco se queda
+    s = np.array([0.63, 0.62, 1.14]); u = F(F(s, b), b); assert np.allclose(u, F(s, b), rtol=0.02)      # aplicarlo otra vez no lo mueve
+    l = np.array([0.2126, 0.7152, 0.0722]); assert abs(float((b * F(s, b)) @ l) / float((b * s) @ l) - 1) < 1e-6      # la misma claridad

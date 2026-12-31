@@ -8,4 +8,5 @@
 # (07:15) y la tela de los sofás por familias de tono (en todas las variantes: se compara «hoy» con el «hoy» del ensayo 1)
 # 31 dic, ensayo 4 (11:50): suelo con el color de sus zonas, moqueta de pared a pared, lo vivo no gira, sillas forradas y escritorio con papeles; cuánto quitar de la bombilla (0,33, 0,15 o 0) y con qué fuerza
 # (13:50) y la cocina crema lacada con su tono, y siempre las mismas fotos para la nota (fotos.json); sustituye al de las 11:50, que no llegó a empezar
-44358222 42446595 48018872 47334597 41159856 42445670 47333040 40958748
+# (15:45) el tope del tono, en total y no por vuelta; variantes hoy, hoy_tope, tope_15 y tope_medio_15
+44358222 42446595 48018872 47334597 41159856 42445670 47333040 40958748 47204322 47430402

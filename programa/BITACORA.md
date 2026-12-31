@@ -5,6 +5,13 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (15:45) · CHAT B: COLOR — ensayo 3, diez casas; el tope del tono, en total
+- **vivo_15, descartado**: contra «hoy» sube en cuatro casas (41159856, 47334597, 42446595, 42445670) y baja en seis. Nuevas: 48018872 38,0 → 37,7; 42445670 41,5 → 43,8; 47430402 45,6 → 42,8; 47204322 35,0 → 30,7. A la vista: suelo de roble rosa y rodapié amarillo (47204322), mesa de pino rosa (47430402).
+- **Por qué**: `_sin_apagar` limitaba cada vuelta, no el total, y en tres vueltas se juntaba. `calibrar._tono_total` limita lo que se cambia el tono en total. También «hoy» deja gris ese roble: por eso se prueba `hoy_tope` (lo de hoy, con el tope).
+- **`estudiar.py` y los puntos no sirven para decidir esto**: daban por mejor vivo_15 en 47204322 y en el dibujo baja 4 puntos. Decide el dibujo.
+- «hoy», en las fotos repetidas del ensayo 1: 48018872 34,8 → 36,7 (seis fotos), 42445670 40,4 → 44,3 (tres).
+- Sin arreglar: escritorio azul y sillas camel de 48018872 (su arreglo va en el ensayo 4); el dibujo no enseña alicatado en la pared de 47430402.
+
 ## 31 dic 2026 (13:50) · CHAT B: COLOR — ensayo 3, seis casas; cocina crema; las mismas fotos siempre
 - **Ojo con comparar ensayos**: las siete fotos de la nota se elegían según los muebles encontrados. En 47333040 (58,6 → 48,8) y 40958748 (61,6 → 60,8) no eran las mismas; en las repetidas, 66,3 → 62,4 y 62,0 → 61,2. Las otras cuatro casas sí tenían las mismas siete. Desde el ensayo 4 van fijas en `banco/color/fotos.json`.
 - **47333040 empeoraba de verdad**: la cocina crema salía gris. Con el acabado seguro («mate» 0,58) se le quitaba lo tostado, y después ya no llegaba al mínimo para tomarla por crema; en el ensayo 1 estaba dudoso y no se le quitaba. `cocina.de_color_crema` recupera el tono de antes si las fotos dicen que es crema.
