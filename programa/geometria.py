@@ -197,13 +197,14 @@ class con_crudas:
             if d != c.dir_fotos: c.libre(); c.dir_fotos = d
 
 
-def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03, tapan=None):
+def textura_nitida(cams, origen, eje_u, eje_v, ancho_m, alto_m, normal, px_m=300, max_cams=6, margen=0.03, tapan=None, cubrir=False):
     """(23 dic) como textura_plano pero NÍTIDA: en vez de la mediana de muchas fotos (que emborrona en cuanto las cámaras bailan un
     centímetro) usa la foto mejor (de frente, cerca y sin mover) y solo rellena con las siguientes lo que esa no ve, igualando el color.
     (24 dic) En un plano grande (el suelo de un salón, una pared larga) ninguna foto ve ni la octava parte: antes no valía ninguna y el suelo se quedaba sin mirar. Ahí se eligen las fotos que entre todas lo cubren mejor"""
+    # (31 dic) cubrir: aunque no sea tan grande, elegir las fotos que entre todas la cubren mejor (la mitad amarilla de una alfombra se veía en dos fotos que no entraban entre las diez)
     global ULTIMA_MASCARA
     W, H = max(8, int(ancho_m * px_m)), max(8, int(alto_m * px_m)); uu, vv = np.meshgrid((np.arange(W) + 0.5) / px_m, (np.arange(H)[::-1] + 0.5) / px_m)
-    X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []; area = ancho_m * alto_m; grande = area > 7.0; minimo = min(0.12, 0.6 / area); VI = {}
+    X = origen[None] + uu.reshape(-1, 1) * eje_u[None] + vv.reshape(-1, 1) * eje_v[None]; Xs = X[np.linspace(0, len(X) - 1, min(len(X), 500)).astype(int)]; cen = X.mean(0); pun = []; area = ancho_m * alto_m; grande = area > 7.0 or cubrir; minimo = min(0.12, 0.6 / area); VI = {}
     for c in cams:
         if (c.C - cen) @ normal < 0.05: continue                             # cámara detrás del plano: ve la otra cara (la pared desde el pasillo)
         d = cen - c.C; dist = np.linalg.norm(d); fr = abs(d @ normal) / dist

@@ -810,6 +810,14 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Fallo que quedaba:** su encimera seguía verdosa. Se decidía «de madera», pero el paso que quita los reflejos va DESPUÉS y la repintaba. Lo que se apuntó el 30 («después de quitar los reflejos») era falso. Ahora ese paso se salta las de madera. No se ha visto dibujado en la cadena entera: entra en la 18.
 - **Ronda 18 lanzada:** nuevas 45261407 47331700 47331365 47331893 47204362 43828463; repetidas 47204591 48458329 43896469 43896558 47334597 42446595 47334963. Lleva todo lo del 31 dic y mide con las fotos de siempre.
 
+### 31 dic, 06:45 UTC — cuarto infantil: estanterías de pared llenas y alfombra de colores (chat A, sin ver aún en ronda)
+- **Estanterías de pared.** `constructor_blender.py` dibujaba como una tabla pelada toda estantería colgada de menos de 55 cm de alto y 35 de fondo. Miradas en sus fotos las de esa medida en cinco casas: todas eran muebles con costados y cosas dentro, ninguna una tabla suelta. Si tiene un hueco leído en la foto y su foto de frente (`con_fondo`), ahora sale con sus costados y lo de dentro. Las tablas de verdad (`balda`) siguen igual.
+- **Alfombra de muchos colores.** `alfombras.muchos_colores`: qué parte se aparta del color de en medio sin contar la luz. En 26 alfombras, nota de dibujo > 0,25 y colores > 0,20 a la vez solo se da en las dos infantiles. Interruptor `alfombra_de_colores`.
+- **La alfombra se cubre entre todas las fotos.** `geometria.textura_nitida(cubrir=True)` para las de más de 2,5 m²: elegía las diez mejores fotos sin mirar qué trozo veía cada una. Parte vista: 47332796 40 → 82 %, 44796579 (persa) 91 → 100 %, 41392198 58 → 85 %, 48458329 85 → 100 %. Interruptor `alfombra_cubrir`.
+- **Medido** en la 47332796, mismas cinco fotos: parecido 45,5 → 54,2 (la foto de las estanterías, 27,9 → 53,3). La cadena entera se pasó con las estanterías y la clase de la alfombra; la parte de cubrir se probó aparte, sobre la escena acabada.
+- Queda en esa casa: faltan los libros y peluches de encima de las estanterías, el tablero de imanes, y el armario tiene un espejo que sale como puerta lisa.
+- Pruebas: `test_estante_y_alfombra.py`.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

@@ -1010,7 +1010,7 @@ def alfombra_buena(t, q, B, cams, li, px, id_, tapan=None):
     """(24 dic) la alfombra con su medida, su giro y su foto; lo que tapa una silla, unas pesas o un mueble se completa con la propia alfombra"""
     import alfombras
     g_ = math.radians(q["giro"]); e1, e2, up = np.array([math.cos(g_), math.sin(g_), 0.0]), np.array([-math.sin(g_), math.cos(g_), 0.0]), np.array([0, 0, 1.0]); C = np.array([B["x0"] + q["cx"], B["y0"] + q["cy"], 0.0]); P0 = C - e1 * q["an"] / 2 - e2 * q["al"] / 2; p_ = 300
-    ti, c_ = g.textura_nitida(cams, P0, e1, e2, q["an"], q["al"], normal=up, px_m=p_, max_cams=10, tapan=tapan); v = g.ULTIMA_MASCARA.copy(); h, w = v.shape; yy, xx = np.mgrid[0:h, 0:w]; M = P0[:2] + ((xx + 0.5) / p_)[..., None] * e1[:2] + ((h - 0.5 - yy) / p_)[..., None] * e2[:2]
+    ti, c_ = g.textura_nitida(cams, P0, e1, e2, q["an"], q["al"], normal=up, px_m=p_, max_cams=10, tapan=tapan, cubrir=q["an"] * q["al"] > 2.5 and CFG.get("alfombra_cubrir", True)); v = g.ULTIMA_MASCARA.copy(); h, w = v.shape; yy, xx = np.mgrid[0:h, 0:w]; M = P0[:2] + ((xx + 0.5) / p_)[..., None] * e1[:2] + ((h - 0.5 - yy) / p_)[..., None] * e2[:2]
     i, j = (li.shape[0] - (M[..., 1] - B["y0"]) * px).astype(int), ((M[..., 0] - B["x0"]) * px).astype(int); de = (i >= 0) & (j >= 0) & (i < li.shape[0]) & (j < li.shape[1]); ok = v & de
     if CFG.get("alfombra_de_pelo_libre", True):                               # (26 dic) lo que no confirma la nube son cuadros de cinco y diez centímetros: solo cuentan las manchas de verdad (una pata, una silla), no los cuadros sueltos en mitad del dibujo
         ma_ = np.zeros(ok.shape, bool); ma_[de] = ~li[i[de], j[de]]; ok &= ~alfombras.manchas(ma_, p_)

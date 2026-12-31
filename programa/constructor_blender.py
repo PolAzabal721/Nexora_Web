@@ -639,7 +639,8 @@ def plantilla(o):
            "escalera": lambda: escalera_segun(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_segun(o, ex, ey, z0, z1),
            "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
            "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
-    if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35 and alto < 0.55:   # balda colgada: tabla fina, no un bloque. (25 dic) Una de metro y medio de alto y 25 cm de ancho es una estantería estrecha, no una balda
+    con_fondo = CASA and not o.get("balda") and any(p["tipo"] == "hueco" for p in o.get("paneles") or []) and tx.get(o.get("frente", "y0"))      # (31 dic) una estantería de pared con costados y cosas dentro, y su foto de frente: salía una tabla pelada. En seis casas, las seis que daba el detector con esa medida eran cajones, ninguna una tabla suelta
+    if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35 and alto < 0.55 and not con_fondo:   # balda colgada: tabla fina, no un bloque. (25 dic) Una de metro y medio de alto y 25 cm de ancho es una estantería estrecha, no una balda
         PRO["estanteria"] = lambda: estante_pro(o, ex, ey, z0, z1)
     if CASA:   # (23 dic) modelos_casa.py
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
