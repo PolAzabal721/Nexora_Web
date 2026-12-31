@@ -299,6 +299,7 @@ def ejecutar(t):
             import sitio, sin_dueno
             R_ = sitio.rayos(cams, 90)
             if CFG.get("puerta_atravesada", True) and len(R_[0]) > 5000: sitio.puertas_atravesadas(t, objs, R_)
+            if CFG.get("cortina_detras", True): sitio.desde_detras(t, objs, cams)
             if len(R_[0]) > 5000: sitio.largo_de_sofa(t, objs, sitio.rayos(cams, 90, 60, 45)); sin_dueno.poner(t, objs, R_, cams, [((m_[0], m_[1]), (m_[2], m_[3])) for m_ in MU] if MU else [((B["x0"], B["y1"]), (B["x1"], B["y1"])), ((B["x1"], B["y1"]), (B["x1"], B["y0"])), ((B["x1"], B["y0"]), (B["x0"], B["y0"])), ((B["x0"], B["y0"]), (B["x0"], B["y1"]))], med.get("planta"), H, sin_dueno.PRONTO)
         except Exception as e_:
             import traceback; t.log("sin dueño: " + traceback.format_exc())

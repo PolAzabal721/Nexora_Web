@@ -851,6 +851,16 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Fallos de las nuevas, en `banco/reparto.json`.
 - **Ronda 19:** nuevas 47429886 42898160 47430543 47334578 47115148 47331904; repetidas 47332796 43828463 42446595 47334148 47430236 45261407 44796579. Lleva todo lo del 31 dic. Quedan 5 casas nuevas después de esta: hay que ampliar `lista_dibujo.json` antes de la 20.
 
+### 31 dic, 13:08 UTC — respaldos de silla, cesto de la ropa, manteles de cuadros y cortinas imposibles (chat A, para la ronda 20)
+- **De dónde sale.** Lista de los muebles que más parecido restan en las rondas 16 a 18: armarios y sillas, con diferencia. Las sillas de madera salían casi todas con el mismo respaldo de listones tumbados.
+- **Respaldos** (`sillas.respaldo`, `que_respaldo`): segunda pregunta mirando solo la mitad de arriba de la silla. Miradas a ojo las de 13 juegos. Cambian a lo que son: 42446595 (pala en Y), 43896469 y 43828463 (palillos), 47334597 (tablas de pie). La 47204322 sigue mal: lleva tablas de pie y no se le ven. La 48458452 (listones) ya salía de pie antes y sigue igual. Interruptor `respaldo_de_cerca`.
+- **Sillas dudosas** (`_floja`): seis sillas de la misma mesa, todas por debajo de 0,30 en todo, se daban por seguras al multiplicar. Si de cerca llevan tablas de pie, son de madera. Hecha con la 47331904.
+- **Cesto de la ropa** (`sillas.cestos`, `modelos_sillas.cesto_ropa`): pasaba por silla en la 43828463 (1,00; la silla que más se le parece, 0,48). Comprobado en la cadena entera; sin él, la silla de al lado sale de palillos sola.
+- **Mantel de cuadros** (`tableros.filas_y_columnas`, `de_cuadros`): el tono de cada fila más el de cada columna, con medianas y dejando fuera lo que hay encima. 47331904, foto 131: 35,5 → 45,0, sobre la escena acabada. En nueve manteles solo lo activa ese (0,157; los demás, 0,07 como mucho). Interruptor `mantel_cuadros`.
+- **Cortina imposible** (`sitio.desde_detras`): fuera la cortina con ocho fotos o más hechas desde detrás. En la 43828463 una de 3 m tapaba con un velo media habitación. De las casas a mano, solo esa.
+- **Ronda 19, primeras dos nuevas:** 47115148 muebles 81,8, parecido 64,7; 47331904 78,6 y 55,8. Las estanterías de pared con lo de dentro ya salen en ronda.
+- Pruebas: `test_respaldos.py`, `test_mantel_cuadros.py`, `test_cortina_detras.py`.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
