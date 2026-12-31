@@ -271,11 +271,24 @@ def color_sin_reflejo(V):
     return [int(v) for v in a] if m.mean() > 1.5 * a.mean() and (sa(m) < 0.6 * sa(a) or m[2] >= m[0]) else None
 
 
-def sin_reflejo(t, objs, cams):
+QUE_MESA = {"negra": ["a black lacquered table", "a shiny black coffee table"], "oscura": ["a dark brown wooden table", "a walnut table"], "media": ["an oak wooden table", "a pine table"], "blanca": ["a white table"], "cristal": ["a glass table"], "piedra": ["a marble table"], "mantel": ["a table covered with a tablecloth"]}
+
+
+def es_lacada_negra(o, cams, X=None, notas=None):
+    """(31 dic) una mesa baja negra y brillante, vista desde arriba, es el reflejo de la ventana: salía con la tapa de madera. En 38 mesas de 21 casas solo tres pasan las tres cosas (brilla, patas oscuras, «negra» por encima de 0,5), y las tres son negras"""
+    if o["tipo"] not in ("mesa", "mesita") or not o.get("brilla") or o.get("mantel") or not o.get("color_patas") or np.mean(o["color_patas"]) > 62 or np.mean(o.get("color_tablero") or o["color"]) > 165: return False
+    if notas is None:
+        import plantas, verificador
+        F = [f[0] for f in verificador.recortes(cams, o, X, n=5)]; notas = plantas._notas(verificador._siglip(), F, QUE_MESA) if F else None
+    return bool(notas) and notas["negra"] >= 0.5
+
+
+def sin_reflejo(t, objs, cams, X=None):
     """→ cuántas mesas cambian de color"""
     from PIL import Image
     n = 0
     for o in objs:
+        if X is not None and es_lacada_negra(o, cams, X): t.log(f"{o.get('nombre')}: lacada en negro; {o.get('color_tablero')} era el reflejo"); o.pop("tapa_foto", None); o.update(color=[30, 29, 28], color_tablero=[30, 29, 28], madera=False, tablero_que="negra", patas_que="negras", color_patas=[28, 27, 27]); n += 1; continue
         if o["tipo"] not in ("mesa", "mesita") or o.get("mantel") or o.get("estilo") == "cristal": continue
         c = color_sin_reflejo(_vistas_de_la_tapa(o, cams)); a = np.array(o.get("color_tablero") or o["color"], float)
         if not c or a.mean() < 1.15 * np.mean(c): continue

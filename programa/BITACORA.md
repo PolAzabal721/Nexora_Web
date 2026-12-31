@@ -756,6 +756,18 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Para el chat B: en ese baño la balda y la placa del inodoro salen ahora oscuras (antes claras), y el rodapié, amarillento.
 - **Pendiente del baño:** radiador toallero, estante de barras con toallas, lavabo con el desagüe a la vista, alicatado sobre el lavabo.
 
+### 31 dic 02:29 UTC — El lavadero de la ronda 17, puertas cerradas y mesas negras (chat A)
+
+- **Ronda 17, primera nueva:** 47204591, muebles 100, parecido 52,7, color 47,4. Fallos: fregadero como lavabo de porcelana, muebles blancos en madera, puerta cerrada como balda abierta, un radiador de otra habitación dibujado cruzando la puerta.
+- `cocina.hasta_el_fregadero`: si no hay baño, el lavabo que queda justo pasada la punta de la encimera es su fregadero; la encimera sigue hasta él, con su mueble. (Quedan sin resolver el de la esquina en diagonal, 47669959, y el de la isla, 42446444.)
+- `cocina.estilo` también pregunta de qué son los armarios altos cuando debajo solo hay lavadoras: madera 0,02, y salían de madera.
+- `huecos_cerrados.py`: «huecos» que en la foto son puertas cerradas. En 10 casas probadas corrige siete, en seis de ellas: 47204591, 42444751, 47430949, 47670150 (dos), 48017950 y 48018361.
+- `tapas.es_lacada_negra`: mesa negra y brillante que salía con tapa de madera (47334963; también 40958748).
+- **47204591, las mismas cinco fotos:** parecido 52,7 → 59,1 (53,2 → 58,4 · 67,1 → 68,7 · 46,9 → 61,5 · 49,2 → 54,5 · 47,1 → 52,5).
+- El fregadero y el acabado se han comprobado en la cadena entera; las puertas cerradas y las mesas negras, sobre la escena acabada. Entran en la 18.
+- La cama que faltaba en la 47431046 ya la coloca lo que lleva la 17 (`sin_dueno.cama`).
+- Para el chat B: los armarios de la 47204591 son crema y salen gris lila.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

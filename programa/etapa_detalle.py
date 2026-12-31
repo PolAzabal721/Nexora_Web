@@ -2605,6 +2605,11 @@ def ejecutar(t, esc, cams, crudo):
     for o in MA_:                                                             # dos muebles a juego (mismo color, los dos de puertas con marco): el mismo tirador
         for q in MA_:
             if q is not o and o.get("tirador") and q.get("tirador") and o["tirador"] != q["tirador"] and "pomo" in (o["tirador"], q["tirador"]) and not o.get("bajo_encimera") and _parecido(tono(q["color_lados"], 0), tono(o["color_lados"], 0)) < 45: frentes.tiradores_a_juego(o, q)
+    if CFG.get("huecos_cerrados", True):                                      # (31 dic)
+        try:
+            import huecos_cerrados
+            huecos_cerrados.poner(t, objs, lambda f: np.asarray(Image.open(t.ruta("texturas", f)).convert("RGB")) if os.path.exists(t.ruta("texturas", f)) else None, cocina=bool(esc.get("encimeras")))
+        except Exception as e_: t.log(f"huecos cerrados: {type(e_).__name__} {e_}")
     if CFG.get("cocina_estilo", True) and esc.get("encimeras"):
         try: cocina.estilo(t, esc, cams, X)
         except Exception as e_: t.log(f"estilo de la cocina: {e_}")
@@ -3450,7 +3455,7 @@ def ejecutar(t, esc, cams, crudo):
             mesas.rematar(t, objs)
             if CFG.get("tapa_sin_reflejo", True):                             # (30 dic)
                 import tapas
-                tapas.sin_reflejo(t, objs, cams)
+                tapas.sin_reflejo(t, objs, cams, X_f)
             if esc.get("luz_fotos"):
                 import luz
                 luz.maderas(t, objs)

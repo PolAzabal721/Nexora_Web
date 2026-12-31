@@ -295,6 +295,24 @@ TONO_TAPA = {"negra": ["a shiny black granite kitchen worktop", "a polished blac
              "madera": ["a wooden kitchen worktop", "a butcher block countertop"], "color": ["a green kitchen worktop", "a blue kitchen worktop"]}
 
 
+def hasta_el_fregadero(objs, a, eu, nor, L, u0, u1, pr, zt):
+    """(31 dic) en una casa sin baño a la vista, el «lavabo» que queda justo pasada la punta de la encimera es su fregadero: el mueble de debajo no se había visto y salía un lavabo de porcelana en el aire (47204591) → [dict(u0, u1, mueble)] (uno por cada punta que se alarga)"""
+    S = []
+    for o in objs:
+        if o["tipo"] != "lavabo" or o.get("encastrado"): continue
+        p = np.array([o["caja"]["cx"], o["caja"]["cy"]]) - a; u, d = float(p @ eu), float(p @ nor); an = float(np.clip(max(o["caja"]["sx"], o["caja"]["sy"]), 0.42, 0.62))
+        if not 0.12 < d < 0.75 or abs(o["caja"]["z1"] - zt) > 0.14: continue
+        if u1 - 0.12 < u < u1 + 0.60: n0, n1 = u0, min(L, u + an / 2 + 0.10)
+        elif u0 - 0.60 < u < u0 + 0.12: n0, n1 = max(0.0, u - an / 2 - 0.10), u1
+        else: continue
+        n1 = L if n1 > u1 and L - n1 < 0.22 else n1; n0 = 0.0 if n0 < u0 and n0 < 0.22 else n0; h0, h1 = (u1, n1) if n1 > u1 else (n0, u0)
+        if h1 - h0 < 0.05: continue
+        o["estilo"] = "fregadero"; c = a + eu * (h0 + h1) / 2 + nor * (pr - 0.02) / 2; oc = any(q["tipo"] in ("mueble_bajo", "armario", "electrodomestico") and q["caja"]["z0"] < 0.4 and h0 + 0.05 < (np.array([q["caja"]["cx"], q["caja"]["cy"]]) - a) @ eu < h1 - 0.05 and abs((np.array([q["caja"]["cx"], q["caja"]["cy"]]) - a) @ nor) < 0.7 for q in objs)
+        m = None if oc or h1 - h0 < 0.22 else dict(tipo="mueble_bajo", nombre="mueble del fregadero", confianza=0.5, detecciones=1, puntos=0, sin_puntos=True, texturas={}, caja=dict(cx=float(c[0]), cy=float(c[1]), sx=float(h1 - h0), sy=float(pr - 0.02), yaw=float(math.atan2(eu[1], eu[0])), z0=0.0, z1=zt - 0.038), frente="y0", bajo_encimera=True)
+        S.append(dict(u0=float(n0), u1=float(n1), mueble=m)); u0, u1 = n0, n1
+    return S
+
+
 def las_de_madera(N, M):
     """(31 dic) N: [(de qué es, tono)] de cada encimera mirada sola; M: su color medido → cuáles son de madera. La cocina puede tener dos distintas: la mirada de conjunto las hacía grises a todas. Vista en 11 cocinas: las dos de madera dan 0,54 y 0,65 (tono 0,43 y 0,40); unas tablas de cortar sobre piedra, 0,47. Las demás del mismo tinte que una de madera también lo son (un mismo tablero que da la vuelta)"""
     ti = lambda c: np.asarray(c, float) / max(1.0, float(np.sum(c))); K = [i for i, (q, s) in enumerate(N) if q and s and M[i] and q["madera"] >= 0.5 and s["madera"] >= 0.38 and M[i][0] >= M[i][1] >= M[i][2] and M[i][0] - M[i][2] > 0.15 * M[i][0]]
@@ -724,6 +742,10 @@ def encimeras(t, esc, cams, cajas=None):
                 elif z[0] - q[1] < 0.12: q[1] = z[0] = (q[1] + z[0]) / 2 if "electrodomestico" not in (q[3]["tipo"], z[3]["tipo"]) else (z[0] if q[3]["tipo"] != "electrodomestico" else q[1])
             for q in T_:
                 o = q[3]; b = o["caja"]; c = a + eu * (q[0] + q[1]) / 2 + nor * (pr - 0.02) / 2; o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=float(max(0.2, q[1] - q[0])), sy=float(pr - 0.02), yaw=float(math.atan2(eu[1], eu[0])), z0=0.0, z1=zt - 0.038); o["frente"] = "y0"; usados.add(id(o)); o["bajo_encimera"] = True; o["frente_medido"] = bool(fr_)   # (−y propio = hacia la habitación)
+            if CFG.get("hasta_el_fregadero", True) and not any(o["tipo"] in ("inodoro", "banera") for o in objs):
+                for r_ in hasta_el_fregadero(objs, a, eu, nor, L, u0, u1, pr, zt):
+                    u0, u1 = r_["u0"], r_["u1"]; m_ = r_["mueble"]; t.log(f"{w['nombre']}: la encimera sigue hasta el fregadero, de {u0:.2f} a {u1:.2f} m" + (", con su mueble debajo" if m_ else ""))
+                    if m_: m_.update(id=max(z["id"] for z in objs) + 1, color=list(next((z["color"] for z in objs if z["tipo"] in ("armario", "mueble_bajo") and z.get("color")), [225, 222, 215]))); objs.append(m_); usados.add(id(m_))
             hu = []
             for o in objs:
                 if o["tipo"] != "lavabo": continue
@@ -944,6 +966,7 @@ def estilo(t, esc, cams, X, fotos=14):
     """(24 dic) cómo es la cocina en conjunto: lacada con brillo, pintada o de madera, y si las puertas llevan tirador. Hoja a hoja se equivocaba: el canto de una puerta sin tirador parecía una barra y un lacado marrón, nogal"""
     import plantas, verificador
     O = [o for o in esc["objetos"] if o["tipo"] in ("mueble_bajo", "armario") and (o.get("bajo_encimera") or o.get("isla") or o.get("de_cocina") or esc.get("encimeras") and o["caja"]["z0"] > 0.9)]; B = [o for o in O if o["caja"]["z0"] < 0.5]
+    if len(B) < 2 and len(O) >= 2 and CFG.get("estilo_por_los_altos", True): B = O      # (31 dic) un lavadero: debajo solo hay lavadoras, y los armarios blancos y brillantes de encima, sin que nadie preguntara, salían de madera
     if len(B) < 2: return
     F = []
     for o in sorted(B, key=lambda o: -o["caja"]["sx"] * o["caja"]["z1"])[:5]: F += [f[k] for f in verificador.recortes(cams, o, X, n=2) for k in (0, 1)]
