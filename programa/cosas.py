@@ -34,8 +34,32 @@ def apoyos(esc):
         if not w: continue
         a = np.array(w["a"], float); L = np.hypot(*(np.array(w["b"], float) - a)); eu = (np.array(w["b"], float) - a) / L; n = np.array([eu[1], -eu[0]]); f = float(e.get("fondo", 0.6)); c = a + eu * (e["u0"] + e["u1"]) / 2 + n * f / 2
         S.append(dict(cx=float(c[0]), cy=float(c[1]), sx=float(e["u1"] - e["u0"]), sy=f, yaw=float(math.atan2(eu[1], eu[0])), z=float(e["z"]), de=f"encimera{i}"))
+    if CFG.get("cosas_en_alto", True): S += otros_apoyos(esc, {s["de"] for s in S})
     B = esc["medidas"]["caja"]; S.append(dict(cx=(B["x0"] + B["x1"]) / 2, cy=(B["y0"] + B["y1"]) / 2, sx=B["x1"] - B["x0"], sy=B["y1"] - B["y0"], yaw=0.0, z=0.0, de="suelo"))
     return S
+
+
+COLGABLE = {"marco", "reloj", "tabla", "papel"}      # lo que se ve justo encima de un mueble alto o de una lavadora casi siempre cuelga de la pared
+EN_LA_BANERA = {"bote", "botella", "vela", "tarro", "taza"}
+
+
+def otros_apoyos(esc, ya=()):
+    """(31 dic) encima de un armario de dos metros, de la nevera, de la lavadora y en el borde de la bañera también hay cosas: se veían en las fotos y se tiraban por no tener nada debajo (solo se miraban muebles de menos de 1,65 m). El radiador no: lo que se ve encima está en el alféizar (13 de 13), y de eso se ocupa repisas.py"""
+    S = []; hay = {q[0] for q in QUE.values()}; techo = float((esc.get("medidas") or {}).get("alto") or 2.5)
+    for o in esc["objetos"]:
+        b, tp = o["caja"], o["tipo"]
+        if o["id"] in ya or o.get("bajo_encimera"): continue
+        d = dict(cx=b["cx"], cy=b["cy"], sx=b["sx"], sy=b["sy"], yaw=b["yaw"], z=b["z1"], de=o["id"], tras=None, solo=hay - COLGABLE)
+        if tp in ("armario", "estanteria") and 1.65 <= b["z1"] < min(2.5, techo - 0.12): S.append(d)
+        elif tp == "electrodomestico" and b["z0"] < 0.3 and 0.6 < b["z1"] < min(2.2, techo - 0.12) and o.get("estilo") not in ("horno", "cocina", "campana"): S.append(d)
+        elif tp == "banera" and 0.38 < b["z1"] < 0.80: S.append(dict(d, solo=EN_LA_BANERA, borde=0.045))
+    return S
+
+
+def al_canto(s, u, v):
+    """en una bañera las cosas están en el borde, no flotando sobre el agua: al canto que tenga más cerca"""
+    a, b = s["sx"] / 2 - s["borde"], s["sy"] / 2 - s["borde"]
+    return (math.copysign(a, u), float(np.clip(v, -b, b))) if a - abs(u) < b - abs(v) else (float(np.clip(u, -a, a)), math.copysign(b, v))
 
 
 EN_SUELO = {"planta": 0.25, "cesta": 0.14, "caja": 0.14, "jarron": 0.28, "bolso": 0.18, "peluche": 0.20, "zapatos": 0.05, "maleta": 0.25, "torre": 0.28, "altavoz": 0.25, "papelera": 0.16, "marco": 0.28, "vela": 0.20, "jarra": 0.18, "olla": 0.14, "botella": 0.2}      # en el suelo, solo esto, y a partir de este alto
@@ -304,10 +328,12 @@ def colocar(C, S):
     out = []
     for q in sorted(C, key=lambda q: (-q["veces"], -q["voto"])):
         s = S[q["apoyo"]]; r = max(q["an"], q["fo"]) / 2; mu, mv = max(0.0, s["sx"] / 2 - r * 0.9), max(0.0, s["sy"] / 2 - min(r, q["fo"] / 2 + 0.02)); q["u"], q["v"] = float(np.clip(q["u"], -mu, mu)), float(np.clip(q["v"], -mv, mv)); ok = True
+        if s.get("borde"): q["u"], q["v"] = al_canto(s, q["u"], q["v"])
         for _ in range(6):
             p = next((p for p in out if p["apoyo"] == q["apoyo"] and p["tipo"] != "marco" and q["tipo"] != "marco" and math.hypot(p["u"] - q["u"], p["v"] - q["v"]) < 0.42 * (min(p["an"], 1.2 * p["fo"]) + min(q["an"], 1.2 * q["fo"]))), None)
             if p is None: break
             d = np.array([q["u"] - p["u"], q["v"] - p["v"]]); d = d / max(1e-6, np.hypot(*d)) if np.hypot(*d) > 1e-3 else np.array([1.0, 0]); f = 0.44 * (min(p["an"], 1.2 * p["fo"]) + min(q["an"], 1.2 * q["fo"])); n = np.array([p["u"], p["v"]]) + d * f; q["u"], q["v"] = float(np.clip(n[0], -mu, mu)), float(np.clip(n[1], -mv, mv))
+            if s.get("borde"): q["u"], q["v"] = al_canto(s, q["u"], q["v"])
         else: ok = False
         if ok: out.append(q)
     return out

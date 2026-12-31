@@ -818,6 +818,15 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - Queda en esa casa: faltan los libros y peluches de encima de las estanterías, el tablero de imanes, y el armario tiene un espejo que sale como puerta lisa.
 - Pruebas: `test_estante_y_alfombra.py`.
 
+### 31 dic, 07:05 UTC — las cosas de encima de lo alto, de la nevera, de la lavadora y del borde de la bañera (chat A, sin ver aún en ronda)
+- **Qué pasaba.** `cosas.py` ve muchas cosas y tira las que «no tienen nada debajo»: en 51 casas (rondas 14 a 17), 675 puestas y 1.118 tiradas. Una causa: solo podía haber cosas en muebles de menos de 1,65 m, y nunca en neveras, lavadoras o bañeras.
+- **Arreglo.** `cosas.otros_apoyos`: armarios y estanterías altos (si no tocan el techo), nevera y lavadora sueltas, y la bañera, donde lo pequeño va al canto (`al_canto`), no flotando dentro. Marcos, relojes y tablas no cuentan ahí: suelen colgar de la pared. Interruptor `cosas_en_alto`.
+- **Comprobado en las fotos:** con las detecciones guardadas de 33 casas, unas 35 cosas más. Miradas una a una 22: todas de verdad. El radiador se probó y se quitó: lo de encima (13 de 13) está en el alféizar.
+- **Medido**, mismas fotos, sobre la escena acabada: 47332796, foto de las estanterías 53,3 → 58,8 (27,9 en la ronda 17); baño 47430236, cinco fotos, 26,8 → 29,0.
+- **Siguiente en esto:** lo que aún se tira en esas 33 casas: contra la pared sin nada debajo (146; mucho son marcos y estantes que faltan), fuera de la habitación (92), a menos de 20 cm del suelo (56), dentro de armarios y estanterías (85, ya salen en su foto de frente).
+- **Descartado:** alargar los armarios altos hasta la pared cuando queda un hueco de 12 a 70 cm. En seis casos mirados en foto el hueco es real; el del armario de espejos de la 47332796 es un caso suelto.
+- Pruebas: `test_cosas_en_alto.py`.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
