@@ -25,4 +25,6 @@
 # 31 dic, ronda 17: filas de cocina enteras, marco oscuro de las puertas, encimeras de madera, vigas y chimeneas que no se ejecutaron en la 16, zócalo del suelo, pared de acento, malla (las seis primeras, nuevas; las siete últimas, repetidas)
 # lanzada: 41291626 47204591 47332796 43896469 48458329 42899905 44796291 43896558 40958748 47204322 47431046 47333040 47334597
 # 31 dic, ronda 18: telas de cuadros, moqueta sin juntas, visillos, bañera y ducha, fregaderos (de punta y de isla), puertas cerradas, mesas negras, ducha en la pared, puerta atravesada, madera de las mesas y las mismas fotos de siempre (las seis primeras, nuevas; las siete últimas, repetidas)
-45261407 47331700 47331365 47331893 47204362 43828463 47204591 48458329 43896469 43896558 47334597 42446595 47334963
+# lanzada: 45261407 47331700 47331365 47331893 47204362 43828463 47204591 48458329 43896469 43896558 47334597 42446595 47334963
+# 31 dic, ronda 19: estanterías de pared llenas, alfombras de colores, cosas en alto, estantes deducidos, puertas de lamas, moqueta por zonas y reintento de materiales (las seis primeras, nuevas; las siete últimas, repetidas)
+47429886 42898160 47430543 47334578 47115148 47331904 47332796 43828463 42446595 47334148 47430236 45261407 44796579

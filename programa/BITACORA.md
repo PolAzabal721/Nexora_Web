@@ -11,15 +11,15 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 17)
+### Dónde estamos (última nota de cada casa, hasta la ronda 18)
 | | 24 dic | 28 dic | 31 dic |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,4 (100) |
-| Parecido | 44,1 (6) | 51,7 (36) | 52,3 (95) |
-| Color | sin medir | sin medir | 46,4 (31) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,6 (106) |
+| Parecido | 44,1 (6) | 51,7 (36) | 52,5 (101) |
+| Color | sin medir | sin medir | 47,4 (37) |
 
 Mismas casas, primera vez → última: parecido 50,1 → 55,4 (34 casas; suben 30, baja 1); muebles 79,3 → 81,2 (33); color 46,1 → 47,5 (11). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-En marcha: ronda 18.
+En marcha: ronda 19.
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -843,6 +843,13 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Descartado:** cortar los radiadores que atraviesan una pared. De los tres que hay, solo uno (47204591) mejoraría; en la 42898212 no hay radiador y en la 47430800 el radiador es bueno y lo que sobra es la pared.
 - **A la cola:** hueco abierto entre salón y cocina (47331700); sofá de dos telas, asiento liso y respaldo de círculos (47331893); cómoda blanca con patas (43828463); balda con cuadros sobre el escritorio (45261407).
 - Pruebas: `test_puertas_lamas.py`, `test_material_reintento.py`.
+
+### 31 dic, 10:55 UTC — Ronda 18 cerrada y ronda 19 lanzada
+- **Ronda 18** (pasada 52913447703). Seis nuevas: muebles 84,9, parecido **53,5**, color 49,9. Siete repetidas, con las mismas fotos: parecido **57,6 → 59,5**, color 51,5 → 53,7, muebles 91,6 → 92,9.
+- Suben en parecido 47204591 (52,7 → 56,8), 43896469 (47,4 → 51,2), 43896558 (53,2 → 59,8) y 47334597 (62,4 → 64,3). Bajan 42446595 (56,1 → 53,5; suelo de tablas donde hay moqueta, ya corregido), 47334963 (68,3 → 67,9) y 48458329 (63,2 → 63,0).
+- Vistas ya en ronda: la encimera de madera de la 47334597 ya no sale verdosa, la manta de cuadros, los visillos, el mantel y las puertas cerradas.
+- Fallos de las nuevas, en `banco/reparto.json`.
+- **Ronda 19:** nuevas 47429886 42898160 47430543 47334578 47115148 47331904; repetidas 47332796 43828463 42446595 47334148 47430236 45261407 44796579. Lleva todo lo del 31 dic. Quedan 5 casas nuevas después de esta: hay que ampliar `lista_dibujo.json` antes de la 20.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

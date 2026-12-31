@@ -626,6 +626,42 @@
           "42446595",
           "47334963"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "hueco abierto a la cocina sin dibujar, muebles de cocina que faltan (47331700)",
+          "sofá de dos telas liso (47331893)",
+          "armarios de lamas lisos, cómoda como armario (43828463)",
+          "balda con cuadros que falta, escritorio de patas finas (45261407)",
+          "moqueta como tarima (42446595)",
+          "frente de armario blanco y oscuro como liso (47331365)",
+          "sillas de colores todas iguales (47204362)"
+        ],
+        "acierto": 84.9,
+        "parecido": 53.5,
+        "color": 49.9,
+        "repetidas_parecido": "57,6 → 59,5 (las mismas fotos)",
+        "repetidas_color": "51,5 → 53,7 (las mismas fotos)"
+      },
+      {
+        "ronda": 19,
+        "fecha": "2026-12-31",
+        "casas": [
+          "47429886",
+          "42898160",
+          "47430543",
+          "47334578",
+          "47115148",
+          "47331904"
+        ],
+        "repetidas": [
+          "47332796",
+          "43828463",
+          "42446595",
+          "47334148",
+          "47430236",
+          "45261407",
+          "44796579"
+        ],
         "estado": "lanzada",
         "fallos": []
       }
@@ -3555,6 +3591,65 @@
         "42898651"
       ],
       "resultado": "las de verdad se quedan"
+    },
+    "alfombra_de_colores": {
+      "hecha_con": [
+        "47332796"
+      ],
+      "comprobada_en": [
+        "47333973"
+      ],
+      "resultado": "la otra infantil ya salía bien; ninguna lisa cambia"
+    },
+    "alfombra_cubrir": {
+      "hecha_con": [
+        "47332796"
+      ],
+      "comprobada_en": [
+        "44796579",
+        "41392198",
+        "48458329"
+      ],
+      "resultado": "se ve más parte de la alfombra en las tres"
+    },
+    "cosas_en_alto": {
+      "hecha_con": [
+        "47332796"
+      ],
+      "comprobada_en": [
+        "47430236",
+        "47430949",
+        "47670011"
+      ],
+      "resultado": "22 cosas miradas en foto, todas de verdad"
+    },
+    "estantes_deducidos": {
+      "hecha_con": [
+        "47430236"
+      ],
+      "comprobada_en": [
+        "47334148",
+        "44796579"
+      ],
+      "resultado": "tres estantes más, los tres en las fotos"
+    },
+    "puertas_lamas": {
+      "hecha_con": [
+        "43828463"
+      ],
+      "comprobada_en": [
+        "47334395",
+        "48018399",
+        "47430949"
+      ],
+      "resultado": "ninguna inventada"
+    },
+    "moqueta_vista": {
+      "hecha_con": [
+        "42446595"
+      ],
+      "comprobada_en": [],
+      "resultado": "se verá en la ronda 19"
     }
   },
   "examen_quitadas": {
