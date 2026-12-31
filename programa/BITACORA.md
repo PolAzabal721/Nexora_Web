@@ -5,6 +5,11 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 31 dic 2026 (13:50) · CHAT B: COLOR — ensayo 3, seis casas; cocina crema; las mismas fotos siempre
+- **Ojo con comparar ensayos**: las siete fotos de la nota se elegían según los muebles encontrados. En 47333040 (58,6 → 48,8) y 40958748 (61,6 → 60,8) no eran las mismas; en las repetidas, 66,3 → 62,4 y 62,0 → 61,2. Las otras cuatro casas sí tenían las mismas siete. Desde el ensayo 4 van fijas en `banco/color/fotos.json`.
+- **47333040 empeoraba de verdad**: la cocina crema salía gris. Con el acabado seguro («mate» 0,58) se le quitaba lo tostado, y después ya no llegaba al mínimo para tomarla por crema; en el ensayo 1 estaba dudoso y no se le quitaba. `cocina.de_color_crema` recupera el tono de antes si las fotos dicen que es crema.
+- **vivo_15 no cumple**: contra «hoy» sube en tres casas (+0,6, +3,4, +1,7) y baja en tres (−2,4, −0,5, −0,2). Se repite en el ensayo 4 con lo vivo sin girar.
+
 ## 31 dic 2026 (11:50) · CHAT B: COLOR — ensayo 3, cuatro casas de doce; ensayo 4 en cola
 - **Nota** (hoy del ensayo 1 / hoy / vivo_15, que corrige más y quita menos bombilla): 41159856 24,2 / 24,2 / 24,8; 47334597 46,0 / 47,7 / 51,1; 42446595 37,3 / 42,0 / 43,7; 44358222 27,2 / 30,2 / 27,8. Los arreglos de sofá y rodapié ya van en «hoy».
 - **44358222 bajaba con razón**: la pared naranja se iba a roja y el cojín salmón a rosa. `_sin_apagar` limita ahora también cuánto gira un color vivo.

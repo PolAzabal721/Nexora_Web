@@ -7,6 +7,12 @@ AQUI = os.path.dirname(os.path.abspath(__file__)); BANCO = os.path.dirname(AQUI)
 TOPE = float(os.environ.get("ENSAYO_TOPE_MIN", 300)) * 60
 
 
+def las_mismas(vid, cams, I):
+    """(31 dic) las fotos con las que se pone la nota se elegían según los muebles encontrados, y de un ensayo a otro cambiaban: 47333040 bajaba 10 puntos y en las fotos repetidas eran 4. Con fotos.json, siempre las mismas"""
+    f = os.path.join(AQUI, "fotos.json"); N = (json.load(open(f)) if os.path.exists(f) else {}).get(str(vid)) or []; D = {os.path.splitext(os.path.basename(c.nombre))[0]: k for k, c in enumerate(cams)}; J = [D[n] for n in N if n in D]
+    return J if len(J) >= 5 else I
+
+
 def parchear(e, nombre, crudo):
     """cambios en los colores de la escena antes de dibujar"""
     import parches
@@ -27,7 +33,7 @@ def main(vid, fold, salida, modelo, blender):
         etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hito("muebles"); escala_real.corregir(t); etapa_escena.ejecutar(t); hito("escena")
         for l in open(t.ruta("proceso.log"), errors="replace"):
             if "COLOR " in l or "blanco de la casa" in l or "luz de la" in l or "PASO ROTO" in l: print(l.rstrip()[:400], flush=True)
-        e = t.leer("escena.json"); cams = g.camaras(t); G, I = dibujar.vistas(e, cams, 7); crudo = json.load(open(t.ruta("color_crudo.json"))) if os.path.exists(t.ruta("color_crudo.json")) else {}; inf["crudo"] = crudo; P = {}
+        e = t.leer("escena.json"); cams = g.camaras(t); G, I = dibujar.vistas(e, cams, 7); I = las_mismas(vid, cams, I); crudo = json.load(open(t.ruta("color_crudo.json"))) if os.path.exists(t.ruta("color_crudo.json")) else {}; inf["crudo"] = crudo; P = {}
         for w in e["paredes"]:                                                # cada pared, contra lo blanco que tiene al lado en la misma foto
             try: P[w["nombre"]] = dict(puesto=w.get("color_liso"), crudo=(crudo.get("paredes") or {}).get(w["nombre"]), blanco=pared_blanco.medir(e, cams, w), rodapie=pared_blanco.con_el_rodapie(e, cams, w), papel=bool(w.get("papel")))
             except Exception as x: P[w["nombre"]] = dict(error=str(x))

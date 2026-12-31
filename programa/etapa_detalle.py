@@ -3401,6 +3401,7 @@ def ejecutar(t, esc, cams, crudo):
                 if p.get("color"): p["color"] = up_(p["color"])
             if o.get("acabado") in ("brillo", "mate"):                        # (24 dic) lacado, no madera: lo tostado de un color oscuro o de un blanco es la luz
                 lq_ = lambda c: tono(c, 0.45 if sum(c) < 345 or min(c) > 150 else 0.75) if c[0] >= c[1] >= c[2] else c
+                if o.get("color_frente") and min(o["color_frente"]) > 150: o["_sin_lavar"] = dict(color_frente=list(o["color_frente"]), color=list(o.get("color") or o["color_frente"]), color_lados=list(o.get("color_lados") or o["color_frente"]), paneles=[list(p["color"]) if p.get("color") else None for p in o.get("paneles") or []])      # (31 dic) por si luego resulta que la cocina es crema (cocina.de_color_crema)
                 for q in ("color", "color_lados", "color_frente"):
                     if o.get(q): o[q] = lq_(o[q])
                 for p in o.get("paneles") or []:
@@ -3531,7 +3532,7 @@ def ejecutar(t, esc, cams, crudo):
             n_ = sillas.a_juego(objs)
             if n_: t.log(f"sillas a juego: {n_} con el color de las demás")
         except Exception as e_: t.log(f"sillas a juego: {e_}")
-        for o in objs: o.pop("_juego", None); o.pop("_silla", None); o.pop("_tapiceria", None)
+        for o in objs: o.pop("_juego", None); o.pop("_silla", None); o.pop("_tapiceria", None); o.pop("_sin_lavar", None)
     for tp in ("silla", "sofa", "sillon"):                                    # dos iguales de tamaño y tono parecido son del mismo juego
         G_ = [o for o in objs if o["tipo"] == tp and o.get("color")]
         if len(G_) > 1:

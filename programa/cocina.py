@@ -397,7 +397,11 @@ def de_color_crema(t, objs, cams, X, notas=None):
     if not notas or notas["crema"] < 0.48 or notas.get("madera", 0) > 0.15 or notas["crema"] < 1.6 * max([v for k, v in notas.items() if k != "crema"] or [0]): return 0      # (la misma cocina da 0,62 o 0,53 según qué muebles se vean; la de madera clara, 0,56, pero con 0,26 de madera)
     n = 0
     for o in objs:
-        c = o.get("color_frente")
+        c = o.get("color_frente"); v = o.get("_sin_lavar")
+        if o["tipo"] in ("armario", "mueble_bajo") and v and c and not o.get("madera") and v["color_frente"][0] >= v["color_frente"][1] >= v["color_frente"][2] and max(v["color_frente"]) - min(v["color_frente"]) > 0.12 * max(v["color_frente"]):      # (31 dic) a un lacado claro se le quita lo tostado, que suele ser la bombilla; si las fotos dicen que es crema, era suyo (47333040 salía gris o crema según lo seguro que estuviera del lacado)
+            o.update({k: list(v[k]) for k in ("color_frente", "color", "color_lados") if o.get(k)}); c = o["color_frente"]
+            for p, q in zip(o.get("paneles") or [], v["paneles"] if len(v["paneles"]) == len(o.get("paneles") or []) else []):
+                if q and p.get("color"): p["color"] = list(q)
         if o["tipo"] in ("armario", "mueble_bajo") and c and not o.get("madera") and max(c) - min(c) > 0.12 * max(c) and c[0] >= c[1] >= c[2]: o["crema"] = True; n += 1
     t.log(f"cocina de color crema ({notas['crema']:.2f}): {n} muebles con su tono"); return n
 
