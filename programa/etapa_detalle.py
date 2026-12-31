@@ -1438,6 +1438,20 @@ LAMPARAS = {"plafon": ["a flush mount ceiling light"], "panel": ["a flat square 
             "brazos": ["a chandelier with several arms and small lampshades"], "ventilador": ["a ceiling fan with lights"], "focos": ["a bar of ceiling spotlights"], "tulipas": ["a ceiling lamp with several glass shades on a bar"]}
 CUERPOS = {"tripode": ["a tripod floor lamp with three legs"], "cristal": ["a lamp with a crystal glass stem"], "metal": ["a lamp with a thin metal pole"], "madera": ["a lamp with a wooden base"], "ceramica": ["a lamp with a ceramic base"]}
 PANTALLAS = {"recta": ["a lamp with a cylindrical drum shade"], "conica": ["a lamp with a conical shade"]}
+CUADRADA = {"redonda": ["a lamp with a round cylindrical drum shade", "a lamp with a round conical shade"], "cuadrada": ["a lamp with a square box shaped shade with flat sides", "a lamp with a rectangular paper shade"], "otro": ["a lamp with a metal dome shade", "an adjustable desk lamp", "a lamp without a shade", "a wall", "a vase"]}
+
+
+def pantallas_cuadradas(t, objs, cams, X, notas=None):
+    """(31 dic, Pol) la pantalla cuadrada, de papel o de tela, salía redonda. Mirando la parte de arriba con lo de alrededor: en 60 lámparas, solo pasan las cuadradas (cuatro, en 47334148 y 42899220)"""
+    import plantas, verificador
+    n = 0
+    for o in objs:
+        if o["tipo"] != "lampara_pie": continue
+        F = [f[1].convert("RGB") for f in verificador.recortes(cams, dict(o, caja=dict(o["caja"], z0=o["caja"]["z1"] - 0.42)), X, n=4)] if notas is None else [None]
+        p = notas(o) if notas else plantas._notas(verificador._siglip(), F, CUADRADA) if F else None
+        if p and p["cuadrada"] >= 0.60 and p["cuadrada"] > 3 * p["redonda"]: o["pantalla"] = "cuadrada"; n += 1; t.log(f"{o.get('nombre')}: la pantalla es cuadrada ({p['cuadrada']:.2f})")
+    return n
+
 
 
 DE_DONDE = {"cuelga": ["a pendant lamp hanging from the ceiling on a cord", "a hanging glass pendant light"], "mesa": ["a table lamp standing on a piece of furniture"], "pie": ["a floor lamp standing on the floor"], "aplique": ["a wall lamp"]}
@@ -2166,7 +2180,9 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("lamparas_estilo", True):
         try: las_que_cuelgan(t, objs, H)
         except Exception as e_: t.log(f"lámparas que cuelgan: {e_}")
-        try: estilos_lampara(t, objs, X, C, IX)
+        try:
+            estilos_lampara(t, objs, X, C, IX)
+            if CFG.get("pantalla_cuadrada", True): pantallas_cuadradas(t, objs, cams, X)
         except Exception as e_: t.log(f"lámparas: {e_}")
     if CFG.get("piel_o_tela", True):
         try: de_que_es(t, objs)
@@ -2510,6 +2526,11 @@ def ejecutar(t, esc, cams, crudo):
             telas.poner(t, objs, cams, X, IX, cajas_en_foto)
             if CFG.get("asientos", True): telas.asientos(t, objs, cams, X)    # (25 dic) la de las sillas de madera con el asiento tapizado
         except Exception as e_: t.log(f"telas: {e_}")
+        if CFG.get("asiento_foto", True):
+            try:
+                import asiento_foto
+                asiento_foto.poner(t, objs, cams, X)
+            except Exception as e_: t.log(f"asiento de la foto: {type(e_).__name__} {e_}")
         if CFG.get("telas_de_cuadros", True):
             try:
                 import telas_cuadros
@@ -3431,6 +3452,11 @@ def ejecutar(t, esc, cams, crudo):
             import filetes
             filetes.poner(t, esc["objetos"], lambda f: np.asarray(Image.open(t.ruta("texturas", f)).convert("RGB")) if os.path.exists(t.ruta("texturas", f)) else None)
         except Exception as e_: t.log(f"filetes: {type(e_).__name__} {e_}")
+    if CFG.get("empotrados", True):                                           # (31 dic, Pol) armarios metidos en la pared, con su hueco
+        try:
+            import empotrados
+            z_ = np.load(t.ruta("nube.npz")); empotrados.poner(t, esc, z_["xyz"].astype(float), z_["rgb"])
+        except Exception as e_: t.log(f"empotrados: {type(e_).__name__} {e_}")
     if CFG.get("puertas_lamas", True):
         try:
             import puertas_lamas

@@ -3,7 +3,7 @@
     "Una vivienda está en un solo grupo (lo comprueba pruebas/test_reparto.py).",
     "Enseñar y medir: el revisor aprende con unas y se mide en las otras, por turnos; la nota que se da es siempre la de casas que no se usaron para aprender.",
     "Examen (38 casas): no se usa para ajustar nada. Se mira una sola vez, al final. Eran 40: el 24 de diciembre se sacaron dos que se habían usado para probar el dibujo.",
-    "Dibujo: seis casas nuevas por ronda, en el orden de lista_dibujo.json. Primero se dibujan y se apuntan los fallos sin tocar nada; luego se arregla la causa; y se comprueba en la ronda siguiente, con otras seis. Una casa mirada queda gastada.",
+    "Dibujo: diez casas nuevas y tres repetidas por ronda (hasta la 19 eran seis y siete), en el orden de lista_dibujo.json. La nota que cuenta es la de las nuevas; las repetidas solo dicen si algo se ha roto. Primero se dibujan y se apuntan los fallos sin tocar nada; luego se arregla la causa; y se comprueba en la ronda siguiente, con otras seis. Una casa mirada queda gastada.",
     "Una regla nueva no se enciende hasta que mejora en casas distintas de las que sirvieron para hacerla; aquí se apunta con cuáles se hizo y en cuáles se comprobó."
   ],
   "grupos": {
@@ -3650,6 +3650,62 @@
       ],
       "comprobada_en": [],
       "resultado": "se verá en la ronda 19"
+    },
+    "asiento_foto": {
+      "hecha_con": [
+        "43828463",
+        "41291626",
+        "47204322"
+      ],
+      "comprobada_en": [
+        "45662884",
+        "47334597",
+        "41159856",
+        "41048172",
+        "41125972"
+      ],
+      "resultado": "en 42 casas más, ninguna tela inventada; con dibujo solo se han visto tres"
+    },
+    "saliente_poco_hondo": {
+      "hecha_con": [
+        "44796311",
+        "44796579",
+        "47115379",
+        "47204591",
+        "47332187"
+      ],
+      "comprobada_en": [
+        "41159381",
+        "43828463",
+        "47332796",
+        "47333973",
+        "47334685",
+        "48018399"
+      ],
+      "resultado": "seis armarios inventados menos; los de verdad siguen"
+    },
+    "empotrados": {
+      "hecha_con": [
+        "43828463"
+      ],
+      "comprobada_en": [],
+      "resultado": "en unas 60 casas solo salta en la suya: SIN COMPROBAR en ninguna otra"
+    },
+    "pantalla_cuadrada": {
+      "hecha_con": [
+        "47334148"
+      ],
+      "comprobada_en": [
+        "42899220"
+      ],
+      "resultado": "dos más, cuadradas de verdad"
+    },
+    "franjas_de_cristal": {
+      "hecha_con": [
+        "47334148"
+      ],
+      "comprobada_en": [],
+      "resultado": "SIN COMPROBAR en ninguna otra"
     }
   },
   "examen_quitadas": {

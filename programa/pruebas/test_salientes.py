@@ -49,3 +49,13 @@ def test_altura():
     fr = np.c_[np.full(6000, .5) + r.normal(0, .01, 6000), r.uniform(2.05, 2.85, 6000), r.uniform(0, 2.24, 6000)]; ta = np.c_[r.uniform(0, .5, 1500), r.uniform(2.05, 2.85, 1500), np.full(1500, 2.24) + r.normal(0, .005, 1500)]; pa = np.c_[r.normal(0, .01, 900), r.uniform(2.05, 2.85, 900), r.uniform(2.24, 2.8, 900)]
     assert abs(sa.altura(np.concatenate([fr, ta, pa]), W, s, 0, .9, H) - 2.24) < .03
     fr[:, 2] = r.uniform(0, 2.8, 6000); assert sa.altura(fr, W, s, 0, .9, H) == H
+
+
+def test_poco_hondo(monkeypatch):
+    """(31 dic) una rodaja de 30 cm de fondo no es un armario; si toca al armario de al lado, la pared pasa por detrás y no se inventa otro. Uno de 50 cm, sí"""
+    class T:
+        def log(self, *a): pass
+    monkeypatch.setattr(sa, "trozo_de_mueble", lambda c, W, s: (0.0, sa._e(W[s["frente"]])[1], [200, 200, 200])); monkeypatch.setattr(sa, "que_es", lambda *a: (0.95, "", None, 0, dict(puerta=0, otro=0, armario=1, pared=0))); monkeypatch.setattr(sa, "altura", lambda *a: 2.2); X = np.zeros((0, 3))
+    W, N = sa.tratar(T(), _w(PILAR), [], [], X, 2.5); assert len(N) == 1 and len(W) == 4
+    fino = [(x if x != .5 else .3, y) for x, y in PILAR]; W, N = sa.tratar(T(), _w(fino), [], [], X, 2.5); assert not N and len(W) == 8
+    a = dict(id=0, tipo="armario", nombre="armario 1", caja=dict(cx=.3, cy=1.6, sx=1.2, sy=.6, yaw=np.pi / 2, z0=0, z1=2.1)); W, N = sa.tratar(T(), _w(fino), [a], [], X, 2.5); assert not N and len(W) == 4

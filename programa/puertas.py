@@ -192,6 +192,30 @@ def cantos(im, vista, px, m, W, H):
     return round(float(d0), 3), round(float(d1), 3), round(float(dz), 3)
 
 
+def bandas_de_cristal(im, vista, px):
+    """(31 dic, Pol: «los cristales no están bien hechos») la puerta de franjas de cristal tumbadas, iguales y a la misma distancia. No hace falta verle los dos largueros: el color de la hoja es el que más se repite → [[u0, u1, z0, z1]] en metros, o []"""
+    from scipy import ndimage
+    im = np.asarray(im); h, w = im.shape[:2]; A = np.log(ndimage.uniform_filter(im.astype(np.float32), (3, 3, 0)) + 12); q = A[vista]
+    if len(q) < 0.4 * h * w: return []
+    k = np.round(q / 0.12).astype(int); u, i, n = np.unique(k, axis=0, return_inverse=True, return_counts=True); c = np.median(q[np.ravel(i) == n.argmax()], 0); D = np.abs(A - c).max(-1)
+    for _ in range(3): c = np.median(A[vista & (D < 0.30)], 0); D = np.abs(A - c).max(-1)
+    a, b = int(.40 * w), int(.80 * w); f = ndimage.binary_opening(np.median(D[:, a:b], 1) > 0.30, np.ones(max(3, int(.03 * px)))); L, m = ndimage.label(f); B = [(s[0].start, s[0].stop) for s in ndimage.find_objects(L)]
+    B = [q for q in B if .05 * px < q[1] - q[0] < .50 * px and q[0] > .04 * px and q[1] < h - .04 * px]
+    if len(B) < 3: return []
+    al = np.array([q[1] - q[0] for q in B], float); B = [q for q, x in zip(B, al) if abs(x - np.median(al)) < 0.25 * np.median(al)]
+    if len(B) < 3: return []
+    ce = np.array([(q[0] + q[1]) / 2 for q in B]); p = np.diff(ce)
+    if np.abs(p - np.median(p)).max() > 0.12 * np.median(p): return []
+    U = []
+    for z0, z1 in B:
+        d = max(3, int(.05 * px)); e = max(2, int(.015 * px)); ve = np.concatenate([A[max(0, z0 - e - d):max(1, z0 - e)], A[z1 + e:z1 + e + d]]); g = np.abs(np.median(A[z0 + (z1 - z0) // 5:z1 - (z1 - z0) // 5], 0) - np.median(ve, 0)).max(-1) > 0.24      # cada columna, con la madera de justo encima y debajo: el larguero que brilla no es cristal
+        g = ndimage.binary_closing(np.pad(g, 9), np.ones(max(3, int(.03 * px))))[9:-9]; L, _ = ndimage.label(g); v = L[a:b][L[a:b] > 0]
+        if len(v): j = np.flatnonzero(L == np.bincount(v).argmax()); U.append((j[0], j[-1] + 1))
+    if len(U) < 3: return []
+    u0, u1 = (float(np.median([x[j] for x in U])) for j in (0, 1)); u0, u1 = max(u0, .05 * px), min(u1, w - .05 * px)      # si llega al canto, es que el larguero no cabía en la foto
+    return [[round(u0 / px, 3), round(u1 / px, 3), round((h - z1) / px, 3), round((h - z0) / px, 3)] for z0, z1 in B] if u1 - u0 > 0.35 * w else []
+
+
 def rejilla_de_cristales(im, vista, px):
     """(26 dic) una vidriera de cuadros no es «lo que no tiene el color de la hoja»: por un cristal se ve una pared clara y por el de al lado, un abrigo negro. Lo que no cambia son sus listones: rayas rectas, iguales a los dos lados. Se prueba cada reparto
     (de 1 a 3 columnas y de 1 a 5 filas, iguales o con las de fuera estrechas) y se queda el que explica las rayas que se ven → [[u0, u1, z0, z1]] en metros, o []"""
@@ -277,13 +301,17 @@ def hoja_abierta(t, o, cams, detectar=None, px=220, X=None):
         n_ = mirar_cristal(cams, dict(o, caja=dict(b)), X)
         if ciega(n_): t.log(f"{o.get('nombre')}: parecía con cristales, pero en las fotos es maciza ({n_['ciega']:.2f}; cristal {n_['cristal']:.2f})"); es = "plafones"
     co = color(im, vi, es); cr = cristales(im, vi, px) if es in ("media", "cristalera") else []
+    fr_ = None
+    if es in ("media", "cristalera") and CFG.get("franjas_de_cristal", True):
+        fr_ = bandas_de_cristal(im, vi, px); ar_ = lambda L: sum((q[1] - q[0]) * (q[3] - q[2]) for q in L)
+        if fr_ and ar_(fr_) > 1.2 * ar_(cr): cr = fr_; t.log(f"{o.get('nombre')}: {len(fr_)} franjas de cristal de {fr_[0][1] - fr_[0][0]:.2f} × {fr_[0][3] - fr_[0][2]:.2f} m")
     if es in ("media", "cristalera") and sum((q[1] - q[0]) * (q[3] - q[2]) for q in cr) < 0.15 * W * H: cr = rejilla_de_cristales(im, vi, px) or cr
     pl = plafones(im, vi, px, min(q[2] for q in cr) - 0.02 if cr else None) if es == "plafones" or cr and min(q[2] for q in cr) > 0.43 else []; ma = manilla(im, W, H, detectar) if detectar else None
     if CFG.get("reparto_de_hoja", True):                                      # (26 dic) la hoja entera de una vez: filas y columnas
         import repartos
-        r_ = repartos.hoja(im, vi, px, es)
+        r_ = None if cr and cr is fr_ else repartos.hoja(im, vi, px, es)
         if r_: cr, pl = r_
-        elif es == "plafones" and (not pl or len({(q[2], q[3]) for q in pl}) > 4): pl = repartos.tipicos(W, H)
+        elif es == "plafones" and not fr_ and (not pl or len({(q[2], q[3]) for q in pl}) > 4): pl = repartos.tipicos(W, H)
     x = lambda q: [round(v, 3) for v in ((q[0] - W / 2, q[1] - W / 2) if sg > 0 else (W / 2 - q[1], W / 2 - q[0]))] + [round(v, 3) for v in q[2:]]; o["hoja"] = dict(estilo=es, cristales=[x(q) for q in cr], plafones=[x(q) for q in pl], **(dict(manilla=dict(lado=-o["bisagra"] if o.get("bisagra") else 1 if (ma["lado"] == 1) == (sg > 0) else -1, z=ma["z"], tipo=ma["tipo"])) if ma else dict(manilla=dict(lado=-o["bisagra"], z=1.02, tipo="palanca")) if o.get("bisagra") else {}))      # (26 dic) la manilla, en el canto que no lleva las bisagras
     if CFG.get("puerta_blanca", True): co = pintura(im, co)
     if co: o["color"] = co

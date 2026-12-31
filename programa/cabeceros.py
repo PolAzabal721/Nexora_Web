@@ -110,7 +110,9 @@ def mirar(t, o, cams, detectar, X=None):
     if tipo in ("madera", "barrotes", "metal", "rejilla", "liso") and se > 0.45 and sev > 0.50 and 0.05 < paso < 0.22 and 0.06 < pasov < 0.24 and not (fijo and tipo != "rejilla"): r["tipo"] = "rejilla"      # rayas en los dos sentidos
     elif tipo in ("liso", "madera") and not fijo: r["tipo"] = "madera" if es_de_madera(r["color"]) else "liso" if n.get("liso", 0) + n.get("canales", 0) + n.get("capitone", 0) > n.get("madera", 0) else "madera"
     elif tipo == "canales" and se < 0.25: r["tipo"] = "liso"                  # sin costuras a la misma distancia no son canales
-    elif tipo == "estante": r["tipo"] = "madera"
+    elif tipo == "estante":                                                   # (31 dic, Pol: «es totalmente cuadrado») el que hace de estante es un mueble recto con su tapa; los libros y las lámparas de encima le hacían ondas
+        r["tipo"] = "madera"; r["estante"] = True
+        if per: al_ = float(np.median([z for _, z in per])); r["alto"] = round(al_ + zc - 0.10, 3); per = None
     if per and CFG.get("cabecero_sin_ondas", True):
         al_ = float(np.median([z for _, z in per])); per = borde_de_fabrica(per); r["alto"] = round((al_ if per is None else max(z for _, z in per)) + zc - 0.10, 3)
     if per: r["perfil"] = [(round(x - W / 2, 3), round(v + zc - 0.10, 3)) for x, v in per]

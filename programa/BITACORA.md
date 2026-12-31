@@ -870,6 +870,18 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **A la cola:** perchero lleno de abrigos dibujado como armario blanco (42898160; no ha salido otro igual); manteles de color liso que salen blancos y muebles de salón con más puertas de las que tienen (47334578); pared con dos colores en vertical (47334578).
 - Pruebas: `test_azulejo_franjas.py`, `test_cisterna.py`, y una más en `test_estantes_deducidos.py`.
 
+### Chat A — 31 dic, 16:44 UTC — ¿se aprende las casas? (Pol) y armarios inventados
+**Pol:** «eso no queremos, queremos que el programa lo haga todo solo sin que se aprenda casas de memoria».
+- Comprobado: en el código que decide no hay ningún número de casa, y al dibujar no se abre `fotos_fijas`, `notas_rondas`, `reparto` ni las listas. Lo vigila `pruebas/test_sin_memoria.py`.
+- **Pero las mejoras sí se inclinan a las casas que se miran.** Parecido de las casas nuevas, ronda 12 a 18: 53,7 51,8 47,8 47,9 56,5 49,7 53,5 (no sube). El de las repetidas: 50,0 57,3 51,5 56,1 55,0 52,8 59,5. Muebles en las nuevas: 84,8 83,1 91,6 87,9 83,9 90,1 84,9. De 323 reglas de `reparto.json`, 224 no tienen apuntada ninguna casa distinta donde se comprobaran.
+- **Normas desde hoy:** la nota que se da es la de casas nuevas; ronda de 10 nuevas y 3 repetidas; primero los fallos que se repiten en muchas casas nuevas (`FALTAN`/`SOBRAN` de los informes); y una regla sin comprobar en otra casa se apunta como tal. `lista_dibujo.json` ampliada con 59 viviendas (quedan 64 sin estrenar).
+- **Lo que más se repite en 48 casas nuevas:** 37 armarios y muebles bajos de más y 17 que faltan. Mirados de uno en uno, casi todos los de más son muebles de verdad que Apple junta o no apunta (baldas, botellero, librería de salón). Los que no: los «armario alto» que deduce `salientes.py`.
+- **`salientes.py` (saliente_poco_hondo):** de 28 deducidos, 19 no los tenía Apple. Con menos de 40 cm de fondo y menos de 1,10 de ancho ya no se inventa un armario; si es una rodaja del armario de al lado (`del_vecino`), la pared pasa por detrás. Repetido en 69 casas: quitados 6 falsos; siguen los de 41159381, 43828463, 47332796, 47333973, 47334685 y 48018399. Dudosos: los dos de 47670150.
+- **`asiento_foto.py` + `modelos_asiento.py`:** el asiento entero enderezado desde la mejor foto y puesto en el cojín, solo si lleva dibujo. Sale en 43828463 (cuadros), 41291626 (zigzag) y 47204322 (letras); en 42 casas más, ninguna inventada. Se le escapan la tapicería granate de 41159856 y los lunares de 45662884. Visto sobre la escena acabada, no en la cadena entera.
+- **Dormitorio 47334148:** cabecero recto, pantallas cuadradas, seis cristales en la puerta y la balda de los archivadores (lo de la esquina cuenta para las dos paredes; en una cocina, a la altura de la encimera, no). **Armarios 43828463:** `empotrados.py`, el armario empotrado con su hueco y el espejo dentro.
+- **Baño 47430236:** en la ronda 19 se cayó la máquina de GitHub («lost communication»), no el programa. Pasado aquí entero: azulejo de flores, bañera forrada y lavadora en su sitio. Mal: albornoz como toallero, alfombra naranja que no se ve, baldosa del suelo como terrazo, puerta como pared, frutero inventado.
+- Cola: camas deshechas; color rosado de la madera blanca (chat B); lo de arriba del baño.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

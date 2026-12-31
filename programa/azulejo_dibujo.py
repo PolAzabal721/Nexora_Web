@@ -574,7 +574,7 @@ def a_franjas(t, esc, PA, WA, H, PX, columna=8.0):
         C = columnas({n: perfil(r[cl], r[2], PX, 1, 0.25) for n, r in ((n, rayas(im, M, PX, 1)) for n, (im, M) in PA.items())})
         if C and C["nota"] >= columna and sum(v >= 4 for v in C["n"].values()) >= 2 and (me is None or C["nota"] > me[0]["nota"]): me = (C, cl)
     if not me: return 0
-    C, cl = me; Z = por_alturas(PA, H, PX)
+    C, cl = me; PT = {n: q for n, q in PA.items() if C["n"].get(n, 0) >= 4}; Z = por_alturas(PT, H, PX)      # los tonos, solo de donde se ven las juntas: la pared de la puerta metía el color de la madera
     if not Z: return 0
     zc, ba, ar = Z; an = C["an"]; ce = cenefa({n: movida(*PA[n], PX, an, C["f"].get(n, 0.0)) for n in PA}, H) if zc else {}; tira = None; hc = 0.0; z0 = zc
     ce = {n: q for n, q in ce.items() if abs((q[0] + q[1]) / 2 - zc) < 0.16}
@@ -583,7 +583,7 @@ def a_franjas(t, esc, PA, WA, H, PX, columna=8.0):
         if k: s = max(ndimage.find_objects(l), key=lambda q: q[0].stop - q[0].start)[0]; tira = im[a:b, s] if s.stop - s.start > 0.35 * PX else None
         if tira is not None: tira = np.asarray(Image.fromarray(np.ascontiguousarray(tira)).resize((tira.shape[1], max(4, int(hc * PX))), Image.LANCZOS)); tira = np.concatenate([tira, tira[:, ::-1]], 1)
         else: hc = 0.0; z0 = zc
-    ba, ar = _mas_repetido(PA, H, PX, 0.05, (z0 or H) - 0.06, ba), _mas_repetido(PA, H, PX, (z0 or 0) + hc + 0.12, H - 0.05, ar)
+    ba, ar = _mas_repetido(PT, H, PX, 0.05, (z0 or H) - 0.06, ba), _mas_repetido(PT, H, PX, (z0 or 0) + hc + 0.12, H - 0.05, ar)
     x = z0 or H; f = max(1, round(x / (1.6 * an))); al = x / f; ju = np.array([0.60, 0.60, 0.60]) if cl == 0 else np.array([1.25, 1.25, 1.25]); rng = np.random.RandomState(7); n_ = 0
     for n, (w, L) in WA.items():
         h, wi = int(H * PX), int(L * PX); O = np.zeros((h, wi, 3), np.float32); m = np.zeros((h, wi), bool); X = np.arange(C["f"].get(n, 0.0) % an - an, L + an, an); g_ = max(1, int(0.0022 * PX))

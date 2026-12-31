@@ -19,6 +19,11 @@ def _pared(paredes, X):
     return me
 
 
+def _paredes(paredes, X):
+    """todas las que tiene a mano, no solo la más cercana: lo de la esquina puede estar en el estante de cualquiera de las dos"""
+    return [r for r in (_pared([w], X) for w in paredes) if r is not None and 0.02 <= r[2] < 0.36]
+
+
 def _ocupado(esc, w, u, z, p):
     """¿hay ya algo ahí que lo sostenga (un mueble, la encimera, el alféizar, la chimenea)?"""
     for o in esc["objetos"]:
@@ -32,28 +37,43 @@ def _ocupado(esc, w, u, z, p):
     return any(q["u0"] - 0.25 < u < q["u1"] + 0.25 and z < 1.6 for q in w.get("chimeneas") or [])
 
 
+def _hay_otra_debajo(esc, r, z, out):
+    """¿ya hay una balda en esa pared, entre un palmo y tres cuartos de metro más abajo? Van en juego: la de arriba, que se ve peor (por debajo y de canto), se mide con más margen"""
+    if any(q["pared"] == r[0]["nombre"] and 0.20 < z - q["z"] < 0.75 for q in out): return True
+    for o in esc["objetos"]:
+        if not o.get("balda") or not 0.20 < z - o["caja"]["z1"] < 0.75: continue
+        d = np.array([o["caja"]["cx"], o["caja"]["cy"]]) - r[4]
+        if 0 < d @ r[6] < 0.35 and -0.1 < d @ r[5] < r[3] + 0.1: return True
+    return False
+
+
 def deducir(esc, aire, minimo=3):
     """aire: lo que cosas.seguidas ha visto sin nada debajo → [dict(pared, u0, u1, z, fondo, cuantas, a, e, n)]"""
-    P = {}
+    P = {}; cocina = bool(esc.get("encimeras")) or any(o["tipo"] == "electrodomestico" and o.get("estilo") in ("horno", "cocina", "nevera", "lavavajillas") for o in esc["objetos"])
     for q in aire:
-        X = np.array(q["X"], float); z = float(X[2] - q["al"] / 2); r = _pared(esc["paredes"], X)
-        if r is None or q["tipo"] in NO or q["veces"] < 3 or not 0.02 <= r[2] < 0.36 or not 0.45 < z < 2.2 or _ocupado(esc, r[0], r[1], z, X[:2]): continue
-        P.setdefault(r[0]["nombre"], []).append((z, r, q))
+        X = np.array(q["X"], float); z = float(X[2] - q["al"] / 2)
+        if q["tipo"] in NO or q["veces"] < 3 or not 0.45 < z < 2.2 or cocina and 0.80 < z < 0.98: continue      # a esa altura, en una cocina, lo que hay es encimera
+        for r in _paredes(esc["paredes"], X):
+            if not _ocupado(esc, r[0], r[1], z, X[:2]): P.setdefault(r[0]["nombre"], []).append((z, r, q))
     out = []
     for L in P.values():
         L.sort(key=lambda p: p[0]); us = set()
         for z, *_ in list(L):
-            G = sorted([p for p in L if id(p) not in us and -0.02 <= p[0] - z <= 0.08], key=lambda p: p[1][1]); T = []; F = []
+            otra = _hay_otra_debajo(esc, L[0][1], z, out); G = sorted([p for p in L if id(p) not in us and -0.02 <= p[0] - z <= (0.12 if otra else 0.08)], key=lambda p: p[1][1]); T = []; F = []
             for p in G:
-                if T and p[1][1] - T[-1][1][1] > 0.55: F.append(T); T = []
+                if T and p[1][1] - T[-1][1][1] > (0.75 if otra else 0.55): F.append(T); T = []
                 T.append(p)
             for T in [t for t in F + [T] if len(t) >= minimo]:
                 r = T[0][1]; u0 = max(0.0, min(p[1][1] - p[2]["an"] / 2 for p in T) - 0.03); u1 = min(r[3], max(p[1][1] + p[2]["an"] / 2 for p in T) + 0.03); zt = float(np.median([p[0] for p in T]))
                 if u1 - u0 < 0.25: continue
                 for p in L:                                                   # lo que se apila encima de lo de este estante no es otro estante
                     if u0 - 0.05 < p[1][1] < u1 + 0.05 and zt - 0.05 < p[0] < zt + 0.24: us.add(id(p))
-                out.append(dict(pared=r[0]["nombre"], u0=u0, u1=u1, z=zt, fondo=float(np.clip(max(p[1][2] + 0.4 * min(p[2]["an"], 0.16) for p in T), 0.12, 0.32)), cuantas=len(T), a=r[4], e=r[5], n=r[6]))
-    return out
+                out.append(dict(pared=r[0]["nombre"], u0=u0, u1=u1, z=zt, fondo=float(np.clip(max(p[1][2] + 0.4 * min(p[2]["an"], 0.16) for p in T), 0.12, 0.32)), cuantas=len(T), a=r[4], e=r[5], n=r[6], _q={id(p[2]) for p in T}))
+    out.sort(key=lambda r: -r["cuantas"]); B = []                             # las mismas cosas, un solo estante: el de la pared donde hay más
+    for r in out:
+        if not any(len(r["_q"] & b["_q"]) >= 0.5 * len(r["_q"]) for b in B): B.append(r)
+    for r in B: r.pop("_q")
+    return B
 
 
 def _la_que_ya_esta(esc, r, alto=0.20):

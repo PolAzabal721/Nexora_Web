@@ -282,6 +282,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_estores.py"), encoding="utf8").read()
 exec(open(os.path.join(AQUI_PROG, "modelos_banos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aseo.py"), encoding="utf8").read())      # (25 dic) el baño según lo que se ve
 exec(open(os.path.join(AQUI_PROG, "modelos_menudo.py"), encoding="utf8").read())      # (25 dic) copas, platos, botes, mandos, bolsos… y lo torneado o inflado de su silueta
+exec(open(os.path.join(AQUI_PROG, "modelos_asiento.py"), encoding="utf8").read())      # (31 dic) el asiento con su propia foto
 exec(open(os.path.join(AQUI_PROG, "modelos_grandes.py"), encoding="utf8").read())      # (29 dic) espejo de pie y piano
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
@@ -826,6 +827,16 @@ def plantilla(o):
 
 if CASA: barras_de_cortina(E["objetos"])
 H_ALTO = H
+for k_, r_ in enumerate(E.get("empotrados") or [] if CASA else []):              # (31 dic) el frente de obra con los armarios a ras y su hueco (empotrados.py)
+    try:
+        nm_ = f"frente_obra{k_}"; mf_ = mat(nm_, tuple(r_.get("color") or (232, 230, 224)), rough=0.55); fo_, al_ = r_["fondo"], r_["alto"]; P_ = marco_con_huecos(nm_, 0.0, r_["L"], 0.0, al_, -fo_, -fo_ + 0.024, [tuple(h) for h in r_["huecos"]], mf_)
+        for a_, b_, c_, d_ in r_["huecos"]:                                   # los costados y el techo del hueco
+            P_ += [caja(nm_ + "_costado", a_ - 0.018, a_, -fo_ + 0.001, -0.001, c_, d_, mf_), caja(nm_ + "_costado", b_, b_ + 0.018, -fo_ + 0.001, -0.001, c_, d_, mf_)] + ([caja(nm_ + "_dintel", a_ - 0.018, b_ + 0.018, -fo_ + 0.001, -0.001, d_, d_ + 0.018, mf_)] if d_ < al_ - 0.03 else []) + ([caja(nm_ + "_suelo", a_ - 0.018, b_ + 0.018, -fo_ + 0.001, -0.001, c_ - 0.018, c_, mf_)] if c_ > 0.05 else [])
+        for q_ in r_.get("tablas") or []: P_.append(caja(nm_ + "_tabla", q_["u0"], q_["u1"], -fo_ + 0.035, -0.001, q_["z"] - 0.040, q_["z"], acabado(nm_ + "_tabla", q_["color"]) if q_.get("color") else mf_, bev=0.003))
+        Mm_ = Matrix(((r_["e"][0], -r_["n"][0], 0, r_["a"][0]), (r_["e"][1], -r_["n"][1], 0, r_["a"][1]), (0, 0, 1, 0), (0, 0, 0, 1)))
+        for ob_ in P_: ob_.matrix_world = Mm_ @ ob_.matrix_world
+    except Exception as e_: print("FALLO frente de obra", e_)
+
 for o in E["objetos"]:
     if o.get("en_encimera"): continue                                         # (26 dic) la placa de cocinar la dibuja la encimera
     if TI: H = min(H_ALTO, alto_en(o["caja"]["cx"], o["caja"]["cy"]))         # la lámpara cuelga del techo que tiene encima, y la barra de la cortina no se sale por él
