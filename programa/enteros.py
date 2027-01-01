@@ -21,13 +21,13 @@ def _tramo(b, q):
     return float(u.min()), float(u.max()), float(min(d.max(), F) - max(d.min(), -F)), float(min(b["z1"], q["z1"]) - max(b["z0"], q["z0"]))
 
 
-def _topes(o, otros, W, lejos):
+def _topes(o, otros, W, lejos, roce=0.10):
     """hasta dónde puede crecer por cada punta sin meterse en otro mueble"""
     tope = [W + lejos, W + lejos]
     for p in otros:
         if p is o or p["tipo"] in NO_ESTORBAN: continue
         x0, x1, fo, al = _tramo(o["caja"], p["caja"])
-        if fo >= 0.10 and al >= 0.15: k = int((x0 + x1) / 2 > 0); tope[k] = min(tope[k], x0 if k else -x1)
+        if fo >= roce and al >= 0.15: k = int((x0 + x1) / 2 > 0); tope[k] = min(tope[k], x0 if k else -x1)
     return tope
 
 
@@ -77,6 +77,24 @@ def sigue(X, o, otros, C=None, lejos=1.6, parte=0.5, tono=22.0):
     return r
 
 
+def sigue_el_asiento(X, o, otros, C, lejos=1.6, parte=0.75, tono=18.0):
+    """(1 ene) lo mismo con un sofá: mientras siga el asiento, en casi todo su fondo, del mismo color, sin suelo a la vista y sin pared encima"""
+    from colores_vistos import lab
+    b = o["caja"]; c, a, f, W, F = _ejes(b); q = X[:, :2] - c; u, d = q @ a, q @ f; m = (np.abs(d) < F - 0.05) & (np.abs(u) < W + lejos); u, d, z, K = u[m], d[m], X[m][:, 2], np.asarray(C)[m].astype(np.float32); B = np.arange(-W - lejos, W + lejos + PASO / 2, PASO); D = np.arange(-F + 0.05, F, 0.1); me = (B[:-1] + B[1:]) / 2; den = np.abs(me) < W
+    if len(D) < 4 or not den.any(): return [0.0, 0.0]
+    s = (z > 0.28) & (z < b["z1"] + 0.12); cu = lambda k: np.histogram2d(u[k], d[k], [B, D])[0]; G = cu(s); lleno = ((G >= 2) & (cu(z < 0.07) <= G)).mean(1); pared = (cu((z > b["z1"] + 0.25) & (z < 2.1)) >= 3).mean(1); base = float(np.median(lleno[den])); i = np.digitize(u, B) - 1
+    if base < 0.40: return [0.0, 0.0]                                         # casi no se ve: no se sabe
+    r = _andar((lleno >= parte * base) & (pared < 0.50), B, W, _topes(o, otros, W, lejos, max(0.10, 0.5 * F)))      # un puf que le roza por delante no lo corta
+    col = lambda ks: np.array([np.median(K[s & (i == k)], 0) for k in ks if (s & (i == k)).sum() > 20])
+    if not any(r): return r
+    su = col(np.where(den)[0])
+    for k, g in enumerate((-1, 1)):
+        if r[k]:
+            e = col(np.where((g * me > W) & (g * me < W + r[k]))[0])
+            if not len(su) or not len(e) or np.linalg.norm((lab(np.median(e, 0)) - lab(np.median(su, 0))) * [0.5, 1, 1]) > tono: r[k] = 0.0
+    return r
+
+
 def iguales(a, b, alto=0.05, fondo=0.12):
     """¿son dos trozos del mismo mueble? misma altura, mismo fondo y en línea"""
     p, q = a["caja"], b["caja"]
@@ -89,6 +107,18 @@ def es_cocina(objs): return any(o["tipo"] == "electrodomestico" and o.get("estil
 
 def _alargar(b, menos, mas):
     c, a, _, _, _ = _ejes(b); c = c + a * (mas - menos) / 2; b["cx"], b["cy"] = float(c[0]), float(c[1]); k = "sx" if b["sx"] >= b["sy"] else "sy"; b[k] = float(b[k] + menos + mas)
+
+
+def sofas(t, objs, X, C, minimo=0.20):
+    """los sofás cortados por la mitad, enteros → cuántos. Los que llevan saliente ya guardan su largo en «partes»"""
+    n = 0
+    for o in objs:
+        b = o["caja"]; L = max(b["sx"], b["sy"])
+        if o["tipo"] not in ("sofa", "sillon") or L < 1.1 or len(o.get("partes") or []) > 1: continue
+        r = sigue_el_asiento(X, o, objs, C)
+        if sum(r) < minimo: continue
+        _alargar(b, *r); o["alargado"] = round(sum(r), 2); n += 1; t.log(f"{o.get('nombre')}: el asiento sigue en la nube: {L:.2f} → {max(b['sx'], b['sy']):.2f} m")
+    return n
 
 
 def poner(t, objs, X, C=None, N=None, minimo=0.30):

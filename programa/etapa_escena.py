@@ -226,6 +226,7 @@ def ejecutar(t):
         try:
             import enteros
             z_ = np.load(t.ruta("nube.npz")); objs = enteros.poner(t, objs, z_["xyz"].astype(float), z_["rgb"], z_["n"].astype(float))
+            if CFG.get("sofas_enteros", True): enteros.sofas(t, objs, z_["xyz"].astype(float), z_["rgb"])
         except Exception as e_: t.log(f"muebles enteros: {type(e_).__name__} {e_}")
     if CFG.get("mesas_de_comer", True):
         try:

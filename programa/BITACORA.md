@@ -1046,6 +1046,13 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
 - **En las cocinas no se hace:** medido otra vez con la regla ya acabada, de los que tocaría en cocinas y se pueden comparar con Apple 6 mejoran y 8 empeoran (6 más, sin ficha). (Corregido: antes ponía «25 de 34», una cifra que no salía de ninguna medida.) De los cortos, 26 son filas que ya están cubiertas entre varios muebles nuestros.
 - **Descartado:** reconocer la forma del respaldo (copete, globo, acolchado) con SigLIP. Acierta 7 de 23 grupos; dice «copete» para casi todo.
 
+### Chat A — 1 ene, 15:21 UTC — sofás enteros (no entra en la ronda 23)
+- **Qué pasaba:** en las rondas, 13 de 84 sofás miden menos del 80 % de su largo. Vistos en planta, en varios el sofá sigue en la nube y la caja se queda a medias.
+- **`enteros.sofas`:** el sofá se alarga mientras siga el asiento en casi todo su fondo, del mismo color, sin suelo a la vista y sin un muro que lo cruce. Un puf que solo le roza por delante no lo corta; la pared de detrás tampoco. Los que llevan saliente no se tocan: su largo ya va en «partes».
+- **Contra Apple, 7 mejor y 2 peor:** 41159381 1,29 → 2,74 (2,79), 48458202 1,24 → 1,69 (1,76), 48017950 1,26 → 1,76 (1,78), 47331091 1,80 → 2,15 (2,28), 47334963 1,49 → 1,97 (2,39), 47331904 2,07 → 2,32 (2,33), 45261598 1,71 → 2,99 (2,89). Peor: 43649408 1,75 → 2,20 (1,72) y 42898785 2,11 → 2,41 (2,09), que ya salían bien. Los límites se eligieron con estas casas: falta verlo en nuevas.
+- **Casa entera, 45261598:** el sofá llega a la ventana. Parecido, antes (ronda 20, calibrado) y ahora (dibujo local sin calibrar, con todo lo de después): 59,4 → 65,4 y 66,4 → 69,6 en las dos fotos del sofá largo o de al lado; 59,8 → 59,8; 59,3 → 52,1 y 55,9 → 52,5 en otras dos, donde el sofá largo no sale. El suelo sale amarillento; sin calibrar no se sabe si es fallo.
+- **Mesas, probado y descartado:** alargarlas por su tablero acierta 5 y falla 2, de 10 que toca, y casi no mueve la medida.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
