@@ -1632,6 +1632,8 @@ def solo_la_bombilla(a, b, luz):
 
 def repartir_pinturas(paredes, largo, luz=None):
     """paredes con «_crudo» (el color tal cual en las fotos): las de la misma pintura se quedan con el de la pared más corriente del grupo; las que no se ven, con el del grupo más grande"""
+    for w in paredes:
+        if w.get("_crudo"): w["_visto"] = list(w["_crudo"])                   # (1 ene) lo que se ve en esa pared, antes de igualarla con las demás: con eso se compara la cortina (cortinas.es_la_pared)
     L = [w for w in paredes if w.get("_crudo")]; G = []
     for w in sorted(L, key=lambda w: -largo(w)):
         g_ = next((g_ for g_ in G if es_la_misma_pintura(g_[0]["_crudo"], w["_crudo"]) or luz and solo_la_bombilla(g_[0]["_crudo"], w["_crudo"], luz)), None)
@@ -2046,7 +2048,7 @@ def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
             import cortinas
             def de_al_lado(o):
                 def d_(w): a_, b_ = np.array(w["a"], float), np.array(w["b"], float); e_ = b_ - a_; p_ = np.array([o["caja"]["cx"], o["caja"]["cy"]]); return float(np.hypot(*(a_ + e_ * np.clip((p_ - a_) @ e_ / max(1e-9, e_ @ e_), 0, 1) - p_)))
-                L_ = [w for w in esc["paredes"] if w.get("_crudo") or w.get("color_liso")]; w = min(L_, key=d_) if L_ else None; return (w.get("_crudo") or w["color_liso"]) if w and d_(w) < 0.4 else None
+                L_ = [w for w in esc["paredes"] if w.get("_visto") or w.get("_crudo") or w.get("color_liso")]; w = min(L_, key=d_) if L_ else None; return (w.get("_visto") or w.get("_crudo") or w["color_liso"]) if w and d_(w) < 0.4 else None
             cortinas.es_la_pared(t, N, de_al_lado)
         except Exception as e_: t.log(f"cortina o pared: {type(e_).__name__} {e_}")
     C_ = np.array([o["color"] for o in N], float); A_ = np.array([o["caja"]["sx"] * (o["caja"]["z1"] - o["caja"]["z0"]) for o in N]); X_ = np.log(np.maximum(C_, 8)); X_ = X_ - X_.mean(1, keepdims=True); m_ = np.median(X_, 0)

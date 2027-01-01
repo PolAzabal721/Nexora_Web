@@ -18,3 +18,11 @@ def test_un_sofa_gris_al_sol_no_es_blanco():
     c = eo.ni_tan_claro([206, 211, 207], [135, 130, 119]); assert 155 < c.mean() < 178
     assert list(eo.ni_tan_claro([165, 149, 129], [137, 116, 92])) == [165, 149, 129]      # se llevan poco (44358222)
     assert list(eo.ni_tan_claro([206, 211, 207], [47, 36, 19])) == [206, 211, 207]      # sofá claro lleno de cojines negros
+
+
+def test_el_color_reconocido_llega_al_dibujo():
+    """(1 ene) 48458452"""
+    import colores_vistos as cv
+    o = dict(color=[150, 131, 103], colores=[[141, 125, 98], [60, 60, 60]]); cv.al_color(o, [182, 166, 139]); assert o["color"] == o["colores"][0] == [182, 166, 139] and o["colores"][1] == [60, 60, 60]
+    o = dict(color=[1, 1, 1], colores=[[9, 9, 9]], tela=dict(img="x.png")); cv.al_color(o, [5, 5, 5]); assert o["colores"][0] == [9, 9, 9]
+    o = dict(color=[1, 1, 1]); cv.al_color(o, [5, 5, 5]); assert "colores" not in o

@@ -58,3 +58,10 @@ def test_la_tira_de_pared_no_es_la_cortina():
     N = hacer(); assert cortinas.es_la_pared(T(), N, lambda o: [149, 109, 66]) == 1 and N[0]["color"] == [16, 46, 47]
     N = hacer(); assert cortinas.es_la_pared(T(), N, lambda o: [230, 225, 215]) == 0 and N[0]["color"] == [145, 103, 63]      # no es la pared: será su tela
     N = hacer()[:1] * 2; assert cortinas.es_la_pared(T(), N, lambda o: [149, 109, 66]) == 0      # ninguna se ve bien
+
+
+def test_lo_visto_en_la_pared_se_guarda():
+    """(1 ene) repartir_pinturas igualaba la pared naranja con las demás y la tira de 42446595 ya no se le parecía"""
+    import etapa_detalle as ed
+    W = [dict(nombre="a", _crudo=[149, 109, 66], color_liso=[1, 1, 1]), dict(nombre="b", _crudo=[140, 137, 128], color_liso=[1, 1, 1])]
+    ed.repartir_pinturas(W, lambda w: 2.0); assert W[0]["_visto"] == [149, 109, 66]

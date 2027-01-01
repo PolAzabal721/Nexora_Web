@@ -5,6 +5,15 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 1 ene 2027 (14:00) · CHAT B: COLOR — ensayo 7, cuatro casas nunca vistas: la corrección nueva gana en tres
+- **Nunca vistas (antes → hoy)**: 42898212 35,6 → 37,9; 47332522 57,5 → 58,6; 48458452 67,7 → 68,4; 44358112 42,1 → 40,3. Media 50,7 → 51,3. Faltan 48018538, 45662816, 41159381 y 47670295. Ya vistas: 42446595 38,4 → 38,5; 47430402 46,1 → 44,7. Ensayo 6, la última: 42446595 37,1 → 37,5.
+- **En foto**: mejor la moqueta beis de 42898212 y las paredes de 47332522 (malvas antes). Peor: la mesa de 48458452 sale demasiado naranja y la moqueta, algo rosada; en 44358112, los muebles de caoba, más rojos.
+- **La mesa naranja la causó el arreglo de la lámpara**: `_tono_total` limitaba el verde contando el azul; si a la madera le sobraba azul, le quitaba verde. Ahora el verde se limita contra el rojo.
+- **47430402**: la pared que salía marrón ya es gris (en la foto, blanca).
+- **La cortina de 42446595 seguía naranja**: `es_la_pared` comparaba con el color ya igualado de la pared. Ahora, con lo visto (`_visto`).
+- **48458452, la moqueta partida en dos**: el sol del ventanal tomado por una alfombra lisa de 2,8 × 2 m. `alfombras.como_la_moqueta` la quita si es grande, lisa, del mismo tono y solo más clara.
+- **Los sofás no cogían el color reconocido**: `colores_vistos.poner` cambiaba `color` y los modelos dibujan `colores[0]`. El sofá crema de 48458452 se reconocía (0,56) y salía igual de oscuro. `al_color` cambia los dos.
+
 ## 1 ene 2027 (09:40) · CHAT B: COLOR — la corrección nueva, PUESTA; ensayo 7 con ocho casas nunca vistas
 - **Ensayo 6, diez casas de once (hoy → tope_15)**: 40958748 61,6 → 62,4; 47204322 37,6 → 37,8; 42445670 32,0 → 37,1; 47334963 56,8 → 58,1; 41159856 24,2 → 24,6; 47333040 58,2 → 58,8; 47334597 47,9 → 49,4; 44358222 34,3 → 33,7; 48018872 33,9 → 33,8; 47430402 45,6 → 42,2. Sube en siete, baja en tres; media 43,2 → 43,8. `tope_15_claro`, igual o peor: descartada, y el sofá de 47334963 sigue casi blanco.
 - **A la vista** (cinco miradas ahora y dos a las 6): mejor la mesa de pino de 47430402, el barro del suelo de 47334597, las paredes malvas de 47334963 y los rojos de 42445670. Estropeaba dos cosas, y las dos están tocadas:

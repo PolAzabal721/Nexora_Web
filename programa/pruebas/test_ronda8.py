@@ -77,3 +77,10 @@ def test_sillas_con_aire():
 
 if __name__ == "__main__":
     for f in [v for k, v in list(globals().items()) if k.startswith("test_")]: f(); print("bien:", f.__name__)
+
+
+def test_el_sol_en_la_moqueta_no_es_una_alfombra():
+    """(1 ene) 48458452"""
+    import alfombras
+    m = dict(tipo="moqueta", color=[149, 132, 117]); o = dict(tipo="alfombra", clase="lisa", color=[202, 174, 146], caja=dict(sx=2.76, sy=1.96))
+    assert alfombras.como_la_moqueta(o, m) and not alfombras.como_la_moqueta(dict(o, entera=True), m) and not alfombras.como_la_moqueta(dict(o, caja=dict(sx=1.6, sy=1.2)), m) and not alfombras.como_la_moqueta(dict(o, color=[190, 120, 90]), m)

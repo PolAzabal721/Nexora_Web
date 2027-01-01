@@ -60,7 +60,7 @@ def test_la_madera_no_se_va_a_rosa_ni_a_verde():
     F = N["_tono_total"]
     for b in ([0.61, 0.39, 0.24], [0.9, 0.49, 0.22], [0.75, 0.68, 0.55]):
         for s in ([0.9, 0.6, 1.0], [1.1, 0.6, 1.1], [0.7, 1.0, 0.7]):
-            b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert -0.03 < g[1] - (g[0] + g[2]) / 2 < 0.06
+            b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert g[1] - (g[0] + g[2]) / 2 > -0.03 and g[1] - g[0] < 0.08
 
 
 def test_pared_medida_en_sombra():
@@ -72,4 +72,9 @@ def test_pared_medida_en_sombra():
 
 
 def test_la_lampara_amarilla_no_se_va_a_verde():
-    b = np.array([0.94, 0.5, 0.012]); g = np.log(N["_tono_total"](np.array([0.5, 0.75, 0.7]), b)); assert g[1] - (g[0] + g[2]) / 2 < 0.02
+    b = np.array([0.94, 0.5, 0.012]); g = np.log(N["_tono_total"](np.array([0.5, 0.75, 0.7]), b)); assert g[1] - g[0] < 0.08
+
+
+def test_quitarle_azul_a_la_madera_no_la_pone_naranja():
+    """48458452: en la foto la mesa tiene el mismo rojo contra verde que en el dibujo y menos azul"""
+    b = np.array([1.01, 0.358, 0.067]); g = np.log(N["_tono_total"](np.array([0.54, 0.545, 0.45]), b)); assert abs(g[1] - g[0]) < 0.03 and g[2] < g[0] - 0.1

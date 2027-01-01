@@ -17,4 +17,6 @@
 # 1 ene, ensayo 6 (1:45): lo tostado no se va a rosa, dos pinturas contra el mismo rodapié y, en tope_15_claro, los muebles no se aclaran más que en la foto
 # 47204322 47430402 40958748 47334963 42445670 44358222 47334597 48018872 47333040 41159856 42446595
 # 1 ene, ensayo 7 (9:40): la corrección nueva ya es «hoy» («antes»: la de siempre). Ocho casas que el programa no ha visto nunca y, para mirar los arreglos, 47430402 y 42446595
-47430402 42446595 42898212 44358112 47332522 48458452 48018538 45662816 41159381 47670295
+# 47430402 42446595 42898212 44358112 47332522 48458452 48018538 45662816 41159381 47670295
+# 1 ene, ensayo 8 (14:00): el color reconocido llega a los sofás, el sol en la moqueta no es una alfombra y la tira de pared (ahora sí). Seis ya vistas y cuatro nunca vistas
+48458452 42446595 44358222 47334963 42445670 44358112 47670270 45261407 47331700 47331365

@@ -56,6 +56,12 @@ BASE = {"blancas": ["an office chair with a white plastic base and white wheels"
 DE_MADERA = ("tubo", "madera", "palillos", "clasica", "cruz", "rejilla", "taburete", "plegable")      # en estas el color que se nombra es el de la madera, y ya se mide aparte
 
 
+def al_color(o, c):
+    """(1 ene) los sofás y los sillones se dibujan con «colores», no con «color»: uno crema reconocido como crema salía igual de oscuro (48458452)"""
+    o["color"] = list(c)
+    if o.get("colores") and not (o.get("tela") or {}).get("img"): o["colores"] = [list(c)] + o["colores"][1:]
+
+
 def poner(t, objs, cams, X, M=None):
     """el color de las sillas forradas, los sillones y los sofás donde SigLIP lo dice sin dudar, y la base de las de oficina → cuántos cambia"""
     import plantas, verificador
@@ -72,7 +78,7 @@ def poner(t, objs, cams, X, M=None):
         if r["solo"] < 0.55 or r["rgb"] is None or r["parte"] < 0.05: continue
         g_ = o.get("_gan"); c = [int(v) for v in np.clip(np.array(r["rgb"], float) * (np.ones(3) if g_ is None else np.array(g_, float)), 0, 250)]; d = float(np.linalg.norm(lab(np.array(c, float)) - lab(np.array(o["color"], float))))
         if d < 6: continue
-        t.log(f"{nom}: es de color {r['color']} ({r['solo']:.2f}): {[int(v) for v in o['color']]} → {c}"); o["color"] = c; n += 1
+        t.log(f"{nom}: es de color {r['color']} ({r['solo']:.2f}): {[int(v) for v in o['color']]} → {c}"); al_color(o, c); n += 1
     for es, L in dudas.items(): n += juntas(t, es, L)
     return n
 

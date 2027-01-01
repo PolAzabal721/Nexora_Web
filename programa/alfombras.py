@@ -183,6 +183,8 @@ def como_la_moqueta(o, suelo, tope=16.0):
     if o.get("entera"): return False                                          # vista con sus cuatro lados: una de pelo beis sobre una moqueta beis sí es una alfombra (42898024)
     if o["tipo"] != "alfombra" or o.get("clase") not in ("lisa", "peluda", None) or (suelo or {}).get("tipo") != "moqueta" or not suelo.get("color") or not o.get("color"): return False
     from colores_vistos import lab
+    a, b = np.log(np.maximum(np.array(o["color"][:3], float), 6)), np.log(np.maximum(np.array(suelo["color"][:3], float), 6)); cl = float(a.mean() - b.mean()); d = (a - a.mean()) - (b - b.mean()); K = o.get("caja") or {}
+    if o.get("clase") == "lisa" and 0 < cl < 0.42 and float(np.abs(d).max()) < 0.05 and K.get("sx", 0) * K.get("sy", 0) > 3.5: return True      # (1 ene) grande, lisa, del mismo tono y solo más clara: es donde da el sol del ventanal (48458452: la moqueta salía partida en dos)
     return float(np.linalg.norm(np.array(lab(np.array(o["color"][:3], float)), float) - np.array(lab(np.array(suelo["color"][:3], float)), float))) < tope
 
 
