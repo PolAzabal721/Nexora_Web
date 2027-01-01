@@ -17,3 +17,20 @@ def test_escoge_la_menos_movida():
 
 def test_recorrido(tmp_path):
     f = tmp_path / "t"; f.write_text("1.0 0 0 1.5707963 1 0 0\n2.0 0 0 0 1 2 3\n"); T, C = P.recorrido(f); assert np.allclose(C, [[0, 1, 0], [-1, -2, -3]], atol=1e-5) and T[1] == 2
+
+
+def test_eje_ida_y_vuelta():
+    import preparar as Q, desde_arkit as da
+    for a in ([.3, -.2, 1.1], [0, 0, 0], [1, 2, .5]): R = da.rodrigues(np.array(a, float)); assert np.allclose(da.rodrigues(Q.a_eje(R)), R, atol=1e-6)
+
+
+def test_las_distancias_se_ajustan_a_los_puntos_sin_los_locos():
+    import preparar as Q
+    r = np.random.default_rng(0); Z = np.full((100, 140), 3.0); uu = np.arange(140) / 140 - .5; D = (Z * 1.2 * np.exp(.1 * uu)).astype(np.float32); u, v = r.random(300), r.random(300); z = np.full(300, 3.0); z[:30] *= 2
+    E, a, b, n = Q.ajustar(D, u, v, z); assert n == 300 and a > .1 and b < .01 and np.abs(E / 3 - 1).max() < .02
+    assert Q.ajustar(D, u[:5], v[:5], z[:5])[1] is None
+
+
+def test_los_cantos_fuera():
+    import preparar as Q
+    D = np.full((20, 20), 3.0); D[:, 10:] = 2.0; m = Q.bordes(D); assert m[:, 9:11].all() and m.sum() == 40

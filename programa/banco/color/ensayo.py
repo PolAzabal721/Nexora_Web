@@ -29,8 +29,17 @@ def main(vid, fold, salida, modelo, blender):
             if not os.path.isdir(os.path.join(H, z)): bajar(f"{URL}/{fold}/{vid}/{z}.zip", os.path.join(H, z + ".zip")); zipfile.ZipFile(os.path.join(H, z + ".zip")).extractall(H); os.remove(os.path.join(H, z + ".zip"))
         from comun import CFG, Trabajo
         import desde_arkit, etapa_medidas, etapa_objetos, etapa_escena, escala_real, geometria as g, parecido, dibujar, pared_blanco
-        CFG.update(modelo_propio=modelo, cache_por_habitacion=True, revisor=True, blender=blender); tid = f"arkit-{vid}"; hito("bajada"); desde_arkit.main(H, tid); t = Trabajo(tid)
-        etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hito("muebles"); escala_real.corregir(t); etapa_escena.ejecutar(t); hito("escena")
+        CFG.update(modelo_propio=modelo, cache_por_habitacion=True, revisor=True, blender=blender); tid = f"arkit-{vid}"; hito("bajada"); HV = H
+        if os.environ.get("SOLO_VIDEO"):                                      # (2 ene) sin láser ni posiciones de Apple: todo del vídeo
+            sys.path.insert(0, os.path.join(BANCO, "solo_video")); import preparar
+            HV = preparar.preparar(H, os.path.join(R, "solo", vid)); hito("solo video"); inf["solo_video"] = json.load(open(os.path.join(R, "solo", vid, "solo_video.json")))
+        desde_arkit.main(HV, tid); t = Trabajo(tid)
+        etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hito("muebles")
+        try:
+            import evaluar
+            i_ = evaluar.ejecutar(tid, H); inf["nota"] = i_.get("nota"); print("RESULTADO MUEBLES", vid, i_.get("nota"), "faltan", i_.get("faltan"), "sobran", i_.get("sobran"), flush=True)
+        except Exception: traceback.print_exc()
+        escala_real.corregir(t); etapa_escena.ejecutar(t); hito("escena")
         for l in open(t.ruta("proceso.log"), errors="replace"):
             if "COLOR " in l or "blanco de la casa" in l or "luz de la" in l or "PASO ROTO" in l: print(l.rstrip()[:400], flush=True)
         e = t.leer("escena.json"); cams = g.camaras(t); G, I = dibujar.vistas(e, cams, 7); I = las_mismas(vid, cams, I); crudo = json.load(open(t.ruta("color_crudo.json"))) if os.path.exists(t.ruta("color_crudo.json")) else {}; inf["crudo"] = crudo; P = {}
@@ -42,6 +51,7 @@ def main(vid, fold, salida, modelo, blender):
         T = os.path.join(D, "escena"); os.makedirs(T); shutil.copytree(t.ruta("texturas"), os.path.join(T, "texturas")); shutil.copy(t.ruta("camaras.json"), T); [os.symlink(os.path.abspath(t.ruta(f)), os.path.join(T, f)) for f in ("fotos", "fotos_luz") if os.path.isdir(t.ruta(f))]
         C = json.load(open(t.ruta("camaras.json"))); F = [next(c for c in C if c["nombre"] == cams[k].nombre) for k in I]; A = [Image.open(os.path.join(t.ruta("fotos"), c["nombre"])).convert("RGB") for c in F]; [a.save(os.path.join(D, "foto_" + os.path.splitext(os.path.basename(c["nombre"]))[0] + ".jpg"), quality=88) for a, c in zip(A, F)]; shutil.copy(t.ruta("escena.json"), D); shutil.copy(t.ruta("proceso.log"), D)
         for v in json.load(open(os.path.join(AQUI, "variantes.json"), encoding="utf8")):
+            if os.environ.get("ENSAYO_VARIANTES") and v["nombre"] not in os.environ["ENSAYO_VARIANTES"].split(","): continue
             n = v["nombre"]
             if time.time() - t0 > TOPE: print("sin tiempo para", n); continue
             try:

@@ -4,6 +4,12 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (0:50) · SOLO VÍDEO: la primera casa sale de una pieza, y el programa entero sin láser
+- **Recorrido de la cámara, 48458452: 327 de 327 fotos en un solo trozo, 1,5 cm de error medio** (una de cada diez, más de 16 cm). Menos de un minuto. El «global» da lo mismo y tarda más; SIFT-DSP no mejora. ALIKED no va: este pycolmap viene sin ONNX.
+- **`banco/solo_video/preparar.py`**: con ese recorrido y Depth Anything 3 Base (Apache 2.0), fabrica una carpeta como la de Apple. Cada foto se ajusta con los puntos que ya midió el recorrido, y lo dudoso y los cantos se tiran. En la habitación inventada, un 5 % de error metido a propósito baja a 0,1 %.
+- **`solo-video-casa.yml`** (se lanza con `banco/solo_video/lanzar_casa.txt`): `ensayo.py` con SOLO_VIDEO=1, de principio a fin, con la nota de muebles contra Apple. Caché aparte (`svcasa-`). Primera pasada: 48458452 42444474 47334963 45261598.
+- De Apple solo se usan los ejes y el tamaño de partida, que el programa vuelve a buscar por su cuenta; y el láser, para decir cuánto se falla.
+
 ## 2 ene 2027 (0:10) · SOLO VÍDEO EN GITHUB, puerta falsa, y lo del ensayo 9
 - **`banco/solo_video/posiciones.py` + `solo-video.yml`** (se lanza con `banco/solo_video/lanzar.txt`, rama `color`): de cada 3 fotogramas, el menos movido; recorrido con COLMAP sin láser ni lente; la nota sale contra Apple al final. Tres maneras de buscar puntos (SIFT, ALIKED con LightGlue, SIFT-DSP) y dos de montar (por pasos y global). Solo escribe números. Comprobado con una habitación inventada: por pasos 0,1 cm y la lente exacta; global, 1-3 cm.
 - **40958748**: una pared negra sale como puerta. `puertas.que_es` se le preguntó y dudó, pero no apuntaba las notas: ahora sí.

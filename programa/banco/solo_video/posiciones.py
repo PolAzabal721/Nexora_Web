@@ -28,7 +28,7 @@ def _semejanza(B, A):
     mb, ma = B.mean(0), A.mean(0); U, S, V = np.linalg.svd((A - ma).T @ (B - mb)); D = np.diag([1, 1, np.sign(np.linalg.det(U @ V))]); s = float(np.trace(np.diag(S) @ D) / max(((B - mb) ** 2).sum(), 1e-12)); return s, U @ D @ V, mb, ma
 
 
-def encajar(B, A, ternas=400):
+def encajar(B, A, ternas=400, todo=False):
     """lleva B sobre A (giro, tamaño y sitio) sin que manden los puntos locos: se prueban muchos grupos de cuatro, gana el de menor error mediano y se afina con los que cuadran → (error de cada uno en metros, escala)"""
     az = np.random.default_rng(0); err = lambda q: np.linalg.norm(q[0] * (B - q[2]) @ q[1].T + q[3] - A, axis=1); mejor = _semejanza(B, A)
     for _ in range(ternas):
@@ -40,7 +40,7 @@ def encajar(B, A, ternas=400):
         q = _semejanza(B[ok], A[ok])
         if np.median(err(q)) > np.median(e) + 1e-9: break
         mejor = q
-    return err(mejor), mejor[0]
+    return (err(mejor), mejor[0], mejor[1:]) if todo else (err(mejor), mejor[0])
 
 
 def nota(R, T, C, total):
@@ -62,6 +62,10 @@ def rasgos(pc, nombre):
     return e, m
 
 
+def por_pasos(pc):
+    o = pc.IncrementalPipelineOptions(); o.min_model_size = 15; o.mapper.abs_pose_min_num_inliers = 18; o.mapper.init_min_tri_angle = 8; o.ba_global_frames_ratio = 1.3; o.ba_global_points_ratio = 1.3; o.max_runtime_seconds = 5400; return o
+
+
 def probar(pc, D, nombre, T, C, n, sal):
     db = os.path.join(sal, nombre.replace("+", "_") + ".db"); t0 = time.time(); e, m = rasgos(pc, nombre)
     pc.extract_features(db, D, camera_mode=pc.CameraMode.SINGLE, extraction_options=e, device=pc.Device.cpu); t1 = time.time()
@@ -70,8 +74,7 @@ def probar(pc, D, nombre, T, C, n, sal):
         t3 = time.time(); d = os.path.join(sal, f"{nombre}_{modo}".replace("+", "_")); os.makedirs(d, exist_ok=True)
         try:
             if modo == "global": R = pc.global_mapping(db, D, d)
-            else:
-                o = pc.IncrementalPipelineOptions(); o.min_model_size = 15; o.mapper.abs_pose_min_num_inliers = 18; o.mapper.init_min_tri_angle = 8; o.ba_global_frames_ratio = 1.3; o.ba_global_points_ratio = 1.3; o.max_runtime_seconds = 5400; R = pc.incremental_mapping(db, D, d, options=o)
+            else: R = pc.incremental_mapping(db, D, d, options=por_pasos(pc))
             q = nota(list(R.values()), T, C, n); print("RESULTADO", nombre, modo, f"{(time.time() - t3) / 60:.1f} min", f"{len(q)} trozos", json.dumps(q[:4]), flush=True); yield nombre, modo, q
         except Exception as x: print("RESULTADO", nombre, modo, "con error", type(x).__name__, x, flush=True)
 
