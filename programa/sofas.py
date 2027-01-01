@@ -243,6 +243,11 @@ def bordes(X, b, n=8):
     v_ = np.isfinite(A); med = lambda e: float(np.median(e[np.isfinite(e)])) if np.isfinite(e).sum() >= n // 2 else None; return [med(e) for e in (A[0], A[-1], A[:, 0], A[:, -1])], float((A[v_] > 0.6).mean()) if v_.any() else 1.0, float(v_.mean())
 
 
+def baja_por_los_bordes(q, X):
+    """(1 ene) el saliente del sofá en L de 42444474, medido pisando el sofá, tenía 88 cm de alto: los del respaldo del otro. Mirando sus bordes, ninguno de los tres que se ven pasa de 60: no tiene respaldo ni brazos → True/False"""
+    B, _, visto = bordes(X, q["caja"]); B = [e for e in B if e is not None]; return len(B) >= 3 and max(B) <= 0.62 and visto > 0.7
+
+
 def sin_respaldo(t, objs, X):
     """(29 dic) la pieza baja de un sofá modular (la chaise con su manta roja) salía con respaldo y brazos, y el sofá de al lado, medido con ella dentro, rojo y medio metro más largo. En 39 asientos, los dos que no tienen respaldo no pasan de 52 cm por ningún borde; el siguiente llega a 61.
     → cuántos"""
@@ -283,6 +288,7 @@ def preparar(t, objs, X, IX, cams=None):
         for q in S:
             if q is o or not any(q is z for z in objs): continue
             r = con_chaise(o, q)
+            if r is None and CFG.get("chaise_por_bordes", True) and baja_por_los_bordes(q, X): r = con_chaise(o, dict(q, caja=dict(q["caja"], z1=0.58)))
             if r is None: continue
             o["caja"], o["partes"] = r; o["tipo"] = "sofa"; objs[:] = [z for z in objs if z is not q]; t.log(f"{o.get('nombre')}: con chaise longue ({q.get('nombre')}): {o['caja']['sx']:.2f} × {o['caja']['sy']:.2f} m"); break
     if CFG.get("sin_respaldo", True) and sin_respaldo(t, objs, X):

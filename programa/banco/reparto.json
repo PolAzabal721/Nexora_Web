@@ -4254,6 +4254,35 @@
         "44796311"
       ],
       "resultado": "encuentra las dos chimeneas de piedra que no salían; el límite de 0,95 sin recuadro se puso por 44796744. Falta verla dibujada"
+    },
+    "bloques_de_pared": {
+      "hecha_con": [
+        "42444474"
+      ],
+      "comprobada_en": [],
+      "resultado": "recorta el bloque; en otras 90 casas no toca nada. SIN COMPROBAR acertando en otra"
+    },
+    "mirador_otro_rincon": {
+      "hecha_con": [
+        "45261598"
+      ],
+      "comprobada_en": [],
+      "resultado": "conserva el entrante; en otras 90 casas, igual. SIN COMPROBAR en otra"
+    },
+    "asientos_en_linea": {
+      "hecha_con": [
+        "42444474",
+        "42446444"
+      ],
+      "comprobada_en": [],
+      "resultado": "une el sofá de 2,97 m; en otras 136 casas no une nada. SIN COMPROBAR acertando en otra"
+    },
+    "chaise_por_bordes": {
+      "hecha_con": [
+        "42444474"
+      ],
+      "comprobada_en": [],
+      "resultado": "reconoce el saliente sin respaldo; en las demás no cambia nada. SIN COMPROBAR acertando en otra"
     }
   },
   "examen_quitadas": {

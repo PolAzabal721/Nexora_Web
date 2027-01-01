@@ -121,6 +121,27 @@ def sofas(t, objs, X, C, minimo=0.20):
     return n
 
 
+def asientos_en_linea(t, objs, X, C):
+    """(1 ene, Pol: «es un sofá en forma de L») el sofá de 2,97 m de 42444474 salía como un sofá y un sillón pegados. Entre dos asientos distintos hay un brazo; si al pasar de uno a otro el asiento sigue a su altura, con la misma tela y el mismo fondo, es uno solo.
+    De 11 parejas pegadas de las rondas, es la única a la que le pasa; las otras diez tienen un brazo en medio, otra tela, o son la esquina de un sofá que dobla → los objetos, con esas piezas unidas"""
+    from colores_vistos import lab
+    def tela(b):
+        c, a, f, W, F = _ejes(b); q = X[:, :2] - c; m = (np.abs(q @ a) < W) & (np.abs(q @ f) < F) & (X[:, 2] > 0.28) & (X[:, 2] < b["z1"] + 0.1); return lab(np.median(np.asarray(C)[m].astype(np.float32), 0)) if m.sum() > 50 else None
+    S = sorted([o for o in objs if o["tipo"] in ("sofa", "sillon") and len(o.get("partes") or []) < 2], key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])); fuera = []
+    for o in S:
+        for q in S:
+            if q is o or any(z is o or z is q for z in fuera): continue
+            b = o["caja"]; c, a, f, W, F = _ejes(b); x0, x1, fo, _ = _tramo(b, q["caja"]); k = int((x0 + x1) / 2 > 0); hueco = (x0 if k else -x1) - W; sale = max(q["caja"]["sx"], q["caja"]["sy"]) if x1 - x0 < 0.8 * max(q["caja"]["sx"], q["caja"]["sy"]) else 0.0
+            if abs((q["caja"]["yaw"] - b["yaw"] + math.pi / 4) % (math.pi / 2) - math.pi / 4) > math.radians(5): continue      # tres butacas en fila, cada una girada un poco (42446444)
+            if not -0.25 < hueco < 0.12 or fo < 1.5 * F or sale > 2 * F + 0.20 or W < 0.6: continue
+            d = X[:, :2] - c; u = d @ a * (1 if k else -1); m = (u > W - 0.15 + min(0.0, hueco)) & (u < W + 0.15 + max(0.0, hueco)) & (np.abs(d @ f) < F) & (X[:, 2] > 0.28) & (X[:, 2] < 0.95)
+            if m.sum() < 60 or np.median(X[m, 2]) > 0.56: continue            # un brazo entre los dos, o no se ve
+            p_, q_ = tela(b), tela(q["caja"])
+            if p_ is None or q_ is None or np.linalg.norm((p_ - q_) * [0.5, 1, 1]) > 10: continue
+            L = 2 * W; r = [0.0, 0.0]; r[k] = (x1 if k else -x0) - W; _alargar(b, *r); o["tipo"] = "sofa"; o["alargado"] = round(sum(r), 2); fuera.append(q); t.log(f"{o.get('nombre')} y {q.get('nombre')}: el asiento sigue de uno a otro, sin brazo en medio: un solo sofá de {L + sum(r):.2f} m")
+    return [o for o in objs if not any(o is z for z in fuera)]
+
+
 def poner(t, objs, X, C=None, N=None, minimo=0.30):
     """→ los objetos, con los muebles cortados ya enteros"""
     if es_cocina(objs): return objs

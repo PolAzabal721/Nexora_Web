@@ -51,12 +51,13 @@ def _dentro(Q, P):
     return d
 
 
-def sin_entrante(Q, n, d):
-    """las esquinas hacia dentro que quedan del lado bueno de la recta: la pared de verdad es la diagonal, no ese escalón → el polígono con el escalón relleno"""
+def sin_entrante(Q, n, d, cerca=0.6):
+    """las esquinas hacia dentro que quedan del lado bueno de la recta: la pared de verdad es la diagonal, no ese escalón → el polígono con el escalón relleno.
+    (1 ene) Solo el que toca la diagonal: en el mirador de 45261598 se rellenaba también el del otro lado, a 1,8 m, y salía plano"""
     Q = [tuple(p) for p in Q]; s = 1 if area(Q) > 0 else -1; i = 0
     while i < len(Q) and len(Q) > 4:
         p, r, q = np.array(Q[i - 1]), np.array(Q[i]), np.array(Q[(i + 1) % len(Q)]); c = (r - p)[0] * (q - r)[1] - (r - p)[1] * (q - r)[0]
-        if c * s < 0 and r @ n < d - 0.05 and abs((r - p) @ (q - r)) < 1e-3: Q[i] = tuple(p + q - r); Q = [z for k, z in enumerate(Q) if k == 0 or math.hypot(z[0] - Q[k - 1][0], z[1] - Q[k - 1][1]) > 1e-6]; Q = _rectos(Q); i = 0; continue
+        if c * s < 0 and d - cerca < r @ n < d - 0.05 and abs((r - p) @ (q - r)) < 1e-3: Q[i] = tuple(p + q - r); Q = [z for k, z in enumerate(Q) if k == 0 or math.hypot(z[0] - Q[k - 1][0], z[1] - Q[k - 1][1]) > 1e-6]; Q = _rectos(Q); i = 0; continue
         i += 1
     return Q
 

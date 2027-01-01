@@ -1066,6 +1066,12 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
 - **Nota nueva:** casas bien a la primera, 8 de 137.
 - **Chimeneas (`chimeneas.por_fotos`):** donde el muro se hunde y la pared enderezada duda, se pregunta a las fotos tal cual. Probada en 60 huecos de las casas con fotos: salen 44358306 (0,99) y, sin haberla mirado antes, 44796311 (0,90), las dos chimeneas de verdad; 44796744 (0,85) tiene una al lado del hueco y se descarta porque el detector no la recorta ahí. Sin ver todavía en una casa dibujada.
 
+### Chat A — 1 ene, 17:50 UTC — fase 2 (planta) y fase 3 (sofá en L): los tres fallos que señaló Pol
+- **La «nevera» de 42444474 (`habitacion.bloques`):** un trozo de planta que nadie ha visto por dentro, sin muebles y con pared en sus lados, es macizo y se recorta; si queda suelto, se une a la pared por el tabique que se ve por sus dos caras. Ahí salen 1,06 × 0,74 m, encima de lo que dibuja la nube. En las 91 casas con cámaras de aquí no toca ninguna otra (con 15 dm² de mínimo tocaba un rincón dudoso de 43649408; se dejó en 20).
+- **El mirador de 45261598 (`diagonales.sin_entrante`):** la planta lo encontraba; al cortar una esquina en diagonal se rellenaban todos los rincones, también el de la otra punta. Ahora solo el que toca la diagonal. De 5 a 10 paredes. En las otras 90 casas, igual que antes. Los lados inclinados aún salen rectos.
+- **El sofá en L de 42444474:** `enteros.asientos_en_linea` une dos asientos en línea si no hay brazo en medio, van rectos entre sí y son de la misma tela: 1,93 + 1,06 → 3,03 m (Apple 2,97). De 11 parejas pegadas en 138 casas solo une esa; 42446444 (butacas giradas) se colaba y se exigió que vayan rectas. `sofas.baja_por_los_bordes`: el saliente se reconoce por sus bordes, sin la altura que coge del sofá que pisa.
+- **Ojo:** cada una acierta en una sola casa. Lo comprobado es que no estropean las demás, no que acierten en otras. Falta verlas en casas nuevas.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

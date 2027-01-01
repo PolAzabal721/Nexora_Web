@@ -226,6 +226,7 @@ def ejecutar(t):
         try:
             import enteros
             z_ = np.load(t.ruta("nube.npz")); objs = enteros.poner(t, objs, z_["xyz"].astype(float), z_["rgb"], z_["n"].astype(float))
+            if CFG.get("asientos_en_linea", True): objs = enteros.asientos_en_linea(t, objs, z_["xyz"].astype(float), z_["rgb"])
             if CFG.get("sofas_enteros", True): enteros.sofas(t, objs, z_["xyz"].astype(float), z_["rgb"])
         except Exception as e_: t.log(f"muebles enteros: {type(e_).__name__} {e_}")
     if CFG.get("fantasmas", True):                                            # (1 ene, Pol) la silla de ruedas que se movió salía dos veces
@@ -266,6 +267,9 @@ def ejecutar(t):
                 RI_ = cocina.rincones(objs, z_["xyz"], z_["n"])
                 if RI_: t.log("rincones de cocina: " + ", ".join(f"{q['sx']:.2f} × {q['sy']:.2f} m (encimera vista {q['visto']:.0%})" for q in RI_))
             PL = hb.planta(z_["xyz"], z_["n"], cams, B, H, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO] + RI_)
+            if PL and CFG.get("bloques_de_pared", True):                     # (1 ene, Pol) el bloque macizo entre el salón y la cocina: salía suelta su puerta, como una nevera
+                try: PL = hb.bloques(PL, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO], dice=t.log)
+                except Exception as e_: t.log(f"bloques de pared: {type(e_).__name__} {e_}")
             if PL and PL["calidad"]["area"] > 1.5 and PL["calidad"]["camara"] > 0.3:
                 W_ = hb.muros(PL); NU_ = []
                 if CFG.get("salientes_mueble", True):                         # (24 dic) una columna de cocina o un armario empotrado no son un pilar
