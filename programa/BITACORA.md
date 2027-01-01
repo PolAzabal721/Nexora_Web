@@ -4,6 +4,11 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (0:10) · SOLO VÍDEO EN GITHUB, puerta falsa, y lo del ensayo 9
+- **`banco/solo_video/posiciones.py` + `solo-video.yml`** (se lanza con `banco/solo_video/lanzar.txt`, rama `color`): de cada 3 fotogramas, el menos movido; recorrido con COLMAP sin láser ni lente; la nota sale contra Apple al final. Tres maneras de buscar puntos (SIFT, ALIKED con LightGlue, SIFT-DSP) y dos de montar (por pasos y global). Solo escribe números. Comprobado con una habitación inventada: por pasos 0,1 cm y la lente exacta; global, 1-3 cm.
+- **40958748**: una pared negra sale como puerta. `puertas.que_es` se le preguntó y dudó, pero no apuntaba las notas: ahora sí.
+- **Ensayo 9**: hoy / claro_libre: 48458452 64,6 / 65,4; 42446595 37,2 / 37,2; 40958748 59,8 / 58,9; 47430402 44,4 / 44,4; 42898212 38,4 / 42,4 (el mantel crema, que salía blanco); 44358222 29,8 / 30,9; 47334963 58,2 / 57,8. Sube en tres y baja en dos: aún no se enciende. La red, con la base falsa, mal en todas.
+
 # Bitácora del programa «Salón 3D automático» (Nexora)
 
 Qué es: vídeo(s) de una habitación -> COLMAP -> medidas -> muebles -> Blender (modelos buenos) -> revisión mueble a mueble -> 360 8K con visor.

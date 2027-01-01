@@ -1,0 +1,44 @@
+# (1 ene 2027) Solo vídeo: cuánto se acierta por dónde iba la cámara sin láser ni posiciones de Apple. Solo escribe números: no guarda ni una foto.
+name: Solo video posiciones
+on:
+  push:
+    branches: [color]
+    paths: [programa/banco/solo_video/lanzar.txt]
+permissions:
+  contents: read
+concurrency:
+  group: solo-video
+  cancel-in-progress: false
+jobs:
+  lista:
+    runs-on: ubuntu-latest
+    outputs:
+      casas: ${{ steps.l.outputs.casas }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, re
+          F = {c["video_id"]: c["fold"] for f in ("lista.json", "lista_val2.json", "lista_val3.json", "lista_dibujo.json") for c in json.load(open("programa/banco/" + f))}
+          V = [v for l in open("programa/banco/solo_video/lanzar.txt", encoding="utf8") if not l.startswith("#") for v in re.findall(r"\b\d{8}\b", l)]
+          print("casas=" + json.dumps([dict(video_id=v, fold=F[v]) for v in V if v in F]))
+          PY
+  casa:
+    needs: lista
+    if: ${{ needs.lista.outputs.casas != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      max-parallel: 3   # con los ensayos y las rondas, dejar sitio a Pillao y a la web
+      matrix:
+        casa: ${{ fromJSON(needs.lista.outputs.casas) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install --quiet pycolmap==4.2.1 numpy pillow
+      - name: Posiciones de ${{ matrix.casa.video_id }}
+        run: python -u programa/banco/solo_video/posiciones.py ${{ matrix.casa.video_id }} ${{ matrix.casa.fold }} "$RUNNER_TEMP/sv" 2>&1 | grep -vE "^(I|W)20|^$|^=+" | tail -200

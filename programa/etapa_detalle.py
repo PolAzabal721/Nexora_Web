@@ -2948,6 +2948,7 @@ def ejecutar(t, esc, cams, crudo):
                     fi_ = np.where(vi_.mean(1) > 0.5)[0]
                     if v > 0.4 and len(fi_) > 0.45 * len(vi_):
                         z_ = im[fi_[0]:fi_[-1] + 1]
+                        e_ = None
                         if CFG.get("puerta_que_es", True) and not q.get("hoja"):                    # (25 dic) un hueco por el que se ve la habitación de al lado no es una puerta de cristal, ni un trozo de pared con su moldura
                             e_ = puertas.que_es(z_)
                             if e_["abierta"] > 0.6 or e_["pared"] > 0.6 and e_["puerta"] < 0.25:
@@ -2977,7 +2978,7 @@ def ejecutar(t, esc, cams, crudo):
                         if h_: q["manilla"] = h_
                         if q.get("hoja"): q["manilla"] = puertas_dobles.tirador(im, q["u1"] - q["u0"], q["z1"], q["hoja"], cajas_en_frente) or dict(h_ or dict(tipo="palanca", z=1.02), lado=int(q["hoja"] == "izq"))      # en las dobles, siempre hacia el medio
                         if c_: q["color"] = c_
-                        t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, " + (f"{h_['tipo']} a la {'derecha' if h_['lado'] else 'izquierda'} a {h_['z']:.2f} m" if h_ else "sin manilla a la vista"))
+                        t.log(f"puerta en {w['nombre']}: {q['estilo']} ({s_:.2f}), color {q.get('color')}, " + (f"{h_['tipo']} a la {'derecha' if h_['lado'] else 'izquierda'} a {h_['z']:.2f} m" if h_ else "sin manilla a la vista") + (f"; puerta {e_['puerta']:.2f}, paso {e_['abierta']:.2f}, pared {e_['pared']:.2f}" if e_ else ""))
                     else:                                                     # en la pared casi no se ve: tal como sale en la foto donde se encontró
                         z_ = next((z for (n_, u_), z in TP_.items() if n_ == w["nombre"] and abs(u_ - (q["u0"] + q["u1"]) / 2) < 0.2), None)
                         if z_ is not None and min(z_.shape[:2]) >= 24:
