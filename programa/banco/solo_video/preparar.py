@@ -43,14 +43,26 @@ def recorrido_del_video(F, D, sal, fijos):
     d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); return M[0], I
 
 
-def profundidad(rutas, E, K):
-    """distancias de cada foto con el modelo, sabiendo dónde estaba cada una (por grupos que se pisan; en las repetidas, la media) → lista de (D, seguridad)"""
-    import torch
-    for x in ("open3d", "gsplat", "moviepy", "moviepy.editor", "xformers", "pillow_heif", "evo"):
+def el_modelo():
+    for x in ("open3d", "gsplat", "moviepy", "moviepy.editor", "xformers", "pillow_heif"):      # solo hacen falta para exportar vídeos y mallas
         try: __import__(x)
         except Exception: sys.modules[x] = types.ModuleType(x)
     from depth_anything_3.api import DepthAnything3
-    M = DepthAnything3.from_pretrained(MODELO).eval(); S = [[] for _ in rutas]; n = len(rutas); t0 = time.time(); A = sorted({min(a, max(0, n - V)) for a in range(0, max(1, n - V + PASO), PASO)})
+    return DepthAnything3.from_pretrained(MODELO).eval()
+
+
+def probar_modelo():
+    """tres fotos inventadas con su sitio: que arranque y devuelva distancias del tamaño que toca, antes de gastar una hora"""
+    import tempfile
+    d = tempfile.mkdtemp(); r = np.random.default_rng(0); F = []; E = []
+    for k in range(3): F.append(os.path.join(d, f"{k}.jpg")); Image.fromarray(r.integers(0, 255, (480, 640, 3), np.uint8)).save(F[-1]); e = np.eye(4); e[:3, 3] = [.1 * k, .02 * k * k, 0]; E.append(e)
+    Z = profundidad(F, E, np.array([[530, 0, 320], [0, 530, 240], [0, 0, 1.]])); print("modelo de distancias:", [z.shape for z, _ in Z], [round(float(np.median(z)), 3) for z, _ in Z], flush=True); assert len(Z) == 3 and np.isfinite(Z[0][0]).all()
+
+
+def profundidad(rutas, E, K):
+    """distancias de cada foto con el modelo, sabiendo dónde estaba cada una (por grupos que se pisan; en las repetidas, la media) → lista de (D, seguridad)"""
+    import torch
+    M = el_modelo(); S = [[] for _ in rutas]; n = len(rutas); t0 = time.time(); A = sorted({min(a, max(0, n - V)) for a in range(0, max(1, n - V + PASO), PASO)})
     for a in A:
         J = list(range(a, min(n, a + V)))
         with torch.no_grad(): p = M.inference([rutas[i] for i in J], extrinsics=np.stack([E[i] for i in J]).astype(np.float32), intrinsics=np.stack([K] * len(J)).astype(np.float32), process_res=504)
