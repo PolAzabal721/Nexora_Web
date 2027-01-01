@@ -116,6 +116,7 @@ SUYO_TONO = os.environ.get("CAL_SUYO_TONO", "1" if E["render"].get("suyo_tono", 
 
 
 SIN_BLANQUEAR = os.environ.get("CAL_SIN_BLANQUEAR", "1" if E["render"].get("sin_blanquear", False) else "0") == "1"      # (1 ene) un mueble que ya sale en el dibujo tan claro como en la foto no se aclara más: en un cuarto en sombra, el sofá gris de la ventana salía blanco (47334963)
+CLARO_LIBRE = os.environ.get("CAL_CLARO_LIBRE", "1" if E["render"].get("claro_libre", False) else "0") == "1"      # (1 ene) lo claro no pasa por «era gris y la bombilla lo ponía marrón»: esa regla quita toda la luz y el ajuste, un 15 %; un sofá topo salía gris frío (44358222)
 NO_APAGA = os.environ.get("CAL_NO_APAGA", "1" if E["render"].get("no_apaga", True) else "0") == "1"      # (31 dic) a un color vivo no se le quita viveza
 
 
@@ -173,6 +174,11 @@ def _sin_bombilla(b, luz):
     q = float(np.clip((d[i] - 9) / 8, 0, 1)) if m[i] < 75 else float(np.clip((c[i] - 0.065) / 0.06, 0, 1))      # 0: era gris o negro; 1: tiene su color
     if c[0] > 0.10: q = max(q, float(np.clip((c[i] / c[0] - 0.35) / 0.20, 0, 1)))      # (26 dic) si al quitar la luz aún le queda la mitad del tono, el tono es suyo: un sofá ciruela (rojo, con el verde y el azul iguales) no lo hace ninguna bombilla, que tira a naranja
     return None if q >= 1 or i == 0 else ((b @ lum) * (0.8 * (1 - q)) + b * (1 - 0.8 * (1 - q))) / b          # se le deja una quinta parte del calor: del todo gris se ve frío
+
+
+def _es_claro(b):
+    """b: un color lineal. ¿Es claro (110 o más de 255)? Negros, antracitas y marrones oscuros, no"""
+    return float(np.max(b)) ** (1 / 2.2) * 255 >= 110
 
 
 def _puede_ser_gris(m, k):
@@ -283,7 +289,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
                 for m, k in gru.items(): G_.setdefault(k, []).append(m)
                 for k, L in G_.items():
                     b_ = np.mean([base[m] for m in L], 0); s_ = _sin_bombilla(b_, lz_) if all(_puede_ser_gris(m, k) for m in L) else None
-                    if s_ is None: continue
+                    if s_ is None or CLARO_LIBRE and _es_claro(b_): continue
                     S[k] = s_; NEUTRO.add(k); [_factor(bpy.data.materials[m], s_) for m in L]
                 if NEUTRO: print(f"  {len(NEUTRO)} acabados grises o negros que la bombilla ponía marrones")
             print(f"calibrar: {len(sel)} fotos, {len(M_)} puntos, tono de la luz {np.round(tinte, 2).tolist()} ({int(bl.sum())} puntos blancos), {time.time() - t0:.0f} s")

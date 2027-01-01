@@ -70,3 +70,8 @@ def test_la_calle_se_ve_con_su_luz():
     for f in ("_es_vista", "_luz_de_la_vista"): i = s.index(f"def {f}("); exec(s[i:s.index("\n\n\n", i)], d)
     ex = np.array([0.2, -0.3, 0.1]); V = [("ventana_pared_s0_vista", i, math.log(0.3), ex[i] + 0.8 * math.log(0.3 * 3.0)) for i in range(3) for _ in range(6)] + [("paso_pared_o0_fondo", 1, math.log(0.2), ex[1] + 0.8 * math.log(0.2 * 0.7)), ("paso_pared_o0_suelo", 1, math.log(0.2), ex[1] + 0.8 * math.log(0.2 * 0.7))] * 5; r = d["_luz_de_la_vista"](V, ex); assert abs(r["ventana_pared_s0_vista"] - 3.0) < 0.05 and abs(r["paso_pared_o0"] - 0.7) < 0.02 and len(r) == 2, r
     assert d["_es_vista"]("obj3_suelo") is None and d["_luz_de_la_vista"](V[:4], ex) == {}      # con cuatro puntos no se toca
+
+
+def test_que_es_claro():
+    f = _suelta("_es_claro"); lin = lambda c: (np.array(c) / 255) ** 2.2
+    assert f(lin((148, 133, 116))) and f(lin((183, 182, 168))) and not f(lin((92, 81, 68))) and not f(lin((31, 24, 18)))

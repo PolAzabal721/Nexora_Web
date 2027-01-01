@@ -13,6 +13,8 @@ los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
   - La pared azul oscura de 47334963, clara: `_pared_de_la_otra` la multiplicaba × 9. Ahora solo toca las tostadas, y nunca una que contra su rodapié ya ha salido oscura (`oscura_de_verdad`).
 - **La cortina de 42446595 sigue naranja**: está en un rincón y se comparaba con la otra pared. Ahora vale cualquiera de las dos, y lo apunta en el registro.
 
+- **El sofá topo de 44358222 sale gris** por `_sin_bombilla`, no por el ajuste: quita toda la luz de la bombilla y el ajuste nuevo, un 15 %. En el ensayo 9, la variante `claro_libre` no la aplica a lo claro (110 o más). Lo negro y lo antracita, como hasta ahora.
+
 ## 1 ene 2027 (14:00) · CHAT B: COLOR — ensayo 7, cuatro casas nunca vistas: la corrección nueva gana en tres
 - **Nunca vistas (antes → hoy)**: 42898212 35,6 → 37,9; 47332522 57,5 → 58,6; 48458452 67,7 → 68,4; 44358112 42,1 → 40,3. Media 50,7 → 51,3. Faltan 48018538, 45662816, 41159381 y 47670295. Ya vistas: 42446595 38,4 → 38,5; 47430402 46,1 → 44,7. Ensayo 6, la última: 42446595 37,1 → 37,5.
 - **En foto**: mejor la moqueta beis de 42898212 y las paredes de 47332522 (malvas antes). Peor: la mesa de 48458452 sale demasiado naranja y la moqueta, algo rosada; en 44358112, los muebles de caoba, más rojos.
