@@ -34,3 +34,17 @@ def test_las_distancias_se_ajustan_a_los_puntos_sin_los_locos():
 def test_los_cantos_fuera():
     import preparar as Q
     D = np.full((20, 20), 3.0); D[:, 10:] = 2.0; m = Q.bordes(D); assert m[:, 9:11].all() and m.sum() == 40
+
+
+def test_tres_trozos_con_sus_ejes_se_cosen_en_uno():
+    """la cámara da una vuelta; cada trozo, girado y a otro tamaño; el modelo de distancias, con los suyos y algo de error"""
+    import preparar as Q, desde_arkit as da
+    r = np.random.default_rng(3); C = {}; w, h = 64, 48; f = 50.0
+    for i in range(0, 120, 2):
+        a = i / 120 * 5; c = np.array([2 * np.cos(a), 2 * np.sin(a), 1.4]); R = np.array([[-np.sin(a), np.cos(a), 0], [0, 0, -1], [-np.cos(a), -np.sin(a), 0]]); uv = r.random((60, 2)) * [w, h]; C[i] = dict(R=R, t=-R @ c, uv=uv, z=2 + uv[:, 0] / w)
+    gira = lambda: da.rodrigues(r.normal(size=3)); T = [(1.0, np.eye(3), np.zeros(3)), (3.1, gira(), r.normal(size=3)), (.4, gira(), r.normal(size=3))]; M = [Q.mover(T[0], {i: C[i] for i in C if i < 60}), Q.mover(T[1], {i: C[i] for i in C if 60 <= i < 96}), Q.mover(T[2], {i: C[i] for i in C if i >= 96})]
+    def mirar(J):
+        Y = Q.mover((r.uniform(.5, 2), gira(), r.normal(size=3)), {i: C[i] for i in J}); k = Y[J[0]]["z"][0] / C[J[0]]["z"][0]; E = [np.vstack([np.c_[Y[i]["R"], Y[i]["t"]], [0, 0, 0, 1]]) for i in J]; return E, [np.tile(k * (2 + (np.arange(w) + .5) / w), (h, 1)) for _ in J]
+    X, n = Q.coser(M, (w, h), mirar); assert n == 3 and len(X) == len(C)
+    I = sorted(C); e, s = P.encajar(np.array([-X[i]["R"].T @ X[i]["t"] for i in I]), np.array([-C[i]["R"].T @ C[i]["t"] for i in I])); assert np.median(e) < .02 and e.max() < .08
+    assert np.abs(X[118]["z"] / C[118]["z"] - 1).max() < .03

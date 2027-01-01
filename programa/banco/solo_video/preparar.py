@@ -34,19 +34,86 @@ def bordes(D, k=0.06):
     L = np.log(np.maximum(D, 1e-3)); g = np.zeros_like(L); a = np.abs(np.diff(L, axis=0)); b = np.abs(np.diff(L, axis=1)); g[:-1] = np.maximum(g[:-1], a); g[1:] = np.maximum(g[1:], a); g[:, :-1] = np.maximum(g[:, :-1], b); g[:, 1:] = np.maximum(g[:, 1:], b); return g > k
 
 
+def en_limpio(m):
+    """un trozo del recorrido → {fotograma: giro y sitio (mundo → cámara), puntos en la foto y a qué distancia están}"""
+    o = {}
+    for i in m.images.values():
+        if not i.has_pose: continue
+        M = np.array(i.cam_from_world().matrix()); p = [(q.xy, q.point3D_id) for q in i.points2D if q.has_point3D()]; uv = np.array([x for x, _ in p]).reshape(-1, 2); Y = np.array([m.points3D[k].xyz for _, k in p]).reshape(-1, 3); o[int(i.name[1:6])] = dict(R=M[:3, :3], t=M[:3, 3], uv=uv, z=Y @ M[2, :3] + M[2, 3])
+    return o
+
+
+def mover(T, X):
+    """lleva un trozo a los ejes de otro. T = (escala, giro, sitio): punto nuevo = escala · giro · punto + sitio"""
+    s, Q, t = T; o = {}
+    for i, x in X.items(): R = x["R"] @ Q.T; o[i] = dict(x, R=R, t=s * x["t"] - R @ t, z=x["z"] * s)
+    return o
+
+
+def _medio(L):
+    U, _, V = np.linalg.svd(sum(L)); return U @ np.diag([1, 1, np.sign(np.linalg.det(U @ V))]) @ V
+
+
+def al_trozo(X, J, E, Z, tam):
+    """cómo se pasa de los ejes del modelo de distancias a los del trozo, con las fotos que están en los dos. El tamaño sale de las distancias y no de cuánto se movió la cámara, que entre pocas fotos es casi nada → (escala, giro, sitio), cuánto discrepan entre ellas"""
+    w, h = tam; S = []
+    for j, i in J:
+        x = X[i]; d = Z[j]; H, W = d.shape
+        if len(x["z"]) < 10: continue
+        q = d[np.clip((x["uv"][:, 1] / h * H).astype(int), 0, H - 1), np.clip((x["uv"][:, 0] / w * W).astype(int), 0, W - 1)]; ok = (q > 0) & (x["z"] > 0)
+        if ok.sum() >= 10: S.append(float(np.median(np.log(x["z"][ok] / q[ok]))))
+    if len(S) < 2: return None
+    s = float(np.exp(np.median(S))); Q = _medio([X[i]["R"].T @ E[j][:3, :3] for j, i in J]); D = np.array([-X[i]["R"].T @ X[i]["t"] + s * Q @ (E[j][:3, :3].T @ E[j][:3, 3]) for j, i in J]); t = np.median(D, 0); fondo = float(np.median([np.median(X[i]["z"]) for _, i in J if len(X[i]["z"])]))
+    return (s, Q, t), float(np.median(np.linalg.norm(D - t, axis=1))) / max(fondo, 1e-6) + float(np.std(S))
+
+
+def coser(M, tam, mirar, lado=7, hueco=45):
+    """(2 ene) la casa salía partida donde el vídeo pasa por una pared lisa o va movido. En cada corte, el modelo mira las últimas fotos de un trozo y las primeras del siguiente y dice cómo encajan. Si dos trozos se tocan varias veces, manda el corte que más se parece a los demás.
+    mirar(fotogramas) → (giro y sitio de cada uno, distancias de cada uno, derechas o no: como las fotos sin girar) → (un solo trozo, cuántos se han unido)"""
+    if len(M) < 2: return M[0], 1
+    de = {}
+    for k in range(len(M) - 1, -1, -1): de.update({i: k for i in M[k]})
+    I = sorted(de); L = {}
+    for n in range(1, len(I)):
+        a, b = de[I[n - 1]], de[I[n]]
+        if a == b or I[n] - I[n - 1] > hueco: continue
+        A = [i for i in I[max(0, n - 3 * lado):n] if de[i] == a][-lado:]; B = [i for i in I[n:n + 3 * lado] if de[i] == b][:lado]
+        if len(A) < 3 or len(B) < 3: continue
+        J = A + B; E, Z = mirar(J); p = al_trozo(M[a], [(k, i) for k, i in enumerate(J) if i in M[a]], E, Z, tam); q = al_trozo(M[b], [(k, i) for k, i in enumerate(J) if i in M[b]], E, Z, tam)
+        if p is None or q is None: continue
+        (sa, Qa, ta), ea = p; (sb, Qb, tb), eb = q; s = sa / sb; Q = Qa @ Qb.T; T = (s, Q, ta - s * Q @ tb); e = ea + eb
+        if a > b: T = (1 / s, Q.T, -Q.T @ T[2] / s); a, b = b, a
+        L.setdefault((a, b), []).append((e, T)); print(f"SOLO VIDEO corte en {I[n - 1]}-{I[n]}: trozos {a} y {b}, discrepan {e:.3f}", flush=True)
+    def lejos(x, y): return float(np.linalg.norm(x[1] - y[1])) + abs(np.log(x[0] / y[0])) + float(np.linalg.norm(x[2] - y[2])) / (1 + float(np.linalg.norm(x[2])))
+    U = {}
+    for k, v in L.items():
+        r = [e + (float(np.median([lejos(T, T2) for m, (_, T2) in enumerate(v) if m != n])) if len(v) > 1 else 0.15) for n, (e, T) in enumerate(v)]; n = int(np.argmin(r)); U[k] = (r[n], v[n][1])
+    X = dict(M[0]); puestos = {0: (1.0, np.eye(3), np.zeros(3))}
+    while True:
+        c = [(e, k, T) for k, (e, T) in U.items() if (k[0] in puestos) != (k[1] in puestos) and e < 0.6]
+        if not c: break
+        e, (a, b), (s, Q, t) = min(c, key=lambda q: q[0])
+        if a in puestos: nuevo, base = b, puestos[a]
+        else: nuevo, base = a, puestos[b]; s, Q, t = 1 / s, Q.T, -Q.T @ t / s
+        T = (base[0] * s, base[1] @ Q, base[0] * base[1] @ t + base[2]); puestos[nuevo] = T; [X.setdefault(i, x) for i, x in mover(T, M[nuevo]).items()]; print(f"SOLO VIDEO trozo {nuevo} ({len(M[nuevo])} fotos) unido, duda {e:.3f}", flush=True)
+    return X, len(puestos)
+
+
 def recorrido_del_video(F, D, sal, fijos):
-    """→ (modelo con más fotos, qué fotogramas se miraron)"""
+    """→ (los trozos, del más grande al más pequeño; la cámara; qué fotogramas se miraron)"""
     import pycolmap as pc
     N = [P.nitidez(Image.open(f).convert("L").resize((320, 240))) for f in F]; I = sorted(set(P.escoger(N, 3)) | set(fijos)); os.makedirs(D, exist_ok=True)
     for i in I: Image.open(F[i]).convert("RGB").save(os.path.join(D, f"f{i:05d}_{P.ts(F[i]):.3f}.jpg"), quality=95)
     e, m = P.rasgos(pc, "sift"); db = os.path.join(sal, "puntos.db"); pc.extract_features(db, D, camera_mode=pc.CameraMode.SINGLE, extraction_options=e, device=pc.Device.cpu); p = pc.SequentialPairingOptions(); p.overlap = 12; p.quadratic_overlap = True; pc.match_sequential(db, matching_options=m, pairing_options=p, device=pc.Device.cpu)
-    d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); return M[0], I
+    d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); return [en_limpio(m) for m in M if m.num_reg_images() >= 12 or m is M[0]], list(M[0].cameras.values())[0], I
 
 
 def el_modelo():
     for x in ("open3d", "gsplat", "moviepy", "moviepy.editor", "xformers", "pillow_heif"):      # solo hacen falta para exportar vídeos y mallas
         try: __import__(x)
         except Exception: sys.modules[x] = types.ModuleType(x)
+    import torch
+    if not hasattr(torch.jit, "script"): torch.jit.script = lambda f, *a, **k: f      # el torch nuevo ya no lo trae, y solo era para ir más rápido
     from depth_anything_3.api import DepthAnything3
     return DepthAnything3.from_pretrained(MODELO).eval()
 
@@ -59,10 +126,10 @@ def probar_modelo():
     Z = profundidad(F, E, np.array([[530, 0, 320], [0, 530, 240], [0, 0, 1.]])); print("modelo de distancias:", [z.shape for z, _ in Z], [round(float(np.median(z)), 3) for z, _ in Z], flush=True); assert len(Z) == 3 and np.isfinite(Z[0][0]).all()
 
 
-def profundidad(rutas, E, K):
+def profundidad(rutas, E, K, M=None):
     """distancias de cada foto con el modelo, sabiendo dónde estaba cada una (por grupos que se pisan; en las repetidas, la media) → lista de (D, seguridad)"""
     import torch
-    M = el_modelo(); S = [[] for _ in rutas]; n = len(rutas); t0 = time.time(); A = sorted({min(a, max(0, n - V)) for a in range(0, max(1, n - V + PASO), PASO)})
+    M = M or el_modelo(); S = [[] for _ in rutas]; n = len(rutas); t0 = time.time(); A = sorted({min(a, max(0, n - V)) for a in range(0, max(1, n - V + PASO), PASO)})
     for a in A:
         J = list(range(a, min(n, a + V)))
         with torch.no_grad(): p = M.inference([rutas[i] for i in J], extrinsics=np.stack([E[i] for i in J]).astype(np.float32), intrinsics=np.stack([K] * len(J)).astype(np.float32), process_res=504)
@@ -70,24 +137,41 @@ def profundidad(rutas, E, K):
     print(f"SOLO VIDEO distancias de {n} fotos en {(time.time() - t0) / 60:.1f} min", flush=True); return [(np.exp(np.mean([np.log(np.maximum(d, 1e-4)) for d, _ in s], 0)), np.mean([c for _, c in s], 0)) for s in S]
 
 
-def preparar(H, sal, max_fotos=180):
+def sin_sitio(rutas, M):
+    """unas pocas fotos sin decirle dónde están → (giro y sitio de cada una, distancias)"""
+    import torch
+    with torch.no_grad(): p = M.inference(rutas, process_res=504)
+    return [np.asarray(e, float) for e in p.extrinsics], [np.asarray(z, np.float32) for z in p.depth]
+
+
+def giros_de_apple(f):
+    import desde_arkit as da
+    return [da.rodrigues(np.array([float(x) for x in l.split()[1:4]])) for k, l in enumerate(open(f)) if l.strip() and k % 10 == 0]
+
+
+def preparar(H, sal, max_fotos=180, modelo=None):
     os.makedirs(sal, exist_ok=True); T, C = P.recorrido(os.path.join(H, "lowres_wide.traj")); F = [f for f in sorted(glob.glob(H + "/vga_wide/*.png"), key=P.ts) if T[0] <= P.ts(f) <= T[-1]]
     fijos = list(range(len(F))) if len(F) <= max_fotos else np.linspace(0, len(F) - 1, max_fotos).round().astype(int).tolist()      # las mismas que coge desde_arkit
-    D = os.path.join(sal, "im"); R, _ = recorrido_del_video(F, D, sal, fijos); cam = list(R.cameras.values())[0]; f0 = float(cam.params[0]); k0 = float(cam.params[3]) if len(cam.params) > 3 else 0.0
-    X = {int(i.name[1:6]): i for i in R.images.values() if i.has_pose}; I = sorted(X); B = np.array([X[i].projection_center() for i in I]); t = np.array([P.ts(F[i]) for i in I]); A = np.stack([np.interp(t, T, C[:, k]) for k in range(3)], 1); err, s, (Q, mb, ma) = P.encajar(B, A, todo=True)
-    inf = dict(fotos=len(I), posicion_cm=round(100 * float(np.median(err)), 1), p90_cm=round(100 * float(np.percentile(err, 90)), 1), focal=round(f0 / cam.width, 3), curva=round(k0, 4), fijas=sum(i in X for i in fijos)); print("SOLO VIDEO", json.dumps(inf), flush=True)
-    a_mundo = lambda Y: s * (Y - mb) @ Q.T + ma; Rw = {}; tw = {}
-    for i in I: M = np.array(X[i].cam_from_world().matrix()); Rw[i] = M[:3, :3] @ Q.T; tw[i] = -Rw[i] @ a_mundo(np.array([X[i].projection_center()]))[0]      # mundo de Apple → cámara, con el giro y el tamaño puestos
-    # el modelo ve mejor las fotos derechas: se giran como haría el móvil
-    G = {0: np.eye(3), 90: np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]), 180: np.diag([-1, -1, 1.]), 270: np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.]])}; W = [i for i in fijos if i in X]; vo = [min(G, key=lambda g: (G[g] @ (Rw[i] @ [0, 0, 1.]))[1]) for i in W]; gi = max(set(vo), key=vo.count); k90 = gi // 90
-    w0, h0 = cam.width, cam.height; cx, cy = float(cam.params[1]), float(cam.params[2]); K = {0: (f0, cx, cy), 90: (f0, cy, w0 - cx), 180: (f0, w0 - cx, h0 - cy), 270: (f0, h0 - cy, cx)}[gi]; K = np.array([[K[0], 0, K[1]], [0, K[0], K[2]], [0, 0, 1.]]); Dg = os.path.join(sal, "derechas"); os.makedirs(Dg, exist_ok=True); ru = []; E = []
-    for i in W: f = os.path.join(Dg, f"{i:05d}.jpg"); Image.fromarray(np.ascontiguousarray(np.rot90(np.asarray(Image.open(F[i]).convert("RGB")), k90))).save(f, quality=95); ru.append(f); E.append(np.vstack([np.c_[G[gi] @ Rw[i], G[gi] @ tw[i]], [0, 0, 0, 1]]))
-    Z = profundidad(ru, E, K); S = os.path.join(sal, "como_apple"); shutil.rmtree(S, ignore_errors=True)
+    G = {0: np.eye(3), 90: np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]), 180: np.diag([-1, -1, 1.]), 270: np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.]])}; vo = [min(G, key=lambda g: (G[g] @ (r @ [0, 0, 1.]))[1]) for r in giros_de_apple(os.path.join(H, "lowres_wide.traj"))]; gi = max(set(vo), key=vo.count); k90 = gi // 90      # cómo se llevaba el móvil: en una foto de cliente lo dicen sus metadatos
+    D = os.path.join(sal, "im"); M, cam, _ = recorrido_del_video(F, D, sal, fijos); f0 = float(cam.params[0]); k0 = float(cam.params[3]) if len(cam.params) > 3 else 0.0; w0, h0 = cam.width, cam.height; cx, cy = float(cam.params[1]), float(cam.params[2]); Dg = os.path.join(sal, "derechas"); os.makedirs(Dg, exist_ok=True)
+    def derecha(i):
+        f = os.path.join(Dg, f"{i:05d}.jpg")
+        if not os.path.exists(f): Image.fromarray(np.ascontiguousarray(np.rot90(np.asarray(Image.open(F[i]).convert("RGB")), k90))).save(f, quality=95)
+        return f
+    red = el_modelo() if modelo is None else modelo
+    def mirar(J):
+        E, Z = sin_sitio([derecha(i) for i in J], red); return [np.vstack([np.c_[G[gi].T @ e[:3, :3], G[gi].T @ e[:3, 3]], [0, 0, 0, 1]]) for e in E], [np.rot90(z, -k90) for z in Z]
+    solo = sum(i in M[0] for i in fijos); X, juntos = coser(M, (w0, h0), mirar)
+    I = sorted(X); B = np.array([-X[i]["R"].T @ X[i]["t"] for i in I]); t = np.array([P.ts(F[i]) for i in I]); A = np.stack([np.interp(t, T, C[:, k]) for k in range(3)], 1); err, s, (Q, mb, ma) = P.encajar(B, A, todo=True)
+    inf = dict(fotos=len(I), trozos=len(M), unidos=juntos, posicion_cm=round(100 * float(np.median(err)), 1), p90_cm=round(100 * float(np.percentile(err, 90)), 1), focal=round(f0 / cam.width, 3), curva=round(k0, 4), fijas=sum(i in X for i in fijos), fijas_sin_unir=solo); print("RESULTADO POSICIONES", json.dumps(inf), flush=True)
+    X = mover((s, Q, ma - s * Q @ mb), X); Rw = {i: X[i]["R"] for i in I}; tw = {i: X[i]["t"] for i in I}; W = [i for i in fijos if i in X]
+    K = {0: (f0, cx, cy), 90: (f0, cy, w0 - cx), 180: (f0, w0 - cx, h0 - cy), 270: (f0, h0 - cy, cx)}[gi]; K = np.array([[K[0], 0, K[1]], [0, K[0], K[2]], [0, 0, 1.]]); ru = [derecha(i) for i in W]; E = [np.vstack([np.c_[G[gi] @ Rw[i], G[gi] @ tw[i]], [0, 0, 0, 1]]) for i in W]
+    Z = profundidad(ru, E, K, red); S = os.path.join(sal, "como_apple"); shutil.rmtree(S, ignore_errors=True)
     for z in ("vga_wide", "vga_wide_intrinsics", "lowres_depth", "lowres_wide_intrinsics"): os.makedirs(os.path.join(S, z))
     laser = {round(P.ts(f), 3): f for f in glob.glob(H + "/lowres_depth/*.png")}; tl = np.array(sorted(laser)); e0 = []; e1 = []; el = []; li = []; corte = np.percentile(np.concatenate([c[::4, ::4].ravel() for _, c in Z]), 12)
     for i, (d, c) in zip(W, Z):
-        d = np.rot90(d, -k90); c = np.rot90(c, -k90); im = X[i]; pt = [(q.xy, q.point3D_id) for q in im.points2D if q.has_point3D()]
-        if pt: uv = np.array([a for a, _ in pt]); Y = a_mundo(np.array([R.points3D[b].xyz for _, b in pt])); z = Y @ Rw[i][2] + tw[i][2]; d, a, b, n = ajustar(d.copy(), uv[:, 0] / w0, uv[:, 1] / h0, z); a is not None and (e0.append(a), e1.append(b))
+        d = np.rot90(d, -k90); c = np.rot90(c, -k90); uv, z = X[i]["uv"], X[i]["z"]
+        if len(z): d, a, b, n = ajustar(d.copy(), uv[:, 0] / w0, uv[:, 1] / h0, z); a is not None and (e0.append(a), e1.append(b))
         m = bordes(d) | (c < corte); d = np.where(m, 0, d); d = np.asarray(Image.fromarray(d.astype(np.float32)).resize((AN, AL) if w0 >= h0 else (AL, AN), Image.NEAREST)); b_ = os.path.basename(F[i]); base = b_.rsplit(".", 1)[0]
         Image.fromarray(np.clip(d * 1000, 0, 65535).astype(np.uint16)).save(os.path.join(S, "lowres_depth", b_)); shutil.copy(F[i], os.path.join(S, "vga_wide", b_))
         for z_, w, h in (("vga_wide_intrinsics", w0, h0), ("lowres_wide_intrinsics", d.shape[1], d.shape[0])): open(os.path.join(S, z_, base + ".pincam"), "w").write(f"{w} {h} {f0 * w / w0} {f0 * h / h0} {cx * w / w0} {cy * h / h0}")
