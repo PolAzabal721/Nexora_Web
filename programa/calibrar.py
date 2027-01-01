@@ -117,6 +117,8 @@ SUYO_TONO = os.environ.get("CAL_SUYO_TONO", "1" if E["render"].get("suyo_tono", 
 
 SIN_BLANQUEAR = os.environ.get("CAL_SIN_BLANQUEAR", "1" if E["render"].get("sin_blanquear", False) else "0") == "1"      # (1 ene) un mueble que ya sale en el dibujo tan claro como en la foto no se aclara más: en un cuarto en sombra, el sofá gris de la ventana salía blanco (47334963)
 CLARO_LIBRE = os.environ.get("CAL_CLARO_LIBRE", "1" if E["render"].get("claro_libre", False) else "0") == "1"      # (1 ene) lo claro no pasa por «era gris y la bombilla lo ponía marrón»: esa regla quita toda la luz y el ajuste, un 15 %; un sofá topo salía gris frío (44358222)
+RED_COLOR = os.environ.get("CAL_RED", "1" if E["render"].get("red_color", False) else "0") == "1"
+if RED_COLOR: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "color_ia"))
 NO_APAGA = os.environ.get("CAL_NO_APAGA", "1" if E["render"].get("no_apaga", True) else "0") == "1"      # (31 dic) a un color vivo no se le quita viveza
 
 
@@ -292,6 +294,14 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
                     if s_ is None or CLARO_LIBRE and _es_claro(b_): continue
                     S[k] = s_; NEUTRO.add(k); [_factor(bpy.data.materials[m], s_) for m in L]
                 if NEUTRO: print(f"  {len(NEUTRO)} acabados grises o negros que la bombilla ponía marrones")
+            if RED_COLOR:                                                     # (1 ene) el tono de cada cosa lo dice la red (color_ia), con este vídeo y nada más; la claridad se ajusta como siempre
+                try:
+                    import red as red_; G_ = {}; df_ = {f"obj{o['id']}_tela" for o in E["objetos"] if (o.get("tela") or {}).get("img")}; [G_.setdefault(k, []).append(m) for m, k in gru.items() if m in base]
+                    Q_ = red_.factores(P_[usa], M_[usa], I_[usa], G_, base, no=lambda m: _es_blanco(m) or m in df_ or m.startswith(BLANCOS) or any(q in m for q in ("vista", "vidrio", "cristal", "espejo", "pantalla")))
+                    for k, s_ in Q_.items():
+                        s_ = s_ * min(1.0, 0.86 / max(1e-3, float((np.mean([base[m] for m in G_[k]], 0) * s_).max()))); S[k] = s_; NEUTRO.add(k); [_factor(bpy.data.materials[m], s_) for m in G_[k]]
+                    print(f"  la red da el tono de {len(Q_)} acabados")
+                except Exception as e_: print(f"  la red del color: {type(e_).__name__} {e_}")
             print(f"calibrar: {len(sel)} fotos, {len(M_)} puntos, tono de la luz {np.round(tinte, 2).tolist()} ({int(bl.sum())} puntos blancos), {time.time() - t0:.0f} s")
         lp = lp - np.log(tinte); ex = np.zeros(len(F)); a = lp @ lum - contraste * (lr @ lum)
         for i in range(len(F)):

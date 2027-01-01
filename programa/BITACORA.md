@@ -5,6 +5,14 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 1 ene 2027 (18:50) · CHAT B: COLOR — `programa/color_ia`, un programa aparte que saca el color de un solo vídeo
+- **Lo pidió Pol**: nada de normas ni de aprenderse casas de memoria; que lo detecte con un solo vídeo. Puede ser un mini programa que trabaje con los demás.
+- **Cómo es**: una red pequeña que mira cómo sale cada cosa en cada foto y cómo salen las demás de esa foto, y dice su color sin la luz. No sabe qué mueble es. Se entrena con habitaciones inventadas (`habitaciones.py`): colores al azar, ventana y bombillas, sombras y la cámara del móvil. Ninguna casa real en el entrenamiento, tampoco las de ARKitScenes.
+- **Archivos**: `habitaciones.py` (inventa), `mirada.py` (lo que ve), `entrenar.py` (4-5 min sin tarjeta gráfica), `examen.py` (casas reales), `guardar.py`, `red.py` (solo numpy, va dentro de Blender), `red_v2.npz`.
+- **Examen, error de tono**: en 600 habitaciones inventadas nuevas, 0,122 (la foto tal cual, 0,199; dividir por el techo, 0,190). En 16 casas reales, el tono que le queda a lo blanco sin decirle que lo es: 0,165 (0,339 y 0,280), 15 casos.
+- **Lo que hace mal**: apaga la madera y los colores vivos (roble de 44358222, [126, 96, 81]; sofá rojo de 42445670, [202, 69, 71]). Solo ve colores sueltos, no la imagen: no puede saber que aquello es madera.
+- **En el ensayo 9 va como variante `red`** (`CAL_RED=1`), solo para medir. No está puesta. Siguiente versión: que mire el trozo de foto, con habitaciones dibujadas en Blender.
+
 ## 1 ene 2027 (18:30) · CHAT B: COLOR — ensayo 7 cerrado: en casas nunca vistas, casi un empate; ensayo 8, cinco de diez
 - **Las ocho nunca vistas (antes → hoy)**: 42898212 35,6 → 37,9; 47332522 57,5 → 58,6; 48458452 67,7 → 68,4; 41159381 41,9 → 42,6; 47670295 61,3 → 61,8; 48018538 47,3 → 47,1; 44358112 42,1 → 40,3; 45662816 48,3 → 46,3. Gana en cinco y pierde en tres; media 50,2 → 50,4. Se queda de momento, pero casi no mejora: lo decide el ensayo 9, ya sin los fallos de abajo.
 - **Ensayo 8 (antes / hoy)**: 48458452 64,9 / 65,2; 44358112 46,5 / 46,4; 44358222 34,3 / 33,5; 47334963 56,0 / 56,5; 42446595 37,1 / 37,0. Contra «hoy» de la vez anterior: 48458452 68,4 → 65,2, pero a la vista mejor (moqueta entera, mesa de roble, sillón más claro); 44358112 40,3 → 46,4; 47334963 58,1 → 56,5; 42446595 38,5 → 37,0.

@@ -1,5 +1,6 @@
 [
  {"nombre": "hoy", "puntos": true},
  {"nombre": "antes", "env": {"CAL_NO_APAGA": 0, "CAL_SUYO_TONO": 0, "CAL_MATIZ": "0.35,0.25,0.10,0.25", "CAL_VUELTAS": 2, "CAL_QUITA": 0.33}},
- {"nombre": "claro_libre", "env": {"CAL_CLARO_LIBRE": 1}}
+ {"nombre": "claro_libre", "env": {"CAL_CLARO_LIBRE": 1}},
+ {"nombre": "red", "env": {"CAL_RED": 1}}
 ]

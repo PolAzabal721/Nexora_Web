@@ -22,4 +22,5 @@
 # 48458452 42446595 44358222 47334963 42445670 44358112 47670270 45261407 47331700 47331365
 # 1 ene, ensayo 9 (18:30): los topes ya no ponen rosa (ni la pared crema ni la mesa de pino), la pared azul oscura se queda oscura y la cortina del rincón
 # (18:20) y la variante claro_libre: los muebles claros no pasan por la regla de «era gris»; sustituye al anterior, que no había empezado
+# (18:50) y la variante red: el tono de cada cosa lo da una red entrenada (color_ia), no las reglas
 45662816 47334963 42446595 48458452 47430402 40958748 44358222 42898212 47204322 42445670
