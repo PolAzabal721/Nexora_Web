@@ -3667,5 +3667,10 @@ def ejecutar(t, esc, cams, crudo):
         if v_ and math.hypot(v_["cx"] - b_["cx"], v_["cy"] - b_["cy"]) > 0.10: o["movido"] = True
     for o in objs: [o.pop(q, None) for q in ("_gan", "_miradas", "_sin_brillo", "_plano", "_tapa_vista", "_razon", "_entero", "_hojas_espejo", "_madera", "_pintado", "_era_cristal", "_tir_vistos", "caja_vista", "comprobado", "rumbos")]
     if esc.get("techos_bajos") or esc.get("techo_inclinado"): techos_bajos.acomodar(t, esc)
+    if CFG.get("azulejo_corriente", True):                                    # (1 ene) el baño de azulejo sin juntas a la vista no va liso como si fuera pintura
+        try:
+            import azulejo_fotos
+            azulejo_fotos.corriente(t, esc, cams)
+        except Exception as e_: t.log(f"azulejo corriente: {type(e_).__name__} {e_}")
     t.mensaje(f"Detalle: {sum(len(w.get('ventanas', [])) for w in esc['paredes'])} ventanas, {sum(len(w.get('puertas', [])) for w in esc['paredes'])} puertas, {sum(len(w.get('cuadros', [])) for w in esc['paredes'])} cuadros, {len(lis)} paredes lisas")
     return esc

@@ -172,3 +172,49 @@ def poner(t, esc, cams, M=None, PX=250):
             azulejo_dibujo.poner(t, esc, cams, {n: (q[0], q[1]) for n, q in si.items()}, z1)
         except Exception as e_: t.log(f"azulejo con dibujo: {type(e_).__name__} {e_}")
     return sum(1 for w in W if w.get("alicatado"))
+
+
+SANITARIOS = ("inodoro", "banera", "ducha")
+
+
+def donde(esc, chica=9.0, cerca=1.0):
+    """las paredes de un baño en las que iría el azulejo: todas si es pequeño; si no, las que tienen un sanitario cerca"""
+    W = [w for w in esc["paredes"] if _pared(w)[3] >= 0.25 and not any(w.get(k) for k in ("papel", "piedra", "ladrillo", "franja", "alicatado"))]; X = np.array([w["a"] for w in esc["paredes"]], float); y = np.roll(X, -1, 0)
+    if abs(float((X[:, 0] * y[:, 1] - y[:, 0] * X[:, 1]).sum())) / 2 <= chica: return W
+    S = [np.array([o["caja"]["cx"], o["caja"]["cy"]], float) for o in esc["objetos"] if o["tipo"] in SANITARIOS]; r = []
+    for w in W:
+        a, e, n, L = _pared(w)
+        if any(float(np.hypot(*(s - a - e * np.clip((s - a) @ e, 0, L)))) <= cerca for s in S): r.append(w)
+    return r
+
+
+def corriente(t, esc, cams, fotos=None, medida=None, PX=250):
+    """(1 ene) un baño de azulejo al que no se le sacan las juntas salía con la pared lisa, de pintura. En las fotos enteras sí se sabe que es azulejo: se dibuja igual, con el color que ya tiene la pared, la junta flojita y la medida que mejor encaje (o la corriente).
+    Va lo último, con los colores ya puestos → nº de paredes"""
+    W = esc["paredes"]; H = float(esc["medidas"]["alto"])
+    if not any(o["tipo"] in SANITARIOS for o in esc["objetos"]) or any(w.get("alicatado") for w in W) or any((q.get("azulejo") for q in esc.get("encimeras") or [])): return 0
+    if fotos is None:
+        import plantas, verificador
+        C = cams[:: max(1, len(cams) // 24)]; I = [Image.fromarray(np.rot90(np.asarray(Image.open(os.path.join(getattr(c, "dir_crudas", None) or c.dir_fotos, c.nombre)).convert("RGB")), verificador.giro(c)).copy()) for c in C]; fotos = plantas._por_foto(verificador._siglip(), I, FOTO)[:, 0]
+    s = float(np.sort(np.asarray(fotos, float))[::-1][:3].mean())
+    if s < 0.68: return 0
+    D = donde(esc)
+    if not D: return 0
+    if medida is None:
+        import azulejo_dibujo as ad
+        PA = {}; ta = g.estorban(esc["objetos"])
+        for w in D:
+            a, e, n, L = _pared(w)
+            if L < 0.45: continue
+            im, _ = g.textura_nitida(cams, np.array([*a, 0.0]), np.array([*e, 0.0]), np.array([0, 0, 1.0]), L, H, normal=n, px_m=320, max_cams=10, tapan=ta); m = g.ULTIMA_MASCARA.copy()
+            for q in (w.get("ventanas") or []) + (w.get("puertas") or []) + (w.get("cuadros") or []): m[max(0, int((H - q.get("z1", 2.0) - 0.03) * 320)):max(0, int((H - max(0, q.get("z0", 0) - 0.03)) * 320)), max(0, int((q["u0"] - 0.03) * 320)):max(0, int((q["u1"] + 0.03) * 320))] = False
+            if m.mean() > 0.02: PA[w["nombre"]] = (im, m)
+        R = ad.rejilla(PA, 320, H, None, claro=(3.0, 2.2)) if PA else None; medida = (R["an"], R["al"], 0.0) if R else False      # que vayan a rompejuntas no se sabe con tan poco: en fila, que es lo corriente
+    ok = bool(medida) and 0.09 <= medida[0] <= 0.42 and 0.09 <= medida[1] <= 0.42      # con juntas flojas, una pieza muy grande es casi siempre casualidad: pocas rayas que casar
+    an, al, sh = medida if ok else (0.20, 0.30, 0.0); os.makedirs(t.ruta("texturas"), exist_ok=True); hechas = {}
+    for w in D:
+        c = [int(v) for v in (w.get("color_liso") or (226, 224, 218))]; k = tuple(c); lu = sum(c) / 3
+        if k not in hechas:
+            ju = [int(v) for v in np.clip(np.array(c, float) * (0.84 if lu > 90 else 1.3), 15, 245)]; T = pieza_lisa(c, ju, an, al, semilla=len(hechas)); T = np.concatenate([np.roll(T, T.shape[1] // 2, 1), T], 0) if sh else T; f = f"alicatado_corriente{len(hechas)}.png"; Image.fromarray(T).save(t.ruta("texturas", f)); hechas[k] = (f, ju)
+        f, ju = hechas[k]; w["alicatado"] = dict(img=f, ancho=float(an), alto=float(al * (2 if sh else 1)), pieza=[float(an), float(al)], color=c, junta=ju, clase="azulejo", lisa=True, u0=0.0, u1=round(_pared(w)[3], 3), z1=round(H, 3), fu=0.0, fz=0.0, sh=0.0, por_fotos=True, corriente=True, medida=ok)
+    t.log(f"baño de azulejo sin juntas a la vista (fotos {s:.2f}): {len(D)} paredes con pieza de {100 * an:.0f} × {100 * al:.0f} cm ({'la que mejor encaja' if ok else 'la corriente'}), con el color de la pared"); return len(D)

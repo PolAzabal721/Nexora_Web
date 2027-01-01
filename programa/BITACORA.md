@@ -11,16 +11,16 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 20)
-| | 24 dic | 28 dic | 31 dic |
+### Dónde estamos (última nota de cada casa, hasta la ronda 21)
+| | 24 dic | 28 dic | 1 ene |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,3 (122) |
-| Parecido | 44,1 (6) | 51,7 (36) | 52,9 (117) |
-| Color | sin medir | sin medir | 44,7 (56) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,2 (131) |
+| Parecido | 44,1 (6) | 51,7 (36) | 53,5 (127) |
+| Color | sin medir | sin medir | 46,2 (66) |
 
-Mismas casas, primera vez → última: parecido 50,1 → 55,4 (34 casas; suben 30, baja 1); muebles 79,3 → 81,2 (33); color 46,1 → 47,5 (11). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82.5, parecido 53.4, color 39.4.
-En marcha: ronda 21 (diez nuevas y tres repetidas), la primera con camas, almohadas y sofás blandos.
+Mismas casas, primera vez → última: parecido 49,7 → 54,8 (48 casas; suben 46, bajan 2); muebles 79,6 → 81,1 (47); color 45,7 → 48,5 (23). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
+**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82,5, parecido 53,4, color 39,4; ronda 21, muebles 83,2, parecido 59,8, color 52,5.
+En marcha: ronda 22 (diez nuevas y tres repetidas), la primera con las texturas de la noche del 31 (tapicería cosida, ladrillo con relieve, manteles, suelos, mesas) y el azulejo corriente de los baños.
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -976,6 +976,13 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 ### Chat A — 1 ene, 05:45 UTC — el camino de mesa
 - `mesas.camino_de_mesa`: la tira de tela a lo largo de la mesa se encuentra por el color de los puntos de la tapa (destaca más de 1,7) y se confirma con las fotos (más de 0,4). En 53 mesas salen los tres que hay (41126494, 48018872, 42897600) y ninguno más. Cae por las dos puntas; en las redondas y ovaladas, tumbado y más corto. Interruptor `camino_de_mesa`.
 - Visto en 45261027 (dormitorio nuevo de la 21): otra tarima que sale atravesada, lo que confirma `suelo_derecho`; la pared de encima de la cama lleva su foto con manchas alrededor del cabecero (sin mirar).
+
+### Chat A — 1 ene, 06:51 UTC — ronda 21 cerrada, lanzada la 22; azulejo en los baños
+- **Ronda 21, las diez nuevas: muebles 83,2 (9 casas), parecido 59,8, color 52,5** (la 20: 82,5 / 53,4 / 39,4). Son casas distintas: parte de la subida puede ser de las casas. Las repetidas, que sí se comparan: 43828463 52,5 → 57,4; 47334148 53,1 → 54,6 de parecido; 47430773 24,8 → 28,3, pero con una foto menos.
+- **43828463 baja en muebles, 83,7 → 65,9.** El altillo entre los dos armarios sí se dibuja (frente de obra con su hueco de 0,90 × 1,80), pero el corrector solo mira la lista de muebles y lo da por perdido; y uno de los dos armarios ya no está en la lista de Apple y cuenta como sobrante. No se ha tocado el corrector.
+- **Azulejo corriente (`azulejo_fotos.corriente`, interruptor `azulejo_corriente`):** en 8 de 14 baños la pared era de azulejo y salía lisa, porque no se le sacaban las juntas. Ahora, si hay inodoro, bañera o ducha y las fotos enteras dicen azulejo (media de las tres mejores ≥ 0,68), se dibuja igual: color de la pared, junta un 16 % más oscura, en fila, y la medida que mejor encaje (hasta 42 cm) o 20 × 30. Todas las paredes si el baño es de menos de 9 m²; si no, las que tienen un sanitario a menos de 1 m. Va lo último: no cambia ningún color.
+- Parecido con y sin, mismas fotos: 47334326 +3,2 +3,4 +5,4 (pieza de 21 × 25, la de verdad); 43896469 +6,4 +5,2 +2,9 +2,7; 47331188 +5,7 +2,1 −0,5 +0,3. La pieza de 20 × 30 es inventada cuando no se ve la junta: en 43896469 son más grandes.
+- Visto de paso: la bañera exenta de 43896469 sale con el borde ondulado.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

@@ -729,6 +729,38 @@
           "43828463",
           "47334148"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "buhardilla (41098157, 44,7): falta el armario empotrado bajo el techo inclinado",
+          "baños: la pared de azulejo salía lisa, de pintura (47334326)",
+          "la mancha pintada alrededor del cabecero no sale (45261027)",
+          "43828463: el altillo entre dos armarios se dibuja como frente de obra y el corrector de muebles no lo cuenta"
+        ],
+        "acierto": 83.2,
+        "parecido": 59.8,
+        "color": 52.5,
+        "repetidas_parecido": "47430773 24.8 → 28.3; 43828463 52.5 → 57.4; 47334148 53.1 → 54.6"
+      },
+      {
+        "ronda": 22,
+        "fecha": "2027-01-01",
+        "casas": [
+          "47430107",
+          "42899245",
+          "42445697",
+          "43649393",
+          "47332430",
+          "47333005",
+          "43828554",
+          "47430496",
+          "47333803",
+          "47334808"
+        ],
+        "repetidas": [
+          "47334326",
+          "43828463",
+          "47334148"
+        ],
         "estado": "lanzada",
         "fallos": []
       }
@@ -4019,6 +4051,16 @@
         "42897600"
       ],
       "resultado": "en 53 mesas, los tres que hay y ninguno de más; dibujados sueltos"
+    },
+    "azulejo_corriente": {
+      "hecha_con": [
+        "47334326"
+      ],
+      "comprobada_en": [
+        "43896469",
+        "47331188"
+      ],
+      "resultado": "parecido de las mismas fotos con y sin: +4,0 en la suya; +4,3 y +1,9 en las otras dos"
     }
   },
   "examen_quitadas": {
