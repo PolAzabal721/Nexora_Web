@@ -45,7 +45,7 @@ En marcha: ronda 23 (diez nuevas y tres repetidas), la primera con los muebles e
 ### Cómo trabajar los dos sin pisarse
 1. El chat B, en su propia rama `color`, sacada de `subir-video`. Cuando algo suba la media en cinco casas o más sin estropear ninguna a la vista: `git pull --rebase origin subir-video`, batería entera y subir a `subir-video`.
 2. **Solo el chat A toca `banco/lanzar_dibujos.txt`**: cambiarlo en `subir-video` lanza una ronda de unas 5 horas. Lo del chat B entra solo en la ronda siguiente y el chat A le deja las notas en `banco/notas_rondas.json`.
-3. No cancelar pasadas. Nada a `main`. No entrenar el detector ni usar el PC de Pol sin su permiso.
+3. No cancelar pasadas. Nada a `main`. El detector se puede reentrenar en GitHub si la fase 1 del PLAN.md lo pide (lo dijo Pol el 1 ene, 17:14 UTC); en el PC de Pol, no.
 4. **El repositorio es público: nunca subir fotos, nubes, objetos ni dibujos de las casas de Apple.** Los resultados de las rondas van cifrados y solo los abre el chat A; no cambiar la clave pública. El chat B se baja las casas con `banco/nube.py` y `banco/desde_arkit.py` y las pasa por el programa en su máquina (sin gráfica, una casa tarda horas).
 5. Batería: `for f in pruebas/test_*.py; do python -m pytest -q $f; done`, desde `programa/`, archivo por archivo. GitHub usa Python 3.11.
 6. Antes de crear un archivo, mirar que no exista: hoy un `cuadros.py` nuevo pisó el de los cuadros de pared. Lo cazó la batería y no llegó a subirse.

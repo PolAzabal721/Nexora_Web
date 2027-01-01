@@ -15,7 +15,7 @@
 2. **Planta de verdad.** Bloques que sobresalen, miradores, tabiques. Nota nueva: cuánto coinciden las paredes dibujadas con las de la nube. Se hace con unas casas y se comprueba en otras.
 3. **Sofás y muebles de una pieza.** El sofá en L, uno solo; nada de piezas pegadas que son el mismo mueble. Y fuera lo que no está.
 4. **Limpieza de reglas.** Cada regla sin comprobar se prueba en casas donde no nació: si no mejora, se apaga. No se añade ninguna hecha con una sola casa.
-5. **Detector.** Si tras la fase 1 lo que falla es reconocer, hace falta reentrenarlo: SOLO con permiso de Pol, y con gráfica. Mirados: SpatialLM (no comercial, descartado) y WildDet3D (licencia SAM, su página dice investigación y educación; 1.200 millones de parámetros, pide gráfica).
+5. **Detector.** Si tras la fase 1 lo que falla es reconocer, hace falta reentrenarlo: Pol lo prefiere en GitHub, aunque tarde más (1 ene, 17:14 UTC), NO en su PC. En GitHub no hay gráfica gratis: 4 núcleos y 6 horas por tarea, así que entrenamiento ligero (solo la parte final del detector, con las fotos que fallan) y a tramos, guardando y siguiendo. Mirados: SpatialLM (no comercial, descartado) y WildDet3D (licencia SAM, su página dice investigación y educación; 1.200 millones de parámetros, pide gráfica).
 6. Texturas, respaldos y remates, al final.
 
 ## Normas contra la memoria
