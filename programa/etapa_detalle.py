@@ -2990,6 +2990,12 @@ def ejecutar(t, esc, cams, crudo):
                 Lw_ = float(np.hypot(*(np.array(w["b"], float) - np.array(w["a"], float))))
                 if Lw_ > 1.4 and chimeneas.hundido(X, a, eu[:2], nor[:2], Lw_): C_ = [q for q in chimeneas.preguntar(ims[w["nombre"]][0], Lw_, H, cajas_en_frente) if not (q["u1"] - q["u0"] < 2.2 and q["z1"] < 1.7)]; ch_ = list(ch_) + C_; t.log(f"{w['nombre']}: el muro se hunde por abajo; ¿chimenea? {', '.join(format(q['voto'], '.2f') for q in C_) or 'no'}")
             except Exception as e_: t.log(f"chimenea antigua: {type(e_).__name__} {e_}")
+        if CFG.get("chimenea_por_fotos", True) and not any(q["voto"] >= 0.38 for q in ch_):      # (1 ene) la de piedra con su estufa se perdía: se pregunta a las fotos tal cual, justo donde el muro se hunde
+            try:
+                import chimeneas
+                Lw_ = float(np.hypot(*(np.array(w["b"], float) - np.array(w["a"], float)))); q_ = chimeneas.por_fotos(X, a, eu[:2], nor[:2], Lw_, cams, recorte, cajas_en_frente)
+                if q_: ch_ = [q_]; t.log(f"{w['nombre']}: donde el muro se hunde, las fotos dicen chimenea ({q_['nota']:.2f}): de {q_['u0']:.2f} a {q_['u1']:.2f} m y {q_['z1']:.2f} de alto")
+            except Exception as e_: t.log(f"chimenea por las fotos: {type(e_).__name__} {e_}")
         for q in ch_:                                                          # (24 dic) varios recuadros uno dentro de otro (el marco, el hueco, la rejilla) dicen lo mismo: suman
             den = [z for z in ch_ if z is not q and z["voto"] >= 0.29 and max(0, min(q["u1"], z["u1"]) - max(q["u0"], z["u0"])) * max(0, min(q["z1"], z["z1"]) - max(q["z0"], z["z0"])) > 0.8 * (z["u1"] - z["u0"]) * (z["z1"] - z["z0"])]
             if len(den) >= 2 and q["voto"] >= 0.3: q["voto"] = max(q["voto"], min(0.6, 1 - (1 - q["voto"]) * 0.88 ** len(den)))

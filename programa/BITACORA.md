@@ -1060,6 +1060,12 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
 - **Ronda 23, primeras 4 casas** (42899187, 44358306, 44358731, 47333851): ninguna tenía muebles ni sofás cortados que las reglas de alargar tocaran, así que ahí siguen sin comprobar. Cortos que quedan: mueble bajo de 47333851, 1,75 m (Apple 2,70), la tele y una estantería lo parten; mueble alto de 44358306, 0,67 (0,96).
 - **Fallos vistos en los dibujos, por arreglar:** la chimenea de piedra de 44358306 no sale; dos archivadores azules salen como un mueble; la silla de tela clara con letras de 44358731 sale marrón.
 
+### Chat A — 1 ene, 17:12 UTC — Pol pide un plan: PLAN.md, arriba del todo
+- **Lo que dijo Pol (17:09 y 17:10 UTC):** no ve mejora; el sofá en L sale partido, sale una «nevera» donde hay pared y el mirador sale plano; quiere un plan para que no se aprenda casas y lo saque del tirón con un vídeo. Tiene razón en los tres fallos.
+- **Causas, miradas en la nube:** 1) 42444474: entre el salón y la cocina hay un bloque de pared de 1 × 0,75 m que la planta se deja; la «nevera» es el objeto «puerta» de ese bloque, suelto. 2) 45261598: el mirador tiene los dos lados inclinados y solo se corta una esquina. 3) El sofá en L de 42444474 son tres piezas: sofá 2 (1,93 m) y sillón, en línea y pegados, y sofá 1, el saliente. Apple lo da en dos: 2,97 y 1,14.
+- **Nota nueva:** casas bien a la primera, 8 de 137.
+- **Chimeneas (`chimeneas.por_fotos`):** donde el muro se hunde y la pared enderezada duda, se pregunta a las fotos tal cual. Probada en 60 huecos de las casas con fotos: salen 44358306 (0,99) y, sin haberla mirado antes, 44796311 (0,90), las dos chimeneas de verdad; 44796744 (0,85) tiene una al lado del hueco y se descarta porque el detector no la recorta ahí. Sin ver todavía en una casa dibujada.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

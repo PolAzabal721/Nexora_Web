@@ -98,6 +98,37 @@ def hundido(X, a, eu, nor, L, paso=0.1):
     i = np.minimum((u[m] / paso).astype(int), n - 1); T = np.bincount(i, minlength=n); F = np.bincount(i, weights=(d[m] < -0.25), minlength=n); l, k = ndimage.label(ndimage.binary_closing(np.pad((T > 20) & (F > 0.35 * T), 3), iterations=2)[3:-3]); return k > 0 and max(np.bincount(l)[1:]) * paso >= 0.5
 
 
+VERLA = {"chimenea": ["a fireplace with a mantelpiece", "a stone fireplace with a wood burning stove", "an open fireplace in a wall"], "mueble": ["a cabinet or shelves in an alcove", "a sofa against a wall", "a bed", "a desk with things on it"],
+         "paso": ["an open doorway to another room", "a window with a radiator below", "a kitchen counter with appliances", "a plain wall"]}
+
+
+def hundidos(X, a, eu, nor, L, paso=0.1):
+    """por dónde se mete el muro 25 cm o más, por abajo → [(u0, u1)]"""
+    d, u, z = (X[:, :2] - a) @ nor, (X[:, :2] - a) @ eu, X[:, 2]; m = (u > 0) & (u < L) & (z > 0.1) & (z < 1.4) & (d > -1.3) & (d < 0.15); n = max(1, int(L / paso))
+    if m.sum() < 400: return []
+    i = np.minimum((u[m] / paso).astype(int), n - 1); T = np.bincount(i, minlength=n); F = np.bincount(i, weights=(d[m] < -0.25), minlength=n); l, k = ndimage.label(ndimage.binary_closing(np.pad((T > 20) & (F > 0.35 * T), 3), iterations=2)[3:-3]); R = [np.where(l == j)[0] for j in range(1, k + 1)]
+    return [(float(r[0] * paso), float((r[-1] + 1) * paso)) for r in R if len(r) * paso >= 0.5 and len(r) * paso < 2.2]
+
+
+def por_fotos(X, a, eu, nor, L, cams, recorte, detectar, notas=None):
+    """(1 ene) la de piedra de 44358306 daba 0,30 en la pared enderezada, como las falsas. En las fotos tal cual, mirando justo donde el muro se hunde, da 0,99; puertas, sofás y cristaleras, 0,05 como mucho → la chimenea, con su recuadro, o None"""
+    import plantas, verificador
+    me = None
+    for u0, u1 in hundidos(X, a, eu, nor, L):
+        c = np.asarray(a) + np.asarray(eu) * (u0 + u1) / 2; o = dict(tipo="otro", caja=dict(cx=float(c[0]), cy=float(c[1]), sx=u1 - u0 + 0.5, sy=0.5, yaw=float(math.atan2(eu[1], eu[0])), z0=0.0, z1=1.5))
+        F = [f[0] for f in verificador.recortes(cams, o, X, n=4)] if notas is None else [1, 1]
+        if len(F) < 2: continue
+        v = plantas._notas(verificador._siglip(), F, VERLA)["chimenea"] if notas is None else notas
+        if v >= 0.7 and (me is None or v > me[0]): me = (v, u0, u1)
+    if not me: return None
+    v, u0, u1 = me; A, B = max(0.0, u0 - 0.7), min(L, u1 + 0.7); im, vi = recorte(dict(u0=A, u1=B, z0=0.0, z1=1.9), px=300); C = [(s, A + p * (B - A), A + q * (B - A), z1 * 1.9) for k, s, p, q, z0, z1 in detectar(Image.fromarray(im), ("fireplace. mantelpiece.",)) if k.strip() == "fireplace" and z0 * 1.9 < 0.45] if vi > 0.4 else []
+    C = [c for c in C if c[1] < u0 + 0.15 and c[2] > u1 - 0.15 and 0.7 < c[2] - c[1] < 2.2 and 0.8 < c[3] < 1.7]
+    if C: _, p, q, z = max(C)
+    elif v < 0.95: return None                                                # se ve una en la foto, pero puede estar al lado del hueco (44796744)
+    else: b = boca(X, a, eu, nor, dict(u0=u0, u1=u1, z1=1.5)); p, q, z = max(0.0, u0 - 0.25), min(L, u1 + 0.25), min(1.6, max(1.0, (b[2] if b else 0.9) + 0.25))      # no se recorta bien: el hueco medido y su marco
+    return dict(u0=round(p, 3), u1=round(q, 3), z0=0.0, z1=round(z, 3), voto=0.6, lleno=1.0, nota=round(float(v), 2))
+
+
 def preguntar(im, L, H, detectar):
     """(30 dic) buscando nueve cosas a la vez, una chimenea antigua se quedaba sin votos; preguntando solo por ella, 0,30-0,39 → candidatas como las de las paredes"""
     return [dict(u0=max(0.0, a * L), u1=min(L, b * L), z0=c * H, z1=d * H, voto=float(s), lleno=1.0) for k, s, a, b, c, d in detectar(Image.fromarray(np.ascontiguousarray(im)), ("fireplace.",)) if "fireplace" in k and s >= 0.28 and (b - a) * (d - c) < 0.8]

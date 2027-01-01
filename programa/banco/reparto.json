@@ -4245,6 +4245,15 @@
       ],
       "comprobada_en": [],
       "resultado": "7 fuera y las 7 sobraban; 0 de 326 buenas. Límites elegidos en las mismas rondas: SIN COMPROBAR en casas nuevas"
+    },
+    "chimenea_por_fotos": {
+      "hecha_con": [
+        "44358306"
+      ],
+      "comprobada_en": [
+        "44796311"
+      ],
+      "resultado": "encuentra las dos chimeneas de piedra que no salían; el límite de 0,95 sin recuadro se puso por 44796744. Falta verla dibujada"
     }
   },
   "examen_quitadas": {
