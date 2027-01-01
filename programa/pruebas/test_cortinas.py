@@ -46,3 +46,15 @@ def test_unas_lamas_grises_no_son_azules():
     assert cortinas.sin_azul([90, 120, 180], {**n, "blue": .8, "grey": .1}) == [90, 120, 180] and cortinas.sin_azul([200, 190, 170], {**n, "white": .9}) == [200, 190, 170]      # una azul de verdad, y una crema, como están
 
 
+
+
+def test_la_tira_de_pared_no_es_la_cortina():
+    """(1 ene) 42446595: una cortina verde azulada salía naranja, que era la pared con la bombilla"""
+    import cortinas
+    class T:
+        def log(self, *a): pass
+    def co(c, sx, **n): return dict(color=list(c), opaca=True, caja=dict(sx=sx, z0=0, z1=2.2), _tela=dict(clase="lisa", color=list(c), notas=n))
+    hacer = lambda: [co([145, 103, 63], 0.14, lisa=.16, rayas=.11, estampada=.01, visillo=.11, otro=.55), co([16, 46, 47], 0.62, lisa=.93, rayas=.05, otro=0.0), co([13, 48, 51], 0.61, lisa=.66, rayas=.08, estampada=.24)]
+    N = hacer(); assert cortinas.es_la_pared(T(), N, lambda o: [149, 109, 66]) == 1 and N[0]["color"] == [16, 46, 47]
+    N = hacer(); assert cortinas.es_la_pared(T(), N, lambda o: [230, 225, 215]) == 0 and N[0]["color"] == [145, 103, 63]      # no es la pared: será su tela
+    N = hacer()[:1] * 2; assert cortinas.es_la_pared(T(), N, lambda o: [149, 109, 66]) == 0      # ninguna se ve bien

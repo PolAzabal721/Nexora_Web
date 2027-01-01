@@ -5,6 +5,12 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 1 ene 2027 (06:20) · CHAT B: COLOR — ensayo 5 cerrado, ensayo 6 con dos casas de once
+- **Ensayo 5, las tres que faltaban (hoy → tope_15)**: 41159856 24,2 → 24,3; 42446595 37,1 → 37,9; 42899567 43,0 → 42,5. En total sube en 5 y baja en 5: esa versión (con madera rosa) no se deja puesta.
+- **Ensayo 6 (hoy / tope_15 / tope_15_claro)**: 40958748 61,6 / 62,4 / 60,8; 47204322 37,6 / 37,8 / 37,3. Vistas: las paredes blancas de 40958748 vuelven a ser blancas y las dos oscuras, oscuras («hoy» 53,0 → 61,6); en 47204322 el suelo ya no sale rosa, aunque sigue más claro y pálido que en la foto, y el mueble alto con tope_15 tira a rojizo.
+- **Cortina naranja de 42446595**: era una tira de 14 cm de pared, con la bombilla encima, medida como cortina. `cortinas.es_la_pared` le da el color de la que se ve bien. Sin probar en casas: irá en el ensayo 7.
+- **Sin arreglar, con el porqué**: 47430402 tiene una encimera de madera ([172, 124, 68] en la foto) y otra gris ([115, 120, 121]), y el programa da un solo color a todas; 41159856, la cortina azul se mide mezclada con la pared rosada de alrededor y en la mesa 1 el color se toma mal ([125, 95, 70], y el dibujo la aclara × 2).
+
 ## 1 ene 2027 (01:45) · CHAT B: COLOR — ensayo 4 cerrado, ensayo 5 con siete casas de diez, ensayo 6 en cola
 - **Ensayo 4, final (hoy → tope_15)**: sube en 6 (las de abajo) y baja en 4: 48018872, 47430402 45,6 → 42,6; 47204322 37,6 → 36,3; 40958748 53,0 → 52,7.
 - **Ensayo 5 (hoy → tope_15)**: 44358222 34,3 → 34,1; 47204322 37,6 → 36,4; 47334597 46,7 → 49,3; 42445670 34,7 → 37,6; 47430402 45,6 → 42,7; 48018872 32,5 → 32,3; 47334963 56,8 → 58,2. Sube en 3 y baja en 4: NO se deja puesto.

@@ -132,6 +132,21 @@ def _tono(c):
     x = np.log(np.maximum(np.array(c, float), 8)); return x - x.mean()
 
 
+def es_la_pared(t, N, liso):
+    """(1 ene) N: las cortinas con su "_tela"; liso(o): el color de la pared que tiene al lado, sin corregir. Una tira estrecha en la que SigLIP no ve tela y que tiene el color de la pared es la cortina, medida donde ya no está:
+    una verde azulada salía naranja junto a dos bien medidas (42446595) → lleva el color de la que mejor se ve. → cuántas"""
+    nt = lambda o: (o.get("_tela") or {}).get("notas") or {}; te = lambda o: sum(nt(o).get(k, 0) for k in ("lisa", "rayas", "estampada", "visillo"))
+    B = [o for o in N if te(o) >= 0.85 and (o.get("_tela") or {}).get("clase") not in (None, "otro", "persiana")]; n = 0
+    if not B: return 0
+    m = max(B, key=lambda o: te(o) * min(o["caja"]["sx"], 1.0))
+    for o in N:
+        if any(o is b for b in B) or not nt(o) or te(o) > 0.5: continue
+        p = liso(o); c = np.array((o.get("_tela") or {}).get("color") or o["color"], float)
+        if p is None or np.abs(c - np.array(p, float)).max() > 22 or np.abs(c - np.array(m["color"], float)).max() < 40: continue
+        t.log(f"cortina de {o['caja']['sx']:.2f} m: {[int(v) for v in c]} es el color de la pared de al lado, no el de una tela: como la otra, {m['color']}"); o["color"] = list(m["color"]); o["opaca"] = m.get("opaca"); o["_tela"] = None; n += 1
+    return n
+
+
 def misma_tela(t, N):
     """si alguna tiene dibujo, la que mejor se ve hace de muestra para las que son de la misma tela: mismo dibujo y a la misma altura. N: las cortinas, con lo que dijo mirar() en "_tela" → cuántas van con dibujo"""
     D = [o for o in N if (o.get("_tela") or {}).get("foto") is not None]

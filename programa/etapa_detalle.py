@@ -2039,6 +2039,14 @@ def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
                 o.pop("_junta", None); t.log(f"cortina delante de un escalón de la pared: dos trozos que son una, de {b_['sx']:.2f} m" + (f", recogida a {r_['recogida']['z']:.2f} m" if r_ and r_.get("recogida") else ""))
         except Exception as e_: t.log(f"cortina en escalón: {type(e_).__name__} {e_}")
     if GA: galeria_de_cortinas(t, esc, N, GA, ims)
+    if CFG.get("cortina_no_pared", True) and len(N) > 1:
+        try:
+            import cortinas
+            def de_al_lado(o):
+                def d_(w): a_, b_ = np.array(w["a"], float), np.array(w["b"], float); e_ = b_ - a_; p_ = np.array([o["caja"]["cx"], o["caja"]["cy"]]); return float(np.hypot(*(a_ + e_ * np.clip((p_ - a_) @ e_ / max(1e-9, e_ @ e_), 0, 1) - p_)))
+                L_ = [w for w in esc["paredes"] if w.get("_crudo") or w.get("color_liso")]; w = min(L_, key=d_) if L_ else None; return (w.get("_crudo") or w["color_liso"]) if w and d_(w) < 0.4 else None
+            cortinas.es_la_pared(t, N, de_al_lado)
+        except Exception as e_: t.log(f"cortina o pared: {type(e_).__name__} {e_}")
     C_ = np.array([o["color"] for o in N], float); A_ = np.array([o["caja"]["sx"] * (o["caja"]["z1"] - o["caja"]["z0"]) for o in N]); X_ = np.log(np.maximum(C_, 8)); X_ = X_ - X_.mean(1, keepdims=True); m_ = np.median(X_, 0)
     if CFG.get("cortina_que_se_ve", True) and len(N) == 2 and np.abs(X_[0] - X_[1]).max() > 0.28:      # (29 dic) una granate y otra que casi era la pared (0,45 de «otra cosa») hacían la media: dos cortinas rosas
         import cortinas
