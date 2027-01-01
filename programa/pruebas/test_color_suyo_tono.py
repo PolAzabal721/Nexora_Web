@@ -60,7 +60,7 @@ def test_la_madera_no_se_va_a_rosa_ni_a_verde():
     F = N["_tono_total"]
     for b in ([0.61, 0.39, 0.24], [0.9, 0.49, 0.22], [0.75, 0.68, 0.55]):
         for s in ([0.9, 0.6, 1.0], [1.1, 0.6, 1.1], [0.7, 1.0, 0.7]):
-            b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert g[1] - (g[0] + g[2]) / 2 > -0.03 and g[1] - g[0] < 0.08
+            b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert g[1] - (g[0] + g[2]) / 2 > -0.03 and g[1] - g[0] < 0.20
 
 
 def test_pared_medida_en_sombra():
@@ -68,6 +68,7 @@ def test_pared_medida_en_sombra():
     import re
     F = {"np": np}; exec(re.search(r"^def _pared_de_la_otra\(.*?(?=^\S)", open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calibrar.py")).read(), re.S | re.M).group(0), F); f = F["_pared_de_la_otra"]
     b = [0.13, 0.10, 0.07]; o = [(900, [0.82, 0.82, 0.82])]
+    assert f(1.1, [0.028, 0.037, 0.053], o) is None and f(1.1, [0.05, 0.05, 0.05], o) is None      # azul oscura o gris: lo es de verdad (47334963)
     assert f(1.1, b, o) is not None and f(0.3, b, o) is None and f(1.1, [0.4, 0.4, 0.4], o) is None and f(1.1, b, [(20, [0.8, 0.8, 0.8])]) is None and f(1.1, b, [(900, [0.8, 0.2, 0.1])]) is None
 
 
@@ -78,3 +79,9 @@ def test_la_lampara_amarilla_no_se_va_a_verde():
 def test_quitarle_azul_a_la_madera_no_la_pone_naranja():
     """48458452: en la foto la mesa tiene el mismo rojo contra verde que en el dibujo y menos azul"""
     b = np.array([1.01, 0.358, 0.067]); g = np.log(N["_tono_total"](np.array([0.54, 0.545, 0.45]), b)); assert abs(g[1] - g[0]) < 0.03 and g[2] < g[0] - 0.1
+
+
+def test_ni_la_mesa_rosa_ni_la_pared_salmon():
+    """(1 ene) 42446595 y 45662816: eran los propios topes los que las ponían así"""
+    F = N["_tono_total"]; b = np.array([0.517, 0.207, 0.057]); g = np.log(F(np.array([0.85, 1.02, 1.15]), b)); assert g[2] - g[0] < 0.36 and g[1] - g[0] > 0.12
+    b = np.array([0.423, 0.262, 0.165]); s = np.array([1.19, 1.49, 1.63]); q = b * F(s, b, None, True); z = b * F(s, b); assert q[0] / q[2] < 2.1 < z[0] / z[2] and q[0] > q[1] > q[2]

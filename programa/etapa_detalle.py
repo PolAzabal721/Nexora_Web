@@ -2048,7 +2048,7 @@ def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
             import cortinas
             def de_al_lado(o):
                 def d_(w): a_, b_ = np.array(w["a"], float), np.array(w["b"], float); e_ = b_ - a_; p_ = np.array([o["caja"]["cx"], o["caja"]["cy"]]); return float(np.hypot(*(a_ + e_ * np.clip((p_ - a_) @ e_ / max(1e-9, e_ @ e_), 0, 1) - p_)))
-                L_ = [w for w in esc["paredes"] if w.get("_visto") or w.get("_crudo") or w.get("color_liso")]; w = min(L_, key=d_) if L_ else None; return (w.get("_visto") or w.get("_crudo") or w["color_liso"]) if w and d_(w) < 0.4 else None
+                L_ = [w for w in esc["paredes"] if w.get("_visto") or w.get("_crudo") or w.get("color_liso")]; return [w.get("_visto") or w.get("_crudo") or w["color_liso"] for w in L_ if d_(w) < 0.4]
             cortinas.es_la_pared(t, N, de_al_lado)
         except Exception as e_: t.log(f"cortina o pared: {type(e_).__name__} {e_}")
     C_ = np.array([o["color"] for o in N], float); A_ = np.array([o["caja"]["sx"] * (o["caja"]["z1"] - o["caja"]["z0"]) for o in N]); X_ = np.log(np.maximum(C_, 8)); X_ = X_ - X_.mean(1, keepdims=True); m_ = np.median(X_, 0)

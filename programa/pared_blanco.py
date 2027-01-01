@@ -165,7 +165,7 @@ def acento_oscuro(t, esc, cams, medidas=None):
     S = []
     for w, a, b in M:
         if ve(a) and a["dispersion"] <= 0.55 and lu(a["color"]) < 92 and (not ve(b) or lu(b["color"]) < 125) and lu(w["color_liso"]) > 1.35 * lu(a["color"]):
-            z = [int(v) for v in a["color"]]; t.log(f"{w['nombre']} {w['color_liso']}: contra su rodapié blanco es oscura ({a['fotos']} fotos, ± {a['dispersion']}) y otras paredes son claras: pared de otro color, {z}"); w["color_liso"] = z; S.append(w["nombre"])
+            z = [int(v) for v in a["color"]]; t.log(f"{w['nombre']} {w['color_liso']}: contra su rodapié blanco es oscura ({a['fotos']} fotos, ± {a['dispersion']}) y otras paredes son claras: pared de otro color, {z}"); w["color_liso"] = z; w["oscura_de_verdad"] = True; S.append(w["nombre"])
     return S
 
 
@@ -173,7 +173,7 @@ def las_otras_oscuras(t, esc, hechas):
     """(1 ene) hechas: las paredes que `acento_oscuro` ha pasado a su color. Las que contra el rodapié también salían oscurísimas (_otra_pintura) pero se ven en pocas fotos son de esa misma pintura → las cambiadas"""
     W = {w["nombre"]: w for w in esc["paredes"]}; S = [n for n, w in W.items() if w.pop("_otra_pintura", False) and n not in hechas and w.get("color_liso")]
     if not hechas: return []
-    for n in S: t.log(f"{n} {W[n]['color_liso']}: contra su rodapié es igual de oscura que {hechas[0]}: {W[hechas[0]]['color_liso']}"); W[n]["color_liso"] = list(W[hechas[0]]["color_liso"])
+    for n in S: t.log(f"{n} {W[n]['color_liso']}: contra su rodapié es igual de oscura que {hechas[0]}: {W[hechas[0]]['color_liso']}"); W[n]["color_liso"] = list(W[hechas[0]]["color_liso"]); W[n]["oscura_de_verdad"] = True
     return S
 
 
@@ -201,7 +201,7 @@ def oscura_con_brillo(t, esc, cams, medidas=None):
         if not V or max(np.mean(r["bajo"]) for r in V) > 75 or max(np.mean(r["color"]) for r in V) > 145: continue
         z = [int(round(v)) for v in np.mean([r["bajo"] for r in V], 0)]
         if np.mean(w["color_liso"]) < 1.3 * np.mean(z): continue
-        t.log(f"{w['nombre']} {w['color_liso']}: oscura y con brillo, según la foto sale de {V[0]['bajo']} a más de {V[0]['color']} contra lo blanco: {z}"); w["color_liso"] = z; w["satinada"] = True; R.append(w["nombre"])
+        t.log(f"{w['nombre']} {w['color_liso']}: oscura y con brillo, según la foto sale de {V[0]['bajo']} a más de {V[0]['color']} contra lo blanco: {z}"); w["color_liso"] = z; w["satinada"] = True; w["oscura_de_verdad"] = True; R.append(w["nombre"])
     return R
 
 

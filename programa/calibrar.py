@@ -133,18 +133,18 @@ def _pared_de_la_otra(pide, b, otras):
     """(1 ene) pide: cuánto más clara se ve en las fotos (log); b: el color que lleva; otras: [(puntos, color)] de las demás pinturas. Una pared que se daba por marrón oscura y que en las fotos es más del doble de clara no es de una pintura oscura: se midió en sombra.
     Aclarada a base de multiplicar salía marrón (47430402) → el color de la pintura clara que más se ve, o None"""
     b = np.asarray(b, float)
-    if pide < 0.85 or b.mean() > 0.22: return None
+    if pide < 0.85 or b.mean() > 0.22 or b[0] < 1.5 * b[2]: return None      # solo la tostada: en sombra y con bombilla, una blanca sale marrón; una azul oscura o gris lo es de verdad (47334963, que la regla volvió clara)
     O = [(n, np.asarray(c, float)) for n, c in otras if n >= 60 and np.mean(c) > 2.5 * b.mean() and min(c) > 0.55 * max(c)]
     return max(O, key=lambda q: q[0])[1] if O else None
 
 
-def _tono_total(s, b, l_=None):
+def _tono_total(s, b, l_=None, pintura=False):
     """(31 dic) s: por cuánto se multiplica ya un acabado, contando todas las vueltas; b: su color. El tope era por vuelta y en tres se juntaban: un suelo de roble acababa rosa (47204322), una mesa de pino, rosa chicle (47430402), y un rodapié blanco, amarillo.
     Lo que se cambia el tono EN TOTAL: un color vivo, ni se apaga ni gira más de un poco; uno casi neutro, casi nada → s, con la misma claridad"""
     s = np.asarray(s, float); D = np.log(np.maximum(s, 1e-4)); m = D.mean(); D = D - m; t = np.log(np.maximum(np.asarray(b, float), 0.004)); t = t - t.mean(); n = math.sqrt(float(t @ t)) + 1e-9; u = t / n
-    viva = float(np.clip((np.ptp(t) - 0.20) / 0.40, 0, 1)); p = float(D @ u); o = D - p * u; go = float(np.abs(o).max()); N = max(p, -0.18 * n) * u + o * min(1.0, 0.08 / max(go, 1e-9)); q = float(np.abs(D).max())      # con color: apagarse, un 18 % como mucho; girar, 0,08
+    viva = float(np.clip((np.ptp(t) - 0.20) / 0.40, 0, 1)); p = float(D @ u); o = D - p * u; go = float(np.abs(o).max()); N = max(p, -(0.60 if pintura and np.ptp(t) < 1.3 else 0.18) * n) * u + o * min(1.0, 0.08 / max(go, 1e-9)); q = float(np.abs(D).max())      # con color: apagarse, un 18 % como mucho; girar, 0,08
     N = viva * N + (1 - viva) * D * min(1.0, 0.09 / max(q, 1e-9)); N = N * min(1.0, (0.09 + 0.41 * viva) / max(float(np.abs(N).max()), 1e-9)); 
-    if t[0] >= t[1] >= t[2]: gm = float(N[1] - (N[0] + N[2]) / 2); N = N + max(0.0, -0.02 - gm) * np.array([-1, 2, -1]) / 3.0; gr = max(0.0, float(N[1] - N[0]) - 0.06); N = N + gr * np.array([1, -2, 1]) / 3.0      # a verde, medido contra el rojo: contando también el azul, una mesa de roble a la que solo le sobraba azul salía naranja (48458452)
+    if t[0] >= t[1] >= t[2]: gm = float(N[1] - (N[0] + N[2]) / 2); N = N + max(0.0, -0.02 - gm) * np.array([-1, 2, -1]) / 3.0; gr = max(0.0, float(N[1] - N[0]) - (0.06 if np.ptp(t) > 3.0 else 0.18)); N = N + gr * np.array([0.5, -0.5, 0.0])      # a verde, medido contra el rojo: contando también el azul, una mesa de roble a la que solo le sobraba azul salía naranja (48458452)
     if t[0] >= t[1] >= t[2]: N = N - N.mean()      # (1 ene) lo tostado (madera, beis, crema) no se va a rosa ni a verde: eso es la luz. Con el giro de 0,08 el roble aún salía rosa (47204322) y la mesa de pino también (47430402)
     z = np.exp(m + N); l = np.array([0.2126, 0.7152, 0.0722]) * np.maximum(np.asarray(b, float), 1e-4); k = float((s @ l) / (z @ l))
     if l_ is not None and viva > 0: k = math.exp((1 - viva) * math.log(max(k, 1e-4)) + viva * math.log(max(k, math.exp(l_) / float((z @ l) / l.sum()), 1e-4)))      # (31 dic) l_: la claridad que se le quería dar. Quitarle rojo a un sofá rojo es también quitarle luz: uno de tres iguales salía granate (42445670)
@@ -268,7 +268,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
     def _es_blanco(m):
         q = m[3:].split("_")[0] if m.startswith("obj") else ""; tp = BL_.get(int(q)) if q.isdigit() else None
         return m == "radiador" or tp == "cama" and any(k in m for k in ("_colcha", "_sabana", "_almohada")) or tp is not None and tp != "cama"
-    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); OTRA = set(); EE = []; tinte = np.ones(3); vistas = {}
+    lum = np.array([0.2126, 0.7152, 0.0722]); S = {}; YA = {}; NEUTRO = set(); OTRA = set(); PINTURA = {}; EE = []; tinte = np.ones(3); vistas = {}
     for v in range(vueltas + (1 if prueba or os.environ.get("CAL_PUNTOS") else 0)):
         M_, R_, P_, I_ = [], [], [], []; VV = []
         for i, (c, M, H, P, ok) in enumerate(F):
@@ -316,7 +316,8 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             if SUYO_TONO:                                                 # el tono, solo de los puntos que son suyos; y si aun así cada uno dice un color, se corrige menos
                 C_ = r[q] - d_[:, None]; qt_, bt_ = _lo_suyo_tono(C_); t_ = np.median(C_[qt_], 0) * qt_.sum() / (qt_.sum() + 12.0) * min(1.0, (0.16 / max(0.16, bt_)) ** 1.5); x = x - (x - float(x @ lum)) + t_ - float(t_ @ lum)
                 if not qt_.all(): print(f"  {L[0]}: por el tono, {100 * (1 - qt_.mean()):.0f} % de sus puntos son de otra cosa")
-            if v == 0 and E["render"].get("pared_de_la_otra", True) and q.sum() >= 60 and all(m.startswith("m_pared") for m in L):
+            PINTURA[k] = all(m.startswith("m_pared") for m in L) and int(q.sum()) >= 300      # (1 ene) de una pared con muchos puntos se fía uno más que de un mueble: una crema medida asalmonada no podía volver a crema (45662816)
+            if v == 0 and E["render"].get("pared_de_la_otra", True) and q.sum() >= 60 and all(m.startswith("m_pared") for m in L) and not any(w.get("oscura_de_verdad") and "m_" + w["nombre"] in L for w in E.get("paredes") or []):
                 b_ = np.mean([base[m] for m in L], 0); o_ = _pared_de_la_otra(float(np.median(d_)), b_, [(int((ap & np.isin(M_, L2)).sum()), np.mean([base[m] for m in L2], 0)) for k2, L2 in G.items() if k2 != k and all(m.startswith("m_pared") for m in L2)])
                 if o_ is not None:
                     S[k] = o_ / np.maximum(b_, 1e-4); NEUTRO.add(k); OTRA.add(k); [_factor(bpy.data.materials[m], S[k]) for m in L]; print(f"  {L[0]}: en las fotos es {math.exp(float(np.median(d_))):.1f} veces más clara que su color: es de la pintura clara, medida en sombra"); continue
@@ -328,7 +329,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             if any(m.endswith("_ladrillo") for m in L): cr = cr * 0.15; l_ = float(np.clip(l_, -0.3 - ya_, 0.3 - ya_)); YA[k] = ya_ + l_      # (29 dic) su color ya es el de las fotos; con los cacharros de delante salía rosa pálido
             if any(m.startswith("chimenea") and "_viga" in m or m.endswith("_jamba") for m in L): cr = cr * 0.25; l_ = float(np.clip(l_, -0.45 - ya_, 0.45 - ya_)); YA[k] = ya_ + l_      # (30 dic) la viga y la piedra de la chimenea ya traen su color: con cuatro puntos a oscuras, la viga marrón salía granate
             if any(_es_blanco(m) for m in L): cr = cr * 0.12; l_ = float(np.clip(l_, -0.22 - ya_, 0.35 - ya_)); YA[k] = ya_ + l_
-            s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = _tono_total(s, b, YA[k]) if NO_APAGA and k not in NEUTRO else s; s = s * min(1.0, (9.0 if k in OTRA else 3.2) / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
+            s0 = S.get(k, np.ones(3)); b = np.mean([base[m] for m in L], 0); f_ = np.exp(np.clip(l_, -0.9, 0.9)); alb = b * s0; k_ = np.maximum((f_ * (alb + BRILLO) - BRILLO) / np.maximum(alb, 1e-4), 0.35 * f_) if f_ < 1 else f_; s = s0 * k_ * np.exp(cr); s = _tono_total(s, b, YA[k], PINTURA.get(k, False)) if NO_APAGA and k not in NEUTRO else s; s = s * min(1.0, (9.0 if k in OTRA else 3.2) / float(s.max())); lo_ = 0.3 if b.mean() > 0.06 else 0.2; s = s * max(1.0, lo_ / float(s.mean())); s = s * min(1.0, 0.86 / max(1e-3, float((b * s).max()))); S[k] = s
             if prueba and q.sum() > 60: print(f"      {L[0]:26s} pide {float(np.median(r[q], 0) @ lum):+.2f}, se le da {l_:+.2f} (baila {ma_:.2f}, {int(q.sum())} puntos); matiz {np.round(cr, 2).tolist()}; k {np.round(np.asarray(k_), 2).tolist()} → {np.round(s, 2).tolist()}")
             for m in L: _factor(bpy.data.materials[m], s)
     sc.camera, sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage, sc.cycles.samples, sc.cycles.use_denoising, sc.render.filepath, sc.render.image_settings.file_format, sc.render.engine, sc.cycles.max_bounces = guarda

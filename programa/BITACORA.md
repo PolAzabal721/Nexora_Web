@@ -5,6 +5,14 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 1 ene 2027 (18:30) · CHAT B: COLOR — ensayo 7 cerrado: en casas nunca vistas, casi un empate; ensayo 8, cinco de diez
+- **Las ocho nunca vistas (antes → hoy)**: 42898212 35,6 → 37,9; 47332522 57,5 → 58,6; 48458452 67,7 → 68,4; 41159381 41,9 → 42,6; 47670295 61,3 → 61,8; 48018538 47,3 → 47,1; 44358112 42,1 → 40,3; 45662816 48,3 → 46,3. Gana en cinco y pierde en tres; media 50,2 → 50,4. Se queda de momento, pero casi no mejora: lo decide el ensayo 9, ya sin los fallos de abajo.
+- **Ensayo 8 (antes / hoy)**: 48458452 64,9 / 65,2; 44358112 46,5 / 46,4; 44358222 34,3 / 33,5; 47334963 56,0 / 56,5; 42446595 37,1 / 37,0. Contra «hoy» de la vez anterior: 48458452 68,4 → 65,2, pero a la vista mejor (moqueta entera, mesa de roble, sillón más claro); 44358112 40,3 → 46,4; 47334963 58,1 → 56,5; 42446595 38,5 → 37,0.
+- **Tres fallos, los tres de mis propios arreglos**:
+  - Paredes crema salmón (45662816) y mesa de pino rosa (42446595): los topes no dejaban quitar lo que las fotos pedían, y al frenar el verde subía el azul. Una pared con 300 puntos o más puede perder más tono, y el verde se cambia por rojo, no por azul.
+  - La pared azul oscura de 47334963, clara: `_pared_de_la_otra` la multiplicaba × 9. Ahora solo toca las tostadas, y nunca una que contra su rodapié ya ha salido oscura (`oscura_de_verdad`).
+- **La cortina de 42446595 sigue naranja**: está en un rincón y se comparaba con la otra pared. Ahora vale cualquiera de las dos, y lo apunta en el registro.
+
 ## 1 ene 2027 (14:00) · CHAT B: COLOR — ensayo 7, cuatro casas nunca vistas: la corrección nueva gana en tres
 - **Nunca vistas (antes → hoy)**: 42898212 35,6 → 37,9; 47332522 57,5 → 58,6; 48458452 67,7 → 68,4; 44358112 42,1 → 40,3. Media 50,7 → 51,3. Faltan 48018538, 45662816, 41159381 y 47670295. Ya vistas: 42446595 38,4 → 38,5; 47430402 46,1 → 44,7. Ensayo 6, la última: 42446595 37,1 → 37,5.
 - **En foto**: mejor la moqueta beis de 42898212 y las paredes de 47332522 (malvas antes). Peor: la mesa de 48458452 sale demasiado naranja y la moqueta, algo rosada; en 44358112, los muebles de caoba, más rojos.

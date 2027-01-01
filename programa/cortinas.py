@@ -141,8 +141,9 @@ def es_la_pared(t, N, liso):
     m = max(B, key=lambda o: te(o) * min(o["caja"]["sx"], 1.0))
     for o in N:
         if any(o is b for b in B) or not nt(o) or te(o) > 0.5: continue
-        p = liso(o); c = np.array((o.get("_tela") or {}).get("color") or o["color"], float)
-        if p is None or np.abs(c - np.array(p, float)).max() > 22 or np.abs(c - np.array(m["color"], float)).max() < 40: continue
+        p = liso(o); c = np.array((o.get("_tela") or {}).get("color") or o["color"], float); p = [p] if p is not None and len(p) and np.ndim(p[0]) == 0 else list(p or [])      # en un rincón hay dos paredes: vale cualquiera
+        if p: t.log(f"cortina de {o['caja']['sx']:.2f} m sin tela clara ({te(o):.2f}): {[int(v) for v in c]}; paredes de al lado {[[int(v) for v in q] for q in p]}")
+        if not p or min(np.abs(c - np.array(q, float)).max() for q in p) > 22 or np.abs(c - np.array(m["color"], float)).max() < 40: continue
         t.log(f"cortina de {o['caja']['sx']:.2f} m: {[int(v) for v in c]} es el color de la pared de al lado, no el de una tela: como la otra, {m['color']}"); o["color"] = list(m["color"]); o["opaca"] = m.get("opaca"); o["_tela"] = None; n += 1
     return n
 

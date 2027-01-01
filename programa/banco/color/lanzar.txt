@@ -19,4 +19,6 @@
 # 1 ene, ensayo 7 (9:40): la corrección nueva ya es «hoy» («antes»: la de siempre). Ocho casas que el programa no ha visto nunca y, para mirar los arreglos, 47430402 y 42446595
 # 47430402 42446595 42898212 44358112 47332522 48458452 48018538 45662816 41159381 47670295
 # 1 ene, ensayo 8 (14:00): el color reconocido llega a los sofás, el sol en la moqueta no es una alfombra y la tira de pared (ahora sí). Seis ya vistas y cuatro nunca vistas
-48458452 42446595 44358222 47334963 42445670 44358112 47670270 45261407 47331700 47331365
+# 48458452 42446595 44358222 47334963 42445670 44358112 47670270 45261407 47331700 47331365
+# 1 ene, ensayo 9 (18:30): los topes ya no ponen rosa (ni la pared crema ni la mesa de pino), la pared azul oscura se queda oscura y la cortina del rincón
+45662816 47334963 42446595 48458452 47430402 40958748 44358222 42898212 47204322 42445670

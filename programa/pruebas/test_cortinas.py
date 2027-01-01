@@ -65,3 +65,11 @@ def test_lo_visto_en_la_pared_se_guarda():
     import etapa_detalle as ed
     W = [dict(nombre="a", _crudo=[149, 109, 66], color_liso=[1, 1, 1]), dict(nombre="b", _crudo=[140, 137, 128], color_liso=[1, 1, 1])]
     ed.repartir_pinturas(W, lambda w: 2.0); assert W[0]["_visto"] == [149, 109, 66]
+
+
+def test_la_cortina_del_rincon():
+    import cortinas
+    class T:
+        def log(self, *a): pass
+    co = lambda c, sx, **n: dict(color=list(c), opaca=True, caja=dict(sx=sx, z0=0, z1=2.2), _tela=dict(clase="lisa", color=list(c), notas=n))
+    N = [co([145, 103, 63], 0.14, lisa=.16, otro=.55), co([16, 46, 47], 0.62, lisa=.93)]; assert cortinas.es_la_pared(T(), N, lambda o: [[118, 103, 84], [149, 109, 66]]) == 1 and N[0]["color"] == [16, 46, 47]
