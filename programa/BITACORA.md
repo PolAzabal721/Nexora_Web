@@ -1036,6 +1036,16 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
 - **Nuevas: muebles 83,1, parecido 45,9, color 39,7** (parecido y color, de 9 casas: 47333005 se quedó sin dibujos). La 21: 83,2 / 59,8 / 52,5.
 - **Repetidas, de la 21 a la 22 (parecido):** 47334326 51,0 → 54,0; 43828463 57,4 → 57,5; 47334148 54,6 → 53,2. Media 54,3 → 54,9; color 45,9 → 45,5; muebles, igual en las tres. La bajada de las nuevas es de las casas, no de un cambio. **Y lo otro: las texturas de la noche del 31 no han movido la nota.**
 
+### Chat A — 1 ene, 14:32 UTC — sillas iguales en la misma mesa; armarios altos con su largo (no entra en la ronda 23)
+- **Sillas mezcladas, miradas en las 12 casas que hay aquí:** casi siempre son sillas distintas de verdad (un taburete, la del escritorio). El fallo claro es 42444474: seis sillas iguales en tres modelos, porque la mesa de cristal se había medido a 42 cm y no contaba como mesa de comer.
+  - `sillas.mesas_de_comer`: con tres sillas o más alrededor y menos de 62 cm, la mesa pasa a 74. En las rondas solo toca esa.
+  - `sillas.grupos`: una mesa de 38 a 60 cm con dos sillas pegadas también las junta.
+  - La silla dudosa iba siempre de tapizada; ahora, del modelo que más parece (desde 0,20; las raras, 0,30).
+  - Casa entera: las seis, de carcasa (1,00), y la mesa a su altura. Parecido 49,9 → 60,3 en la foto de la mesa y 62,3 → 62,4 en la otra; contra la ronda 3, del 24 de diciembre, así que entran más cambios que este.
+- **Armarios altos (`enteros.sigue_el_frente`):** no se les ve la tapa; se alargan mientras siga el plano de sus puertas, del mismo color. Fuera de cocinas, 4 más y los 4 mejor: 42898651 1,28 → 3,63 (Apple 3,72), 43828572 1,16 → 1,96 (2,12), 47333838 0,78 → 1,28 (1,21), 47429729 0,80 → 1,15 (1,00). Con los de antes, 11 de 11. Los límites se eligieron con estas casas: falta verlo en nuevas.
+- **En las cocinas no se hace:** de 34 que tocaría, 25 empeoran; las puertas siguen de un mueble a otro. De los cortos, 26 son filas que ya están cubiertas entre varios muebles nuestros.
+- **Descartado:** reconocer la forma del respaldo (copete, globo, acolchado) con SigLIP. Acierta 7 de 23 grupos; dice «copete» para casi todo.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

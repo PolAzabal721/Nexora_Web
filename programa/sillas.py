@@ -82,9 +82,31 @@ def de_malla(t, objs, cams, X, notas=None):
     return n
 
 
+def alrededor(m, objs, cerca=0.45):
+    """las sillas de comedor (ni taburetes ni reposapiés) pegadas a una mesa"""
+    b = m["caja"]; c, n = math.cos(b["yaw"]), math.sin(b["yaw"]); r = []
+    for s in objs:
+        q = s["caja"]
+        if s["tipo"] != "silla" or s.get("_baja") or not 0.70 < q["z1"] < 1.15: continue
+        dx, dy = q["cx"] - b["cx"], q["cy"] - b["cy"]
+        if math.hypot(max(0, abs(dx * c + dy * n) - b["sx"] / 2), max(0, abs(-dx * n + dy * c) - b["sy"] / 2)) < cerca: r.append(s)
+    return r
+
+
+def mesas_de_comer(t, objs, alto=0.74):
+    """(1 ene, Pol) una mesa con tres sillas o más alrededor no mide 42 cm: a la de cristal, la nube solo le veía las patas. Salía de centro, con seis sillas de comedor a su lado, y cada silla de un modelo → cuántas se suben"""
+    n = 0
+    for m in objs:
+        b = m["caja"]
+        if m["tipo"] != "mesa" or b["z1"] >= 0.62 or min(b["sx"], b["sy"]) < 0.45: continue
+        k = len(alrededor(m, objs))
+        if k >= 3: t.log(f"{m.get('nombre')}: con {k} sillas alrededor es de comer: de {b['z1']:.2f} a {alto:.2f} m de alto"); b["z1"] = float(b["z0"] * 0 + alto); n += 1
+    return n
+
+
 def grupos(objs):
     """las sillas de cada mesa: [[silla…]…]; las sueltas, cada una en su grupo"""
-    S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6 or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
+    S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]; M = [o for o in objs if o["tipo"] == "mesa" and (o["caja"]["z1"] > 0.6 or o["caja"]["z1"] > 0.38 and len(alrededor(o, objs)) >= 2) or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
     for s in S:
         me = None
         for m in M:
@@ -238,7 +260,8 @@ def poner(t, objs, cams, X):
         g = [o for o in G if o["id"] in R]
         if not g: continue
         D = {o["id"]: por_medidas(o, R[o["id"]][0]) for o in g}; J = juntar([D[o["id"]] for o in g]); k = max(J, key=J.get)
-        if J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else k if CFG.get("duda_de_madera", True) and k in ("madera", "clasica", "tubo") and J[k] >= 0.20 else "tapizada"      # sin nada claro, la de siempre; (31 dic) si lo que más parece es de madera vista o de tubo, eso
+        if J[k] < 0.36 and CFG.get("la_que_mas_parece", True) and J["madera"] + J["palillos"] <= 0.36 and J[k] >= (0.30 if k in RARAS else 0.20): t.log(f"  sin nada claro: la que más parece, {k} ({J[k]:.2f})")      # (1 ene) una sola y dudosa iba siempre de tapizada, aunque ni se pareciera
+        elif J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else k if CFG.get("duda_de_madera", True) and k in ("madera", "clasica", "tubo") and J[k] >= 0.20 else "tapizada"      # sin nada claro, la de siempre; (31 dic) si lo que más parece es de madera vista o de tubo, eso
         PI_ = (None, 0.0)
         if k in ("barra", "barra_patas") and CFG.get("pie_del_taburete", True):
             PI_ = pie_del_taburete(g, cams, X); t.log(f"taburetes de barra: {PI_[0] or 'sin saber el pie'} ({PI_[1]:.2f})")

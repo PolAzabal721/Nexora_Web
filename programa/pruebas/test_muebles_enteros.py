@@ -25,6 +25,11 @@ def test_lo_que_no_es_suyo():
     X = tapa(0, 2.0); O = enteros.poner(t, [mu(1, 0.35, 0.7), dict(mu(3, 3, 0.6), tipo="electrodomestico", estilo="horno")], X); assert O[0]["caja"]["sx"] == 0.7      # cocina
 
 
+def test_el_armario_alto_por_su_frente():
+    k = 30000; X = np.c_[R.uniform(0, 2.0, k), np.full(k, -0.3), R.uniform(0, 2.2, k)]; N = np.tile([0.0, -1.0, 0.0], (k, 1)); C = np.full((k, 3), 200, np.uint8); O = enteros.poner(t, [mu(1, 0.5, 1.0, 2.2, "armario")], X, C, N); assert abs(O[0]["caja"]["sx"] - 2.0) < 0.08
+    C[X[:, 0] > 1.0] = (90, 50, 30); O = enteros.poner(t, [mu(1, 0.5, 1.0, 2.2, "armario")], X, C, N); assert O[0]["caja"]["sx"] == 1.0      # otro color: otro armario
+
+
 def test_dos_fotos_no_encogen_la_tele():
     import levantar
     for n, sale in ((2, 1.19), (8, 0.6)):

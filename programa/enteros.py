@@ -21,16 +21,18 @@ def _tramo(b, q):
     return float(u.min()), float(u.max()), float(min(d.max(), F) - max(d.min(), -F)), float(min(b["z1"], q["z1"]) - max(b["z0"], q["z0"]))
 
 
-def sigue(X, o, otros, C=None, lejos=1.6, parte=0.5, tono=22.0):
-    """→ cuánto sigue la tapa de o por cada punta, en metros"""
-    b = o["caja"]; c, a, f, W, F = _ejes(b); q = X[:, :2] - c; u, d = q @ a, q @ f; z = X[:, 2]; m = (np.abs(d) < F - 0.03) & (np.abs(u) < W + lejos); u, z = u[m], z[m]; B = np.arange(-W - lejos, W + lejos + PASO / 2, PASO); me = (B[:-1] + B[1:]) / 2
-    tapa = np.histogram(u[np.abs(z - b["z1"]) < 0.045], B)[0].astype(float); suelo = np.histogram(u[z < 0.06], B)[0]; base = float(np.median(tapa[np.abs(me) < W])) if (np.abs(me) < W).any() else 0.0
-    if base < 20: return [0.0, 0.0]                                           # su propia tapa casi no se ve: no se sabe
-    hay = (tapa >= parte * base) & (suelo <= 0.5 * tapa); tope = [W + lejos, W + lejos]
+def _topes(o, otros, W, lejos):
+    """hasta dónde puede crecer por cada punta sin meterse en otro mueble"""
+    tope = [W + lejos, W + lejos]
     for p in otros:
         if p is o or p["tipo"] in NO_ESTORBAN: continue
-        x0, x1, fo, al = _tramo(b, p["caja"])
+        x0, x1, fo, al = _tramo(o["caja"], p["caja"])
         if fo >= 0.10 and al >= 0.15: k = int((x0 + x1) / 2 > 0); tope[k] = min(tope[k], x0 if k else -x1)
+    return tope
+
+
+def _andar(hay, B, W, tope):
+    """desde cada punta hacia fuera mientras haya mueble; se perdona un paso de 5 cm → metros por cada lado"""
     r = []
     for k, s in enumerate((-1, 1)):
         x = W + PASO / 2; llega = W; faltan = 0
@@ -42,6 +44,30 @@ def sigue(X, o, otros, C=None, lejos=1.6, parte=0.5, tono=22.0):
                 if faltan > 1: break
             x += PASO
         r.append(float(max(0.0, llega - W)))
+    return r
+
+
+def sigue_el_frente(X, N, C, o, otros, lejos=1.6, parte=0.55, tono=22.0):
+    """lo mismo con un armario alto, al que no se le ve la tapa: mientras siga el plano de sus puertas, de arriba abajo y del mismo color"""
+    from colores_vistos import lab
+    b = o["caja"]; c, a, f, W, F = _ejes(b); q = X[:, :2] - c; u, d = q @ a, q @ f; z = X[:, 2]; z0, z1 = b["z0"] + 0.15, min(b["z1"], 2.1) - 0.1
+    M = [(np.abs(d - s * F) < 0.05) & (np.abs(u) < W + lejos) & (z > z0) & (z < z1) & (np.abs(N[:, :2] @ f) > 0.75) for s in (-1, 1)]; m = max(M, key=lambda m: int((m & (np.abs(u) < W)).sum())); en = m & (np.abs(u) < W)
+    if en.sum() < 300 or z1 - z0 < 0.12: return [0.0, 0.0]
+    B = np.arange(-W - lejos, W + lejos + PASO / 2, PASO); cu = (np.histogram2d(u[m], z[m], [B, np.arange(z0, z1 + 0.05, 0.1)])[0] >= 2).mean(1); base = float(np.median(cu[np.abs((B[:-1] + B[1:]) / 2) < W]))
+    if base < 0.60: return [0.0, 0.0]
+    r = _andar(cu >= parte * base, B, W, _topes(o, otros, W, lejos)); su = lab(np.median(np.asarray(C)[en].astype(np.float32), 0))
+    for k, s in enumerate((-1, 1)):
+        t = m & (s * u > W) & (s * u < W + r[k])
+        if r[k] and (not t.any() or np.linalg.norm((lab(np.median(np.asarray(C)[t].astype(np.float32), 0)) - su) * [0.5, 1, 1]) > tono): r[k] = 0.0
+    return r
+
+
+def sigue(X, o, otros, C=None, lejos=1.6, parte=0.5, tono=22.0):
+    """→ cuánto sigue la tapa de o por cada punta, en metros"""
+    b = o["caja"]; c, a, f, W, F = _ejes(b); q = X[:, :2] - c; u, d = q @ a, q @ f; z = X[:, 2]; m = (np.abs(d) < F - 0.03) & (np.abs(u) < W + lejos); u, z = u[m], z[m]; B = np.arange(-W - lejos, W + lejos + PASO / 2, PASO); me = (B[:-1] + B[1:]) / 2
+    tapa = np.histogram(u[np.abs(z - b["z1"]) < 0.045], B)[0].astype(float); suelo = np.histogram(u[z < 0.06], B)[0]; base = float(np.median(tapa[np.abs(me) < W])) if (np.abs(me) < W).any() else 0.0
+    if base < 20: return [0.0, 0.0]                                           # su propia tapa casi no se ve: no se sabe
+    hay = (tapa >= parte * base) & (suelo <= 0.5 * tapa); r = _andar(hay, B, W, _topes(o, otros, W, lejos))
     if C is not None:                                                         # del mismo color: el brazo del sofá de al lado, a la misma altura, no es la tapa
         from colores_vistos import lab
         en = np.abs(z - b["z1"]) < 0.045; c_ = np.asarray(C, np.float32)[m]; su = lab(np.median(c_[en & (np.abs(u) < W)], 0))
@@ -65,13 +91,13 @@ def _alargar(b, menos, mas):
     c, a, _, _, _ = _ejes(b); c = c + a * (mas - menos) / 2; b["cx"], b["cy"] = float(c[0]), float(c[1]); k = "sx" if b["sx"] >= b["sy"] else "sy"; b[k] = float(b[k] + menos + mas)
 
 
-def poner(t, objs, X, C=None, minimo=0.30):
+def poner(t, objs, X, C=None, N=None, minimo=0.30):
     """→ los objetos, con los muebles cortados ya enteros"""
     if es_cocina(objs): return objs
     fuera = []
-    for o in sorted((o for o in objs if o["tipo"] in TIPOS and 0.28 < o["caja"]["z1"] < 1.5 and o["caja"]["z0"] < 0.35), key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
+    for o in sorted((o for o in objs if o["tipo"] in TIPOS and 0.28 < o["caja"]["z1"] and (o["caja"]["z0"] < 0.35 or o["caja"]["z1"] >= 1.5)), key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):
         if any(o is f for f in fuera): continue
-        vivos = [q for q in objs if not any(q is f for f in fuera)]; r = sigue(X, o, vivos, C); b = o["caja"]; L = max(b["sx"], b["sy"])
+        vivos = [q for q in objs if not any(q is f for f in fuera)]; b = o["caja"]; r = sigue(X, o, vivos, C) if b["z1"] < 1.5 else sigue_el_frente(X, N, C, o, vivos) if N is not None and C is not None else [0.0, 0.0]; L = max(b["sx"], b["sy"])
         if sum(r) < minimo: continue
         trozos = []
         for q in vivos:                                                       # por esa punta se ha juntado con otro trozo igual

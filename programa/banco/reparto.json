@@ -4200,6 +4200,23 @@
       ],
       "comprobada_en": [],
       "resultado": "modelo de la silla tapizada rehecho: un solo respaldo"
+    },
+    "mesas_de_comer": {
+      "hecha_con": [
+        "42444474"
+      ],
+      "comprobada_en": [],
+      "resultado": "seis sillas iguales y la mesa a su altura; en las demás casas de las rondas no toca ninguna. SIN COMPROBAR acertando en otra"
+    },
+    "armarios_altos_enteros": {
+      "hecha_con": [
+        "42898651",
+        "43828572",
+        "47333838",
+        "47429729"
+      ],
+      "comprobada_en": [],
+      "resultado": "los cuatro más cerca de Apple, pero los límites se eligieron con ellos. SIN COMPROBAR en casas nuevas"
     }
   },
   "examen_quitadas": {
