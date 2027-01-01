@@ -962,6 +962,12 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - El disco se llenó: se borraron los vídeos en bruto ya convertidos (`w/arkit/…`); se vuelven a bajar cuando hagan falta.
 - Visto y sin hacer: juntas de azulejos grandes y flojas en un baño (41098062: el programa las toma por pintura).
 
+### Chat A — 1 ene, 04:10 UTC — muebles blancos que salían de roble
+- Ronda 21, 41098157: una cómoda blanca dibujada de roble. Medido en todas las casas: de 191 muebles que iban de madera, 21 son blancos o crema. `blancos.poner` los compara con la pared de al lado y, si no la hay o el mueble es de cocina, se los salta.
+- `blancos.repaso` (interruptor `blancos_repaso`): a los que siguen de madera se les mira solo en las fotos; con más de 0,80 de «pintado», van de blanco. En once casas: 12 repintados, los 12 bien; de madera, ninguno tocado. **Aviso para el chat de color:** cambia el color de esos muebles (`mesas.blanquear`).
+- La cama deshecha de esa casa es la primera que se mide con la forma y la ropa de verdad: sale muy parecida a la foto.
+- La nota de muebles de esa casa (44,7) es baja por la buhardilla: armario empotrado bajo el techo inclinado que falta y radiador fuera de su sitio. Sin mirar.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

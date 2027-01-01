@@ -2675,6 +2675,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import blancos
             blancos.poner(t, esc, cams, X, IX)
+            if CFG.get("blancos_repaso", True): blancos.repaso(t, esc, cams=cams, X=X)
         except Exception as e_: t.log(f"muebles claros: {e_}")
     if CFG.get("bases", True):                                               # (25 dic) con patas, con los pies recortados o hasta el suelo
         try:
