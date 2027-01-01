@@ -47,6 +47,11 @@ def tramo_bueno(traj, rapido=5.0, salto=0.35):
     i = np.r_[0, j + 1]; f = np.r_[j, len(T) - 1]; k = int(np.argmax(T[f] - T[i])); return float(T[i[k]]), float(T[f[k]]), len(j)
 
 
+def entero(v):
+    """los puntos que tienen distancia a los cuatro lados"""
+    o = v.copy(); o[1:] &= v[:-1]; o[:-1] &= v[1:]; o[:, 1:] &= v[:, :-1]; o[:, :-1] &= v[:, 1:]; return o
+
+
 def main(H, tid, max_fotos=180):
     t = Trabajo(tid)
     traj = []
@@ -111,6 +116,7 @@ def main(H, tid, max_fotos=180):
         # normales por diferencias finitas en la propia rejilla
         gx = np.gradient(Xc, axis=1); gy = np.gradient(Xc, axis=0); n = np.cross(gx, gy)
         n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9; n[n[..., 2] > 0] *= -1   # que miren hacia la cámara
+        ok = ok & entero(z > 0) & (np.linalg.norm(n, axis=-1) > 0.5)           # (2 ene) al lado de un hueco la superficie no mira a ningún sitio, y esa «normal» vacía se tomaba por la vertical de la casa
         im = np.asarray(Image.open(f).convert("RGB").resize((D.shape[1], D.shape[0])))[vv, uu]
         Xw = (Xc[ok] - tv) @ R; Nw = n[ok] @ R
         P_.append(Xw); N_.append(Nw); C_.append(im[ok])

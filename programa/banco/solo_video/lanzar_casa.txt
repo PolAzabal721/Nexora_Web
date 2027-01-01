@@ -2,4 +2,5 @@
 # 2 ene 2027: primera; las seis con las posiciones medidas
 # (1:05) otra vez: faltaba una libreria
 # 2 ene (0:30): arranca con el torch nuevo y une los trozos
+# (1:20) las normales vacias ya no hacen de vertical
 48458452 42444474 40958748 47334963 45261598

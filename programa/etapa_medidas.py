@@ -32,6 +32,10 @@ def vertical(P, N, imgs):
     # Al grabar, el móvil va «nivelado»: uno de los dos lados de la foto (ancho o alto, según cómo se sujete) queda horizontal.
     # La vertical es la dirección perpendicular a ese lado en todas las fotos (y además es la normal del suelo y del techo).
     X0 = np.array([im["R"][0] for im in imgs]); Y0 = np.array([im["R"][1] for im in imgs])
+    if (np.linalg.norm(N, axis=1) < 0.5).any():                                  # (2 ene) una normal vacía es «perpendicular» a todo y ganaba siempre
+        v_ = np.linalg.norm(N, axis=1) > 0.5
+        if v_.sum() < 100: return vertical(P, None, imgs)
+        P, N = P[v_], N[v_]
     cand = N[rng.choice(len(N), min(len(N), 3000), replace=False)]
     cand = cand / (np.linalg.norm(cand, axis=1, keepdims=True) + 1e-9)
     nota = np.minimum(np.abs(cand @ X0.T), np.abs(cand @ Y0.T)).mean(1)   # pequeño = perpendicular al lado horizontal de cada foto

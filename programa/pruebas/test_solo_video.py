@@ -48,3 +48,10 @@ def test_tres_trozos_con_sus_ejes_se_cosen_en_uno():
     X, n = Q.coser(M, (w, h), mirar); assert n == 3 and len(X) == len(C)
     I = sorted(C); e, s = P.encajar(np.array([-X[i]["R"].T @ X[i]["t"] for i in I]), np.array([-C[i]["R"].T @ C[i]["t"] for i in I])); assert np.median(e) < .02 and e.max() < .08
     assert np.abs(X[118]["z"] / C[118]["z"] - 1).max() < .03
+
+
+def test_las_normales_vacias_no_hacen_de_vertical():
+    import etapa_medidas as em, desde_arkit as da
+    r = np.random.default_rng(0); n = 4000; P_ = np.c_[r.random((n, 2)) * 4, np.zeros(n)]; N = np.tile([0, 0, 1.0], (n, 1)); N[::9] = 0; w = n // 3; P_[:w] = np.c_[r.random(w) * 4, np.zeros(w), r.random(w) * 2.4]; N[:w] = [0, 1, 0]; N[:w:9] = 0
+    im = [dict(R=np.array([[-np.sin(a), np.cos(a), 0], [0, 0, -1], [-np.cos(a), -np.sin(a), 0]]), C=np.array([2, 2, 1.4])) for a in np.linspace(0, 5, 30)]; assert em.vertical(P_, N, im)[2] > .99
+    v = np.ones((5, 5), bool); v[2, 2] = False; assert da.entero(v).sum() == 20
