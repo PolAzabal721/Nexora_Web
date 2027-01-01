@@ -4136,6 +4136,36 @@
         "42899220"
       ],
       "resultado": "parecido con y sin: +0,6 de media en la suya; +4,2 en la foto del armario de la otra"
+    },
+    "muebles_enteros": {
+      "hecha_con": [
+        "47430107",
+        "43649408",
+        "47670295",
+        "42898651",
+        "47430578",
+        "47334578",
+        "42898785",
+        "42445697"
+      ],
+      "comprobada_en": [],
+      "resultado": "7 muebles, los 7 más cerca de Apple, pero los límites se eligieron con ellos. SIN COMPROBAR en casas nuevas"
+    },
+    "tele_no_encoge": {
+      "hecha_con": [
+        "47430107"
+      ],
+      "comprobada_en": [
+        "42899795"
+      ],
+      "resultado": "las dos encogidas con pocas fotos estaban mejor antes"
+    },
+    "respaldo_acolchado": {
+      "hecha_con": [
+        "47430107"
+      ],
+      "comprobada_en": [],
+      "resultado": "modelo de la silla tapizada rehecho: un solo respaldo"
     }
   },
   "examen_quitadas": {

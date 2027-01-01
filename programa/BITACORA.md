@@ -1022,6 +1022,16 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Parecido con y sin, misma escena y misma luz: 47430496 −3,0 +4,4 +0,4; 42899220 +4,2 en la foto donde se ve el armario (−1,0 y −0,3 en las dos donde no sale ninguno). Sube poco. La cocina 41159381 no se ha podido dibujar: aquí faltan sus texturas; en ella reconoce 16 de 23 muebles.
 - Queda: la junta entre las dos hojas de un armario se pierde con tanto dibujo; suelos de tabla de pino (45261027).
 
+### Chat A — 1 ene, 13:34 UTC — PRIORIDAD DE POL: el tamaño de los muebles y las sillas (no entra en la ronda 22)
+Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se parecen, con un respaldo encima de otro. Nada de texturas nuevas hasta acabar esto.
+- **Medido:** de 462 armarios, muebles bajos y estanterías con ficha de Apple, 80 salen a menos del 80 % de su largo.
+- **`enteros.py` (`muebles_enteros`):** fuera de las cocinas, cada mueble bajo se alarga mientras la nube enseñe su tapa a la misma altura, con el mismo fondo y del mismo color; si llega a otro trozo igual, son el mismo. En todas las casas de las rondas toca 7 muebles y los 7 quedan más cerca de lo anotado: 47430107 0,71 → 2,10 (Apple 2,05), 47670295 1,07 → 1,72 (1,47), 42898651 1,49 → 1,89 (3,42), 47430578 0,97 → 1,27 (1,23), 47334578 1,32 → 1,97 (2,93), 42898785 0,94 → 1,49 (1,74), 42445697 1,46 → 1,80 (2,27). **Ojo:** el mínimo de 30 cm y el límite de color se eligieron con estas mismas casas; la prueba buena son las nuevas de la 23.
+- Faltan la mayoría de los 80: las cocinas (Apple cuenta la fila entera como un mueble) y los armarios altos, a los que no se les ve la tapa.
+- **Teles (`tele_no_encoge`):** la de 47430107 medía 1,19 m y se quedaba en 0,60 por dos fotos. Con tres fotos o menos ya no se encoge más de un 15 %. En las rondas había dos casos así y en los dos era mejor la medida de antes (42899795 y 47430107); las encogidas con 8 o 9 fotos aciertan y siguen igual.
+- **Respaldo doble:** era el modelo de la silla tapizada (52 de 347 sillas). El cojín del respaldo atravesaba los largueros y estos asomaban por detrás. `respaldo_acolchado`: largueros, copete, travesaño y la tela metida en medio. Los demás modelos, mirados por detrás: bien (sin mirar tubo y reposapiés).
+- Casa entera 47430107: mueble de una pieza, tela crema y respaldo único. Parecido 45,3 → 48,6; 52,5 → 49,0; 42,6 → 42,8; 51,7 → 51,5 (la de la ronda, calibrada; esta, no). La tele se puso a mano con la caja que deja la regla, porque la etapa de muebles no se ha repetido entera aquí.
+- Queda de las sillas: se elige entre modelos hechos; el respaldo no se saca de la foto. En 31 de 47 casas con tres sillas o más hay modelos mezclados.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

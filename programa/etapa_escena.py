@@ -222,6 +222,11 @@ def ejecutar(t):
             import alturas
             z_ = np.load(t.ruta("nube.npz")); alturas.corregir(t, objs, z_["xyz"], z_["n"] if "n" in z_.files else None, med["alto"])
         except Exception as e_: t.log(f"alturas: {e_}")
+    if CFG.get("muebles_enteros", True):                                      # (1 ene, Pol) el mueble de la tele, de dos metros, salía en tres trozos
+        try:
+            import enteros
+            z_ = np.load(t.ruta("nube.npz")); objs = enteros.poner(t, objs, z_["xyz"].astype(float), z_["rgb"])
+        except Exception as e_: t.log(f"muebles enteros: {type(e_).__name__} {e_}")
     for o in objs: o["caja_vista"] = dict(o["caja"])                          # (24 dic) dónde se vio: luego las sillas se ordenan alrededor de la mesa y sus fotos ya no caerían en su sitio
     B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}; RI_ = []; LUZ_ = None
     if CFG.get("luz_de_la_casa", True):                                       # (25 dic) un dormitorio de noche salía entero naranja: las fotos se corrigen antes de mirar ningún color

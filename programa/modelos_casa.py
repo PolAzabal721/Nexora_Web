@@ -512,6 +512,30 @@ def arcon_pro(o, ex, ey, z0, z1):
 
 
 # ------------------------------------------------------------------ sillas (+y = respaldo, como en modelos_pro)
+def _liston_curvo(n, xs, ly, z0, z1, comba, g, m, arco=0.0, n_=16):
+    """un listón tumbado entre los dos largueros, algo combado hacia atrás; arco: cuánto sube por el centro el canto de arriba"""
+    vs, fs = [], []
+    for i in range(n_ + 1):
+        u = -1 + 2 * i / n_; zt = z1 + arco * (1 - u * u); vs += [(u * xs, ly(z) + comba * (1 - u * u) + d, z) for z, d in ((z0, -g), (z0, g), (zt, g), (zt, -g))]
+    for i in range(n_): a = 4 * i; fs += [(a + r, a + (r + 1) % 4, a + 4 + (r + 1) % 4, a + 4 + r) for r in range(4)]
+    fs += [(3, 2, 1, 0), tuple(4 * n_ + r for r in range(4))]; ob = malla(n, vs, fs, [m], suave=False); bv = ob.modifiers.new("b", "BEVEL"); bv.width = 0.004; bv.segments = 2; return ob
+
+
+def respaldo_acolchado(nm, w, ly, hs, alto, MA, AS):
+    """el respaldo de una silla de madera tapizada, de una sola pieza: los dos largueros, un copete arriba, un travesaño abajo y el acolchado metido en medio, a ras de la madera por detrás y un poco abombado por delante"""
+    x = w - 0.030; z0, z1 = hs + 0.20 * alto, hs + 0.84 * alto; co = 0.016; n_, m_ = 16, 12; P = [_liston_curvo(nm + "_copete", w - 0.018, ly, z1, hs + 0.985 * alto, co, 0.011, MA, arco=0.014), _liston_curvo(nm + "_trav", w - 0.020, ly, z0 - 0.045, z0, co, 0.009, MA)]
+    vs, fs = [], []
+    for lado in (-1, 1):                                                      # −1: la cara de delante, abombada; 1: la de atrás, casi plana
+        for j in range(m_ + 1):
+            for i in range(n_ + 1):
+                u, v = -1 + 2 * i / n_, -1 + 2 * j / m_; z = z0 + (z1 - z0) * (v + 1) / 2; lleno = (1 - abs(u) ** 5) * (1 - abs(v) ** 5); vs.append((u * x, ly(z) + co * (1 - u * u) + lado * (0.006 + (0.017 if lado < 0 else 0.003) * lleno), z))
+    k = (n_ + 1) * (m_ + 1)
+    for j in range(m_):
+        for i in range(n_): a = j * (n_ + 1) + i; fs += [(a, a + 1, a + n_ + 2, a + n_ + 1), (k + a, k + a + n_ + 1, k + a + n_ + 2, k + a + 1)]
+    bo = [i for i in range(n_ + 1)] + [j * (n_ + 1) + n_ for j in range(1, m_ + 1)] + [m_ * (n_ + 1) + i for i in range(n_ - 1, -1, -1)] + [j * (n_ + 1) for j in range(m_ - 1, 0, -1)]; fs += [(bo[(i + 1) % len(bo)], bo[i], k + bo[i], k + bo[(i + 1) % len(bo)]) for i in range(len(bo))]
+    P.append(malla(nm + "_resp", vs, fs, [AS], suave=True)); return P
+
+
 def silla_madera(o, ex, ey, z0, z1):
     nm = f"obj{o['id']}"; c = o.get("color_patas") if o.get("tapizada") else None; MA = acabado(nm + "_m", c or o["color"], madera=False if o.get("lacada") else None)
     w, f = min(ex, 0.24), min(ey, 0.25); hs = z0 + 0.45; z1 = max(z1, hs + 0.32); P = []
@@ -526,9 +550,7 @@ def silla_madera(o, ex, ey, z0, z1):
     for y in (-f + 0.02, f - 0.04): P.append(caja(nm + "_faldon", -w + 0.03, w - 0.03, y, y + 0.018, hs - 0.07, hs - 0.02, MA, bev=0.003))
     P.append(blando_pro(nm + "_asiento", -w, w, -f, f - 0.01, hs - 0.02, hs + 0.045, AS, 0.03, 0.003) if o.get("tapizada") else blando_pro(nm + "_asiento", -w + 0.004, w - 0.004, -f + 0.004, f - 0.03, hs - 0.02, hs + 0.028, AT, 0.02, 0.002) if ca and o.get("asiento_que") == "tela" else caja(nm + "_asiento", -w, w, -f, f - 0.01, hs - 0.02, hs + 0.006, AT, bev=0.009))
     alto = z1 - hs; ly = lambda z: f - 0.03 + 0.08 * (z - hs) / alto
-    if o.get("tapizada"):
-        b = blando_pro(nm + "_resp", -w + 0.005, w - 0.005, -0.028, 0.028, -alto * 0.36, alto * 0.36, AS, 0.03, 0.003); zm = hs + alto * 0.62
-        b.location = (0, ly(zm) - 0.012, zm); b.rotation_euler = (-math.atan2(0.08, alto), 0, 0); P.append(b)
+    if o.get("tapizada"): P += respaldo_acolchado(nm, w, ly, hs, alto, MA, AS)      # (1 ene, Pol) el cojín atravesaba los largueros, que asomaban por detrás: parecían dos respaldos, uno encima de otro
     elif o.get("tablillas") == "pie": P += respaldo_de_pie(nm, w, ly, hs, alto, MA)
     else:
         for q in (0.42, 0.68, 0.94):                                         # tres travesaños algo curvados
