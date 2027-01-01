@@ -1053,6 +1053,13 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
 - **Casa entera, 45261598:** el sofá llega a la ventana. Parecido, antes (ronda 20, calibrado) y ahora (dibujo local sin calibrar, con todo lo de después): 59,4 → 65,4 y 66,4 → 69,6 en las dos fotos del sofá largo o de al lado; 59,8 → 59,8; 59,3 → 52,1 y 55,9 → 52,5 en otras dos, donde el sofá largo no sale. El suelo sale amarillento; sin calibrar no se sabe si es fallo.
 - **Mesas, probado y descartado:** alargarlas por su tablero acierta 5 y falla 2, de 10 que toca, y casi no mueve la medida.
 
+### Chat A — 1 ene, 16:45 UTC — sillas duplicadas (no entra en la ronda 23)
+- **Visto en la ronda 23, en una casa nueva (44358306):** una silla de oficina y salían dos, a 52 cm. La silla se movió mientras se grababa: la segunda es su fantasma, con el 13 % de los puntos de la buena.
+- **`fantasmas.py`:** fuera la silla pegada a otra con menos del 18 % de sus puntos y suelo a la vista, y la silla o mesita cuyo sitio está vacío en la nube con el suelo bien visto.
+- **En las 134 casas con nube:** quita 7 (44358306, 42446444, 47204362, 48458329, 43828554, 44796744, 48458202), las 7 sobraban según Apple; de las 326 sillas y mesitas buenas, ninguna. Los límites se eligieron mirando estas casas: falta verlo en nuevas. Quedan 20 sillas que sobran por otros motivos.
+- **Ronda 23, primeras 4 casas** (42899187, 44358306, 44358731, 47333851): ninguna tenía muebles ni sofás cortados que las reglas de alargar tocaran, así que ahí siguen sin comprobar. Cortos que quedan: mueble bajo de 47333851, 1,75 m (Apple 2,70), la tele y una estantería lo parten; mueble alto de 44358306, 0,67 (0,96).
+- **Fallos vistos en los dibujos, por arreglar:** la chimenea de piedra de 44358306 no sale; dos archivadores azules salen como un mueble; la silla de tela clara con letras de 44358731 sale marrón.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
