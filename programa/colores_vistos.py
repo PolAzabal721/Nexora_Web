@@ -73,8 +73,34 @@ def poner(t, objs, cams, X, M=None):
         g_ = o.get("_gan"); c = [int(v) for v in np.clip(np.array(r["rgb"], float) * (np.ones(3) if g_ is None else np.array(g_, float)), 0, 250)]; d = float(np.linalg.norm(lab(np.array(c, float)) - lab(np.array(o["color"], float))))
         if d < 6: continue
         t.log(f"{nom}: es de color {r['color']} ({r['solo']:.2f}): {[int(v) for v in o['color']]} → {c}"); o["color"] = c; n += 1
-    for es, L in dudas.items(): n += juntas(t, es, L)
+    for es, L in dudas.items():
+        if es in ("tapizada", "patin", "barra_patas", None) and len(L) >= 3:
+            try:
+                k_ = asiento_claro(t, es, L, M)
+                if k_: n += k_; continue
+            except Exception as e_: t.log(f"asiento de otro color: {type(e_).__name__} {e_}")
+        n += juntas(t, es, L)
     return n
+
+
+DOS = {"dos": ["a wooden chair with a light cream upholstered seat", "a wooden chair frame with a fabric seat of a different color"], "uno": ["a chair completely upholstered in brown leather", "an all wooden brown chair", "a chair in a single color"], "patas": ["an upholstered chair with thin legs"]}
+
+
+def asiento_claro(t, estilo, L, M, notas=None):
+    """(1 ene) cinco sillas de madera de cerezo con el asiento y el respaldo de tela crema: «entre todas, marrón» nombraba la madera, y la tela salía del mismo naranja. Si la mitad de las fotos que mejor lo ven dicen que son dos materiales y la tela clara ocupa
+    un buen trozo, la tela es la clara y la madera, la del color cálido → cuántas cambia"""
+    if sum(r["color"] in CALIDOS for _, r in L) < 0.6 * len(L): return 0
+    F = [f for _, r in L for f in r["fotos"]]
+    if notas is None:
+        import plantas
+        notas = plantas._por_foto(M, F, DOS)[:, 0]
+    v = float(np.sort(np.asarray(notas, float))[::-1][:max(1, len(F) // 2)].mean()); q = medir(F, "crema")
+    if v < 0.42 or q is None or q[1] < 0.16: return 0
+    ma = [np.array(o["color_patas"], float) for o, _ in L if o.get("color_patas") and lab(np.array(o["color_patas"], float))[2] > 12 and sum(o["color_patas"]) < 420]; w = np.median(ma, 0) if ma else None
+    for o, _ in L:
+        g = np.ones(3) if o.get("_gan") is None else np.array(o["_gan"], float); c = q[0] * g; o["color"] = [int(x) for x in c * min(1.0, 228 / max(1.0, float(c.max())))]      # sin quemarla: al subirla con la luz de la casa se iba a amarillo limón
+        if w is not None: o["color_patas"] = [int(x) for x in w]
+    t.log(f"{len(L)} sillas iguales ({estilo}): de madera con la tela clara ({v:.2f}; ocupa el {100 * q[1]:.0f} %): tela {L[0][0]['color']}" + (f", madera {L[0][0]['color_patas']}" if w is not None else "")); return len(L)
 
 
 CALIDOS = ("marrón claro", "marrón", "naranja", "amarillo")

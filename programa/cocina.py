@@ -671,8 +671,14 @@ def limpiar_columnas(objs):
         o["paneles"] = P
 
 
+def es_bano(objs):
+    """(1 ene) hay inodoro o bañera y nada de cocinar ni de guardar comida: el lavabo con su mueble y la lavadora de al lado salían como una encimera de cocina corrida, con su fregadero"""
+    return any(o["tipo"] in ("inodoro", "banera") for o in objs) and not any(o["tipo"] == "electrodomestico" and (o.get("estilo") in ("horno", "cocina", "nevera") or o.get("campana") or o.get("estilo") != "caldera" and o["caja"]["z1"] > 1.4) for o in objs)
+
+
 def encimeras(t, esc, cams, cajas=None):
     med = esc["medidas"]; B = med["caja"]; objs = esc["objetos"]; esc["encimeras"] = []
+    if CFG.get("bano_sin_encimera", True) and es_bano(objs): esc.pop("_rincones", None); t.log("es un baño: ni encimera ni fregadero, cada lavabo en su mueble"); return
     SIN_AP = not any(o["tipo"] in ("electrodomestico", "lavabo") for o in objs)      # (29 dic) una cocina panelada, con los dos hornos sin reconocer: salían un aparador y un armario sueltos. Sin aparatos vale si hay muebles colgados encima y de cerca son de cocina
     if SIN_AP and not (CFG.get("cocina_sin_aparatos", True) and any(o["tipo"] in ("armario", "mueble_bajo") and o["caja"]["z0"] > 1.1 for o in objs)): return
     if CFG.get("columna_de_hornos", True):

@@ -1000,6 +1000,16 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Queda: el cabecero es de hierro negro con una barra dorada y sale todo dorado (votos: latón 0,53).
 - Miradas las 7 paredes que se quedan con su foto: la de 47334148 es una puerta corredera de madera y la de 41159856, una puerta rústica. Salen como foto de pared, no como puertas.
 
+### Chat A — 1 ene, 11:17 UTC — baños que salían como cocinas, inodoros de lado, sillas con la tela clara (no entra en la ronda 22)
+- **Primer baño de la 22 (47332430: 57,7 / 34,4 / 60,5):** encimera corrida sobre la lavadora, dos lavabos y dos inodoros en 4 m². Lo que se veía a través del cristal de la ducha se medía en el cristal.
+  - `cocina.es_bano`: con inodoro o bañera y nada de cocinar, no hay encimera ni fregadero. En las rondas había tres baños con encimera: 47331188, 43896469 y 47332430.
+  - `banos.repetidos`: en un baño de hasta 9 m², fuera el inodoro visto tres veces menos que el otro, el lavabo sin mueble si hay otro que lo tiene, su trozo de mueble y el mueble de rincón de cocina. En todas las rondas solo cambia esta casa.
+  - Lavabo recto de hasta 1,06 m sobre su mueble: la loza lo tapa entero (antes, hasta 0,92).
+  - Casa entera por la cadena: un lavabo, un inodoro, la lavadora suelta y, ahora sí, la mampara. **El parecido no sube:** media de las cinco fotos 34,4 → 33,7. Las notas no son del todo comparables: la de la ronda lleva la luz calibrada y la de aquí no.
+- **Inodoros de lado (`inodoro_a_lo_largo`):** en 5 casas de las rondas (44796311, 48018616, 47430236, 41098062, 47430773) el inodoro se dibujaba mirando por el costado largo. Ahora mira por la punta que tiene sitio; en los cinco la otra punta está a menos de 2 cm de la pared. Visto en los dibujos de 41098062 y 47430236. SIN MEDIR en nota.
+- **Sillas de madera con la tela clara (`colores_vistos.asiento_claro`):** en 47430107 la tela crema salía del naranja de la madera. Si las fotos dicen dos materiales (≥ 0,42) y lo claro ocupa al menos un 16 %, la tela es la clara y la madera, la suya. Casa entera por la cadena: tela crema y madera oscura, como en la foto. En 42444474 y 48017950 no cambia nada. El parecido ni lo nota (mide formas: 52,5 → 51,9 en la foto de la silla, sin calibrar); es cosa del color.
+- Queda de 47430107: la mesa de cerezo sale gris por los manteles individuales que la tapan, y una alfombra que no está donde toca.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

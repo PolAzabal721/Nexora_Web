@@ -2249,6 +2249,11 @@ def ejecutar(t, esc, cams, crudo):
                 import filas
                 filas.completar(t, esc["objetos"], esc["paredes"], np.load(t.ruta("nube.npz"))["xyz"].astype(float))
             except Exception as e_: t.log(f"filas de la cocina: {type(e_).__name__} {e_}")
+        if CFG.get("bano_repetidos", True):
+            try:
+                import banos
+                banos.repetidos(t, esc)
+            except Exception as e_: t.log(f"baño repetido: {type(e_).__name__} {e_}")
         try: cocina.encimeras(t, esc, cams, cajas_en_frente)
         except Exception as e_:
             import traceback; t.log("encimeras: " + traceback.format_exc())

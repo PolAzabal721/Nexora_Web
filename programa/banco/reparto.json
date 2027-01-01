@@ -4091,6 +4091,42 @@
       ],
       "comprobada_en": [],
       "resultado": "fallo del programa, una vez en todas las rondas; arreglado con prueba"
+    },
+    "bano_sin_encimera": {
+      "hecha_con": [
+        "47332430"
+      ],
+      "comprobada_en": [
+        "43896469"
+      ],
+      "resultado": "el baño, bien; el parecido de las fotos no sube (34,4 → 33,7, sin calibrar). En 43896469, los lavabos de loza sobre su mueble en vez de la encimera, sin dibujar"
+    },
+    "bano_repetidos": {
+      "hecha_con": [
+        "47332430"
+      ],
+      "comprobada_en": [],
+      "resultado": "en todas las casas de las rondas solo cambia la suya. SIN COMPROBAR acertando en otra"
+    },
+    "inodoro_a_lo_largo": {
+      "hecha_con": [
+        "47332430"
+      ],
+      "comprobada_en": [
+        "41098062",
+        "47430236"
+      ],
+      "resultado": "cinco inodoros de las rondas salían de lado; sin medir en nota"
+    },
+    "asiento_claro": {
+      "hecha_con": [
+        "47430107"
+      ],
+      "comprobada_en": [
+        "42444474",
+        "48017950"
+      ],
+      "resultado": "tela crema y madera oscura, como en la foto; en las otras dos no cambia nada. Falta verla acertar en otra casa"
     }
   },
   "examen_quitadas": {

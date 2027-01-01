@@ -236,7 +236,7 @@ def sobre_su_mueble(t, esc, o, X):
     m = next((q for q in esc["objetos"] if q["id"] == o.get("mueble")), None)
     if m is None: return
     fr = m.get("frente", o.get("frente", "y0")); c0, ex, ey, W, F = marco(m, fr); b = o["caja"]
-    if W > 0.46: return                                                       # un mueble de más de noventa: la loza no lo tapa
+    if W > (0.53 if o.get("forma_lavabo") == "recto" and CFG.get("loza_de_un_metro", True) else 0.46): return      # un mueble de más de un metro (de noventa, si no es de frente recto): la loza no lo tapa
     z = borde_de(X, dict(m["caja"], sx=m["caja"]["sx"] + 0.06, sy=m["caja"]["sy"] + 0.06), max(0.70, m["caja"]["z1"] - 0.03), 0.99); zt = float(np.clip(z if z is not None else max(m["caja"]["z1"] + 0.04, min(b["z1"], 0.88)), 0.74, 0.98)); re = o["forma_lavabo"] == "recto"
     w, f = W + 0.012, max(F + 0.008, 0.0 if re else min(0.23, F + 0.06)); c = c0 + ey * (F - f); o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=2 * w, sy=2 * f, yaw=float(math.atan2(ex[1], ex[0])), z0=zt - 0.15, z1=zt); o["frente"] = "y0"; al = 0.045 if re else 0.105; o["alto_loza"] = al
     m["sin_tapa"] = True                                                      # (25 dic) la tapa del mueble asomaba, de madera, dentro del seno
@@ -273,6 +273,8 @@ def poner(t, esc, cams, detectar, X=None):
     for o in L:
         b = o["caja"]
         if o["tipo"] == "inodoro":
+            al_ = (o.get("frente") or "y0")[0]; lar = "x" if b["sx"] > 1.25 * b["sy"] else "y" if b["sy"] > 1.25 * b["sx"] else al_
+            if lar != al_ and CFG.get("inodoro_a_lo_largo", True): D_ = a_la_pared(o, esc["paredes"]); o["frente"] = max((lar + "0", lar + "1"), key=lambda l: D_[l]); t.log(f"inodoro: se mira por la punta, no por el costado: {o['frente']}")      # (1 ene)
             n = _notas(_fotos(cams, dict(b, z1=0.9)), INODORO); k = _bajo(X, o, o.get("frente", "y0"), 0.20, (0.06, 0.26), (0.55, 0.85))      # la cisterna, si se ve, tiene puntos
             p_ = cisterna_vista(o, cams, X) if n and CFG.get("cisterna_alrededor", True) else None
             if p_ is not None: n["oculta"] = quien_manda(p_, n["oculta"]); t.log(f"  con lo de alrededor, cisterna a la vista: {p_:.2f}")
@@ -357,3 +359,19 @@ def arrimar(o, paredes, hueco=0.17, tope=2.0):
 def con_signo(o, paredes, lejos=9.0):
     """como a_la_pared, pero negativo si ya la atraviesa"""
     b = o["caja"]; q = dict(o, caja=dict(b, sx=0.02, sy=0.02)); D = a_la_pared(q, paredes, lejos); return {l: d + 0.01 - (b["sx"] if l[0] == "x" else b["sy"]) / 2 for l, d in D.items()}
+
+
+def repetidos(t, esc):
+    """(1 ene) en un baño pequeño, lo que se ve a través del cristal de la ducha se mide en el cristal: salían dos inodoros y dos lavabos en 4 m², con medio mueble de cocina en el rincón. Se queda el visto muchas más veces; el lavabo repetido es el que no tiene
+    mueble debajo habiendo otro que sí, y con él se va el trozo de mueble que salió a su lado → los quitados"""
+    import cocina
+    O = esc["objetos"]; P = np.array([w["a"] for w in esc["paredes"]], float); q = np.roll(P, -1, 0); m2 = abs(float((P[:, 0] * q[:, 1] - q[:, 0] * P[:, 1]).sum())) / 2
+    if m2 > 9.0 or not cocina.es_bano(O): return []
+    fu = [o for o in O if o.get("nombre") == "mueble del rincón"]; I = sorted((o for o in O if o["tipo"] == "inodoro"), key=lambda o: -(o.get("detecciones") or 0)); fu += [o for o in I[1:] if 3 * (o.get("detecciones") or 0) <= (I[0].get("detecciones") or 0)]
+    L = [o for o in O if o["tipo"] == "lavabo"]; con = [o for o in L if o.get("mueble") is not None]; di = lambda a, b: math.hypot(a["caja"]["cx"] - b["caja"]["cx"], a["caja"]["cy"] - b["caja"]["cy"])
+    if con:
+        for o in L:
+            if o.get("mueble") is not None or not o.get("sobre") or max((c.get("detecciones") or 0) for c in con) < (o.get("detecciones") or 0): continue
+            fu.append(o); fu += [m for m in O if m["tipo"] == "mueble_bajo" and di(m, o) < 0.5 and not any(c["mueble"] == m["id"] for c in con) and (m.get("detecciones") or 0) <= 5 and not any(m is f for f in fu)]
+    if fu: O[:] = [o for o in O if not any(o is f for f in fu)]; t.log("baño, visto a través de un cristal o repetido, fuera: " + ", ".join(f"{o.get('nombre')} ({o.get('detecciones')} veces)" for o in fu))
+    return fu
