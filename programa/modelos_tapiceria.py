@@ -164,4 +164,16 @@ def tablas_a_lo_largo(P, o):
 _mesa_sin_hilo = mesa_segun
 
 
-def mesa_segun(o, ex, ey, z0, z1): return tablas_a_lo_largo(_mesa_sin_hilo(o, ex, ey, z0, z1), o)
+def lacada(P, o):
+    """(1 ene) la mesa que brilla tanto que en las fotos parecía de cristal (o["brilla"]) se dibujaba mate: barniz espejado encima de su color"""
+    if not o.get("brilla") or o.get("tablero_que") == "mantel": return P
+    for m in {m for p in P if p.type == "MESH" and any(k in p.name for k in ("_tablero", "_tabla", "_tapa")) for m in p.data.materials if m and m.use_nodes}:
+        b = next((q for q in m.node_tree.nodes if q.type == "BSDF_PRINCIPLED"), None)
+        if b is None or b.inputs["Transmission Weight"].default_value > 0.1: continue
+        b.inputs["Coat Weight"].default_value = 1.0; b.inputs["Coat Roughness"].default_value = 0.03; ro = b.inputs["Roughness"]; [m.node_tree.links.remove(l) for l in list(ro.links)]; ro.default_value = 0.22
+        for n in m.node_tree.nodes:
+            if n.type == "NORMAL_MAP": n.inputs["Strength"].default_value *= 0.15
+    return P
+
+
+def mesa_segun(o, ex, ey, z0, z1): return lacada(tablas_a_lo_largo(_mesa_sin_hilo(o, ex, ey, z0, z1), o), o)

@@ -3995,6 +3995,20 @@
         "44796311"
       ],
       "resultado": "12 muebles repintados en siete casas, los 12 blancos o crema en la foto; en otras tres casas con muebles de madera, ninguno tocado"
+    },
+    "escalera_de_aire": {
+      "hecha_con": [
+        "42447226"
+      ],
+      "comprobada_en": [],
+      "resultado": "solo actúa al alargar una escalera por sus peldaños (dos veces en todas las rondas, las dos inventadas). SIN COMPROBAR en una escalera de verdad alargada"
+    },
+    "mesa_lacada": {
+      "hecha_con": [
+        "41126494"
+      ],
+      "comprobada_en": [],
+      "resultado": "31 mesas de las rondas llevan la marca «brilla»; dibujada suelta. SIN COMPROBAR en una casa entera"
     }
   },
   "examen_quitadas": {

@@ -968,6 +968,11 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - La cama deshecha de esa casa es la primera que se mide con la forma y la ropa de verdad: sale muy parecida a la foto.
 - La nota de muebles de esa casa (44,7) es baja por la buhardilla: armario empotrado bajo el techo inclinado que falta y radiador fuera de su sitio. Sin mirar.
 
+### Chat A — 1 ene, 04:50 UTC — una escalera inventada y la mesa que brilla
+- Ronda 21, 42447226 (cocina): una escalera de tres metros cruzando la habitación. Por la puerta se ven los primeros peldaños de la del pasillo y `escalera_por_peldanos` la alargaba. Ahora, si entre uno y dos metros de altura la nube tiene puntos por encima y por debajo y ninguno en los peldaños, no está (`escalera_de_aire`).
+- Ronda 21, 41126494 (comedor): la mesa oscura y brillante salía de madera clara y mate. Tenía ya su color y se cambiaba por el del camino de mesa (`tapas.color_de_madera`). Y la marca `brilla`, que se ponía en unas 30 mesas, no se usaba al dibujar: ahora llevan barniz espejado (`lacada`).
+- Pendiente: el camino de mesa no se dibuja (se ve en varias casas); la buhardilla 41098157; azulejos grandes de baño.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

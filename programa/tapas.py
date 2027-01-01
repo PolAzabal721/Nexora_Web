@@ -267,6 +267,7 @@ def color_de_madera(o, X, C, madera, era_cristal=False):
     r = madera_en_la_nube(o, X, C)
     if r is None or max(r[0]) < 30: return None
     a = [float(v) for v in (o.get("color_tablero") or o["color"])[:3]]; sat = (max(a) - min(a)) / max(1.0, max(a)); su = (r[0][0] - r[0][2]) / r[0][0]
+    if era_cristal and a[0] > a[1] > a[2] and sat > 0.35 and sum(r[0]) > 1.35 * sum(a): return None      # (1 ene) ya tenía color de madera oscura: lo más claro que se ve encima es el camino de mesa (41126494)
     if era_cristal: return r[0] if r[1] >= 0.12 and su > 0.30 else None
     return r[0] if madera > 0.35 and r[1] >= 0.22 and sat < 0.22 and max(a) > 120 else None
 
