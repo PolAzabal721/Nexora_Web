@@ -933,6 +933,12 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - **`mesas.que_madera`**: con las fotos decide si la mesa es de tablones con nudos o barnizada con brillo (más de 0,6; en 103 mesas, tres de tres y ocho de nueve) → `o["madera_que"]`. Se dibuja con tablas de pino de unos 20 cm, a lo largo, con su ranura y sus nudos, o con veta fina y barniz. El color sigue siendo el medido. Interruptor `que_madera`.
 - Sin comprobar en una casa entera ni en nota. Siguiente: suelos y alfombras.
 
+### Chat A — 1 ene, 01:10 UTC — todos los suelos salían girados 90 grados
+- Al proyectar en caja, Blender cambia x por y en las caras que miran arriba. Consecuencia: **todas las tarimas con las tablas atravesadas** y las baldosas que no son cuadradas, giradas y estiradas (una de 12 × 24 cm salía de 22 × 13). En las rondas 12 a 20 hay 31 suelos de tarima y 21 de baldosa.
+- Arreglado en `mapa_de_suelo` (interruptor de dibujo `suelo_derecho`; también la segunda zona, cuya baldosa no atendía al giro). `test_suelo_derecho` mide la baldosa dibujada. Comprobado a la vista en 44796579 y 44796744: las tablas, como en la foto.
+- Las tapas de madera de los muebles se han mirado también: su veta va a lo largo, están bien. En paredes no pasa.
+- La ronda 21 todavía lleva el fallo; la 22, no. Siguiente: junta hundida en las baldosas y pelo en la moqueta y las alfombras.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

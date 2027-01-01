@@ -144,6 +144,15 @@ def girar_mapa(m, grados):
             if n.type == "MAPPING" and n.inputs["Scale"].default_value[0] != 1: n.vector_type = "TEXTURE"; s_ = n.inputs["Scale"].default_value; n.inputs["Scale"].default_value = (1 / s_[0], 1 / s_[1], 1 / s_[2]); n.inputs["Rotation"].default_value[2] = math.radians(-grados)
 
 
+def mapa_de_suelo(m, giro=0.0):
+    """(1 ene) la textura del suelo, derecha: su ancho, por x; su alto, por y; y todo girado «giro» grados. Blender, al proyectar en caja, cambia x por y en las caras que miran arriba: todas las tarimas salían con las tablas atravesadas, y las baldosas que no son cuadradas, giradas y estiradas (una de 12 × 24 cm, de 22 × 13)"""
+    if not E["render"].get("suelo_derecho", True): return m
+    nt = m.node_tree
+    for n in [n for n in nt.nodes if n.type == "MAPPING" and n.outputs[0].is_linked and any(l.to_node.type == "TEX_IMAGE" and l.to_node.projection == "BOX" for l in n.outputs[0].links)]:
+        de = n.inputs[0].links[0].from_socket; r = nt.nodes.new("ShaderNodeVectorRotate"); r.rotation_type = "Z_AXIS"; r.inputs["Angle"].default_value = math.radians(-giro); nt.links.new(de, r.inputs["Vector"]); nt.links.new(r.outputs[0], n.inputs[0]); n.vector_type = "POINT"; n.inputs["Rotation"].default_value = (0, 0, math.pi / 2)
+    return m
+
+
 def relieve_pbr(nt, b, mapas, rough, tile, fuerza):
     """mapas de relieve (normal) y brillo (rugosidad) de la textura de la biblioteca, proyectados en caja"""
     L = nt.links.new
@@ -383,9 +392,9 @@ for p in E["paredes"]:
         en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])
 SUELO_PBR = {"espiga": ("espiga", 1.6, 0.35), "tarima": ("laminado", 1.5, 0.4), "baldosa": ("baldosa", 1.8, 0.25), "marmol": ("marmol", 1.6, 0.12), "terrazo": ("terrazo", 1.2, 0.3), "cemento": ("cemento", 2.0, 0.5), "moqueta": ("tela_cojin", 0.25, 1.0)}
 if CASA and E["suelo"].get("material") and not E["suelo"].get("pieza"):   # (24 dic) la textura del catálogo que más se parece, con el color medido
-    q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); girar_mapa(ms, -E["suelo"].get("giro", 0)); con_aguas(ms, E["suelo"].get("aguas"))   # (giro: hacia dónde van las tablas, en grados desde x)
+    q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); (mapa_de_suelo(ms, E["suelo"].get("giro", 0)) if E["render"].get("suelo_derecho", True) else girar_mapa(ms, -E["suelo"].get("giro", 0))); con_aguas(ms, E["suelo"].get("aguas"))   # (giro: hacia dónde van las tablas, en grados desde x)
 elif CASA and E["suelo"].get("pieza"):   # la baldosa real, repetida
-    q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=q_.get("mate", 0.28), coat=0.2 if q_.get("mate", 0.28) < 0.36 else 0.0); girar_mapa(ms, q_.get("giro", 0))
+    q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=q_.get("mate", 0.28), coat=0.2 if q_.get("mate", 0.28) < 0.36 else 0.0); (mapa_de_suelo(ms, -q_.get("giro", 0)) if E["render"].get("suelo_derecho", True) else girar_mapa(ms, q_.get("giro", 0)))
 elif CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
     k_, t_, r_ = SUELO_PBR[E["suelo"]["tipo"]]; ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.15 if r_ < 0.45 else 0.0, pbr=k_, pbr_color=True, pbr_tile=t_, pbr_normal=0.6)
 elif E["suelo"].get("color_biblioteca") and "laminado" in BIB:
@@ -418,8 +427,8 @@ def recortar(Q, eje, k, mayor):
 plano_planta("suelo", 0.0, ms, True)
 for k_, z_ in enumerate(E["suelo"].get("zonas") or [] if CASA else []):       # (24 dic) el otro suelo de la planta (la cocina con baldosa), encima del primero, con su junquillo en la línea
     m2, r_ = None, z_["rect"]
-    if z_.get("material") and not z_.get("pieza"): BIB["suelo_cat2"] = z_["material"]; ro_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(z_["tipo"], 0.45); m2 = mat("m_suelo2", color=z_["color"], rough=ro_, coat=0.12 if ro_ < 0.4 else 0.0, sheen=0.3 if ro_ == 1.0 else 0.0, pbr="suelo_cat2", pbr_color=True, pbr_tile=z_["material"]["m"], pbr_normal=0.9 if ro_ == 1.0 else 0.5); girar_mapa(m2, -z_.get("giro", 0)); con_aguas(m2, z_.get("aguas"))
-    elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=z_["pieza"].get("mate", 0.28), coat=0.2 if z_["pieza"].get("mate", 0.28) < 0.36 else 0.0)
+    if z_.get("material") and not z_.get("pieza"): BIB["suelo_cat2"] = z_["material"]; ro_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(z_["tipo"], 0.45); m2 = mat("m_suelo2", color=z_["color"], rough=ro_, coat=0.12 if ro_ < 0.4 else 0.0, sheen=0.3 if ro_ == 1.0 else 0.0, pbr="suelo_cat2", pbr_color=True, pbr_tile=z_["material"]["m"], pbr_normal=0.9 if ro_ == 1.0 else 0.5); (mapa_de_suelo(m2, z_.get("giro", 0)) if E["render"].get("suelo_derecho", True) else girar_mapa(m2, -z_.get("giro", 0))); con_aguas(m2, z_.get("aguas"))
+    elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=z_["pieza"].get("mate", 0.28), coat=0.2 if z_["pieza"].get("mate", 0.28) < 0.36 else 0.0); mapa_de_suelo(m2, -z_["pieza"].get("giro", 0))
     if m2 is None: continue
     Q_ = list(PLANTA)
     for i_, v_ in enumerate(r_):
