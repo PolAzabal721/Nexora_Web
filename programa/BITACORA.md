@@ -1015,6 +1015,13 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Venía del 25 de diciembre: lo llevaban 7 de las 10 mesas redondeadas guardadas de las rondas (5 casas). En las otras cuatro casas no llegó a cerrarse. La escena de 47333005 ya se construye entera aquí (con las fotos de las texturas en blanco, que no se guardan).
 - **Al cerrar la ronda 22:** 47333005 no tiene parecido ni color (salen `nan`); no meter esos `nan` en la media ni en `notas_rondas.json`. Repetirla en la 23.
 
+### Chat A — 1 ene, 12:55 UTC — la madera de pino, con sus nudos (no entra en la ronda 22)
+- Entre las chapas del catálogo no había ninguna con nudos: los muebles de pino salían de bambú o de roble liso (47430496, 42899220, la cocina entera de 41159381).
+- **`pino.py` (interruptor `pino_con_nudos`):** SigLIP mira las fotos de cada mueble y dice si es pino con nudos (≥ 0,62; los del mismo tono, desde 0,35; uno que pasaba por lacado, desde 0,75). Lleva `coated_pine_02` de Poly Haven (CC0), pasada a un tono natural (`de_pino_claro`: la muestra casi no tiene azul y al teñirla salía ruido) y luego a su color.
+- Mirado en 95 muebles de madera de las casas de aquí: los 11 primeros, todos de pino; entre 0,62 y 0,64 entra una cómoda rústica (47204522) que puede ser roble con nudos.
+- Parecido con y sin, misma escena y misma luz: 47430496 −3,0 +4,4 +0,4; 42899220 +4,2 en la foto donde se ve el armario (−1,0 y −0,3 en las dos donde no sale ninguno). Sube poco. La cocina 41159381 no se ha podido dibujar: aquí faltan sus texturas; en ella reconoce 16 de 23 muebles.
+- Queda: la junta entre las dos hojas de un armario se pierde con tanto dibujo; suelos de tabla de pino (45261027).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

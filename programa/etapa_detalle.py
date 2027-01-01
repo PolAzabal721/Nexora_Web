@@ -2735,6 +2735,11 @@ def ejecutar(t, esc, cams, crudo):
         try: chapas(t, esc)
         except Exception as e_:
             import traceback; t.log("chapas: " + traceback.format_exc())
+    if CFG.get("pino_con_nudos", True):                                       # (1 ene)
+        try:
+            import pino
+            pino.poner(t, esc, cams, X)
+        except Exception as e_: t.log(f"pino con nudos: {type(e_).__name__} {e_}")
     # paredes
     TAPAS = {}; zocalos = []; RF_ = []; mesa_sin_cajonera(t, objs); ims, PX = {}, 160
     for w in esc["paredes"]:                                                  # cada pared enderezada y nítida
