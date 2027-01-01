@@ -4075,6 +4075,22 @@
       ],
       "comprobada_en": [],
       "resultado": "en los otros siete baños con aparato ya salía lavadora: no cambia nada. SIN COMPROBAR en otra casa"
+    },
+    "pared_del_cabecero": {
+      "hecha_con": [
+        "45261027"
+      ],
+      "comprobada_en": [
+        "47331365"
+      ],
+      "resultado": "68,0 → 69,8 en la suya; en la otra, el mural se queda como estaba. Falta verla acertar en otra casa"
+    },
+    "cabecero_sin_repeticion": {
+      "hecha_con": [
+        "45261027"
+      ],
+      "comprobada_en": [],
+      "resultado": "fallo del programa, una vez en todas las rondas; arreglado con prueba"
     }
   },
   "examen_quitadas": {

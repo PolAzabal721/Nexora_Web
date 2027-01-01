@@ -993,6 +993,13 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - **Falsa alarma:** lo de las lavadoras sin puerta redonda era de la prueba, que no tenía las fotos de los aparatos. En el dibujo de la ronda 21, la de 47334326 sale con su puerta y sus mandos.
 - **Sí había un fallo, en 47430773:** la lavadora del baño salía de lavavajillas (0,43). `segunda_opinion.del_bano`: en un baño sin encimera, nevera ni fregadero, el aparato bajo es la lavadora. Mirado en los aparatos de los 8 baños con aparato de las rondas: los otros 7 ya eran lavadora. Probado con pruebas sueltas; SIN COMPROBAR dibujando la casa entera.
 
+### Chat A — 1 ene, 09:07 UTC — la mancha detrás del cabecero (no entra en la ronda 22)
+- **45261027: la pared blanca salía con una mancha alrededor del cabecero.** Entre los barrotes se veía dibujo, se tomó por dibujo de la pared y se quedó con su foto emborronada. `etapa_detalle.sin_la_cama`: se mira otra vez sin los cuadros ni la zona de la cama hasta 1,45 m; si queda poca pared libre (menos de 24 trozos), va pintada con el color de las fotos sueltas. Casa entera por la cadena: pared lisa, sin mancha; parecido 68,0 → 69,8 en la foto de la cama y 67,9 → 68,1 en la otra.
+- Comprobado en 47331365, la otra pared con cama y foto de las casas de las rondas: lleva un bosque pintado y se queda con su foto, como debe. La primera versión de la regla se lo borraba. Las paredes sin cama delante (pizarra 47334963, papel a rayas 44358222) no pasan por la regla.
+- **Cabecero que se quedaba sin mirar:** `cabeceros.repeticion` se paraba (StopIteration) si nada se repetía. Ha pasado una vez en todas las rondas, en esta cama; ahora lo encuentra (1,56 m de ancho, hasta 1,13 m).
+- Queda: el cabecero es de hierro negro con una barra dorada y sale todo dorado (votos: latón 0,53).
+- Miradas las 7 paredes que se quedan con su foto: la de 47334148 es una puerta corredera de madera y la de 41159856, una puerta rústica. Salen como foto de pared, no como puertas.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

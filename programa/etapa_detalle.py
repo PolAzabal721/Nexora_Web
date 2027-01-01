@@ -776,6 +776,13 @@ def pared_lisa(img, quitar, px=220, vista=None):
     return [], inf                                                            # llena de cosas: que mande el color de las demás paredes
 
 
+def sin_la_cama(im, tapa, otros, L, H, vista, px=160):
+    """(1 ene) un cabecero de barrotes sube mucho más que el colchón y se ve la pared entre sus hierros: pasaba por dibujo de la pared, que se quedaba con su foto emborronada. Se quita hasta 1,45 m detrás de la cama y un palmo en los rincones → [] si casi no queda pared que mirar, None si queda"""
+    Q = [(q[0] - 0.20, q[1] + 0.20, 0.0, max(q[3], 1.45)) if q[5] == "cama" else q[:4] for q in tapa] + [(q["u0"] - 0.08, q["u1"] + 0.08, q["z0"] - 0.08, q["z1"] + 0.08) for q in otros] + [(0.0, 0.10, 0.0, H), (L - 0.10, L + 1.0, 0.0, H)]
+    c, inf = pared_lisa(im, Q, px=px, vista=vista); n = int(inf.split(" de ")[1].split()[0]) if " de " in inf else 0
+    return None if n >= 24 else []                                            # con pared de sobra a la vista, lo que se vio primero (un bosque pintado con el borde liso): solo vale si casi todo era la cama
+
+
 def franjas(im, vista, quitar, H, px=160):
     """rodapié y franja alta de una pared pintada, por el color medio de cada altura (solo lo visto y sin muebles delante) → (rodapié {alto, color} o None, franja {z, color} o None)"""
     h, w = vista.shape; m = vista.copy()
@@ -3064,6 +3071,8 @@ def ejecutar(t, esc, cams, crudo):
         if CFG.get("pared_lisa", True):
             im, vista, _ = ims[w["nombre"]]; EN_ = [q for q in esc.get("encimeras", []) if q["pared"] == w["nombre"]]; tapa = tapa + [(q["u0"] - 0.05, q["u1"] + 0.05, 0.0, (q["azulejo"]["z1"] if q.get("azulejo") else q["z"] + 0.55) + 0.06, 0.0, "encimera") for q in EN_] + [(q["u0"], q["u1"], 0.0, q["z1"] + 0.03, 0.0, "azulejo") for q in [w.get("alicatado")] if q]
             col, inf = pared_lisa(im, [q[:4] for q in tapa] + [(q["u0"] - 0.08, q["u1"] + 0.08, q["z0"] - 0.05, q["z1"] + 0.08) for q in ven + pue + cua + pasos + chi + h["cuadro"]], px=160, vista=vista)
+            if col is None and CFG.get("pared_del_cabecero", True) and any(q[5] == "cama" for q in tapa):
+                if sin_la_cama(im, tapa, ven + pue + cua + pasos + chi + h["cuadro"], L, H, vista) is not None: col = []; t.log(f"{w['nombre']}: el dibujo era del cabecero y de los cuadros; lo que queda libre no basta para decir que lo tenga la pared")
             if col is None and w.get("alicatado"): col = []                   # lo que asoma por encima del azulejo es pintura, aunque no se vea bien
             if col is None and CFG.get("pared_con_dibujo", True):             # (24 dic) se dibuja con su foto solo si de verdad tiene papel, ladrillo o madera: la pared de una cocina, llena de cosas, salía con una franja marrón
                 try:

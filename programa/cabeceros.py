@@ -56,7 +56,9 @@ def repeticion(M, px, minimo=0.035, maximo=0.34):
     if hi - lo < 4: return 0.0, 0.0
     k = [i for i in range(max(lo, 2), hi) if a[i] >= a[i - 1] and a[i] >= a[i + 1]]
     if not k: return 0.0, 0.0
-    m = max(a[i] for i in k); i = next(i for i in k if a[i] > 0.8 * m); j = max(1, int(0.15 * i))
+    m = max(a[i] for i in k)
+    if m <= 0: return 0.0, 0.0                                                # (1 ene) nada se repite: se quedaba sin elegir y la cama, sin su cabecero
+    i = next(i for i in k if a[i] > 0.8 * m); j = max(1, int(0.15 * i))
     for v in (4, 3, 2):                                                       # el paso, afinado con las repeticiones de más lejos
         if v * i + v * j < n * 0.8: t_ = np.arange(v * i - j, v * i + j + 1); i = float(t_[int(np.argmax(a[t_]))]) / v; break
     return float(i / px), float(np.clip(m, 0, 1))
