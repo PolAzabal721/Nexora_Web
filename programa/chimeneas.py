@@ -267,11 +267,12 @@ def del_hogar(paredes, x, y, q):
 
 def dibujar_ladrillo(color, junta=(176, 168, 156), px=900, filas=8, semilla=0):
     """un trozo de pared de ladrillo a soga que casa por los cuatro lados → (imagen, ancho, alto en metros)"""
-    r = np.random.default_rng(semilla); L, A, J = 0.215, 0.065, 0.010; n = 3; W, H = int(n * (L + J) * px), int(filas * (A + J) * px); T = np.zeros((H, W, 3), np.float32) + np.asarray(junta, float) * 0.72; T *= (1 + ndimage.gaussian_filter(r.normal(0, 1, (H, W)), 1.2, mode="wrap") * 0.10)[..., None]
-    lo = ndimage.gaussian_filter(r.normal(0, 1, (H, W)), 9, mode="wrap"); lo /= lo.std(); fi = ndimage.gaussian_filter(r.normal(0, 1, (H, W)), 1.6, mode="wrap"); fi /= fi.std()
+    r = np.random.default_rng(semilla); L, A, J = 0.215, 0.065, 0.010; n = 3; W, H = int(n * (L + J) * px), int(filas * (A + J) * px); T = np.zeros((H, W, 3), np.float32) + np.asarray(junta, float) * 0.92; T *= (1 + ndimage.gaussian_filter(r.normal(0, 1, (H, W)), 1.2, mode="wrap") * 0.10)[..., None]
+    Z = np.zeros((H, W), np.float32); lo = ndimage.gaussian_filter(r.normal(0, 1, (H, W)), 9, mode="wrap"); lo /= lo.std(); fi = ndimage.gaussian_filter(r.normal(0, 1, (H, W)), 1.6, mode="wrap"); fi /= fi.std()
     for i in range(filas):
         y0, y1 = int((i * (A + J) + J / 2) * px), int((i * (A + J) + J / 2 + A) * px)
         for j in range(n):
-            x0 = int(((j + 0.5 * (i % 2)) * (L + J) + J / 2) * px); I = np.arange(x0, x0 + int(L * px)); X = I % W; h, w = y1 - y0, len(I); u, v = np.minimum(np.arange(w), np.arange(w)[::-1]), np.minimum(np.arange(h), np.arange(h)[::-1]); d = np.minimum(u[None], v[:, None]) + 2.2 * fi[y0:y1][:, X]; m = np.clip((d - 1.5) / 2.5, 0, 1)[..., None]
+            x0 = int(((j + 0.5 * (i % 2)) * (L + J) + J / 2) * px); I = np.arange(x0, x0 + int(L * px)); X = I % W; h, w = y1 - y0, len(I); u, v = np.minimum(np.arange(w), np.arange(w)[::-1]), np.minimum(np.arange(h), np.arange(h)[::-1]); d = np.minimum(u[None], v[:, None]) + 2.2 * fi[y0:y1][:, X]; m = np.clip((d - 1.5) / 2.5, 0, 1)[..., None]; Z[y0:y1, X] = np.maximum(Z[y0:y1, X], np.clip(d / (0.006 * px), 0, 1) ** 0.5 * (1 + 0.05 * lo[y0:y1][:, X]))
             c = np.asarray(color, float) * np.exp(r.normal(0, 0.16) + np.array([r.normal(0, .03), 0, r.normal(0, .05)])); T[y0:y1, X] = T[y0:y1, X] * (1 - m) + m * c * np.exp(0.07 * lo[y0:y1][:, X] + 0.06 * fi[y0:y1][:, X])[..., None]
+    dibujar_ladrillo.relieve = np.clip(235 * ndimage.gaussian_filter(Z, 1.0, mode="wrap"), 0, 255).astype(np.uint8)      # (1 ene) cuánto sale cada punto: aquí se sabe, no hay que adivinarlo
     return np.clip(T, 0, 255).astype(np.uint8), W / px, H / px

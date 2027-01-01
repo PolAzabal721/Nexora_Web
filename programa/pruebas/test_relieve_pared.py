@@ -27,3 +27,10 @@ def test_junta_oscura_hundida():
 
 def test_un_poro_no_es_junta():
     I, J, P = _pared(170, 70, 80); Z = piedra.relieve(I, PX); assert Z[P[0], P[1]] > 0.6 * Z[~J].mean()
+
+
+def test_ladrillo_y_cemento_igual_de_claros():
+    """(1 ene) 47430949: el cemento gris y el ladrillo rojo, con la misma claridad; se hundían ladrillos enteros"""
+    import chimeneas
+    I, an, al = chimeneas.dibujar_ladrillo((164, 87, 59)); Z = piedra.relieve(I, I.shape[1] / an, True).astype(float); B = chimeneas.dibujar_ladrillo.relieve > 110
+    assert Z[~B].mean() + 90 < Z[B].mean() and np.mean((Z > 128) == B) > 0.85

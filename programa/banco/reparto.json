@@ -3890,8 +3890,10 @@
         "40958748",
         "42444751"
       ],
-      "comprobada_en": [],
-      "resultado": "reconocer: 186 asientos, a ojo terciopelo 19 de 20, botones 10 de 12, canales las seis que los llevan. Casa entera 42444751: falló (no vio los canales y el cuero claro salía manchado), corregido ahí mismo; hace falta otra casa"
+      "comprobada_en": [
+        "47334963"
+      ],
+      "resultado": "reconocer: 186 asientos, a ojo terciopelo 19 de 20, botones 10 de 12, canales las seis que los llevan. Casa entera 42444751: falló (no vio los canales y el cuero claro salía manchado), corregido ahí mismo; hace falta otra casa. Casa 47334963: la tela lisa, bien; se le escapan los botones pequeños del asiento"
     },
     "pared_en_relieve": {
       "hecha_con": [
@@ -3943,6 +3945,13 @@
     "pelo_de_moqueta": {
       "hecha_con": [
         "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "SIN COMPROBAR en otra casa"
+    },
+    "ladrillo_de_cocina_en_relieve": {
+      "hecha_con": [
+        "47430949"
       ],
       "comprobada_en": [],
       "resultado": "SIN COMPROBAR en otra casa"

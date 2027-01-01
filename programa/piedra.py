@@ -88,18 +88,21 @@ def hacer(im, m, u0, u1, px, fuera=()):
     return None if R is None else (np.clip(R, 0, 255).astype(np.uint8), [int(v) for v in np.median(Z[V], 0)])
 
 
-def relieve(R, px):
+def relieve(R, px, ladrillo=False):
     """de la foto, cuánto sale cada punto → 0 (el fondo de la junta) a 255 (la cara de la piedra). (31 dic) No vale «lo claro, hacia fuera»: el cemento entre ladrillos suele ser más claro que el ladrillo, y salía la junta y se hundía el ladrillo.
     La junta es una raya fina: si lo que se aparta del resto en rayas finas es lo claro, la junta es clara; si es lo oscuro, oscura"""
-    l = R.astype(np.float32).mean(-1); f = ndimage.gaussian_filter(l, 0.0025 * px); d = f - ndimage.gaussian_filter(l, 0.05 * px); s = max(1.0, float(np.std(d))); d = np.clip(d / s, -2.4, 2.4)
-    if junta_clara(d): d = -d
+    I = R.astype(np.float32); pase = lambda l: ndimage.gaussian_filter(l, 0.0025 * px) - ndimage.gaussian_filter(l, 0.05 * px)
+    l = I.mean(-1); d = pase(l); s = max(1.0, float(np.std(d))); d = np.clip(d / s, -2.4, 2.4); k = _cola(d)
+    c = pase((I[..., 0] - I[..., 2]) * 120 / np.maximum(l, 20)); sc = float(np.std(c)); c = np.clip(c / max(1.0, sc), -2.4, 2.4); kc = _cola(c)
+    if ladrillo and sc > 7.0 and abs(kc) > max(0.10, 1.5 * abs(k)): d, k = c, kc             # (1 ene) ladrillo y cemento igual de claros: lo que los separa es el color. En la piedra no vale: hay piedras de varios colores
+    if k > 0.04: d = -d
     c = np.clip((d + 1.15) / 1.0, 0, 1); c = c * c * (3 - 2 * c); e, n = ndimage.label(c < 0.5); ar = ndimage.sum(np.ones_like(c), e, np.arange(n + 1)); suelto = (ar < (0.055 * px) ** 2)[e] & (e > 0)      # un poro o una mancha dentro de una piedra no es junta: las juntas van unidas unas con otras
     c = np.where(suelto | ndimage.binary_dilation(suelto, iterations=4) & (c > 0.02), np.maximum(c, 0.92), c); c = ndimage.gaussian_filter(c, 0.0035 * px); return np.clip(255 * (0.80 * ndimage.gaussian_filter(c, 0.002 * px) + 0.20 * np.clip((d + 1) / 2.6, 0, 1)), 0, 255).astype(np.uint8)
 
 
-def junta_clara(d):
-    """d: lo que se aparta cada punto de lo que tiene alrededor. La cara de las piezas ocupa mucho y se aparta poco; las juntas, poco y mucho: la cola larga es la suya"""
-    a, b = np.percentile(d, [4, 96]); m = float(np.median(d)); return (b - m) > 1.08 * (m - a)
+def _cola(d):
+    """hacia qué lado tiene la cola larga (−1 a 1). La cara de las piezas ocupa mucho y se aparta poco; las juntas, poco y mucho: la cola larga es la suya"""
+    a, b = np.percentile(d, [4, 96]); m = float(np.median(d)); return float(((b - m) - (m - a)) / max(1e-6, b - a))
 
 
 def poner(t, esc, cams, ims, det, notas=None, PX=260):
@@ -128,6 +131,6 @@ def poner(t, esc, cams, ims, det, notas=None, PX=260):
         si = np.asarray(Image.fromarray(de_piedra(R, im.shape[:2], px)).resize((i2.shape[1], i2.shape[0]), Image.NEAREST)); m2 = m2 & si
         F = [(q["u0"], q["u1"], q.get("z0", 0.0), q["z1"]) for k in ("ventana", "puerta", "chimenea", "cuadro", "tele", "cortina") for q in det.get(w["nombre"], {}).get(k, []) if q.get("voto", 1) >= 0.3] + [(q["u0"], q["u1"], q.get("z0", 0.0), q["z1"]) for q in w.get("vanos") or []]; q = hacer(i2, m2, u0, u1, p2, F)
         if q is None: t.log(f"{w['nombre']}: de {cl} ({pa:.2f}), pero se ve demasiado poco para copiarla"); continue
-        nm = f"piedra_{w['nombre']}"; Image.fromarray(q[0]).save(t.ruta("texturas", nm + ".jpg"), quality=93); Image.fromarray(relieve(q[0], p2)).save(t.ruta("texturas", nm + "_relieve.png")); w["piedra"] = dict(clase=cl, u0=round(u0, 3), u1=round(u1, 3), z1=round(H, 3), img=nm + ".jpg", relieve=nm + "_relieve.png", ancho=round(q[0].shape[1] / p2, 4), alto=round(q[0].shape[0] / p2, 4), fu=round(u0, 3), fz=0.0, color=q[1]); n += 1
+        nm = f"piedra_{w['nombre']}"; Image.fromarray(q[0]).save(t.ruta("texturas", nm + ".jpg"), quality=93); Image.fromarray(relieve(q[0], p2, cl == "ladrillo")).save(t.ruta("texturas", nm + "_relieve.png")); w["piedra"] = dict(clase=cl, u0=round(u0, 3), u1=round(u1, 3), z1=round(H, 3), img=nm + ".jpg", relieve=nm + "_relieve.png", ancho=round(q[0].shape[1] / p2, 4), alto=round(q[0].shape[0] / p2, 4), fu=round(u0, 3), fz=0.0, color=q[1]); n += 1
         t.log(f"{w['nombre']}: de {cl} a la vista ({pa:.2f} de {len(R)} trozos), de {u0:.2f} a {u1:.2f} m, con su foto")
     return n

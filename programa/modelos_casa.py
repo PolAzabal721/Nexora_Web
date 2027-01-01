@@ -1490,6 +1490,7 @@ def azulejo_pro(n, e, img, huecos=()):
         for ha, hb in zs: t1 = min(t1, ha) if ha > t0 else t1; t0 = hb if ha <= z0 < hb else t0
         if t1 - t0 < 0.01: continue
         uv = lambda x, z: ((x - u0) / q["ancho"], (z - z0) / q["alto"]); P.append(malla(n + "_azulejo", [(a, -0.008, t0), (b, -0.008, t0), (b, -0.008, t1), (a, -0.008, t1)], [(0, 1, 2, 3)], [m], uvs=[uv(a, t0), uv(b, t0), uv(b, t1), uv(a, t1)]))
+        if q.get("ladrillo") and con_bulto(q): en_relieve(P[-1], dict(q, clase="ladrillo", fu=u0, fz=z0), repite=True)      # (1 ene) el ladrillo de encima de la encimera también sale
         if t1 == z1: P.append(caja(n + "_canto", a, b, -0.010, 0.0, z1, z1 + 0.006, JU))
     return P
 
@@ -1528,11 +1529,11 @@ def piedra_pro(n, q, huecos=()):
 def con_bulto(q): return E["render"].get("pared_en_relieve", True) and q.get("relieve") and os.path.exists(os.path.join(TEX, q["relieve"]))
 
 
-def en_relieve(p, q, paso=0.006, tope=260000):
+def en_relieve(p, q, paso=0.006, tope=260000, repite=False):
     """(31 dic, Pol: «paredes de ladrillo sin reborde, que parece una pared plana») la lámina, con cada piedra y cada ladrillo saliendo de verdad y la junta al fondo: así hace sombra y se nota de lado"""
     hondo = 0.017 if q.get("clase") == "piedra" else 0.009; V = np.array([v.co for v in p.data.vertices]); a, b, c, d = V[:, 0].min(), V[:, 0].max(), V[:, 2].min(), V[:, 2].max(); y = V[0, 1]; paso = max(paso, math.sqrt((b - a) * (d - c) / tope)); nx, nz = max(1, int((b - a) / paso)), max(1, int((d - c) / paso))
     im = bpy.data.images.load(os.path.join(TEX, q["relieve"]), check_existing=True); w, h = im.size; A = np.empty(w * h * im.channels, np.float32); im.pixels.foreach_get(A); A = A.reshape(h, w, im.channels)[..., 0]
-    X, Z = np.meshgrid(np.linspace(a, b, nx + 1), np.linspace(c, d, nz + 1)); u, v = (X - q["fu"]) / q["ancho"], (Z - q["fz"]) / q["alto"]; i, j = np.clip(u * w - 0.5, 0, w - 1.001), np.clip(v * h - 0.5, 0, h - 1.001); i0, j0 = i.astype(int), j.astype(int); i1, j1 = np.minimum(i0 + 1, w - 1), np.minimum(j0 + 1, h - 1); fi, fj = i - i0, j - j0
+    X, Z = np.meshgrid(np.linspace(a, b, nx + 1), np.linspace(c, d, nz + 1)); u, v = (X - q["fu"]) / q["ancho"], (Z - q["fz"]) / q["alto"]; i, j = (u * w - 0.5, v * h - 0.5) if repite else (np.clip(u * w - 0.5, 0, w - 1.001), np.clip(v * h - 0.5, 0, h - 1.001)); i0, j0 = np.floor(i).astype(int), np.floor(j).astype(int); fi, fj = i - i0, j - j0; i0, i1, j0, j1 = (i0 % w, (i0 + 1) % w, j0 % h, (j0 + 1) % h) if repite else (i0, np.minimum(i0 + 1, w - 1), j0, np.minimum(j0 + 1, h - 1))
     S = (A[j0, i0] * (1 - fi) + A[j0, i1] * fi) * (1 - fj) + (A[j1, i0] * (1 - fi) + A[j1, i1] * fi) * fj; me = bpy.data.meshes.new(p.name + "_r"); N = (nx + 1) * (nz + 1); co = np.stack([X, y - hondo * S, Z], -1).reshape(-1, 3).astype(np.float32)
     k = (np.arange(nz)[:, None] * (nx + 1) + np.arange(nx)).ravel(); F = np.stack([k, k + 1, k + nx + 2, k + nx + 1], 1).astype(np.int32); me.vertices.add(N); me.vertices.foreach_set("co", co.ravel()); me.loops.add(4 * len(F)); me.loops.foreach_set("vertex_index", F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(0, 4 * len(F), 4, dtype=np.int32)); me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
     l = me.uv_layers.new(name="UVMap"); me.update(calc_edges=True); l.data.foreach_set("uv", np.stack([u.ravel(), v.ravel()], 1)[F.ravel()].ravel().astype(np.float32)); [me.materials.append(m_) for m_ in p.data.materials]; p.data = me; return p

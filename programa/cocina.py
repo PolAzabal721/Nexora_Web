@@ -870,8 +870,8 @@ def encimeras(t, esc, cams, cajas=None):
             p_, c_ = frente_de_ladrillo(E_, esc["paredes"], cams, X_)
             if p_ > 0.58:
                 import chimeneas
-                az = None; L_, an_, al_ = chimeneas.dibujar_ladrillo(c_); Image.fromarray(L_).save(t.ruta("texturas", "ladrillo_cocina.png")); t.log(f"  frente de ladrillo ({p_:.2f}), {c_}")
-                for e in E_: e.pop("frente_liso", None); e["azulejo"] = dict(ancho=an_, alto=al_, color=c_, junta=[176, 168, 156], img="ladrillo_cocina.png", z1=e["_z1"], ladrillo=True)
+                az = None; L_, an_, al_ = chimeneas.dibujar_ladrillo(c_); Image.fromarray(L_).save(t.ruta("texturas", "ladrillo_cocina.png")); Image.fromarray(chimeneas.dibujar_ladrillo.relieve).save(t.ruta("texturas", "ladrillo_cocina_relieve.png")); t.log(f"  frente de ladrillo ({p_:.2f}), {c_}")
+                for e in E_: e.pop("frente_liso", None); e["azulejo"] = dict(ancho=an_, alto=al_, color=c_, junta=[176, 168, 156], img="ladrillo_cocina.png", relieve="ladrillo_cocina_relieve.png", z1=e["_z1"], ladrillo=True)
         except Exception as e__: t.log(f"  frente de ladrillo: {type(e__).__name__} {e__}")
     if az:
         if abs(sum(az["junta"]) - sum(az["color"])) < 60: az["junta"] = [int(min(235, v + 0.75 * (205 - v))) for v in az["color"]]

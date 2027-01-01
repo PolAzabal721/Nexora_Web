@@ -944,6 +944,12 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - **La tapicería, en una casa que no sirvió para hacerla (42444751), falló:** no vio los canales cosidos de dos taburetes y el cuero claro parecía sucio. Los canales se preguntan ahora de otra manera y con dos preguntas que coincidan (`RAYAS_COSIDAS` > 0,7 y `CANALES` > 0,4): de los 186 asientos salen los que los llevan. Las manchas del cuero bajan cuanto más claro es. Cada canal lleva su costura, calculada en el material (atributos `canal` y `canalp`). Comprobado dibujando la cocina entera; hace falta otra casa distinta.
 - Siguiente: el ladrillo de las cocinas (es plano), cestas, cortinas, encimeras y puertas.
 
+### Chat A — 1 ene, 02:05 UTC — el ladrillo de las cocinas, con volumen; la tapicería en otro salón
+- El ladrillo de encima de la encimera era una imagen sobre un plano: ahora cada ladrillo sale 9 mm (`en_relieve(..., repite=True)`), con la forma exacta de `chimeneas.dibujar_ladrillo.relieve`. El cemento se aclara: su sombra la hace ya la forma.
+- **Fallo encontrado de paso:** si el cemento y el ladrillo son igual de claros y solo cambian de color, `piedra.relieve` hundía ladrillos enteros. En ladrillo mira ahora también el color; en piedra no, porque hay piedras de varios colores y hundía las amarillas.
+- Tapicería en 47334963 (casa que no sirvió para hacerla): reconoce la tela lisa y no estropea nada; se le escapan los botones pequeños del asiento.
+- Siguiente: cestas, cortinas, encimeras y puertas.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.
