@@ -4,6 +4,13 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (1:00) · posiciones en cinco casas, unión de trozos, y 40958748 con mejores formas
+- **Posiciones solo con vídeo (SIFT por pasos)**: 48458452 327/327, 1,5 cm; 45261598 612/612, 2,0 cm; 47334963 735/741, 1,7 cm, pero una de cada diez se va 1 m; 42444474 en 6 trozos (48 % el mayor, 1,6 cm); 40958748 en 8 (35 %, 1,2 cm).
+- **`preparar.coser`**: en cada corte, Depth Anything mira 7 fotos de cada lado; el giro sale de las cámaras y el tamaño de las distancias. Con varios cortes entre los mismos trozos manda el que más se parece a los demás. Con datos inventados, tres trozos en uno. Falta verlo en casas de verdad.
+- El torch nuevo no trae `torch.jit.script`: puesto un sustituto. La prueba de arranque lo cazó en un minuto.
+- **40958748 con las dos ramas juntas**: sin la puerta falsa (puerta 0,21, pared 0,64), cuadro donde salía un espejo, butacas de terciopelo con botones. La nota de color baja (59,8 → 54,7) porque la pared negra corta salía blanca: se medía bien ([61, 59, 55]) y tres reglas la aclaraban. `paredes_por_rodapie` apunta ahora `_otra_pintura` aunque no se vea el rodapié de una clara.
+- **Ronda 24, muebles (sin abrir los dibujos)**: 43896187 94,9; 45260946 89,7; 42446574 86,9; 47895700 83,4; 44796443 75,9; 42898765 68,6; 47331938 51,1.
+
 ## 2 ene 2027 (0:50) · SOLO VÍDEO: la primera casa sale de una pieza, y el programa entero sin láser
 - **Recorrido de la cámara, 48458452: 327 de 327 fotos en un solo trozo, 1,5 cm de error medio** (una de cada diez, más de 16 cm). Menos de un minuto. El «global» da lo mismo y tarda más; SIFT-DSP no mejora. ALIKED no va: este pycolmap viene sin ONNX.
 - **`banco/solo_video/preparar.py`**: con ese recorrido y Depth Anything 3 Base (Apache 2.0), fabrica una carpeta como la de Apple. Cada foto se ajusta con los puntos que ya midió el recorrido, y lo dudoso y los cantos se tiran. En la habitación inventada, un 5 % de error metido a propósito baja a 0,1 %.

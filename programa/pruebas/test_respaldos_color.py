@@ -40,3 +40,11 @@ def test_el_marco_de_madera_no_es_la_tela():
     assert respaldos.del_marco([30, 30, 32], C) is None                       # piel negra: lo votado no es madera
     assert respaldos.del_marco([104, 76, 45], [[110, 80, 50]] * 5 + [[90, 98, 90]]) is None      # una sola distinta: son marrones
     assert respaldos.del_marco([104, 76, 45], [[100, 101, 85], [60, 60, 130], [129, 87, 51], [120, 80, 50]]) is None      # no están de acuerdo
+
+
+def test_la_pared_negra_corta_va_con_la_larga():
+    """(2 ene) 40958748: dos negras, × 3,51 y × 8,69 contra su rodapié, y de las claras no se veía ninguno"""
+    import etapa_detalle as d, pared_blanco as p
+    W = [dict(nombre=n, color_liso=[135, 133, 126]) for n in ("n", "s2", "e")]; d.paredes_por_rodapie(W, [dict(pared="n", largo=.96, claro=3.51), dict(pared="s2", largo=.26, claro=8.69)]); W[0].update(color_liso=[50, 54, 58], oscura_de_verdad=True)
+    assert p.las_otras_oscuras(T(), dict(paredes=W), ["n"]) == ["s2"] and W[1]["color_liso"] == [50, 54, 58] and W[2]["color_liso"] == [135, 133, 126]
+    W = [dict(nombre=n, color_liso=[135, 133, 126]) for n in ("n", "s2")]; d.paredes_por_rodapie(W, [dict(pared="s2", largo=.26, claro=8.69)]); assert p.las_otras_oscuras(T(), dict(paredes=W), []) == [] and W[1]["color_liso"] == [135, 133, 126]
