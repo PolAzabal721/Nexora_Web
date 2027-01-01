@@ -3908,6 +3908,17 @@
       ],
       "comprobada_en": [],
       "resultado": "en 82 mesas, las que tienen cajones dan 0,27 como mucho y la del mantel 0,59; el mantel que cae, en piezas sueltas. SIN COMPROBAR en una casa entera"
+    },
+    "que_madera": {
+      "hecha_con": [
+        "42446595",
+        "45662884"
+      ],
+      "comprobada_en": [
+        "41048172",
+        "42899795"
+      ],
+      "resultado": "103 mesas: de tablones, tres de tres; pulidas, ocho de nueve (la otra, un piano). Dibujadas sueltas; en una casa entera, SIN COMPROBAR"
     }
   },
   "examen_quitadas": {

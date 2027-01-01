@@ -136,6 +136,23 @@ def con_faldon(I_):
     v = float(plantas._notas(verificador._siglip(), I_, FALDON)["mantel"]); return v > 0.45, v
 
 
+QUE_MADERA = {"tablones": ["a rustic farmhouse table made of wooden planks with knots", "a knotty pine wood table"], "gastada": ["an old worn weathered wooden table with scratches and stains"], "pulida": ["a polished dark mahogany antique table", "a glossy reddish brown wood table"],
+              "normal": ["a modern wooden table with a smooth plain top", "an oak table", "a laminate wood effect table"], "otra": ["a white painted table", "a black table", "a glass table", "a table covered with a cloth", "a plastic table"]}
+
+
+def que_madera(t, objs, cams, X, notas=None):
+    """(1 ene) ¿de tablones con nudos, o barnizada y con brillo? → o["madera_que"]. En 103 mesas, con más de 0,6: de tablones, tres de tres; pulidas, ocho de nueve (la otra es un piano). La que ya lleva su foto o su chapa se queda como está"""
+    k = 0
+    if notas is None:
+        import plantas, verificador as ve
+        def notas(o): F = [f[0].convert("RGB") for f in ve.recortes(cams, o, X, n=4)]; return plantas._notas(ve._siglip(), F, QUE_MADERA) if F else None
+    for o in objs:
+        if o["tipo"] not in ("mesa", "mesita") or o.get("sin_puntos") or o.get("tablero_que") or o.get("tapa_foto") or o.get("estilo") in ("cristal", "tv_cristal", "puf"): continue
+        n = notas(o); q = n and max(n, key=n.get)
+        if n and q in ("tablones", "pulida") and n[q] > 0.6: o["madera_que"] = q; k += 1; t.log(f"{o.get('nombre')}: madera {'de tablones, con sus nudos' if q == 'tablones' else 'barnizada, con brillo'} ({n[q]:.2f})")
+    return k
+
+
 def solo_un_tapete(n):
     """(30 dic) una mesa de alas de madera, con un camino navideño encima, salía con un mantel marrón hasta media pata. En siete mesas: las de mantel dan 0,44-0,60 en «cuelga»; la del camino y la del tapete de ganchillo, 0,14 y 0,17"""
     return n["encima"] > 0.5 and n["encima"] > 2.5 * n["cuelga"]

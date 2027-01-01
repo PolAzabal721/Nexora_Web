@@ -24,7 +24,7 @@ def es_madera(c):
 
 
 ESPEJADOS = {str(o_["id"]) for o_ in E["objetos"] if o_.get("espejado")}
-CHAPA = {o_["id"]: o_["chapa"] for o_ in E["objetos"] if o_.get("chapa")}; BIB.update(E.get("materiales") or {})
+CHAPA = {o_["id"]: o_["chapa"] for o_ in E["objetos"] if o_.get("chapa")}; BIB.update(E.get("materiales") or {}); MADERA_QUE = {o_["id"]: o_["madera_que"] for o_ in E["objetos"] if o_.get("madera_que")}
 
 
 def acabado(n, c, rough=0.38, madera=None):
@@ -32,6 +32,9 @@ def acabado(n, c, rough=0.38, madera=None):
     if n.startswith("obj") and n[3:].split("_")[0] in ESPEJADOS: return mat(n + "_espejado", (212, 213, 212), rough=0.05, metal=1.0)      # (30 dic) espejados.py
     if es_madera(c) if madera is None else madera:
         lum = sum(c[:3]) / 3; k = n[3:].split("_")[0] if n.startswith("obj") else ""; k = CHAPA.get(int(k)) if k.isdigit() else None; k = k and f"cat:{k}|{'h' if n.endswith(('_tapa', '_tab')) else 'v'}"
+        q_ = MADERA_QUE.get(int(n[3:].split("_")[0])) if n.startswith("obj") and n[3:].split("_")[0].isdigit() else None      # (1 ene) la de tablones con nudos y la barnizada a muñeca salían las dos del mismo roble liso
+        if q_ == "pulida" and q_ in BIB: m_ = mat(n + "_mad", c, rough=0.17, coat=0.55, pbr="pulida", pbr_color=True, pbr_tile=1.2, pbr_normal=0.10); return m_
+        if q_ == "tablones" and q_ in BIB and any(k_ in n for k_ in ("_tablero", "_tabla", "_tapa", "_tab")): return mat(n + "_mad", c, rough=0.55, pbr="tablones", pbr_color=True, pbr_tile=3.0, pbr_normal=1.4)
         if k in BIB: return mat(n + "_mad", c, rough=0.45, pbr=k, pbr_color=True, pbr_tile=BIB[k].get("m", 1.0), pbr_normal=0.35)   # la chapa del catálogo que más se parece a la de la foto
         return mat(n + "_mad", c, rough=0.45, pbr="roble_claro" if lum > 120 else "roble", pbr_color=True, pbr_tile=0.9, pbr_normal=0.5)
     return mat(n + "_lac", alb(c), rough=rough, coat=0.25)

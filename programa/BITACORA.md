@@ -928,6 +928,11 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - **Sin comprobar:** la tapicería y el mantel solo se han dibujado en piezas sueltas; el relieve, también en una casa entera (42446595). Ninguno medido en nota. La ronda 21 no los lleva; la 22, sí.
 - **Sigue (por este orden):** madera de mesas y muebles (tablas, nudos y veta como en la foto: la de 42446595 es de pino con nudos y sale roble liso), suelos y alfombras (juntas y pelo), cestas, cortinas, encimeras y puertas.
 
+### Chat A — 1 ene, 00:45 UTC — la madera de las mesas
+- Solo 6 de 92 mesas (rondas 12 a 20) llevan la foto de su tapa: las demás están llenas de cosas o se ven borrosas. **Probado y descartado:** tejer la tapa con los trozos limpios que quedan (salen de 17 cm, borrosos, y hacen mosaico). Aflojar el copiado tampoco: copiaría lo que hay encima.
+- **`mesas.que_madera`**: con las fotos decide si la mesa es de tablones con nudos o barnizada con brillo (más de 0,6; en 103 mesas, tres de tres y ocho de nueve) → `o["madera_que"]`. Se dibuja con tablas de pino de unos 20 cm, a lo largo, con su ranura y sus nudos, o con veta fina y barniz. El color sigue siendo el medido. Interruptor `que_madera`.
+- Sin comprobar en una casa entera ni en nota. Siguiente: suelos y alfombras.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

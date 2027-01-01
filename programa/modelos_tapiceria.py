@@ -142,3 +142,22 @@ def sofa_segun(o, ex, ey, z0, z1): return tapizar(_sofa_sin_tapizar(o, ex, ey, z
 
 
 def silla_segun(o, ex, ey, z0, z1): return tapizar(_silla_sin_tapizar(o, ex, ey, z0, z1), o)
+
+
+# ------------------------------------------------------------------ (1 ene) las tablas de una mesa, a lo largo
+def tablas_a_lo_largo(P, o):
+    """las tablas corren por el lado largo de la mesa: la textura, puesta en caja, las deja por y; si esta pieza es más larga por x, se gira"""
+    if MADERA_QUE.get(o["id"]) not in ("tablones", "pulida"): return P
+    for p in P:
+        if p.type != "MESH" or not any(k in p.name for k in ("_tablero", "_tabla", "_tapa", "_tab")): continue
+        V = [v.co for v in p.data.vertices]; lx, ly = (max(v[k] for v in V) - min(v[k] for v in V) for k in (0, 1))
+        for m in {m for m in p.data.materials if m and m.use_nodes and m.name.split(".")[0].endswith("_mad")}:
+            for n in m.node_tree.nodes:
+                if n.type == "MAPPING" and n.outputs[0].is_linked and lx >= ly: n.inputs["Rotation"].default_value = (0, 0, math.pi / 2)
+    return P
+
+
+_mesa_sin_hilo = mesa_segun
+
+
+def mesa_segun(o, ex, ey, z0, z1): return tablas_a_lo_largo(_mesa_sin_hilo(o, ex, ey, z0, z1), o)

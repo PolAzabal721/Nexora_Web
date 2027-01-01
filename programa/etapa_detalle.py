@@ -2588,6 +2588,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import mesas
             mesas.poner(t, objs, cams, X, IX)
+            if CFG.get("que_madera", True): mesas.que_madera(t, objs, cams, X)
             if CFG.get("puf_macizo", True):
                 import sillas
                 sillas.pufs_dobles(t, objs)
