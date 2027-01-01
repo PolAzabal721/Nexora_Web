@@ -292,6 +292,12 @@ def ejecutar(t):
                         if Q_: W_ = hb.muros_de(Q_); PL["calidad"]["area"] = abs(diagonales.area(Q_))
                     except Exception as e_:
                         import traceback; t.log("diagonales: " + traceback.format_exc())
+                if CFG.get("miradores", True):                                # (1 ene, Pol) la ventana que sale con los lados inclinados
+                    try:
+                        import miradores, diagonales
+                        Q_ = miradores.planta([w["a"] for w in W_], z_["xyz"].astype(float), z_["n"].astype(float), H, t.log)
+                        if Q_: W_ = hb.muros_de(Q_); PL["calidad"]["area"] = abs(diagonales.area(Q_))
+                    except Exception as e_: t.log(f"miradores: {type(e_).__name__} {e_}")
                 if CFG.get("detras_del_mueble", True):                        # (29 dic) una esquina en mitad de la tele y de su mesa
                     try:
                         import detras_del_mueble, diagonales

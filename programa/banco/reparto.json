@@ -4308,6 +4308,20 @@
         "47430107"
       ],
       "resultado": "une el saliente en las tres; en las otras 138 no toca nada. Falta verlo dibujado"
+    },
+    "huecos_techo_y_escalera": {
+      "hecha_con": [
+        "42444474"
+      ],
+      "comprobada_en": [],
+      "resultado": "salen en un dibujo de prueba; en 142 casas solo otra (43828572) da un hueco de techo, sin mirar en fotos. SIN COMPROBAR en casa entera"
+    },
+    "miradores": {
+      "hecha_con": [
+        "45261598"
+      ],
+      "comprobada_en": [],
+      "resultado": "98 % de la pared medida frente al 37 % de la caja; en otras 90 casas no toca nada. SIN VER DIBUJADO"
     }
   },
   "examen_quitadas": {

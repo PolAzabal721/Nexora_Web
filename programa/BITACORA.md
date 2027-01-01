@@ -5,6 +5,65 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## RELEVO (1 ene, 21:26 UTC) — EMPIEZA AQUÍ — Pol pasa la faena del chat A a otro chat
+**Por qué:** Pol no ve mejoras y ha decidido cambiar de chat. El chat A paró lo que tenía corriendo. Todo lo de abajo está en la rama `subir-video`.
+
+### Qué quiere Pol
+Meter un vídeo (o vídeo y fotos) de una casa que el programa no ha visto y que salga bien del tirón, sin aprenderse casas. Plan: `PLAN.md`, arriba. Lo tiene que hacer el programa; nada a mano.
+**Su última crítica (20:44 UTC), con sus palabras resumidas:** el sofá no está en L; falta el cristal de la escalera junto al sofá y en la foto de la mesa; la pared del fondo, mal y rara; no sale el agujero del techo; la pared del mirador del sofá azul no es así. Tenía razón en todo.
+**El PC de Pol: no usarlo.** Lo había permitido, no llegó a enlazarse nunca y a las 20:44 lo retiró. Preguntarle antes.
+
+### Cómo está, sin adornos
+- Casas bien a la primera (muebles ≥ 90 y parecido ≥ 60): 8 de 137 al contarlas el 1 ene por la tarde, con la ronda 23 a medias; la ronda 23 completa, 3 de 10. Medias de la 23 en casas nuevas: muebles 88,1, parecido 56,1, color 45,1.
+- Con solo vídeo no hay ninguna nota todavía.
+- Muchas reglas de `banco/reparto.json` no están comprobadas en otra casa (241 de 363 el 1 ene por la tarde).
+
+### Las dos casas que mira Pol
+| | Qué pasa | Cómo está |
+|---|---|---|
+| 42444474, «nevera» | era un bloque de pared que faltaba (`habitacion.bloques`) | dibujado: hay pared, pero salía con un armario de 2,12 m pegado, y eso es la «pared rara». Corregido después (`salientes.tratar`, `macizos`); **sin ver dibujado** |
+| 42444474, sofá en L | tres piezas sueltas (`enteros.asientos_en_linea`, `sofas.salientes_pronto`) | las une en una sola de 3,03 × 1,78 m, también con el programa corriendo; **sin ver dibujado** |
+| 42444474, agujeros del techo | dos ventanas de techo que se tapaban (`huecos.techo`, `modelos_huecos.py`) | salen en un dibujo de prueba. El de la cocina mide unos 20 cm de más hacia el bloque |
+| 42444474, cristal de la escalera | hueco con escalones a -25, -43 y -67 cm y barandilla de cristal (`huecos.suelo`, `huecos.que_hay`) | salen hueco, cristal y pasamanos en un dibujo de prueba; el cristal salía muy verde, aclarado después **sin volver a dibujar** |
+| 42444474, pared del fondo | abajo recta e inclinada desde 0,9 m, como buhardilla | **sin hacer** |
+| 42444474, otros | sofá marrón y es gris claro; falta el cuadro de la pared derecha; patas de las sillas de madera y son de metal negro; mesa con patas de madera que salen de metal | **sin hacer** |
+| 45261598, mirador | frente recto y dos lados inclinados; salía una caja (`miradores.py`) | la planta pasa por el 98 % de la pared medida (la caja, por el 37 %); **sin ver dibujado** |
+| 45261598, otros | papel de greca que sale a rayas; faltan repisas con cuadros, corazones, árbol de Navidad y el cojín grande del suelo | **sin hacer** |
+
+La pasada entera de 42444474 con todo junto se paró a medias (22:18 en su registro) y la de 45261598 no empezó.
+
+### Lo último, subido ahora: en pruebas, batería sin fallos, SIN ver en una casa entera
+- `huecos.py`: en 142 casas, con las paredes de pie como condición, acepta los huecos de techo de 42444474 y descarta los dudosos de 42899220 y 47430679; 43828572 también da un hueco con pared en tres lados y **no se ha podido mirar en fotos**. Escalera, solo en 42444474.
+- `miradores.py`: en 91 casas solo salta en 45261598. Un primer intento, más suelto, también cambiaba 44358498, mal.
+- Las dos reglas aciertan en una sola casa cada una. Lo comprobado es que no estropean las demás.
+
+### En marcha
+- **Ronda 24, pasada 53192305406**, lanzada a las 20:05 UTC con `caa3c1b`: 44796443 43896187 42446574 42898765 45260946 47895700 45261201 47331938 41126856 43896484 y 42444474 45261598 47430107. A las 21:20, 6 en marcha y 7 en cola. Lleva la «nevera», el sofá en L, las chimeneas y el largo de los muebles. **No lleva** huecos, escalera, cristal ni mirador inclinado. No tocar `banco/lanzar_dibujos.txt` hasta que acabe. Después quedan 14 casas nuevas en la lista.
+- **Los resultados van cifrados y la clave privada está solo en la máquina del chat A.** El chat nuevo necesita que Pol se la pase, o hacer un par nuevo y cambiar la pública (entonces la 24 y las anteriores no se podrán abrir).
+
+### Siguiente, en este orden
+1. Pasar 42444474 y 45261598 enteras con la entrada buena (`objetos_det.json`) y mirar el dibujo contra la foto **antes** de enseñárselo a Pol.
+2. Pared inclinada del fondo de 42444474 (ver `inclinados.py`, `buhardilla.py`).
+3. Cerrar la ronda 24 y mirar si las reglas nuevas aciertan en casas nuevas.
+4. Fase 1, solo vídeo: ver abajo.
+
+### Solo vídeo: lo que se sabe (`banco/taller/solo_video/`)
+- Depth Anything 3 Base solo, 40 fotos: 25-86 cm de error en las posiciones. No basta.
+- COLMAP con 180 fotos: 1-4 cm de error por trozo, pero la casa sale partida. 45261598: 140, 21, 17 y 16 fotos; cosida con tramos del modelo, 180 fotos, 4 cm de error medio y más de 57 cm en una de cada diez.
+- Emparejar todas con todas NO sirve: el papel repetido hace uniones falsas (un grupo de fotos, a 2 m).
+- **Lo prometedor, sin acabar:** usar más fotogramas. El vídeo tiene 1.879 y se usaban 180. Con 732 (`sfv.py`) se paró antes de terminar: no hay resultado.
+- `densa.py` (nube con las posiciones ya puestas) está escrito y no se ha ejecutado nunca.
+
+### Errores del chat A que no hay que repetir
+- Medir una regla con el resultado final en vez de con lo que entra (`objetos_det.json`, o `objetos_medio.json` desde la ronda 24). Tres reglas dieron notas falsas y se le dijeron a Pol.
+- Enseñarle capturas a medias. Mirar cada foto entera contra el dibujo, no solo lo que se acaba de arreglar.
+- Hacer reglas con una sola casa y límites al filo.
+- Dos procesos pesados a la vez: se acaba la memoria (8 GB) y se pierde la pasada. Disco, unos 3 GB libres.
+- Ir a texturas y detalles cuando Pol pedía formas, tamaños y paredes.
+
+### Cómo le gusta a Pol
+Todo en español, corto y claro. Decir qué está probado y qué no. Captura solo cuando esté bien. Nada a `main` ni a la web. Repo público: ni fotos, ni nubes, ni dibujos de las casas de Apple, ni claves.
+
 ## REPARTO DE TRABAJO (31 dic, 00:56 UTC) — LEE ESTO ANTES DE TOCAR NADA
 Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video`:
 
@@ -45,7 +104,7 @@ En marcha: ronda 24 (diez nuevas y 42444474, 45261598 y 47430107), la primera co
 ### Cómo trabajar los dos sin pisarse
 1. El chat B, en su propia rama `color`, sacada de `subir-video`. Cuando algo suba la media en cinco casas o más sin estropear ninguna a la vista: `git pull --rebase origin subir-video`, batería entera y subir a `subir-video`.
 2. **Solo el chat A toca `banco/lanzar_dibujos.txt`**: cambiarlo en `subir-video` lanza una ronda de unas 5 horas. Lo del chat B entra solo en la ronda siguiente y el chat A le deja las notas en `banco/notas_rondas.json`.
-3. No cancelar pasadas. Nada a `main`. El detector se puede reentrenar en GitHub si la fase 1 del PLAN.md lo pide y en el PC de Pol cuando esté enlazado (permiso de Pol, 1 ene, 17:15 UTC).
+3. No cancelar pasadas. Nada a `main`. El detector se puede reentrenar en GitHub si la fase 1 del PLAN.md lo pide pero NO en el PC de Pol: retiró el permiso a las 20:44 UTC.
 4. **El repositorio es público: nunca subir fotos, nubes, objetos ni dibujos de las casas de Apple.** Los resultados de las rondas van cifrados y solo los abre el chat A; no cambiar la clave pública. El chat B se baja las casas con `banco/nube.py` y `banco/desde_arkit.py` y las pasa por el programa en su máquina (sin gráfica, una casa tarda horas).
 5. Batería: `for f in pruebas/test_*.py; do python -m pytest -q $f; done`, desde `programa/`, archivo por archivo. GitHub usa Python 3.11.
 6. Antes de crear un archivo, mirar que no exista: hoy un `cuadros.py` nuevo pisó el de los cuadros de pared. Lo cazó la batería y no llegó a subirse.

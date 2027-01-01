@@ -2126,6 +2126,11 @@ def ejecutar(t, esc, cams, crudo):
                 import vigas
                 vigas.poner(t, esc, cams, X.astype(float), N.astype(float))
             except Exception as e_: t.log(f"vigas: {type(e_).__name__} {e_}")
+    if CFG.get("huecos", True):                                               # (1 ene, Pol) el agujero del techo, el de la escalera y su barandilla de cristal
+        try:
+            import huecos
+            huecos.poner(t, esc, X.astype(float), N.astype(float), cams)
+        except Exception as e_: t.log(f"huecos: {type(e_).__name__} {e_}")
     al_ras(esc); lamparas(t, esc)
     if CFG.get("lamparas_techo", True):                                       # (24 dic) las que cuelgan del techo casi nunca se enfocan: se buscan aparte
         try:

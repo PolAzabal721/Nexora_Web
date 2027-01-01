@@ -319,6 +319,7 @@ exec(open(os.path.join(AQUI_PROG, "modelos_menudo.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_asiento.py"), encoding="utf8").read())      # (31 dic) el asiento con su propia foto
 exec(open(os.path.join(AQUI_PROG, "modelos_tapiceria.py"), encoding="utf8").read())      # (31 dic) de qué es la tapicería y qué costuras lleva
 exec(open(os.path.join(AQUI_PROG, "modelos_grandes.py"), encoding="utf8").read())      # (29 dic) espejo de pie y piano
+exec(open(os.path.join(AQUI_PROG, "modelos_huecos.py"), encoding="utf8").read())      # (1 ene) ventanas de techo y hueco de la escalera
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 NOCHE = bool(E.get("luz_fotos")) and E["luz_fotos"][2] / max(1e-6, E["luz_fotos"][0]) > 1.45      # (25 dic) grabada con las bombillas encendidas (luz.py): sus lámparas también
@@ -504,6 +505,9 @@ def luz_que_cabe(xa, xb, ya, yb):
     return mejor
 
 
+if CASA and (E.get("ventanas_techo") or E.get("hueco_escalera")):              # (1 ene, Pol) el agujero del techo y el de la escalera, con su cristal
+    try: hacer_huecos(E, H, bpy.data.objects["techo"], [o_ for o_ in bpy.data.objects if o_.name.split(".")[0] in ("suelo", "suelo_zona")], mt, ms)
+    except Exception as e_: print("FALLO huecos", type(e_).__name__, e_)
 for k_, q_ in enumerate(E.get("techos_bajos") or []):                         # el dintel, la viga o el falso techo: macizo hasta el techo de verdad
     mb_ = mt
     if q_.get("como") == "pared":
