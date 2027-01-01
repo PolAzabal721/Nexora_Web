@@ -24,7 +24,7 @@ def vistas(e, cams, n=5):
     G = [dict(desde=[float(p[0]), float(p[1]), min(1.6, alto(*p) - 0.2)], hacia=[float(p[0] + 2.4 * math.cos(a)), float(p[1] + 2.4 * math.sin(a)), 0.75], lente=16) for p, a in ((p1, a1), (p2, a2))]
     C = np.array([[o["caja"]["cx"], o["caja"]["cy"], (o["caja"]["z0"] + o["caja"]["z1"]) / 2] for o in O]) if O else np.zeros((1, 3)); M = []
     # (24 dic) solo fotos hechas desde dentro de lo dibujado: desde el pasillo solo se veía la espalda de la puerta, y con eso no se puede comparar nada
-    den = np.array([techos.dentro(c.C, B, 0.12) for c in cams])
+    den = np.array([techos.dentro(c.C, B, 0.12) and 0.25 < float(c.C[2]) < alto(float(c.C[0]), float(c.C[1])) - 0.08 for c in cams])      # (31 dic) ni con la cámara por encima del techo: es una foto mal colocada, y salía el cielo
     for c in cams: u, v, z = c.proyectar(C); M.append((z > .6) & (z < 6) & (u > .08 * c.w) & (u < .92 * c.w) & (v > .08 * c.h) & (v < .92 * c.h))
     M = np.array(M); nz = np.zeros(len(C)); I = []
     while len(I) < n:
@@ -34,6 +34,14 @@ def vistas(e, cams, n=5):
         if ga[k] < 0: break
         I.append(k); nz += M[k]
     return G, sorted(I)
+
+
+def las_de_siempre(vid, cams, R=None):
+    """(31 dic) en una casa que ya se midió, las mismas fotos: la elección dependía de los muebles encontrados y cambiaba de una ronda a otra, y con ella la nota (47333040, dos de cinco) → [cuáles] o None"""
+    if R is None:
+        try: R = json.load(open(os.path.join(AQUI, "fotos_fijas.json"), encoding="utf8"))["casas"]
+        except Exception: return None
+    N = {c.nombre: i for i, c in enumerate(cams)}; I = [N[n] for n in R.get(str(vid), []) if n in N]; return sorted(I) if len(I) >= 3 else None
 
 
 def main(vid, fold, salida, modelo, blender):
@@ -51,7 +59,7 @@ def main(vid, fold, salida, modelo, blender):
             import repaso
             inf["repaso"] = repaso.ejecutar(t, H); print("REPASO", {k: v for k, v in inf["repaso"].items() if k not in ("fichas", "de_mas")}, flush=True)
         except Exception: traceback.print_exc()
-        e = t.leer("escena.json"); cams = g.camaras(t); G, I = vistas(e, cams); T = os.path.join(D, "escena"); os.makedirs(T); shutil.copy(t.ruta("escena.json"), T); shutil.copytree(t.ruta("texturas"), os.path.join(T, "texturas")); shutil.copy(t.ruta("camaras.json"), T); [os.symlink(os.path.abspath(t.ruta(f)), os.path.join(T, f)) for f in ("fotos", "fotos_luz") if os.path.isdir(t.ruta(f))]
+        e = t.leer("escena.json"); cams = g.camaras(t); G, I = vistas(e, cams); I = las_de_siempre(vid, cams) or I; T = os.path.join(D, "escena"); os.makedirs(T); shutil.copy(t.ruta("escena.json"), T); shutil.copytree(t.ruta("texturas"), os.path.join(T, "texturas")); shutil.copy(t.ruta("camaras.json"), T); [os.symlink(os.path.abspath(t.ruta(f)), os.path.join(T, f)) for f in ("fotos", "fotos_luz") if os.path.isdir(t.ruta(f))]
         r = subprocess.run([blender, "-b", "-P", os.path.join(PROG, "constructor_blender.py"), "--", T, "solo_escena"], capture_output=True, text=True); open(os.path.join(D, "blender.log"), "w").write(r.stdout[-20000:] + r.stderr[-8000:]); hitos("escena 3D")
         C = json.load(open(t.ruta("camaras.json"))); F = [next(c for c in C if c["nombre"] == cams[k].nombre) for k in I]; json.dump(dict(salida=D, generales=G, fotos=F, muestras=24), open(os.path.join(D, "plan.json"), "w")); r = subprocess.run([blender, "-b", os.path.join(T, "escena.blend"), "-P", os.path.join(AQUI, "dibujar_blender.py"), "--", os.path.join(D, "plan.json")], capture_output=True, text=True); open(os.path.join(D, "blender.log"), "a").write(r.stdout[-6000:] + r.stderr[-6000:]); hitos("dibujos")
         try: inf["rotos"] = [l.strip()[9:230] for l in open(t.ruta("proceso.log"), errors="replace") if "PASO ROTO" in l or "Traceback" in l]      # (29 dic) que un fallo tragado no pase por casa floja
@@ -75,7 +83,7 @@ def main(vid, fold, salida, modelo, blender):
             for q in Q: X.paste(q, (0, y)); y += q.height + 6
             X.save(os.path.join(D, "donde.jpg"), quality=85)
         except Exception: traceback.print_exc()
-        for f in ("proceso.log", "objetos.json", "escena.json"): shutil.copy(t.ruta(f), D)
+        for f in ("proceso.log", "objetos.json", "escena.json", "objetos_medio.json"): os.path.exists(t.ruta(f)) and shutil.copy(t.ruta(f), D)
     except Exception as e_:
         traceback.print_exc(); inf["error"] = traceback.format_exc()[-3000:]
         try: [shutil.copy(t.ruta(f), D) for f in ("proceso.log", "escena.json") if os.path.exists(t.ruta(f))]      # (26 dic) y si se cae, hasta dónde llegó

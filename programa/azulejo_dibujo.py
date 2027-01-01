@@ -4,6 +4,7 @@ alrededor. Con eso se sabe qué pieza va en cada sitio, se completa lo que tapan
 import math, os
 import numpy as np
 from scipy import ndimage
+from comun import CFG
 
 ANCHO, ALTO = (0.07, 0.62), (0.07, 0.62)                                      # de qué medida puede ser una pieza
 CENEFA = (0.028, 0.14)
@@ -536,6 +537,70 @@ def _generica(t, q, color, ju, an, al, sh):
     T = azulejo_fotos.pieza_lisa(color, ju, an, al); T = np.concatenate([np.roll(T, T.shape[1] // 2, 1), T], 0) if sh else T; Image.fromarray(T).save(t.ruta("texturas", "alicatado_liso.png")); q.update(img="alicatado_liso.png", ancho=round(an, 4), alto=round(al * (2 if sh else 1), 4))
 
 
+def por_alturas(PA, H, px, paso=0.02):
+    """el tono de cada altura con todas las paredes a la vez → (dónde cambia de color, tono de abajo, tono de arriba) o (None, tono, tono) si es de uno solo. Los tonos, en logaritmos"""
+    N = int(H / paso); V = np.full((N, 3), np.nan); W = np.zeros(N); L = {n: np.log(np.maximum(im.astype(np.float32), 6)) for n, (im, _) in PA.items()}
+    for k in range(N):
+        a, b = int((H - (k + 1) * paso) * px), int((H - k * paso) * px); q = np.concatenate([L[n][max(0, a):b][M[max(0, a):b]] for n, (_, M) in PA.items()] or [np.zeros((0, 3))])
+        if len(q) > 0.25 * px * max(1, b - a): V[k] = np.median(q, 0); W[k] = min(len(q), 1.5 * px * max(1, b - a))
+    ok = np.isfinite(V[:, 0])
+    if ok.sum() < 20: return None
+    z = (np.arange(N) + 0.5) * paso; me = None; md = lambda i: np.median(V[i], 0)
+    for k in range(int(0.5 / paso), int(min(H - 0.35, 1.9) / paso)):
+        i, j = ok & (np.arange(N) < k), ok & (np.arange(N) >= k)
+        if i.sum() * paso < 0.25 or j.sum() * paso < 0.25: continue
+        e = sum(float((np.abs(V[q] - md(q)).max(1) * W[q]).sum()) for q in (i, j)) / W[ok].sum()
+        if me is None or e < me[0]: me = (e, k * paso, md(i), md(j))
+    uno = md(ok); eu = float((np.abs(V[ok] - uno).max(1) * W[ok]).sum() / W[ok].sum())
+    return (me[1], me[2], me[3]) if me and np.abs(me[2] - me[3]).max() > 0.40 and me[0] < 0.55 * eu else (None, uno, uno)
+
+
+def _mas_repetido(PA, H, px, z0, z1, si_no, d=0.14):
+    """el tono (en logaritmos) que más sale entre dos alturas: con el inodoro, los botes y las sombras delante, la mediana se queda a medio camino. Si la mediana ya tira a un color, lo blanco cuenta poco: es la loza"""
+    P = []
+    for im, M in PA.values():
+        a, b = max(0, int((H - z1) * px)), int((H - z0) * px); q = im[a:b][M[a:b]]; P.append(q[::max(1, len(q) // 20000)])
+    P = np.concatenate(P) if P else np.zeros((0, 3))
+    if len(P) < 500: return si_no
+    L = np.log(np.maximum(P.astype(float), 6)); C = np.c_[L.mean(1) * 0.5, L[:, 0] - L[:, 1], L[:, 1] - L[:, 2]]; k = np.round(C / d).astype(int); u, i, n = np.unique(k, axis=0, return_inverse=True, return_counts=True); i = np.ravel(i); s_ = np.array([si_no.mean() * 0.5, si_no[0] - si_no[1], si_no[1] - si_no[2]]); no = n * (1.0 if np.abs(s_[1:]).max() < 0.2 else np.clip(np.abs(u[:, 1:] * d).max(1) / 0.5, 0.05, 1.0)); c = C[i == no.argmax()].mean(0); j = np.abs(C - c).max(1) < d
+    return np.median(L[j], 0)
+
+
+def a_franjas(t, esc, PA, WA, H, PX, columna=8.0):
+    """(31 dic) un azulejo grande con brillos (47430543): las juntas de pie se ven como en ningún otro (nota 10; los demás, 5,4) y las tumbadas no. Con las columnas medidas, el tono de cada altura y la cenefa de la foto se monta la pared → en cuántas"""
+    from PIL import Image
+    me = None
+    for cl in (0, 1):
+        C = columnas({n: perfil(r[cl], r[2], PX, 1, 0.25) for n, r in ((n, rayas(im, M, PX, 1)) for n, (im, M) in PA.items())})
+        if C and C["nota"] >= columna and sum(v >= 4 for v in C["n"].values()) >= 2 and (me is None or C["nota"] > me[0]["nota"]): me = (C, cl)
+    if not me: return 0
+    C, cl = me; PT = {n: q for n, q in PA.items() if C["n"].get(n, 0) >= 4}; Z = por_alturas(PT, H, PX)      # los tonos, solo de donde se ven las juntas: la pared de la puerta metía el color de la madera
+    if not Z: return 0
+    zc, ba, ar = Z; an = C["an"]; ce = cenefa({n: movida(*PA[n], PX, an, C["f"].get(n, 0.0)) for n in PA}, H) if zc else {}; tira = None; hc = 0.0; z0 = zc
+    ce = {n: q for n, q in ce.items() if abs((q[0] + q[1]) / 2 - zc) < 0.16}
+    if ce:
+        z0, z2 = float(np.median([q[0] for q in ce.values()])), float(np.median([q[1] for q in ce.values()])); hc = z2 - z0; n = max(ce, key=lambda n: PA[n][1][int((H - ce[n][1]) * PX):int((H - ce[n][0]) * PX)].mean()); im, M = PA[n]; a, b = int((H - ce[n][1]) * PX), int((H - ce[n][0]) * PX); v = M[a:b].mean(0) > 0.97; l, k = ndimage.label(v)
+        if k: s = max(ndimage.find_objects(l), key=lambda q: q[0].stop - q[0].start)[0]; tira = im[a:b, s] if s.stop - s.start > 0.35 * PX else None
+        if tira is not None: tira = np.asarray(Image.fromarray(np.ascontiguousarray(tira)).resize((tira.shape[1], max(4, int(hc * PX))), Image.LANCZOS)); tira = np.concatenate([tira, tira[:, ::-1]], 1)
+        else: hc = 0.0; z0 = zc
+    ba, ar = _mas_repetido(PT, H, PX, 0.05, (z0 or H) - 0.06, ba), _mas_repetido(PT, H, PX, (z0 or 0) + hc + 0.12, H - 0.05, ar)
+    x = z0 or H; f = max(1, round(x / (1.6 * an))); al = x / f; ju = np.array([0.60, 0.60, 0.60]) if cl == 0 else np.array([1.25, 1.25, 1.25]); rng = np.random.RandomState(7); n_ = 0
+    for n, (w, L) in WA.items():
+        h, wi = int(H * PX), int(L * PX); O = np.zeros((h, wi, 3), np.float32); m = np.zeros((h, wi), bool); X = np.arange(C["f"].get(n, 0.0) % an - an, L + an, an); g_ = max(1, int(0.0022 * PX))
+        zs = [k * al for k in range(f + 1)] + ([] if not z0 else [z0 + hc + k * al for k in range(int((H - z0 - hc) / al) + 2)]); zs = sorted({round(q, 3) for q in zs})
+        for i, q in enumerate(zs[:-1]):
+            a, b = int(np.clip(h - zs[i + 1] * PX, 0, h)), int(np.clip(h - q * PX, 0, h)); c = ba if z0 is None or (q + zs[i + 1]) / 2 < z0 else ar
+            if b <= a: continue
+            for x0 in X: O[a:b, max(0, int(x0 * PX)):max(0, int((x0 + an) * PX))] = np.exp(c + rng.normal(0, 0.022))
+            m[max(0, b - g_):b + g_] = True
+        for x0 in X: m[:, max(0, int(x0 * PX) - g_):max(0, int(x0 * PX) + g_)] = True
+        O[m] *= ju
+        if tira is not None: a = int(h - (z0 + hc) * PX); k = tira.shape[0]; k = min(k, h - a); O[a:a + k] = np.tile(tira, (1, wi // tira.shape[1] + 1, 1))[:k, :wi]; m[a:a + k] = False
+        nm = f"azulejo_{n}.jpg"; Image.fromarray(np.clip(O, 0, 255).astype(np.uint8)).save(t.ruta("texturas", nm), quality=93); Image.fromarray((255 * (1 - m)).astype(np.uint8)).save(t.ruta("texturas", f"azulejo_{n}_relieve.png"))
+        w["alicatado"] = dict(clase="azulejo", por_fotos=True, por_juntas=True, medida=True, u0=0.0, u1=round(L, 3), z1=round(H, 3), pieza=[round(an, 4), round(al, 4)], img=nm, relieve=f"azulejo_{n}_relieve.png", ancho=round(L, 4), alto=round(H, 4), fu=0.0, fz=0.0, sh=0.0, corrido=0.0, propio=True, lisa=False, al_blanco=False, visto=0, color=[int(v) for v in np.exp(ar)], junta=[int(v) for v in np.clip(np.exp(ar) * ju, 10, 245)]); n_ += 1
+    t.log(f"azulejo a franjas: juntas de pie cada {100 * an:.1f} cm (nota {C['nota']:.1f}); " + (f"{np.exp(ba).astype(int).tolist()} hasta {z0:.2f} m y {np.exp(ar).astype(int).tolist()} por encima" + (f", con su cenefa de {100 * hc:.0f} cm" if tira is not None else "") if z0 else f"todo {np.exp(ar).astype(int).tolist()}") + f"; en {n_} paredes"); return n_
+
+
 def poner(t, esc, cams, Q, z1, PX=320):
     """Q: {pared: (w, palmos)} las que ya se sabe que llevan azulejo (azulejo_fotos); vacío, si de cerca no lo parecía → en cuántas paredes lo deja puesto con sus juntas de verdad. Si se ven bastantes piezas, la pared se monta pieza a pieza con sus fotos; si no, solo se corrige la medida y dónde caen las juntas"""
     import geometria as g
@@ -548,6 +613,9 @@ def poner(t, esc, cams, Q, z1, PX=320):
         for q in (w.get("ventanas") or []) + (w.get("puertas") or []) + (w.get("cuadros") or []): M[max(0, int((H - q.get("z1", 2.0) - 0.03) * PX)):max(0, int((H - max(0, q.get("z0", 0) - 0.03)) * PX)), max(0, int((q["u0"] - 0.03) * PX)):max(0, int((q["u1"] + 0.03) * PX))] = False
         if M.mean() > 0.02: PA[w["nombre"]] = (im, M)
     seguro = bool(Q); R = rejilla(PA, PX, H, t.log, claro=(4.3, 3.2) if seguro else (4.6, 3.3)) if PA else None      # si de cerca no parecía azulejo, las juntas tienen que verse mejor (y luego tiene que haber una pared con piezas enteras)
+    if R is None and PA and CFG.get("azulejo_a_franjas", True):
+        n = a_franjas(t, esc, PA, WA, H, PX)
+        if n: return n
     if R is None: t.log("azulejo: no se le ven las juntas lo bastante para saber cómo va"); return 0
     P, B, CO, CU = piezas(PA, R, PX, H); C = clases(P); an, al, sh = R["an"], R["al"], R["sh"]; fz = float(B[0][0]) % (al * (2 if sh else 1))
     bien = [n for n, (si, vi) in CU.items() if si >= 4 and si >= 0.2 * vi]      # las paredes en las que se ven piezas con su junta alrededor

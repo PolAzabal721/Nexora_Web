@@ -13,6 +13,7 @@ MATERIALES = {
     "roble": "oak_veneer_01", "roble_claro": "white_oak_veneer", "madera_gris": "washed_grey_oak_veneer",
     "laminado": "laminate_floor_03", "granito": "granite_tile", "yeso": "white_stucco", "pintura": "beige_wall_001",
     "cuero_blanco": "leather_white", "lino": "rough_linen",
+    "terciopelo": "velour_velvet", "pana": "ribbed_corduroy", "gruesa": "hessian_230", "borrego": "wool_boucle", "lisa": "terlenka", "cuero": "leather_red_03", "cuero_gastado": "brown_leather", "tablones": "hinoki_planks", "pulida": "sapele_veneer_02",   # tapicerías (31 dic)
     "espiga": "herringbone_parquet", "baldosa": "large_grey_tiles", "marmol": "marble_01", "terrazo": "terrazzo_tiles", "cemento": "concrete_floor_painted",   # suelos (23 dic)
 }
 CIELO = "kloofendal_48d_partly_cloudy_puresky"

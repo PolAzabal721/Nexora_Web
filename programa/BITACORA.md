@@ -1,3 +1,9 @@
+# ESTADO AL DÍA (1 ene 2027, 23:30) — UN SOLO CHAT PARA TODO
+- **Pol (22:56): el chat que llevaba el color lleva ahora todo** (color, muebles, parecido y solo vídeo). El chat A está parado.
+- **Las dos ramas están juntas**: `subir-video` entra entera en `color`. Chocaban cuatro archivos; las pruebas de los dos se quedan (`test_respaldos_color.py`, `test_tapiceria_color.py`). Batería archivo por archivo: todo pasa. Todas de golpe fallan tres (teles y sillas): son restos de una prueba en otra, no fallos.
+- **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
+- Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
+
 # Bitácora del programa «Salón 3D automático» (Nexora)
 
 Qué es: vídeo(s) de una habitación -> COLMAP -> medidas -> muebles -> Blender (modelos buenos) -> revisión mueble a mueble -> 360 8K con visor.
@@ -5,6 +11,64 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## RELEVO (1 ene, 21:26 UTC) — EMPIEZA AQUÍ — Pol pasa la faena del chat A a otro chat
+**Por qué:** Pol no ve mejoras y ha decidido cambiar de chat. El chat A paró lo que tenía corriendo. Todo lo de abajo está en la rama `subir-video`.
+
+### Qué quiere Pol
+Meter un vídeo (o vídeo y fotos) de una casa que el programa no ha visto y que salga bien del tirón, sin aprenderse casas. Plan: `PLAN.md`, arriba. Lo tiene que hacer el programa; nada a mano.
+**Su última crítica (20:44 UTC), con sus palabras resumidas:** el sofá no está en L; falta el cristal de la escalera junto al sofá y en la foto de la mesa; la pared del fondo, mal y rara; no sale el agujero del techo; la pared del mirador del sofá azul no es así. Tenía razón en todo.
+**El PC de Pol: no usarlo.** Lo había permitido, no llegó a enlazarse nunca y a las 20:44 lo retiró. Preguntarle antes.
+
+### Cómo está, sin adornos
+- Casas bien a la primera (muebles ≥ 90 y parecido ≥ 60): 8 de 137 al contarlas el 1 ene por la tarde, con la ronda 23 a medias; la ronda 23 completa, 3 de 10. Medias de la 23 en casas nuevas: muebles 88,1, parecido 56,1, color 45,1.
+- Con solo vídeo no hay ninguna nota todavía.
+- Muchas reglas de `banco/reparto.json` no están comprobadas en otra casa (241 de 363 el 1 ene por la tarde).
+
+### Las dos casas que mira Pol
+| | Qué pasa | Cómo está |
+|---|---|---|
+| 42444474, «nevera» | era un bloque de pared que faltaba (`habitacion.bloques`) | dibujado: hay pared, pero salía con un armario de 2,12 m pegado, y eso es la «pared rara». Corregido después (`salientes.tratar`, `macizos`); **sin ver dibujado** |
+| 42444474, sofá en L | tres piezas sueltas (`enteros.asientos_en_linea`, `sofas.salientes_pronto`) | las une en una sola de 3,03 × 1,78 m, también con el programa corriendo; **sin ver dibujado** |
+| 42444474, agujeros del techo | dos ventanas de techo que se tapaban (`huecos.techo`, `modelos_huecos.py`) | salen en un dibujo de prueba. El de la cocina mide unos 20 cm de más hacia el bloque |
+| 42444474, cristal de la escalera | hueco con escalones a -25, -43 y -67 cm y barandilla de cristal (`huecos.suelo`, `huecos.que_hay`) | salen hueco, cristal y pasamanos en un dibujo de prueba; el cristal salía muy verde, aclarado después **sin volver a dibujar** |
+| 42444474, pared del fondo | abajo recta e inclinada desde 0,9 m, como buhardilla | **sin hacer** |
+| 42444474, otros | sofá marrón y es gris claro; falta el cuadro de la pared derecha; patas de las sillas de madera y son de metal negro; mesa con patas de madera que salen de metal | **sin hacer** |
+| 45261598, mirador | frente recto y dos lados inclinados; salía una caja (`miradores.py`) | la planta pasa por el 98 % de la pared medida (la caja, por el 37 %); **sin ver dibujado** |
+| 45261598, otros | papel de greca que sale a rayas; faltan repisas con cuadros, corazones, árbol de Navidad y el cojín grande del suelo | **sin hacer** |
+
+La pasada entera de 42444474 con todo junto se paró a medias (22:18 en su registro) y la de 45261598 no empezó.
+
+### Lo último, subido ahora: en pruebas, batería sin fallos, SIN ver en una casa entera
+- `huecos.py`: en 142 casas, con las paredes de pie como condición, acepta los huecos de techo de 42444474 y descarta los dudosos de 42899220 y 47430679; 43828572 también da un hueco con pared en tres lados y **no se ha podido mirar en fotos**. Escalera, solo en 42444474.
+- `miradores.py`: en 91 casas solo salta en 45261598. Un primer intento, más suelto, también cambiaba 44358498, mal.
+- Las dos reglas aciertan en una sola casa cada una. Lo comprobado es que no estropean las demás.
+
+### En marcha
+- **Ronda 24, pasada 53192305406**, lanzada a las 20:05 UTC con `caa3c1b`: 44796443 43896187 42446574 42898765 45260946 47895700 45261201 47331938 41126856 43896484 y 42444474 45261598 47430107. A las 21:20, 6 en marcha y 7 en cola. Lleva la «nevera», el sofá en L, las chimeneas y el largo de los muebles. **No lleva** huecos, escalera, cristal ni mirador inclinado. No tocar `banco/lanzar_dibujos.txt` hasta que acabe. Después quedan 14 casas nuevas en la lista.
+- **Los resultados van cifrados y la clave privada está solo en la máquina del chat A.** El chat nuevo necesita que Pol se la pase, o hacer un par nuevo y cambiar la pública (entonces la 24 y las anteriores no se podrán abrir).
+
+### Siguiente, en este orden
+1. Pasar 42444474 y 45261598 enteras con la entrada buena (`objetos_det.json`) y mirar el dibujo contra la foto **antes** de enseñárselo a Pol.
+2. Pared inclinada del fondo de 42444474 (ver `inclinados.py`, `buhardilla.py`).
+3. Cerrar la ronda 24 y mirar si las reglas nuevas aciertan en casas nuevas.
+4. Fase 1, solo vídeo: ver abajo.
+
+### Solo vídeo: lo que se sabe (`banco/taller/solo_video/`)
+- Depth Anything 3 Base solo, 40 fotos: 25-86 cm de error en las posiciones. No basta.
+- COLMAP con 180 fotos: 1-4 cm de error por trozo, pero la casa sale partida. 45261598: 140, 21, 17 y 16 fotos; cosida con tramos del modelo, 180 fotos, 4 cm de error medio y más de 57 cm en una de cada diez.
+- Emparejar todas con todas NO sirve: el papel repetido hace uniones falsas (un grupo de fotos, a 2 m).
+- **Lo prometedor, sin acabar:** usar más fotogramas. El vídeo tiene 1.879 y se usaban 180. Con 732 (`sfv.py`) se paró antes de terminar: no hay resultado.
+- `densa.py` (nube con las posiciones ya puestas) está escrito y no se ha ejecutado nunca.
+
+### Errores del chat A que no hay que repetir
+- Medir una regla con el resultado final en vez de con lo que entra (`objetos_det.json`, o `objetos_medio.json` desde la ronda 24). Tres reglas dieron notas falsas y se le dijeron a Pol.
+- Enseñarle capturas a medias. Mirar cada foto entera contra el dibujo, no solo lo que se acaba de arreglar.
+- Hacer reglas con una sola casa y límites al filo.
+- Dos procesos pesados a la vez: se acaba la memoria (8 GB) y se pierde la pasada. Disco, unos 3 GB libres.
+- Ir a texturas y detalles cuando Pol pedía formas, tamaños y paredes.
+
+### Cómo le gusta a Pol
+Todo en español, corto y claro. Decir qué está probado y qué no. Captura solo cuando esté bien. Nada a `main` ni a la web. Repo público: ni fotos, ni nubes, ni dibujos de las casas de Apple, ni claves.
 ## 1 ene 2027 (22:30) · CHAT B: COLOR — el programa creía otro color en maderas y moquetas; ensayo 10
 - **EL FALLO GORDO**: `_color_base` no contaba que a la textura se le quita su tono antes de teñirla (`tinte_y_gris`). En maderas y moquetas se creía otro color, con el azul a casi la mitad. Topes, reglas y red corregían sobre un dato falso. En el dibujo, el color de la moqueta, la mesa y las sillas de 48458452 ya estaba casi clavado. Arreglado con `_media_sin_tono`. AVISO AL CHAT A: es del 24 de diciembre, os afecta igual.
 - **Paredes rosas de 45662816**: `_tono_total` recortaba cada componente por su lado y salía una mezcla no pedida. Ahora aplica lo que piden las fotos, entero o una parte, siempre en esa dirección.
@@ -125,15 +189,16 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 16)
-| | 24 dic | 28 dic | 31 dic |
+### Dónde estamos (última nota de cada casa, hasta la ronda 23)
+| | 24 dic | 28 dic | 1 ene |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 81,8 (94) |
-| Parecido | 44,1 (6) | 51,7 (36) | 52,5 (89) |
-| Color | sin medir | sin medir | 46,4 (25) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,7 (151) |
+| Parecido | 44,1 (6) | 51,7 (36) | 53,3 (147) |
+| Color | sin medir | sin medir | 45,4 (86) |
 
-Mismas casas, primera vez → última: parecido 50,1 → 55,4 (34 casas; suben 30, baja 1); muebles 79,3 → 81,2 (33); color 46,1 → 47,5 (11). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-En marcha: ronda 17, pasada 52867243745.
+Mismas casas, primera vez → última: parecido 49,7 → 54,7 (50 casas; suben 48, bajan 2); muebles 80,0 → 81,4 (50); color 45,2 → 48,0 (25). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
+**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82,5, parecido 53,4, color 39,4; ronda 21, muebles 83,2, parecido 59,8, color 52,5; ronda 22, muebles 83,1, parecido 45,9 (9 casas), color 39,7 (9); **ronda 23, muebles 88,1, parecido 56,1, color 45,1; bien a la primera, 3 de 10.**
+En marcha: ronda 24 (diez nuevas y 42444474, 45261598 y 47430107), la primera con la planta corregida, el sofá en L, las chimeneas por las fotos y los muebles enteros en su punto bueno. Quedan 14 casas nuevas más en la lista.
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -158,7 +223,7 @@ En marcha: ronda 17, pasada 52867243745.
 ### Cómo trabajar los dos sin pisarse
 1. El chat B, en su propia rama `color`, sacada de `subir-video`. Cuando algo suba la media en cinco casas o más sin estropear ninguna a la vista: `git pull --rebase origin subir-video`, batería entera y subir a `subir-video`.
 2. **Solo el chat A toca `banco/lanzar_dibujos.txt`**: cambiarlo en `subir-video` lanza una ronda de unas 5 horas. Lo del chat B entra solo en la ronda siguiente y el chat A le deja las notas en `banco/notas_rondas.json`.
-3. No cancelar pasadas. Nada a `main`. No entrenar el detector ni usar el PC de Pol sin su permiso.
+3. No cancelar pasadas. Nada a `main`. El detector se puede reentrenar en GitHub si la fase 1 del PLAN.md lo pide pero NO en el PC de Pol: retiró el permiso a las 20:44 UTC.
 4. **El repositorio es público: nunca subir fotos, nubes, objetos ni dibujos de las casas de Apple.** Los resultados de las rondas van cifrados y solo los abre el chat A; no cambiar la clave pública. El chat B se baja las casas con `banco/nube.py` y `banco/desde_arkit.py` y las pasa por el programa en su máquina (sin gráfica, una casa tarda horas).
 5. Batería: `for f in pruebas/test_*.py; do python -m pytest -q $f; done`, desde `programa/`, archivo por archivo. GitHub usa Python 3.11.
 6. Antes de crear un archivo, mirar que no exista: hoy un `cuadros.py` nuevo pisó el de los cuadros de pared. Lo cazó la batería y no llegó a subirse.
@@ -858,6 +923,349 @@ El tema está aparcado por orden suya: no lanzar rondas ni entrenamientos hasta 
 - **Ronda 16 (pasada 52814770579), 13 de 13.** Seis nuevas: muebles 83,9, parecido 56,5, color 49,8. Siete repetidas: parecido 53,2 → 55,0, color 49,5 → 50,5; ningún mueble roto. La que más sube, la 47333040 (51,7 → 58,9). Bajan un poco 44796291 (−0,6) y 43896558 (−0,4), y el color de la 44358222 (31,8 → 28,2).
 - **Ronda 17:** nuevas 41291626 47204591 47332796 43896469 48458329 42899905; repetidas 44796291 43896558 40958748 47204322 47431046 47333040 47334597. Lleva todo lo del 30 dic.
 - **Visto y pendiente:** moqueta que sale como tablas (42446595); azulejo de la ducha y bañera (43896558); mesa negra que sale con tablero de madera (47334963).
+
+### 31 dic 01:44 UTC — Dónde se pierde el parecido, y visillos, bañera y ducha (chat A)
+
+- **Medido en 74 fotos de las rondas 15 y 16:** lo que más resta no son los muebles, es lo que hay en el fondo: paredes 12 puntos, suelo 4,1. Mirado foto a foto, casi todo son cosas que faltan contra la pared (bañera, alicatado, media cortina, trastos en el suelo). Después: mesas 3,7, armarios 2,7, sillas de madera 2,5, camas 2,0, cortinas 1,9.
+- **Visillos** (`modelos_casa.visillo_caido`): ondas anchas y estrechas en vez de pliegues iguales, que parecían lamas; se ve la ventana detrás. En la 47334597, con el sofá de cuadros: 57,6 → 63,4 y 66,9 → 70,7. Falta el borde de abajo recortado en curva.
+- **La bañera que nadie decía** (`banera_vista.py`, desde `sin_dueno.py`): el programa veía el bulto en 35 fotos y no lo dibujaba. Ahora le mide el borde, el vaso desde arriba, la repisa de obra y hasta dónde sube la piedra. En otros dos baños sin bañera no inventa ninguna.
+- `muretes.con_banera`: el borde de la bañera pasaba por un murete.
+- **Ducha alicatada** (`ducha_alicatada.py`): mira solo sus paredes, foto a foto.
+- **43896558, las mismas cinco fotos:** parecido 54,5 → 59,4 (37,7 → 50,8 · 42,6 → 45,7 · 54,4 → 64,0 · 74,3 → 73,3 · 63,3 = 63,3). La bañera se ha comprobado en la cadena entera; el alicatado, el murete y los visillos, sobre la escena acabada. Entran en la 18.
+- Para el chat B: en ese baño la balda y la placa del inodoro salen ahora oscuras (antes claras), y el rodapié, amarillento.
+- **Pendiente del baño:** radiador toallero, estante de barras con toallas, lavabo con el desagüe a la vista, alicatado sobre el lavabo.
+
+### 31 dic 02:29 UTC — El lavadero de la ronda 17, puertas cerradas y mesas negras (chat A)
+
+- **Ronda 17, primera nueva:** 47204591, muebles 100, parecido 52,7, color 47,4. Fallos: fregadero como lavabo de porcelana, muebles blancos en madera, puerta cerrada como balda abierta, un radiador de otra habitación dibujado cruzando la puerta.
+- `cocina.hasta_el_fregadero`: si no hay baño, el lavabo que queda justo pasada la punta de la encimera es su fregadero; la encimera sigue hasta él, con su mueble. (Quedan sin resolver el de la esquina en diagonal, 47669959, y el de la isla, 42446444.)
+- `cocina.estilo` también pregunta de qué son los armarios altos cuando debajo solo hay lavadoras: madera 0,02, y salían de madera.
+- `huecos_cerrados.py`: «huecos» que en la foto son puertas cerradas. En 10 casas probadas corrige siete, en seis de ellas: 47204591, 42444751, 47430949, 47670150 (dos), 48017950 y 48018361.
+- `tapas.es_lacada_negra`: mesa negra y brillante que salía con tapa de madera (47334963; también 40958748).
+- **47204591, las mismas cinco fotos:** parecido 52,7 → 59,1 (53,2 → 58,4 · 67,1 → 68,7 · 46,9 → 61,5 · 49,2 → 54,5 · 47,1 → 52,5).
+- El fregadero y el acabado se han comprobado en la cadena entera; las puertas cerradas y las mesas negras, sobre la escena acabada. Entran en la 18.
+- La cama que faltaba en la 47431046 ya la coloca lo que lleva la 17 (`sin_dueno.cama`).
+- Para el chat B: los armarios de la 47204591 son crema y salen gris lila.
+
+### 31 dic 02:29 UTC — Ronda 17: cuatro nuevas hechas, y lo que falla
+
+- Muebles / parecido / color: 47204591 100/52,7/47,4 · 41291626 78,6/47,6/44,6 · 43896469 100/47,4/52,0 · 48458329 87,5/63,2/58,2.
+- **48458329:** el fregadero de la isla sale como lavabo de porcelana (como en 42446444), nevera panelada dibujada con su foto, dos taburetes (sale uno), diana que falta, trastos y silla de bebé.
+- **41291626:** butaca giratoria de rayas dibujada como sillón partido, su reposapiés como banco blanco, enchufe negro que sale blanco, mesa y sillas que faltan, muebles negros de brillo.
+- **43896469:** la silla y el radiador quedan dentro de la ducha (es más pequeña y está al lado), radiador toallero que falta, tarima de baldosa oscura que sale gris clara, inodoro inventado delante de la bañera, dos muebles de lavabo unidos por una encimera, bañera con el borde ondulado.
+
+### 31 dic 03:16 UTC — Fregadero de la isla, ducha contra la pared, inodoro que era la bañera (chat A)
+
+- **Ronda 17, las seis nuevas:** muebles 90,1, parecido 49,7, color 45,7 (47332796 88,7/45,5/35,9 · 42899905 85,7/41,7/36,2; las otras cuatro, más abajo). Siguen dibujándose seis repetidas.
+- `cocina.fregadero_de_isla`: el lavabo que cae encima de una isla es su fregadero, metido en el tablero; si cae entre dos muebles de la isla, se pone el que falta. Y `islas`: si la encimera no se vio de cerca, su gris de relleno ya no sirve para decir que la isla «no es de la cocina». Probado sobre la escena acabada de la 48458329.
+- `banos.candidatas_ducha`: la ducha también se busca a mitad de pared, no solo en los rincones. 43896469: encaja al 68 % (antes 49 %) y la silla queda fuera. La 43896558 no cambia.
+- `segunda_opinion.es_la_banera`: un inodoro inventado que era la punta de la bañera (0,86). En los otros seis, 0,31 como mucho.
+- Nada de esto se ha visto en una ronda: entra en la 18.
+- **Fallos nuevos:** 47332796: estantes de cubos llenos dibujados como dos baldas vacías, alfombra amarilla que sale verde, silla de metal con agujeros como butaca, espejo del armario tapado. 42899905 (de noche, casi a oscuras): cama negra con la bajera blanca, tocador de espejos como mueble negro, cesta de mimbre como troncos, rodapié oscuro que sale claro.
+
+### 31 dic 04:24 UTC — Puerta en medio de la habitación, fotos mal colocadas, madera de las mesas (chat A)
+
+- **Ronda 17, tres repetidas hechas:** 44796291 parecido 45,2 → 39,7 · 43896558 54,5 → 53,2 (aún sin bañera: eso va en la 18) · 40958748 52,7 → 53,8 y color 53,5 → 63,8 (la pared azul marino ya sale oscura).
+- **La bajada de la 44796291 no es del dibujo:** una de las cinco fotos elegidas (0009) tiene la cámara a 2,67 m, por encima del techo, y salía el cielo (0 puntos). En las cuatro fotos comunes, 46,5 → 49,7. Las vigas y la chimenea ya se ejecutan y se ven.
+- `banco/dibujar.vistas`: ya no elige fotos con la cámara por encima del techo o pegada al suelo. En 22 casas, solo esa tiene fotos así (cinco).
+- `sitio.puertas_atravesadas`: una puerta abierta a través de la que se ve lo de detrás no está ahí. La falsa, 77 % de las miradas; las otras quince, 24 % como mucho.
+- `tapas.chapa_de_mesa`: a las mesas de madera también se les busca la madera del catálogo (antes, todas el mismo roble). A la vista mejora en la 47431046; en la nota, casi nada (50,4 → 50,8 en la foto que la enseña).
+- Sin ver en una ronda todavía. La butaca giratoria de la 41291626 se queda en la cola: es la única entre doce butacas y pufs.
+- **Ronda 18 preparada:** nuevas 45261407 47331700 47331365 47331893 47204362 43828463; repetidas 47204591 48458329 43896469 43896558 47334597 42446595 47334963. Se lanza cuando acabe la 17. Después quedan 11 casas nuevas en `lista_dibujo.json`: habrá que ampliarla.
+
+### 31 dic 05:30 UTC — Repetidas de la 17, y las mismas fotos en cada ronda (chat A)
+
+- **OJO con las comparaciones de antes:** las cinco fotos de cada casa se elegían según los muebles encontrados, así que cambiaban de una ronda a otra (47333040, dos de cinco; 44796291, una). Desde la 18, `banco/fotos_fijas.json`: las casas ya medidas usan siempre las mismas (101 casas). Al cerrar cada ronda, añadir las nuevas.
+- **Con las mismas cinco fotos:** 47204322 parecido 49,3 → 50,4 y color 34,1 → 36,8 (sale la silla de malla) · 47431046 50,7 → 54,1 y 60,0 → 61,0 (sale la cama que faltaba).
+- **47333040:** 58,9 → 56,3 y color 60,8 → 52,8. Dos fotos son otras; en las tres comunes, 64,9 → 62,1 y 66,4 → 65,8. Dos fallos de verdad, ya corregidos: el estante del mueble de debajo cruzaba el fregadero (`cocina.su_mueble`: se le abre el hueco) y la mesa de madera pasó por blanca (`mesas.parda`).
+- Falta la 47334597 (la cocina de la nevera).
+- **Probado y descartado:** poner mantel preguntando por la mesa. La que lo lleva y no lo tiene (47204322) da 0,36; otras sin mantel dan hasta 0,54.
+
+### 31 dic 06:07 UTC — Ronda 17 cerrada y ronda 18 lanzada
+
+- **Ronda 17 (pasada 52867243745), 13 de 13.** Seis nuevas: muebles 90,1, parecido 49,7, color 45,7. Siete repetidas, comparando las mismas fotos: parecido 54,1 → 55,1, color 53,2 → 55,9 (suben 5 y bajan 2: 43896558 −1,3 y 47333040 −2,8). Ningún mueble roto.
+- **Última nota de cada casa:** muebles 82,4 (100 casas), parecido 52,3 (95), color 46,4 (31).
+- **47334597, la cocina que señaló Pol:** en su ronda salen la fila entera, el marco oscuro, los pomos y la misma madera arriba y abajo. La foto de la nevera, 58,2 → 70,2; la casa, 60,2 → 62,4.
+- **Fallo que quedaba:** su encimera seguía verdosa. Se decidía «de madera», pero el paso que quita los reflejos va DESPUÉS y la repintaba. Lo que se apuntó el 30 («después de quitar los reflejos») era falso. Ahora ese paso se salta las de madera. No se ha visto dibujado en la cadena entera: entra en la 18.
+- **Ronda 18 lanzada:** nuevas 45261407 47331700 47331365 47331893 47204362 43828463; repetidas 47204591 48458329 43896469 43896558 47334597 42446595 47334963. Lleva todo lo del 31 dic y mide con las fotos de siempre.
+
+### 31 dic, 06:45 UTC — cuarto infantil: estanterías de pared llenas y alfombra de colores (chat A, sin ver aún en ronda)
+- **Estanterías de pared.** `constructor_blender.py` dibujaba como una tabla pelada toda estantería colgada de menos de 55 cm de alto y 35 de fondo. Miradas en sus fotos las de esa medida en cinco casas: todas eran muebles con costados y cosas dentro, ninguna una tabla suelta. Si tiene un hueco leído en la foto y su foto de frente (`con_fondo`), ahora sale con sus costados y lo de dentro. Las tablas de verdad (`balda`) siguen igual.
+- **Alfombra de muchos colores.** `alfombras.muchos_colores`: qué parte se aparta del color de en medio sin contar la luz. En 26 alfombras, nota de dibujo > 0,25 y colores > 0,20 a la vez solo se da en las dos infantiles. Interruptor `alfombra_de_colores`.
+- **La alfombra se cubre entre todas las fotos.** `geometria.textura_nitida(cubrir=True)` para las de más de 2,5 m²: elegía las diez mejores fotos sin mirar qué trozo veía cada una. Parte vista: 47332796 40 → 82 %, 44796579 (persa) 91 → 100 %, 41392198 58 → 85 %, 48458329 85 → 100 %. Interruptor `alfombra_cubrir`.
+- **Medido** en la 47332796, mismas cinco fotos: parecido 45,5 → 54,2 (la foto de las estanterías, 27,9 → 53,3). La cadena entera se pasó con las estanterías y la clase de la alfombra; la parte de cubrir se probó aparte, sobre la escena acabada.
+- Queda en esa casa: faltan los libros y peluches de encima de las estanterías, el tablero de imanes, y el armario tiene un espejo que sale como puerta lisa.
+- Pruebas: `test_estante_y_alfombra.py`.
+
+### 31 dic, 07:05 UTC — las cosas de encima de lo alto, de la nevera, de la lavadora y del borde de la bañera (chat A, sin ver aún en ronda)
+- **Qué pasaba.** `cosas.py` ve muchas cosas y tira las que «no tienen nada debajo»: en 51 casas (rondas 14 a 17), 675 puestas y 1.118 tiradas. Una causa: solo podía haber cosas en muebles de menos de 1,65 m, y nunca en neveras, lavadoras o bañeras.
+- **Arreglo.** `cosas.otros_apoyos`: armarios y estanterías altos (si no tocan el techo), nevera y lavadora sueltas, y la bañera, donde lo pequeño va al canto (`al_canto`), no flotando dentro. Marcos, relojes y tablas no cuentan ahí: suelen colgar de la pared. Interruptor `cosas_en_alto`.
+- **Comprobado en las fotos:** con las detecciones guardadas de 33 casas, unas 35 cosas más. Miradas una a una 22: todas de verdad. El radiador se probó y se quitó: lo de encima (13 de 13) está en el alféizar.
+- **Medido**, mismas fotos, sobre la escena acabada: 47332796, foto de las estanterías 53,3 → 58,8 (27,9 en la ronda 17); baño 47430236, cinco fotos, 26,8 → 29,0.
+- **Siguiente en esto:** lo que aún se tira en esas 33 casas: contra la pared sin nada debajo (146; mucho son marcos y estantes que faltan), fuera de la habitación (92), a menos de 20 cm del suelo (56), dentro de armarios y estanterías (85, ya salen en su foto de frente).
+- **Descartado:** alargar los armarios altos hasta la pared cuando queda un hueco de 12 a 70 cm. En seis casos mirados en foto el hueco es real; el del armario de espejos de la 47332796 es un caso suelto.
+- Pruebas: `test_cosas_en_alto.py`.
+
+### 31 dic, 08:14 UTC — estantes deducidos por lo que sostienen (chat A, sin ver aún en ronda)
+- **Idea.** De lo que `cosas.py` tiraba por «sin nada debajo», había filas de botes, tazas y libros a la misma altura y a un palmo de la pared: están en un estante que ni la nube ni el detector ven.
+- **Módulo nuevo `estantes_deducidos.py`**, llamado desde `cosas.poner`: tres cosas o más, vistas en tres fotos o más, a menos de 8 cm de diferencia de altura y separadas menos de 55 cm. No vale si ahí ya hay mueble, encimera, alféizar, puerta o chimenea, ni con lo que cuelga (marcos, bolsos). El color sale del canto de la tabla en las fotos. Después se vuelven a colocar las cosas. Interruptor `estantes_deducidos`.
+- **Comprobado** con las detecciones de 33 casas: salen 5 estantes en 3 casas (47334148, 47430236, 44796579) y los 5 están en las fotos. No aparece ninguno en las otras 30.
+- **Medido** sobre la escena acabada, en fotos elegidas porque enseñan los estantes (no son las fijas de las rondas): 47334148, cuatro fotos, 48,3 → 56,2 (cosas: 8 → 16); 47430236, cuatro fotos, 14,4 → 23,2 (cosas: 13 → 29; aquí el «antes» no lleva tampoco las cosas de encima de lo alto).
+- Queda: el segundo estante de la 47334148, el de los archivadores, está a más de 2 m y solo se ven dos cosas; las baldas del hueco de la chimenea de la 43896539 no salen.
+- Pruebas: `test_estantes_deducidos.py`.
+
+### 31 dic, 10:36 UTC — puertas de lamas, y la moqueta que volvía a ser tarima (chat A)
+- **Puertas de lamas** (`puertas_lamas.py`, lo llama `etapa_detalle`; se dibujan en `modelos_casa.py`). Hace falta que en la hoja enderezada haya un ritmo tumbado cada 16 a 55 mm y que SigLIP diga que son lamas (0,60 o más). En las casas que hay a mano, las 6 hojas de la 43828463 dan 0,91 o más y ninguna otra pasa de 0,46. Largueros y travesaños salen de donde deja de haber ritmo; una hoja ancha con un larguero en medio son dos. Interruptor `puertas_lamas`.
+- Detectadas en la cadena entera de la 43828463. El dibujo final (lamas más abiertas) se probó sobre la escena acabada: las dos fotos de los armarios, 52,1 → 64,3 y 27,5 → 42,4. Lo de que las hojas que no se ven bien copien a las demás (`_las_demas`) solo tiene prueba propia.
+- **Moqueta 42446595.** En la ronda 18 la regla acertó, pero al mirar el suelo por zonas (`dos_suelos`) se volvió a decidir y puso tablas. Ahora lo visto con la casa entera manda también en las zonas (`moqueta_vista`).
+- **Materiales «sin poder bajarlo»** (2 casas, rondas 17 y 18): con dos fallos seguidos de la web de materiales se rendía para toda la casa. Ahora lo reintenta pasados 90 segundos (`catalogo._acg`).
+- **Descartado:** cortar los radiadores que atraviesan una pared. De los tres que hay, solo uno (47204591) mejoraría; en la 42898212 no hay radiador y en la 47430800 el radiador es bueno y lo que sobra es la pared.
+- **A la cola:** hueco abierto entre salón y cocina (47331700); sofá de dos telas, asiento liso y respaldo de círculos (47331893); cómoda blanca con patas (43828463); balda con cuadros sobre el escritorio (45261407).
+- Pruebas: `test_puertas_lamas.py`, `test_material_reintento.py`.
+
+### 31 dic, 10:55 UTC — Ronda 18 cerrada y ronda 19 lanzada
+- **Ronda 18** (pasada 52913447703). Seis nuevas: muebles 84,9, parecido **53,5**, color 49,9. Siete repetidas, con las mismas fotos: parecido **57,6 → 59,5**, color 51,5 → 53,7, muebles 91,6 → 92,9.
+- Suben en parecido 47204591 (52,7 → 56,8), 43896469 (47,4 → 51,2), 43896558 (53,2 → 59,8) y 47334597 (62,4 → 64,3). Bajan 42446595 (56,1 → 53,5; suelo de tablas donde hay moqueta, ya corregido), 47334963 (68,3 → 67,9) y 48458329 (63,2 → 63,0).
+- Vistas ya en ronda: la encimera de madera de la 47334597 ya no sale verdosa, la manta de cuadros, los visillos, el mantel y las puertas cerradas.
+- Fallos de las nuevas, en `banco/reparto.json`.
+- **Ronda 19:** nuevas 47429886 42898160 47430543 47334578 47115148 47331904; repetidas 47332796 43828463 42446595 47334148 47430236 45261407 44796579. Lleva todo lo del 31 dic. Quedan 5 casas nuevas después de esta: hay que ampliar `lista_dibujo.json` antes de la 20.
+
+### 31 dic, 13:08 UTC — respaldos de silla, cesto de la ropa, manteles de cuadros y cortinas imposibles (chat A, para la ronda 20)
+- **De dónde sale.** Lista de los muebles que más parecido restan en las rondas 16 a 18: armarios y sillas, con diferencia. Las sillas de madera salían casi todas con el mismo respaldo de listones tumbados.
+- **Respaldos** (`sillas.respaldo`, `que_respaldo`): segunda pregunta mirando solo la mitad de arriba de la silla. Miradas a ojo las de 13 juegos. Cambian a lo que son: 42446595 (pala en Y), 43896469 y 43828463 (palillos), 47334597 (tablas de pie). La 47204322 sigue mal: lleva tablas de pie y no se le ven. La 48458452 (listones) ya salía de pie antes y sigue igual. Interruptor `respaldo_de_cerca`.
+- **Sillas dudosas** (`_floja`): seis sillas de la misma mesa, todas por debajo de 0,30 en todo, se daban por seguras al multiplicar. Si de cerca llevan tablas de pie, son de madera. Hecha con la 47331904.
+- **Cesto de la ropa** (`sillas.cestos`, `modelos_sillas.cesto_ropa`): pasaba por silla en la 43828463 (1,00; la silla que más se le parece, 0,48). Comprobado en la cadena entera; sin él, la silla de al lado sale de palillos sola.
+- **Mantel de cuadros** (`tableros.filas_y_columnas`, `de_cuadros`): el tono de cada fila más el de cada columna, con medianas y dejando fuera lo que hay encima. 47331904, foto 131: 35,5 → 45,0, sobre la escena acabada. En nueve manteles solo lo activa ese (0,157; los demás, 0,07 como mucho). Interruptor `mantel_cuadros`.
+- **Cortina imposible** (`sitio.desde_detras`): fuera la cortina con ocho fotos o más hechas desde detrás. En la 43828463 una de 3 m tapaba con un velo media habitación. De las casas a mano, solo esa.
+- **Ronda 19, primeras dos nuevas:** 47115148 muebles 81,8, parecido 64,7; 47331904 78,6 y 55,8. Las estanterías de pared con lo de dentro ya salen en ronda.
+- Pruebas: `test_respaldos.py`, `test_mantel_cuadros.py`, `test_cortina_detras.py`.
+
+### 31 dic, 14:35 UTC — azulejo de dos tonos, cisternas y baldas a su altura (chat A, para la ronda 20)
+- **Azulejo a franjas** (`azulejo_dibujo.a_franjas`). La 47430543 (muebles 47,1, parecido 24,4, la peor de la ronda 19) tiene azulejo granate abajo y claro arriba, con brillos: las juntas de pie se ven como en ningún otro (nota 10,3; los demás baños, 5,4 como mucho) y las tumbadas no, y se quedaba con las paredes lisas. Con las columnas medidas y el tono de cada altura (`por_alturas`, `_mas_repetido`) se monta la pared. Hace falta nota 8 y dos paredes con 4 o más. La foto del váter, sobre la escena acabada: 24,7 → 35,0. En esa prueba faltaba la textura del suelo, así que las demás fotos no valen para comparar. Interruptor `azulejo_a_franjas`.
+- **Cisterna** (`banos.cisterna_vista`): se pregunta con lo de alrededor en la foto. Con cisterna, 0,56 a 0,78; empotrados, 0,19 como mucho (seis baños). Interruptor `cisterna_alrededor`. Falta verlo en la cadena entera.
+- **Baldas a la altura de sus cosas** (`estantes_deducidos._la_que_ya_esta`): en la 47334148 otro paso había puesto la balda unos 10 cm por debajo de las cajas y en la ronda 19 salió vacía. Ahora sube hasta ellas: 13 → 16 cosas puestas.
+- **Cortina imposible:** ya vista en la cadena entera de la 43828463 (nueve fotos desde detrás, fuera).
+- **Ronda 19, lo que va:** estante de zapatos en fila deducido en la 42898160; 43828463 sube en parecido de 43,1 a 49,6 y 47334148 de 50,3 a 52,7 (mismas fotos).
+- **A la cola:** perchero lleno de abrigos dibujado como armario blanco (42898160; no ha salido otro igual); manteles de color liso que salen blancos y muebles de salón con más puertas de las que tienen (47334578); pared con dos colores en vertical (47334578).
+- Pruebas: `test_azulejo_franjas.py`, `test_cisterna.py`, y una más en `test_estantes_deducidos.py`.
+
+### Chat A — 31 dic, 16:44 UTC — ¿se aprende las casas? (Pol) y armarios inventados
+**Pol:** «eso no queremos, queremos que el programa lo haga todo solo sin que se aprenda casas de memoria».
+- Comprobado: en el código que decide no hay ningún número de casa, y al dibujar no se abre `fotos_fijas`, `notas_rondas`, `reparto` ni las listas. Lo vigila `pruebas/test_sin_memoria.py`.
+- **Pero las mejoras sí se inclinan a las casas que se miran.** Parecido de las casas nuevas, ronda 12 a 18: 53,7 51,8 47,8 47,9 56,5 49,7 53,5 (no sube). El de las repetidas: 50,0 57,3 51,5 56,1 55,0 52,8 59,5. Muebles en las nuevas: 84,8 83,1 91,6 87,9 83,9 90,1 84,9. De 323 reglas de `reparto.json`, 224 no tienen apuntada ninguna casa distinta donde se comprobaran.
+- **Normas desde hoy:** la nota que se da es la de casas nuevas; ronda de 10 nuevas y 3 repetidas; primero los fallos que se repiten en muchas casas nuevas (`FALTAN`/`SOBRAN` de los informes); y una regla sin comprobar en otra casa se apunta como tal. `lista_dibujo.json` ampliada con 59 viviendas (quedan 64 sin estrenar).
+- **Lo que más se repite en 48 casas nuevas:** 37 armarios y muebles bajos de más y 17 que faltan. Mirados de uno en uno, casi todos los de más son muebles de verdad que Apple junta o no apunta (baldas, botellero, librería de salón). Los que no: los «armario alto» que deduce `salientes.py`.
+- **`salientes.py` (saliente_poco_hondo):** de 28 deducidos, 19 no los tenía Apple. Con menos de 40 cm de fondo y menos de 1,10 de ancho ya no se inventa un armario; si es una rodaja del armario de al lado (`del_vecino`), la pared pasa por detrás. Repetido en 69 casas: quitados 6 falsos; siguen los de 41159381, 43828463, 47332796, 47333973, 47334685 y 48018399. Dudosos: los dos de 47670150.
+- **`asiento_foto.py` + `modelos_asiento.py`:** el asiento entero enderezado desde la mejor foto y puesto en el cojín, solo si lleva dibujo. Sale en 43828463 (cuadros), 41291626 (zigzag) y 47204322 (letras); en 42 casas más, ninguna inventada. Se le escapan la tapicería granate de 41159856 y los lunares de 45662884. Visto sobre la escena acabada, no en la cadena entera.
+- **Dormitorio 47334148:** cabecero recto, pantallas cuadradas, seis cristales en la puerta y la balda de los archivadores (lo de la esquina cuenta para las dos paredes; en una cocina, a la altura de la encimera, no). **Armarios 43828463:** `empotrados.py`, el armario empotrado con su hueco y el espejo dentro.
+- **Baño 47430236:** en la ronda 19 se cayó la máquina de GitHub («lost communication»), no el programa. Pasado aquí entero: azulejo de flores, bañera forrada y lavadora en su sitio. Mal: albornoz como toallero, alfombra naranja que no se ve, baldosa del suelo como terrazo, puerta como pared, frutero inventado.
+- Cola: camas deshechas; color rosado de la madera blanca (chat B); lo de arriba del baño.
+
+### Chat A — 31 dic, 16:45 UTC — ronda 19 cerrada, lanzada la 20
+Nuevas (6): muebles 73,8, parecido 52,0, color 39,7: la peor en muebles de las últimas. Pesan un baño (47430543: 47,1) y la librería de 47334578, que Apple cuenta como una pieza. Repetidas (6): muebles 89,5 → 89,5, parecido 51,3 → 56,8. Otra vez suben las repetidas y las nuevas no. La 20 lleva diez nuevas.
+
+### Chat A — 31 dic, 17:17 UTC — dónde se pierde en casas nuevas (medido antes de tocar nada)
+- **Muebles que faltan** (46 casas con sus anotaciones, 510 muebles): faltan 76. 20 no los vio nunca el detector, 38 se detectaron con poca nota y se tiraron, 18 se eligieron y no casan con el de Apple. Muchos solo se ven por una puerta o de refilón.
+- **Repescar lo tirado: PROBADO Y NO SIRVE.** Mirando otra vez con SigLIP los 322 candidatos que no pisan nada: con nota > 0,3 entran 132 y aciertan 7; con > 0,7 y p >= 0,25 entran 39 y aciertan 1. Los que mejor pinta tienen son copias de muebles ya puestos (30 de 31).
+- **Parecido, primera vez de cada casa** (rondas 12-19, 23 casas, 115 fotos), de cada 100 puntos perdidos: pared lisa 25,0; sillas 13,8 (17 casas); suelo 9,1; armarios 8,1; mesas 6,5; camas 3,9; cortinas 3,4. Ojo: son dibujos hechos con el programa de su día.
+- **Modelo de silla, con el programa de hoy:** 46 juegos de 26 casas mirados a ojo, unos 38 bien. Fallan: silla blanca de tablas como carcasa (42447258), silla de plástico y tubo como tapizada (42898651), sillón de lamas curvas como silla (42447258), reposapiés como silla de madera (42447258), clásica como tapizada (41048264), respaldo con pala forrada (47204322). Varias de esas casas ya se habían usado para ajustar: no es una nota limpia; la dará la ronda 20.
+
+### Chat A — 31 dic, 19:29 UTC — camas y almohadas de verdad (Pol: «es como si la hicieras con aluminio»)
+- **Almohadas (`modelos_blando.asentar`):** se inflaban sin peso, con la costura clavada y sin chocar con nada, y se colocaban tal cual. Ahora, ya colocadas, son una funda con relleno flojo (presión 12, peso 0,30; las pequeñas, el doble de presión) que cae, se aplasta y se dobla contra el cabecero y contra las otras, de abajo arriba. `_separar` evita que nazcan cruzadas (una cruzada se hace un gurruño). Unos 15-30 s por cama. Si algo se va, se queda la de antes.
+- **La forma de la cama (`camas.relieve`):** cuánto sube la ropa en cada palmo de 4,5 cm, medido en la nube. Sin las almohadas, que van aparte.
+- **La foto de la cama entera (`camas.foto_entera`):** enderezada y proyectada sobre esa forma, no en plano (`textura_nitida(sube=)`, que además descarta lo que se ve más allá). Con `cubrir=True` se ven 24 de 24 camas, del 83 al 100 %. `a_su_luz` quita la luz de la bombilla sin tocar mantas de otro color.
+- **Las arrugas (`camas.pliegues`):** su altura sale de la propia foto; si la tela lleva dibujo (`estampado`: curtosis < 2,45; solo las rayas de 47332187 y el zigzag de 48458221), casi nada.
+- Medido con la habitación entera, sin y con la ropa real (las dos ya con almohadas blandas): 47334148 63,0 → 73,8, 69,8 → 75,9 y 59,2 → 58,4; 43828463 78,9 → 81,6, 71,6 → 75,6 y 72,1 → 75,5. Después se han tocado el bulto del cabecero, las mantas oscuras y el canto: eso solo está mirado a ojo. `relieve` y `foto_entera` pasaron por la cadena entera en 48458221 en su primera versión; la última, no.
+- **Suelo (`moqueta_dudosa`):** la moqueta clara de 45261598 salía de mármol con una nota de 0,28.
+- **Sillas:** 89 juegos de 52 casas a ojo, unos 72 bien. Una carcasa de plástico no pasa de 91 cm; y sin nada claro, si lo que más parece es de madera o de tubo, eso.
+- Falta: cojines encima y sofás con la misma blandura; cuántas almohadas hay (43828463: dos y un cojín de pico, salen cuatro).
+
+### Chat A — 31 dic, 20:48 UTC — sofás y cojines blandos; la cama, en la cadena entera
+- **47332187 entera por la cadena** con lo de las camas: forma medida (de -0,01 a 0,32 m), foto entera (100 % a la vista). Edredón de rayas con sus corazones, manta gris y pliegues en su sitio. Fallan ahí: una barra de metal inventada en medio del cuarto y la alfombra (piel blanca y negra que sale de lana amarilla).
+- **Cojines de sofá (`modelos_blando.cojines_blandos`):** chocan con el asiento, el respaldo y los brazos de verdad. Hacía falta `collision.use_culling = False` (el brazo mira hacia dentro y los absorbía), `_separar` por el camino más corto y no solo hacia delante, y una postura floja (`firme` 0,15): sin ella se derrumbaban como trapos.
+- **`blandura.py` + `ablandar`:** SigLIP dice de 0 a 1 cómo de tieso se ve el sofá, y el asiento se hunde (hasta 3 cm) y se arruga en esa medida; la costura no se mueve.
+- Falta: la funda o la manta por encima (nota > 0,85) debería ser una tela aparte, y se le podría dar su foto como a la cama.
+
+### Chat A — 31 dic, 21:47 UTC — sofás con su tela y las diez nuevas de la ronda 20
+- **Ronda 20, las 10 nuevas:** muebles 82,5, parecido 53,4, color 39,4. Sin el baño 47430773 (23,6 / 24,8 / 19,0) serían 89,0, 56,6 y 41,6. Faltan por acabar dos repetidas (47334148 y 43828463): no está cerrada. Se lanzó antes de lo de camas, sofás, moqueta y lámparas.
+- **Lo que se repite en las nuevas: los baños pequeños** (47430543: 47,1 en la 19; 47430773: 23,6 en la 20). Es lo siguiente.
+- **Sofás (`blandura.su_tela`, `tela_de_la_foto`):** a los blandos o con funda (desde 0,45; no los de piel, de esquina ni con chaise), el asiento con su foto proyectada sobre su forma medida. Lo que sube más de 4,5-8 cm (cojines, mantas dobladas) se quita y se pone el color de la tela; si se ve menos del 45 % del asiento, no se toca. El respaldo solo sin cojines delante. 47334963 por la cadena entera: 73,6 → 74,8, 76,8 → 78,4 y 65,5 → 65,4.
+- **Lámpara del techo como lámpara de pie (47332187):** en techos inclinados mal medidos salía un palo hasta el suelo. A más de 1,55 m del suelo y sin mueble debajo, cuelga (`lampara_alta`).
+
+### Chat A — 31 dic, 22:02 UTC — ronda 20 cerrada, lanzada la 21; la cámara que salta
+- Repetidas de la 20 (parecido): 47430236 26.7 → 35.9; 43828463 49.6 → 52.5; 47334148 52.7 → 53.1. Sin lo de camas ni sofás: se lanzó antes.
+- **El baño 47430773 (23,6) no fallaba por los muebles.** En el segundo 7,1 la posición del iPad salta 1,6 m en una décima: el móvil perdió el hilo y las 50 primeras fotos (el pasillo) quedaron colocadas dentro del baño. De ahí que a la lavadora se la mirase en fotos del suelo del pasillo. Pasa en 7 de 123 casas, casi siempre en los primeros segundos: 42898024, 42444998, 44796291 (4 veces), 42899905, 43828463, 42899650 y 47430773.
+- `banco/desde_arkit.tramo_bueno`: a más de 5 m/s se parte y se queda el tramo más largo. La numeración de las fotos no cambia. Es un arreglo del banco de casas, no del programa: con el vídeo de un cliente las posiciones las calcula COLMAP. Además, la nota de este baño sale de solo tres muebles anotados: cada uno pesa mucho.
+
+### Chat A — 31 dic, 23:45 UTC — materiales de verdad: tapicería, piedra y ladrillo, manteles
+Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de aluminio; el cuero, que se vea cuero, con su bordado; que el programa reconozca solo qué textura y qué costura lleva cada cosa y la aplique; y no solo en asientos: paredes de ladrillo, mesas, manteles, suelos.
+- **Por qué parecían chapa:** todos los sofás llevaban la misma tela (un punto de algodón que a un metro no se ve) y todos los cueros, el mismo.
+- **`tapiceria.py`** mira las fotos de cada asiento y decide de qué va forrado (cuero, cuero gastado, terciopelo, lisa, gruesa, pana, borrego) y qué costura lleva (botones en asiento o respaldo, rombos, canales tumbados o de pie, pespunte). Los botones se preguntan de dos maneras y tienen que coincidir. En 186 asientos, a ojo: terciopelo 19 de 20, botones 10 de 12. **`modelos_tapiceria.py`** lo dibuja: botones hundidos, canales, costura con sus frunces y puntadas, grano y arrugas del cuero, aguas del terciopelo. Interruptor `tapiceria`.
+- **Piedra y ladrillo con relieve real** (`en_relieve`): cada pieza sale 9 mm (ladrillo) o 17 mm (piedra) y la junta queda al fondo. Fallo encontrado: se tomaba «claro = hacia fuera», y como el cemento es más claro que el ladrillo, salía la junta y se hundía el ladrillo (`junta_clara`). Los poros sueltos ya no cuentan como junta. Interruptor `pared_en_relieve`.
+- **Manteles:** en 42899650 una silla metida debajo pasaba por cajón, la mesa quedaba de escritorio y no se miraba si llevaba mantel (`con_faldon`, interruptor `mantel_sin_cajones`). El mantel cae ahora por su peso (`mantel_caido`) y las patas de la redonda ya no asoman.
+- **Sin comprobar:** la tapicería y el mantel solo se han dibujado en piezas sueltas; el relieve, también en una casa entera (42446595). Ninguno medido en nota. La ronda 21 no los lleva; la 22, sí.
+- **Sigue (por este orden):** madera de mesas y muebles (tablas, nudos y veta como en la foto: la de 42446595 es de pino con nudos y sale roble liso), suelos y alfombras (juntas y pelo), cestas, cortinas, encimeras y puertas.
+
+### Chat A — 1 ene, 00:45 UTC — la madera de las mesas
+- Solo 6 de 92 mesas (rondas 12 a 20) llevan la foto de su tapa: las demás están llenas de cosas o se ven borrosas. **Probado y descartado:** tejer la tapa con los trozos limpios que quedan (salen de 17 cm, borrosos, y hacen mosaico). Aflojar el copiado tampoco: copiaría lo que hay encima.
+- **`mesas.que_madera`**: con las fotos decide si la mesa es de tablones con nudos o barnizada con brillo (más de 0,6; en 103 mesas, tres de tres y ocho de nueve) → `o["madera_que"]`. Se dibuja con tablas de pino de unos 20 cm, a lo largo, con su ranura y sus nudos, o con veta fina y barniz. El color sigue siendo el medido. Interruptor `que_madera`.
+- Sin comprobar en una casa entera ni en nota. Siguiente: suelos y alfombras.
+
+### Chat A — 1 ene, 01:10 UTC — todos los suelos salían girados 90 grados
+- Al proyectar en caja, Blender cambia x por y en las caras que miran arriba. Consecuencia: **todas las tarimas con las tablas atravesadas** y las baldosas que no son cuadradas, giradas y estiradas (una de 12 × 24 cm salía de 22 × 13). En las rondas 12 a 20 hay 31 suelos de tarima y 21 de baldosa.
+- Arreglado en `mapa_de_suelo` (interruptor de dibujo `suelo_derecho`; también la segunda zona, cuya baldosa no atendía al giro). `test_suelo_derecho` mide la baldosa dibujada. Comprobado a la vista en 44796579 y 44796744: las tablas, como en la foto.
+- Las tapas de madera de los muebles se han mirado también: su veta va a lo largo, están bien. En paredes no pasa.
+- La ronda 21 todavía lleva el fallo; la 22, no. Siguiente: junta hundida en las baldosas y pelo en la moqueta y las alfombras.
+
+### Chat A — 1 ene, 01:45 UTC — baldosas, moqueta y la tapicería en una casa entera
+- **Baldosas** (`junta_hundida`): la junta, milímetro y medio más abajo y mate, el canto redondeado y cada pieza un pelo torcida, para que el brillo se parta. **Moqueta** (`pelo_de_moqueta`): grano del pelo y zonas peinadas. De lejos se nota poco. Las alfombras ya llevaban hebras.
+- **La tapicería, en una casa que no sirvió para hacerla (42444751), falló:** no vio los canales cosidos de dos taburetes y el cuero claro parecía sucio. Los canales se preguntan ahora de otra manera y con dos preguntas que coincidan (`RAYAS_COSIDAS` > 0,7 y `CANALES` > 0,4): de los 186 asientos salen los que los llevan. Las manchas del cuero bajan cuanto más claro es. Cada canal lleva su costura, calculada en el material (atributos `canal` y `canalp`). Comprobado dibujando la cocina entera; hace falta otra casa distinta.
+- Siguiente: el ladrillo de las cocinas (es plano), cestas, cortinas, encimeras y puertas.
+
+### Chat A — 1 ene, 02:05 UTC — el ladrillo de las cocinas, con volumen; la tapicería en otro salón
+- El ladrillo de encima de la encimera era una imagen sobre un plano: ahora cada ladrillo sale 9 mm (`en_relieve(..., repite=True)`), con la forma exacta de `chimeneas.dibujar_ladrillo.relieve`. El cemento se aclara: su sombra la hace ya la forma.
+- **Fallo encontrado de paso:** si el cemento y el ladrillo son igual de claros y solo cambian de color, `piedra.relieve` hundía ladrillos enteros. En ladrillo mira ahora también el color; en piedra no, porque hay piedras de varios colores y hundía las amarillas.
+- Tapicería en 47334963 (casa que no sirvió para hacerla): reconoce la tela lisa y no estropea nada; se le escapan los botones pequeños del asiento.
+- Siguiente: cestas, cortinas, encimeras y puertas.
+
+### Chat A — 1 ene, 02:45 UTC — una moqueta con rayas salía de tarima
+- Visto en las primeras casas de la ronda 21 (45663007, sofás negros): moqueta beis dibujada con tablas. Unas rayas flojas y torcidas (9 cm a 13°, fuerza 0,12) multiplicaban por cuatro la nota de «tarima» y, ya inflada, no dejaba actuar a la comprobación con la habitación entera (`moqueta_dudosa`).
+- Ahora esa comprobación mira la nota de antes de contar las rayas; las rayas flojas y torcidas no cuentan como tablas; y el corte baja de 0,85 a 0,80 (las casas de madera no pasan de 0,75; esta moqueta da 0,84 y las demás, 0,94 o más). Vuelta a pasar por `suelo_de_verdad`: moqueta. Cinco casas de tarima siguen igual.
+- Mirado y **no se hace**: el radiador de lamas tumbadas de esa casa sale liso; es 1 de 82 y las fotos no lo distinguen.
+- Cortinas y alfombras ya tenían forma y tela propias: no se tocan. Quedan cestas, encimeras y puertas.
+
+### Chat A — 1 ene, 03:30 UTC — vigas oscuras que salían blancas; terciopelo con varias fotos
+- Ronda 21, 41159828 (salón con vigas): ocho vigas casi negras, pintadas de blanco. El color se medía en la foto enderezada a la altura del techo y estas cuelgan hasta medio metro: queda corrida y coge yeso. Ahora sale de los puntos que caen dentro de cada viga, y **cada una lleva el suyo** (`vigas.de_la_nube`, `una_a_una`; interruptor `vigas_de_la_nube`). Las pegadas al techo que casi no tienen puntos siguen como antes. En las otras tres casas con vigas, siguen de madera.
+- Tapicería en ese salón, nuevo para ella: el cuero gastado, bien; de dos sofás de terciopelo azul solo veía uno (con varias fotos la nota se reparte). Vale también con más de 0,5 si dobla a la tela lisa.
+- El disco se llenó: se borraron los vídeos en bruto ya convertidos (`w/arkit/…`); se vuelven a bajar cuando hagan falta.
+- Visto y sin hacer: juntas de azulejos grandes y flojas en un baño (41098062: el programa las toma por pintura).
+
+### Chat A — 1 ene, 04:10 UTC — muebles blancos que salían de roble
+- Ronda 21, 41098157: una cómoda blanca dibujada de roble. Medido en todas las casas: de 191 muebles que iban de madera, 21 son blancos o crema. `blancos.poner` los compara con la pared de al lado y, si no la hay o el mueble es de cocina, se los salta.
+- `blancos.repaso` (interruptor `blancos_repaso`): a los que siguen de madera se les mira solo en las fotos; con más de 0,80 de «pintado», van de blanco. En once casas: 12 repintados, los 12 bien; de madera, ninguno tocado. **Aviso para el chat de color:** cambia el color de esos muebles (`mesas.blanquear`).
+- La cama deshecha de esa casa es la primera que se mide con la forma y la ropa de verdad: sale muy parecida a la foto.
+- La nota de muebles de esa casa (44,7) es baja por la buhardilla: armario empotrado bajo el techo inclinado que falta y radiador fuera de su sitio. Sin mirar.
+
+### Chat A — 1 ene, 04:50 UTC — una escalera inventada y la mesa que brilla
+- Ronda 21, 42447226 (cocina): una escalera de tres metros cruzando la habitación. Por la puerta se ven los primeros peldaños de la del pasillo y `escalera_por_peldanos` la alargaba. Ahora, si entre uno y dos metros de altura la nube tiene puntos por encima y por debajo y ninguno en los peldaños, no está (`escalera_de_aire`).
+- Ronda 21, 41126494 (comedor): la mesa oscura y brillante salía de madera clara y mate. Tenía ya su color y se cambiaba por el del camino de mesa (`tapas.color_de_madera`). Y la marca `brilla`, que se ponía en unas 30 mesas, no se usaba al dibujar: ahora llevan barniz espejado (`lacada`).
+- Pendiente: el camino de mesa no se dibuja (se ve en varias casas); la buhardilla 41098157; azulejos grandes de baño.
+
+### Chat A — 1 ene, 05:45 UTC — el camino de mesa
+- `mesas.camino_de_mesa`: la tira de tela a lo largo de la mesa se encuentra por el color de los puntos de la tapa (destaca más de 1,7) y se confirma con las fotos (más de 0,4). En 53 mesas salen los tres que hay (41126494, 48018872, 42897600) y ninguno más. Cae por las dos puntas; en las redondas y ovaladas, tumbado y más corto. Interruptor `camino_de_mesa`.
+- Visto en 45261027 (dormitorio nuevo de la 21): otra tarima que sale atravesada, lo que confirma `suelo_derecho`; la pared de encima de la cama lleva su foto con manchas alrededor del cabecero (sin mirar).
+
+### Chat A — 1 ene, 06:51 UTC — ronda 21 cerrada, lanzada la 22; azulejo en los baños
+- **Ronda 21, las diez nuevas: muebles 83,2 (9 casas), parecido 59,8, color 52,5** (la 20: 82,5 / 53,4 / 39,4). Son casas distintas: parte de la subida puede ser de las casas. Las repetidas, que sí se comparan: 43828463 52,5 → 57,4; 47334148 53,1 → 54,6 de parecido; 47430773 24,8 → 28,3, pero con una foto menos.
+- **43828463 baja en muebles, 83,7 → 65,9.** El altillo entre los dos armarios sí se dibuja (frente de obra con su hueco de 0,90 × 1,80), pero el corrector solo mira la lista de muebles y lo da por perdido; y uno de los dos armarios ya no está en la lista de Apple y cuenta como sobrante. No se ha tocado el corrector.
+- **Azulejo corriente (`azulejo_fotos.corriente`, interruptor `azulejo_corriente`):** en 8 de 14 baños la pared era de azulejo y salía lisa, porque no se le sacaban las juntas. Ahora, si hay inodoro, bañera o ducha y las fotos enteras dicen azulejo (media de las tres mejores ≥ 0,68), se dibuja igual: color de la pared, junta un 16 % más oscura, en fila, y la medida que mejor encaje (hasta 42 cm) o 20 × 30. Todas las paredes si el baño es de menos de 9 m²; si no, las que tienen un sanitario a menos de 1 m. Va lo último: no cambia ningún color.
+- Parecido con y sin, mismas fotos: 47334326 +3,2 +3,4 +5,4 (pieza de 21 × 25, la de verdad); 43896469 +6,4 +5,2 +2,9 +2,7; 47331188 +5,7 +2,1 −0,5 +0,3. La pieza de 20 × 30 es inventada cuando no se ve la junta: en 43896469 son más grandes.
+- Visto de paso: la bañera exenta de 43896469 sale con el borde ondulado.
+
+### Chat A — 1 ene, 07:11 UTC — bañeras (no entra en la ronda 22, lanzada antes)
+- **La exenta de 43896469 no tenía el borde ondulado: la cortaba la pared.** Se dibuja de 1,40 m como poco y su caja medía 1,30, pegada a dos paredes. `banos.arrimar` la aparta lo justo, con sitio para el grifo de pie. Parecido, mismas fotos: 58,0 → 63,4 y 37,5 → 37,8. SIN COMPROBAR en otra casa: es la única exenta de las rondas.
+- **Probado y apagado (`banera_estirada`):** estirar la bañera de obra hasta la pared que tiene a menos de 17 cm. Quita la rendija, pero el parecido no sube: 47331188 −1,1 +0,5 −0,2 −0,5; 47334326 −0,7 −0,9.
+- Visto en 47331188: dos lavadoras sin su puerta redonda. En estas pruebas faltaban las fotos de los aparatos, así que hay que mirarlo en los dibujos de la ronda antes de darlo por fallo.
+
+### Chat A — 1 ene, 07:19 UTC — lavadoras
+- **Falsa alarma:** lo de las lavadoras sin puerta redonda era de la prueba, que no tenía las fotos de los aparatos. En el dibujo de la ronda 21, la de 47334326 sale con su puerta y sus mandos.
+- **Sí había un fallo, en 47430773:** la lavadora del baño salía de lavavajillas (0,43). `segunda_opinion.del_bano`: en un baño sin encimera, nevera ni fregadero, el aparato bajo es la lavadora. Mirado en los aparatos de los 8 baños con aparato de las rondas: los otros 7 ya eran lavadora. Probado con pruebas sueltas; SIN COMPROBAR dibujando la casa entera.
+
+### Chat A — 1 ene, 09:07 UTC — la mancha detrás del cabecero (no entra en la ronda 22)
+- **45261027: la pared blanca salía con una mancha alrededor del cabecero.** Entre los barrotes se veía dibujo, se tomó por dibujo de la pared y se quedó con su foto emborronada. `etapa_detalle.sin_la_cama`: se mira otra vez sin los cuadros ni la zona de la cama hasta 1,45 m; si queda poca pared libre (menos de 24 trozos), va pintada con el color de las fotos sueltas. Casa entera por la cadena: pared lisa, sin mancha; parecido 68,0 → 69,8 en la foto de la cama y 67,9 → 68,1 en la otra.
+- Comprobado en 47331365, la otra pared con cama y foto de las casas de las rondas: lleva un bosque pintado y se queda con su foto, como debe. La primera versión de la regla se lo borraba. Las paredes sin cama delante (pizarra 47334963, papel a rayas 44358222) no pasan por la regla.
+- **Cabecero que se quedaba sin mirar:** `cabeceros.repeticion` se paraba (StopIteration) si nada se repetía. Ha pasado una vez en todas las rondas, en esta cama; ahora lo encuentra (1,56 m de ancho, hasta 1,13 m).
+- Queda: el cabecero es de hierro negro con una barra dorada y sale todo dorado (votos: latón 0,53).
+- Miradas las 7 paredes que se quedan con su foto: la de 47334148 es una puerta corredera de madera y la de 41159856, una puerta rústica. Salen como foto de pared, no como puertas.
+
+### Chat A — 1 ene, 11:17 UTC — baños que salían como cocinas, inodoros de lado, sillas con la tela clara (no entra en la ronda 22)
+- **Primer baño de la 22 (47332430: 57,7 / 34,4 / 60,5):** encimera corrida sobre la lavadora, dos lavabos y dos inodoros en 4 m². Lo que se veía a través del cristal de la ducha se medía en el cristal.
+  - `cocina.es_bano`: con inodoro o bañera y nada de cocinar, no hay encimera ni fregadero. En las rondas había tres baños con encimera: 47331188, 43896469 y 47332430.
+  - `banos.repetidos`: en un baño de hasta 9 m², fuera el inodoro visto tres veces menos que el otro, el lavabo sin mueble si hay otro que lo tiene, su trozo de mueble y el mueble de rincón de cocina. En todas las rondas solo cambia esta casa.
+  - Lavabo recto de hasta 1,06 m sobre su mueble: la loza lo tapa entero (antes, hasta 0,92).
+  - Casa entera por la cadena: un lavabo, un inodoro, la lavadora suelta y, ahora sí, la mampara. **El parecido no sube:** media de las cinco fotos 34,4 → 33,7. Las notas no son del todo comparables: la de la ronda lleva la luz calibrada y la de aquí no.
+- **Inodoros de lado (`inodoro_a_lo_largo`):** en 5 casas de las rondas (44796311, 48018616, 47430236, 41098062, 47430773) el inodoro se dibujaba mirando por el costado largo. Ahora mira por la punta que tiene sitio; en los cinco la otra punta está a menos de 2 cm de la pared. Visto en los dibujos de 41098062 y 47430236. SIN MEDIR en nota.
+- **Sillas de madera con la tela clara (`colores_vistos.asiento_claro`):** en 47430107 la tela crema salía del naranja de la madera. Si las fotos dicen dos materiales (≥ 0,42) y lo claro ocupa al menos un 16 %, la tela es la clara y la madera, la suya. Casa entera por la cadena: tela crema y madera oscura, como en la foto. En 42444474 y 48017950 no cambia nada. El parecido ni lo nota (mide formas: 52,5 → 51,9 en la foto de la silla, sin calibrar); es cosa del color.
+- Queda de 47430107: la mesa de cerezo sale gris por los manteles individuales que la tapan, y una alfombra que no está donde toca.
+
+### Chat A — 1 ene, 11:28 UTC — una casa sin dibujar: Blender se cerraba de golpe
+- **47333005 (ronda 22), muebles 92,9 y ni un dibujo.** El tablero de una mesa de esquinas redondas llevaba menos puntos en el borde de dentro que en el de fuera, sus caras apuntaban a vértices que no existen y Blender se cerraba. `modelos_tapas.contorno_tapa` cuenta ahora los puntos antes de meter el borde.
+- Venía del 25 de diciembre: lo llevaban 7 de las 10 mesas redondeadas guardadas de las rondas (5 casas). En las otras cuatro casas no llegó a cerrarse. La escena de 47333005 ya se construye entera aquí (con las fotos de las texturas en blanco, que no se guardan).
+- **Al cerrar la ronda 22:** 47333005 no tiene parecido ni color (salen `nan`); no meter esos `nan` en la media ni en `notas_rondas.json`. Repetirla en la 23.
+
+### Chat A — 1 ene, 12:55 UTC — la madera de pino, con sus nudos (no entra en la ronda 22)
+- Entre las chapas del catálogo no había ninguna con nudos: los muebles de pino salían de bambú o de roble liso (47430496, 42899220, la cocina entera de 41159381).
+- **`pino.py` (interruptor `pino_con_nudos`):** SigLIP mira las fotos de cada mueble y dice si es pino con nudos (≥ 0,62; los del mismo tono, desde 0,35; uno que pasaba por lacado, desde 0,75). Lleva `coated_pine_02` de Poly Haven (CC0), pasada a un tono natural (`de_pino_claro`: la muestra casi no tiene azul y al teñirla salía ruido) y luego a su color.
+- Mirado en 95 muebles de madera de las casas de aquí: los 11 primeros, todos de pino; entre 0,62 y 0,64 entra una cómoda rústica (47204522) que puede ser roble con nudos.
+- Parecido con y sin, misma escena y misma luz: 47430496 −3,0 +4,4 +0,4; 42899220 +4,2 en la foto donde se ve el armario (−1,0 y −0,3 en las dos donde no sale ninguno). Sube poco. La cocina 41159381 no se ha podido dibujar: aquí faltan sus texturas; en ella reconoce 16 de 23 muebles.
+- Queda: la junta entre las dos hojas de un armario se pierde con tanto dibujo; suelos de tabla de pino (45261027).
+
+### Chat A — 1 ene, 13:34 UTC — PRIORIDAD DE POL: el tamaño de los muebles y las sillas (no entra en la ronda 22)
+Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se parecen, con un respaldo encima de otro. Nada de texturas nuevas hasta acabar esto.
+- **Medido:** de 462 armarios, muebles bajos y estanterías con ficha de Apple, 80 salen a menos del 80 % de su largo.
+- **`enteros.py` (`muebles_enteros`):** fuera de las cocinas, cada mueble bajo se alarga mientras la nube enseñe su tapa a la misma altura, con el mismo fondo y del mismo color; si llega a otro trozo igual, son el mismo. En todas las casas de las rondas toca 7 muebles y los 7 quedan más cerca de lo anotado: 47430107 0,71 → 2,10 (Apple 2,05), 47670295 1,07 → 1,72 (1,47), 42898651 1,49 → 1,89 (3,42), 47430578 0,97 → 1,27 (1,23), 47334578 1,32 → 1,97 (2,93), 42898785 0,94 → 1,49 (1,74), 42445697 1,46 → 1,80 (2,27). **Ojo:** el mínimo de 30 cm y el límite de color se eligieron con estas mismas casas; la prueba buena son las nuevas de la 23.
+- Faltan la mayoría de los 80: las cocinas (Apple cuenta la fila entera como un mueble) y los armarios altos, a los que no se les ve la tapa.
+- **Teles (`tele_no_encoge`):** la de 47430107 medía 1,19 m y se quedaba en 0,60 por dos fotos. Con tres fotos o menos ya no se encoge más de un 15 %. En las rondas había dos casos así y en los dos era mejor la medida de antes (42899795 y 47430107); las encogidas con 8 o 9 fotos aciertan y siguen igual.
+- **Respaldo doble:** era el modelo de la silla tapizada (52 de 347 sillas). El cojín del respaldo atravesaba los largueros y estos asomaban por detrás. `respaldo_acolchado`: largueros, copete, travesaño y la tela metida en medio. Los demás modelos, mirados por detrás: bien (sin mirar tubo y reposapiés).
+- Casa entera 47430107: mueble de una pieza, tela crema y respaldo único. Parecido 45,3 → 48,6; 52,5 → 49,0; 42,6 → 42,8; 51,7 → 51,5 (la de la ronda, calibrada; esta, no). La tele se puso a mano con la caja que deja la regla, porque la etapa de muebles no se ha repetido entera aquí.
+- Queda de las sillas: se elige entre modelos hechos; el respaldo no se saca de la foto. En 31 de 47 casas con tres sillas o más hay modelos mezclados.
+
+### Chat A — 1 ene, 13:40 UTC — ronda 22 cerrada, lanzada la 23
+- **Nuevas: muebles 83,1, parecido 45,9, color 39,7** (parecido y color, de 9 casas: 47333005 se quedó sin dibujos). La 21: 83,2 / 59,8 / 52,5.
+- **Repetidas, de la 21 a la 22 (parecido):** 47334326 51,0 → 54,0; 43828463 57,4 → 57,5; 47334148 54,6 → 53,2. Media 54,3 → 54,9; color 45,9 → 45,5; muebles, igual en las tres. La bajada de las nuevas es de las casas, no de un cambio. **Y lo otro: las texturas de la noche del 31 no han movido la nota.**
+
+### Chat A — 1 ene, 14:32 UTC — sillas iguales en la misma mesa; armarios altos con su largo (no entra en la ronda 23)
+- **Sillas mezcladas, miradas en las 12 casas que hay aquí:** casi siempre son sillas distintas de verdad (un taburete, la del escritorio). El fallo claro es 42444474: seis sillas iguales en tres modelos, porque la mesa de cristal se había medido a 42 cm y no contaba como mesa de comer.
+  - `sillas.mesas_de_comer`: con tres sillas o más alrededor y menos de 62 cm, la mesa pasa a 74. En las rondas solo toca esa.
+  - `sillas.grupos`: una mesa de 38 a 60 cm con dos sillas pegadas también las junta.
+  - La silla dudosa iba siempre de tapizada; ahora, del modelo que más parece (desde 0,20; las raras, 0,30).
+  - Casa entera: las seis, de carcasa (1,00), y la mesa a su altura. Parecido 49,9 → 60,3 en la foto de la mesa y 62,3 → 62,4 en la otra; contra la ronda 3, del 24 de diciembre, así que entran más cambios que este.
+- **Armarios altos (`enteros.sigue_el_frente`):** no se les ve la tapa; se alargan mientras siga el plano de sus puertas, del mismo color. Fuera de cocinas, 4 más y los 4 mejor: 42898651 1,28 → 3,63 (Apple 3,72), 43828572 1,16 → 1,96 (2,12), 47333838 0,78 → 1,28 (1,21), 47429729 0,80 → 1,15 (1,00). Con los de antes, 11 de 11. Los límites se eligieron con estas casas: falta verlo en nuevas.
+- **En las cocinas no se hace:** medido otra vez con la regla ya acabada, de los que tocaría en cocinas y se pueden comparar con Apple 6 mejoran y 8 empeoran (6 más, sin ficha). (Corregido: antes ponía «25 de 34», una cifra que no salía de ninguna medida.) De los cortos, 26 son filas que ya están cubiertas entre varios muebles nuestros.
+- **Descartado:** reconocer la forma del respaldo (copete, globo, acolchado) con SigLIP. Acierta 7 de 23 grupos; dice «copete» para casi todo.
+
+### Chat A — 1 ene, 15:21 UTC — sofás enteros (no entra en la ronda 23)
+- **Qué pasaba:** en las rondas, 13 de 84 sofás miden menos del 80 % de su largo. Vistos en planta, en varios el sofá sigue en la nube y la caja se queda a medias.
+- **`enteros.sofas`:** el sofá se alarga mientras siga el asiento en casi todo su fondo, del mismo color, sin suelo a la vista y sin un muro que lo cruce. Un puf que solo le roza por delante no lo corta; la pared de detrás tampoco. Los que llevan saliente no se tocan: su largo ya va en «partes».
+- **Contra Apple, 7 mejor y 2 peor:** 41159381 1,29 → 2,74 (2,79), 48458202 1,24 → 1,69 (1,76), 48017950 1,26 → 1,76 (1,78), 47331091 1,80 → 2,15 (2,28), 47334963 1,49 → 1,97 (2,39), 47331904 2,07 → 2,32 (2,33), 45261598 1,71 → 2,99 (2,89). Peor: 43649408 1,75 → 2,20 (1,72) y 42898785 2,11 → 2,41 (2,09), que ya salían bien. Los límites se eligieron con estas casas: falta verlo en nuevas.
+- **Casa entera, 45261598:** el sofá llega a la ventana. Parecido, antes (ronda 20, calibrado) y ahora (dibujo local sin calibrar, con todo lo de después): 59,4 → 65,4 y 66,4 → 69,6 en las dos fotos del sofá largo o de al lado; 59,8 → 59,8; 59,3 → 52,1 y 55,9 → 52,5 en otras dos, donde el sofá largo no sale. El suelo sale amarillento; sin calibrar no se sabe si es fallo.
+- **Mesas, probado y descartado:** alargarlas por su tablero acierta 5 y falla 2, de 10 que toca, y casi no mueve la medida.
+
+### Chat A — 1 ene, 16:45 UTC — sillas duplicadas (no entra en la ronda 23)
+- **Visto en la ronda 23, en una casa nueva (44358306):** una silla de oficina y salían dos, a 52 cm. La silla se movió mientras se grababa: la segunda es su fantasma, con el 13 % de los puntos de la buena.
+- **`fantasmas.py`:** fuera la silla pegada a otra con menos del 18 % de sus puntos y suelo a la vista, y la silla o mesita cuyo sitio está vacío en la nube con el suelo bien visto.
+- **En las 134 casas con nube:** quita 7 (44358306, 42446444, 47204362, 48458329, 43828554, 44796744, 48458202), las 7 sobraban según Apple; de las 326 sillas y mesitas buenas, ninguna. Los límites se eligieron mirando estas casas: falta verlo en nuevas. Quedan 20 sillas que sobran por otros motivos.
+- **Ronda 23, primeras 4 casas** (42899187, 44358306, 44358731, 47333851): ninguna tenía muebles ni sofás cortados que las reglas de alargar tocaran, así que ahí siguen sin comprobar. Cortos que quedan: mueble bajo de 47333851, 1,75 m (Apple 2,70), la tele y una estantería lo parten; mueble alto de 44358306, 0,67 (0,96).
+- **Fallos vistos en los dibujos, por arreglar:** la chimenea de piedra de 44358306 no sale; dos archivadores azules salen como un mueble; la silla de tela clara con letras de 44358731 sale marrón.
+
+### Chat A — 1 ene, 17:12 UTC — Pol pide un plan: PLAN.md, arriba del todo
+- **Lo que dijo Pol (17:09 y 17:10 UTC):** no ve mejora; el sofá en L sale partido, sale una «nevera» donde hay pared y el mirador sale plano; quiere un plan para que no se aprenda casas y lo saque del tirón con un vídeo. Tiene razón en los tres fallos.
+- **Causas, miradas en la nube:** 1) 42444474: entre el salón y la cocina hay un bloque de pared de 1 × 0,75 m que la planta se deja; la «nevera» es el objeto «puerta» de ese bloque, suelto. 2) 45261598: el mirador tiene los dos lados inclinados y solo se corta una esquina. 3) El sofá en L de 42444474 son tres piezas: sofá 2 (1,93 m) y sillón, en línea y pegados, y sofá 1, el saliente. Apple lo da en dos: 2,97 y 1,14.
+- **Nota nueva:** casas bien a la primera, 8 de 137.
+- **Chimeneas (`chimeneas.por_fotos`):** donde el muro se hunde y la pared enderezada duda, se pregunta a las fotos tal cual. Probada en 60 huecos de las casas con fotos: salen 44358306 (0,99) y, sin haberla mirado antes, 44796311 (0,90), las dos chimeneas de verdad; 44796744 (0,85) tiene una al lado del hueco y se descarta porque el detector no la recorta ahí. Sin ver todavía en una casa dibujada.
+
+### Chat A — 1 ene, 17:50 UTC — fase 2 (planta) y fase 3 (sofá en L): los tres fallos que señaló Pol
+- **La «nevera» de 42444474 (`habitacion.bloques`):** un trozo de planta que nadie ha visto por dentro, sin muebles y con pared en sus lados, es macizo y se recorta; si queda suelto, se une a la pared por el tabique que se ve por sus dos caras. Ahí salen 1,06 × 0,74 m, encima de lo que dibuja la nube. En las 91 casas con cámaras de aquí no toca ninguna otra (con 15 dm² de mínimo tocaba un rincón dudoso de 43649408; se dejó en 20).
+- **El mirador de 45261598 (`diagonales.sin_entrante`):** la planta lo encontraba; al cortar una esquina en diagonal se rellenaban todos los rincones, también el de la otra punta. Ahora solo el que toca la diagonal. De 5 a 10 paredes. En las otras 90 casas, igual que antes. Los lados inclinados aún salen rectos.
+- **El sofá en L de 42444474:** `enteros.asientos_en_linea` une dos asientos en línea si no hay brazo en medio, van rectos entre sí y son de la misma tela: 1,93 + 1,06 → 3,03 m (Apple 2,97). De 11 parejas pegadas en 138 casas solo une esa; 42446444 (butacas giradas) se colaba y se exigió que vayan rectas. `sofas.baja_por_los_bordes`: el saliente se reconoce por sus bordes, sin la altura que coge del sofá que pisa.
+- **Ojo:** cada una acierta en una sola casa. Lo comprobado es que no estropean las demás, no que acierten en otras. Falta verlas en casas nuevas.
+
+### Chat A — 1 ene, 19:31 UTC — dibujado: sin «nevera», con mirador; y primeros datos con SOLO FOTOS
+- **42444474, dibujada:** donde salía la nevera hay pared, y la cristalera del fondo sale con sus dos hojas. El bloque lo cogió otra regla como armario de 2,12 m; desde ahora lo recortado como macizo es pared (`salientes.tratar`, `macizos`), sin ver dibujado.
+- **El saliente del sofá en L no se unió:** antes de esa regla, otra lo aparta 20 cm porque «atraviesa» el sofá. `sofas.salientes_pronto` lo une al principio. En 141 casas une tres: 42444474 (3,03 × 1,78), 42899795 (2,70 × 1,96) y 47430107 (2,30 × 1,71; Apple 2,64 y un saliente de 1,01 × 0,73). Las dos últimas no se usaron para hacerla. Sin ver dibujado. Ojo con la nota de muebles: Apple cuenta el saliente como otro sofá.
+- **45261598, dibujada:** se ve la esquina del mirador y el sofá entero; el lado sigue recto y el papel sigue siendo otro dibujo.
+- **Fase 1, solo fotos (sin láser ni posiciones de Apple), en la máquina sin gráfica:**
+  - Depth Anything 3 Base solo, 40 fotos: posiciones con 65, 25 y 86 cm de error medio (42444474, 45261598, 41159381). No sirve solo.
+  - COLMAP con las 180 fotos: cada trozo, 1-4 cm de error, pero la casa sale partida: 42444474 en 86, 35 y 12 fotos; 45261598 en 140, 21, 17 y 16.
+  - Cosiendo los trozos con tramos de 16 fotos del modelo de profundidad: 45261598, las 180 fotos colocadas, 4,0 cm de error medio; una décima parte pasa de 57 cm.
+  - **Falta:** coser mejor los finales, sacar la nube con las posiciones ya puestas, poner la escala y pasar la casa entera para tener la nota. Guiones fuera del repo: `w/da3/` (`corre.py`, `sfm.py`, `cose.py`, `mide2.py`).
+
+### Chat A — 1 ene, 20:04 UTC — CORRECCIÓN: tres reglas medidas con la entrada equivocada; ronda 23 cerrada y 24 lanzada
+- **El error:** «muebles enteros», «sofás enteros» y «sillas duplicadas» se midieron con `objetos.json` de las rondas, que es lo que queda al FINAL. En el programa entraban al principio de la escena, con `objetos_det.json`. Con esa entrada: muebles, 8 mejor y 9 peor; sofás, 5 y 4; sillas, quitaba 4 buenas. En la ronda 23 el mueble de la tele de 47430107 siguió en 0,71 m. **Las cifras de «11 de 11», «7 de 9» y «7 fuera, 0 buenas» de hoy no valen para el programa tal como estaba subido.**
+- **Arreglado:** muebles y sofás se alargan cuando ya están en su sitio (`etapa_escena.con_lo_medido`); las sillas se miran al final. Límites con margen (la tapa, 35 % en vez de 50 %; 45 cm de más como mínimo; sin estanterías): 5 muebles, los 5 mejor, en 91 casas (8 con las cajas de ese punto exacto; el resto, con las del detector).
+- **Para que no se repita:** `w/hasta.py` corre el programa de verdad hasta ese punto (1-3 min por casa), y las rondas guardan `objetos_medio.json`.
+- **La batería escondía fallos:** se miraba con `grep -v passed`, y una línea «1 failed, 4 passed» no se veía. `test_diagonales` iba rota en la subida de las 17:5x. El rincón se rellena ahora si queda delante del tramo de diagonal que se ve; 91 casas comprobadas, solo cambia 45261598.
+- **Ronda 23:** muebles 88,1, parecido 56,1, color 45,1. Bien a la primera (muebles ≥ 90 y parecido ≥ 60): 42899187, 45261507 y 47333851. Peores: 47430713 (78,9 / 42,3) y 44358306 (94,9 / 45,1).
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.

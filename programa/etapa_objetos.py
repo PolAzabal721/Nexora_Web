@@ -488,6 +488,7 @@ def ejecutar(t):
     objetos = alinear_cajas(objetos, X)
     if CFG.get("ajustar_mesas", True): ajustar_mesas(t, objetos, X, cj["n"] if "n" in cj.files else None)
     if CFG.get("escalera_peldanos", True) and "n" in cj.files: escalera_por_peldanos(t, objetos, X, cj["n"], med)
+    objetos[:] = [o for o in objetos if not o.get("_de_aire")]
     if CFG.get("ajustar_tapas", False) and "n" in cj.files: ajustar_tapas(t, objetos, X, cj["n"])
     if CFG.get("ajustar_radiadores", True): objetos = ajustar_radiadores(t, objetos, X, med, cj["n"] if "n" in cj.files else None)
     if CFG.get("gdino_armario_lampara"):
@@ -651,6 +652,18 @@ def ajustar_mesas(t, objetos, X, N):
             b["z1"] = ztop + 0.02
 
 
+def escalera_de_aire(X, b, H, paso=0.25):
+    """(1 ene) por una puerta se veían los primeros peldaños de la escalera del pasillo y se alargaba tres metros, cruzando la cocina entera (42447226). b: la escalera alargada. Entre uno y dos metros de altura, donde tendría que haber peldaños, la nube tiene miles de puntos por encima y por debajo y ninguno en ellos: se está viendo a través"""
+    c, s = np.cos(b["yaw"]), np.sin(b["yaw"]); D = X[:, :2] - [b["cx"], b["cy"]]; u = D @ [c, s] + b["sx"] / 2; m = (u > 0) & (u < b["sx"]) & (np.abs(D @ [-s, c]) < b["sy"] / 2); u, z = u[m], X[m, 2]; mal = bien = 0
+    for k in range(int(b["sx"] / paso)):
+        zs = b["z1"] * (k + 0.5) * paso / b["sx"]
+        if not 0.8 < zs < H - 0.25: continue
+        q = z[(u >= k * paso) & (u < (k + 1) * paso)]; cerca, deb, enc = (np.abs(q - zs) < 0.15).sum(), (q < zs - 0.3).sum(), (q > zs + 0.3).sum()
+        if cerca > 0.10 * max(1, len(q)): bien += 1
+        elif deb > 150 and enc > 150 and cerca < 0.02 * len(q): mal += 1
+    return mal >= 3 and mal > 2 * bien
+
+
 def escalera_por_peldanos(t, objetos, X, N, med):
     """(11 dic, Pol: «las escaleras fatal») la caja de la escalera salía de 1,4 × 1,18 m y el modelo la subía a lo largo de x,
     cuando la de verdad sube a lo largo de y, mide 0,9 m de ancho y sigue por encima de la pared hasta el piso de arriba.
@@ -716,7 +729,10 @@ def escalera_por_peldanos(t, objetos, X, N, med):
         cen = c_u * u + cen_w * w
         t.log(f"escalera por peldaños: sube hacia ({u[0]:.2f}, {u[1]:.2f}), huella {tabica * run:.2f} m, tabica {tabica:.2f} m, "
               f"ancho {ancho:.2f} m, largo {L:.2f} m (antes {b['sx']:.2f} × {b['sy']:.2f})")
-        b.update(cx=float(cen[0]), cy=float(cen[1]), sx=float(L), sy=ancho, yaw=float(np.arctan2(u[1], u[0])), z0=0.0, z1=float(z_fin))
+        nueva = dict(cx=float(cen[0]), cy=float(cen[1]), sx=float(L), sy=ancho, yaw=float(np.arctan2(u[1], u[0])), z0=0.0, z1=float(z_fin))
+        if CFG.get("escalera_de_aire", True) and escalera_de_aire(X, nueva, H):
+            t.log(f"  {o.get('nombre', 'escalera')}: por donde subiría se ve lo de detrás y no hay ni un peldaño: no está"); o["_de_aire"] = True; continue
+        b.update(nueva)
         o["sube"] = 1; o["peldanos_medidos"] = True
 
 

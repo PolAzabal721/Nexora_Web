@@ -260,3 +260,18 @@ def taburete_segun(o, ex, ey, z0, z1):
 
 
 SILLAS.update(taburete=taburete_segun)
+
+
+def cesto_ropa(o, ex, ey, z0, z1):
+    """(31 dic) el cesto de la ropa: una bolsa de tela colgada de dos marcos de madera cruzados en tijera"""
+    nm = f"obj{o['id']}"; T_ = tejido(o, nm + "_bolsa", o["color"], rough=0.95, pbr_normal=0.6); MA = acabado(nm + "_m", (176, 128, 78), madera=True); w, f = min(ex, 0.32), min(ey, 0.26); h = z1 - z0; P = []
+    zf, zb = z0 + 0.14 * h, z0 + 0.90 * h; n = 28; V, C = [], []
+    for j, (q, z) in enumerate(((0.62, zf), (0.72, zf + 0.25 * h), (0.90, zf + 0.55 * h), (0.99, zb), (0.95, zb), (0.86, zf + 0.55 * h), (0.60, zf + 0.10 * h))):      # por fuera hacia arriba y por dentro hacia abajo
+        for i in range(n): a = 2 * math.pi * i / n; k = (abs(math.cos(a)) ** 5 + abs(math.sin(a)) ** 5) ** (-1 / 5); V.append(((w - 0.018) * k * math.cos(a), (f * q - 0.008) * k * math.sin(a), z + (0.006 * math.sin(3 * a + j) if 0 < j < 5 else 0)))
+    for j in range(6):
+        for i in range(n): C.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))
+    C += [tuple(range(n))[::-1], tuple(6 * n + i for i in range(n))]; P.append(malla(nm + "_bolsa", V, C, [T_], suave=True))
+    for sx in (-1, 1):
+        for s in (-1, 1): P.append(cil(nm + "_pata", (sx * (w - 0.004 - 0.016 * (s > 0)), s * f * 0.95, z0), (sx * (w - 0.004 - 0.016 * (s > 0)), -s * f, zb + 0.02), 0.011, MA, seg=12))
+    for s in (-1, 1): P += [cil(nm + "_barra", (-w, s * f, zb + 0.012), (w, s * f, zb + 0.012), 0.012, MA, seg=12), cil(nm + "_barra", (-w + 0.01, s * f * 0.80, z0 + 0.09 * h), (w - 0.01, s * f * 0.80, z0 + 0.09 * h), 0.009, MA, seg=12)]
+    return P

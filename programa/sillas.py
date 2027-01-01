@@ -34,6 +34,7 @@ def por_medidas(o, d):
         for k in ("barra", "barra_patas"): d[k] = d.get(k, 0) * 0.15
     if z > 0.97:
         for k in ("concha", "moderna", "chapa"): d[k] = d[k] * 0.3
+    if 0.91 < z <= 0.97 and CFG.get("concha_baja", True): d["concha"] = d["concha"] * 0.35      # (31 dic) una carcasa de plástico no pasa de 85 cm: tres juegos de sillas de respaldo alto, borrosas, salían así
     if z < 0.70: d["alta"] = d["alta"] * 0.2; d["patin"] = d["patin"] * 0.4
     if z < 0.84: d["clasica"] = d.get("clasica", 0) * 0.3
     for k, v in RARAS.items(): d[k] = d.get(k, 0) * v
@@ -81,9 +82,31 @@ def de_malla(t, objs, cams, X, notas=None):
     return n
 
 
+def alrededor(m, objs, cerca=0.45):
+    """las sillas de comedor (ni taburetes ni reposapiés) pegadas a una mesa"""
+    b = m["caja"]; c, n = math.cos(b["yaw"]), math.sin(b["yaw"]); r = []
+    for s in objs:
+        q = s["caja"]
+        if s["tipo"] != "silla" or s.get("_baja") or not 0.70 < q["z1"] < 1.15: continue
+        dx, dy = q["cx"] - b["cx"], q["cy"] - b["cy"]
+        if math.hypot(max(0, abs(dx * c + dy * n) - b["sx"] / 2), max(0, abs(-dx * n + dy * c) - b["sy"] / 2)) < cerca: r.append(s)
+    return r
+
+
+def mesas_de_comer(t, objs, alto=0.74):
+    """(1 ene, Pol) una mesa con tres sillas o más alrededor no mide 42 cm: a la de cristal, la nube solo le veía las patas. Salía de centro, con seis sillas de comedor a su lado, y cada silla de un modelo → cuántas se suben"""
+    n = 0
+    for m in objs:
+        b = m["caja"]
+        if m["tipo"] != "mesa" or b["z1"] >= 0.62 or min(b["sx"], b["sy"]) < 0.45: continue
+        k = len(alrededor(m, objs))
+        if k >= 3: t.log(f"{m.get('nombre')}: con {k} sillas alrededor es de comer: de {b['z1']:.2f} a {alto:.2f} m de alto"); b["z1"] = float(b["z0"] * 0 + alto); n += 1
+    return n
+
+
 def grupos(objs):
     """las sillas de cada mesa: [[silla…]…]; las sueltas, cada una en su grupo"""
-    S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]; M = [o for o in objs if o["tipo"] == "mesa" and o["caja"]["z1"] > 0.6 or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
+    S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]; M = [o for o in objs if o["tipo"] == "mesa" and (o["caja"]["z1"] > 0.6 or o["caja"]["z1"] > 0.38 and len(alrededor(o, objs)) >= 2) or o["tipo"] in ("armario", "mueble_bajo") and 0.8 < o["caja"]["z1"] < 1.25 and o["caja"]["z0"] < 0.4]; G = {}      # también las de una isla o una barra
     for s in S:
         me = None
         for m in M:
@@ -227,6 +250,9 @@ def poner(t, objs, cams, X):
     """pone o["estilo"] a cada silla (y o["tapizada"] a las de concha)"""
     try: bajas_y_anchas(t, objs, cams, X)
     except Exception as e: t.log(f"reposapiés y butacas: {e}")
+    if CFG.get("cesto_ropa", True):
+        try: cestos(t, [o for o in objs if o["tipo"] == "silla" and not o.get("_baja") and 0.35 < o["caja"]["z1"] < 1.0], cams, X)
+        except Exception as e: t.log(f"cesto de la ropa: {type(e).__name__} {e}")
     S = [o for o in objs if o["tipo"] == "silla" and not o.get("_baja")]
     if not S: return
     R = mirar(t, S, cams, X); FO = {}
@@ -234,16 +260,20 @@ def poner(t, objs, cams, X):
         g = [o for o in G if o["id"] in R]
         if not g: continue
         D = {o["id"]: por_medidas(o, R[o["id"]][0]) for o in g}; J = juntar([D[o["id"]] for o in g]); k = max(J, key=J.get)
-        if J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else "tapizada"      # sin nada claro, la de siempre
+        if J[k] < 0.36 and CFG.get("la_que_mas_parece", True) and J["madera"] + J["palillos"] <= 0.36 and J[k] >= (0.30 if k in RARAS else 0.20): t.log(f"  sin nada claro: la que más parece, {k} ({J[k]:.2f})")      # (1 ene) una sola y dudosa iba siempre de tapizada, aunque ni se pareciera
+        elif J[k] < 0.36: k = "madera" if J["madera"] + J["palillos"] > 0.36 else k if CFG.get("duda_de_madera", True) and k in ("madera", "clasica", "tubo") and J[k] >= 0.20 else "tapizada"      # sin nada claro, la de siempre; (31 dic) si lo que más parece es de madera vista o de tubo, eso
         PI_ = (None, 0.0)
         if k in ("barra", "barra_patas") and CFG.get("pie_del_taburete", True):
             PI_ = pie_del_taburete(g, cams, X); t.log(f"taburetes de barra: {PI_[0] or 'sin saber el pie'} ({PI_[1]:.2f})")
+        fl_ = max(float(np.mean([D[o["id"]][c] for o in g])) for c in J) < 0.30       # ninguna clase se ve de verdad en ninguna: la suma de seis dudas no es una certeza
         for o in G:
             d = D.get(o["id"]); e = k
+            if fl_: o["_floja"] = True
             if d and len(g) > 1:                                              # una distinta de las demás solo si se ve clarísimo
                 q = max(d, key=d.get)
                 if q != k and d[q] > 0.80 and d[k] < 0.05: e = q
             if e in ("barra", "barra_patas"): o["barra"] = PI_[0] or ("patas" if e == "barra_patas" else "columna"); o["caja"]["z1"] = float(max(o["caja"]["z1"], 0.92)); e = "barra"
+            if d: o["_palillos"] = float(d["palillos"])
             o["estilo"] = IGUAL.get(e, e); o["_silla"] = True; o["_juego"] = G[0]["id"] if e == k and len(G) > 1 else None
             if e == "barra" and o.get("barra") == "patas" and "_am" not in o and CFG.get("alta_de_madera", True):
                 try: alta_de_madera(t, [p for p in G if p.get("barra") == "patas" or p is o], cams, X)
@@ -415,12 +445,62 @@ TABLILLAS = {"pie": ["a wooden dining chair with vertical slats in its back", "a
 ASIENTO = {"tela": ["a wooden chair with an upholstered fabric seat", "a wooden chair with a padded seat cushion"], "madera": ["a wooden chair with a plain wooden seat"], "enea": ["a wooden chair with a woven rush seat", "a chair with a straw woven seat"]}
 
 
+CESTO = {"cesto": ["a folding laundry basket with a cloth bag on a wooden frame", "a laundry hamper"], "silla": ["a chair", "a wooden chair next to a table", "an office chair", "a stool", "a folding chair with a canvas seat"], "otro": ["a table", "a shelf", "a cushion on the floor"]}
+RESPALDO = {"tumbadas": ["a ladder back chair with horizontal wooden slats", "a chair backrest made of two or three horizontal wooden rails"], "pie": ["a chair backrest made of upright vertical wooden slats", "a mission style chair back with vertical slats"],
+            "palillos": ["a Windsor chair with thin round spindles", "a chair back with thin turned spindles under a curved top rail"], "pala": ["a chair with a carved central splat in the back", "an ornate pierced splat chair back"],
+            "entero": ["a chair with a solid panel back", "an upholstered padded chair back"], "otro": ["a table top", "a blurry floor", "a stool without a back", "a laundry basket", "an office chair", "furniture behind a table"]}
+
+
+def cestos(t, S, cams, X, notas=None):
+    """(31 dic) el cesto de la ropa, una bolsa de tela en dos marcos de madera, pasaba por silla (43828463). En 60 casas da 1,00; la silla que más se le parece, 0,48 → cuántos"""
+    import plantas, verificador
+    n = 0
+    for o in S:
+        F = [f[0] for f in verificador.recortes(cams, dict(o, caja=o.get("caja_vista") or o["caja"]), X, n=3)] if notas is None else [o]
+        p = (notas(o) if notas else plantas._notas(verificador._siglip(), F, CESTO)["cesto"]) if F else 0.0
+        if p >= 0.80: o.update(cesto=True, estilo="puf", _baja=True, _juego=None); n += 1; t.log(f"{o.get('nombre')}: no es una silla, es el cesto de la ropa ({p:.2f})")
+    return n
+
+
+def respaldo(L, cams, X):
+    """la mitad de arriba de las sillas de un juego → {clase: nota}; cuenta menos la foto donde casi no se ve el respaldo"""
+    import plantas, verificador
+    N = []
+    for o in L[:4]:
+        b = dict(o.get("caja_vista") or o["caja"]); b["z0"] = b["z0"] + 0.47
+        if b["z1"] - b["z0"] > 0.15: N += [plantas._notas(verificador._siglip(), [f[0].convert("RGB")], RESPALDO) for f in verificador.recortes(cams, dict(o, caja=b), X, n=6)]
+    return pesar(N)
+
+
+def pesar(N):
+    if not N: return {}
+    w = np.array([(1 - n["otro"]) ** 2 + 1e-3 for n in N]); return {c: float(np.average([n[c] for n in N], weights=w)) for c in RESPALDO if c != "otro"}
+
+
+def que_respaldo(q, p, de_palillos):
+    """q: la nota de la mitad de arriba; p: la de la silla entera (TABLILLAS); de_palillos: lo que sacó de palillos al elegir el modelo → "pala", "palillos", "pie" o None (tumbadas)"""
+    if q and q["pala"] >= 0.45 and q["pala"] > 2 * max(q["pie"], q["tumbadas"], q["palillos"]): return "pala"      # 42446595: 0,58; las que no la llevan, 0,22 como mucho
+    if q and de_palillos >= 0.35 and q["palillos"] > max(q["pie"], q["tumbadas"], q["pala"]): return "palillos"
+    d = p["pie"] - p["tumbadas"]
+    if q and d + q["pie"] - q["tumbadas"] > 0.08 and q["pie"] > 0.20 and d > -0.10: return "pie"
+    return "pie" if d > 0.08 and p["pie"] > 0.36 else None
+
+
 def tablillas(t, objs, cams, X):
     """(25 dic) cómo es el respaldo de las sillas de madera (con las tablas de pie o tumbadas) y si el asiento va tapizado. Se decide por juegos → cuántas las llevan de pie"""
     import plantas, verificador
     J = {}; n = 0
+    if CFG.get("respaldo_de_cerca", True):                                    # (31 dic) 47331904: seis sillas negras de tablas de pie, todas dudosas, salían como carcasas de plástico
+        K = {}
+        for o in objs:
+            if o["tipo"] == "silla" and o.get("_floja") and o.get("estilo") in ("concha", "tapizada", "alta", "chapa", "moderna", "patin"): K.setdefault(o.get("_juego") if o.get("_juego") is not None else o["id"], []).append(o)
+        for L in K.values():
+            q = respaldo(L, cams, X)
+            if q and q["pie"] >= 0.20 and q["pie"] == max(q.values()):
+                for o in L: o["estilo"] = "madera"; o["tablillas"] = "pie"; o.pop("tapizada", None); n += 1
+                t.log(f"{len(L)} silla(s) como {L[0].get('nombre')}: no se sabía qué eran, y de cerca llevan tablas de pie (" + ", ".join(f"{k} {v:.2f}" for k, v in sorted(q.items(), key=lambda z: -z[1])[:3]) + ")")
     for o in objs:
-        if o["tipo"] == "silla" and o.get("estilo") == "madera" and not o.get("tapizada"): J.setdefault(o.get("_juego") if o.get("_juego") is not None else o["id"], []).append(o)
+        if o["tipo"] == "silla" and o.get("estilo") == "madera" and not o.get("tapizada") and not o.get("tablillas"): J.setdefault(o.get("_juego") if o.get("_juego") is not None else o["id"], []).append(o)
     for L in J.values():
         N, A = [], []
         for o in L[:4]:
@@ -429,8 +509,14 @@ def tablillas(t, objs, cams, X):
         if not N: continue
         for o in L: o["_p_tela"] = float(np.mean(A))
         p = {k: float(np.mean([q[k] for q in N])) for k in TABLILLAS}
-        if p["pie"] > p["tumbadas"] + 0.08 and p["pie"] > 0.36:
+        q = respaldo(L, cams, X) if CFG.get("respaldo_de_cerca", True) else {}; k_ = que_respaldo(q, p, float(np.mean([o.get("_palillos") or 0 for o in L])))
+        if k_ == "pie":
             for o in L: o["tablillas"] = "pie"; n += 1
+        elif k_:
+            for o in L:
+                o["estilo"] = {"pala": "clasica", "palillos": "palillos"}[k_]
+                if k_ == "pala": o["color_patas"] = list(o["color"])
+        if q: t.log(f"  el respaldo, de cerca: {k_ or 'tumbadas'} (" + ", ".join(f"{k} {v:.2f}" for k, v in sorted(q.items(), key=lambda z: -z[1])) + ")")
         t.log(f"respaldo de {len(L)} silla(s) como {L[0].get('nombre')}: tablas {'de pie' if L[0].get('tablillas') else 'tumbadas'} (" + ", ".join(f"{k} {v:.2f}" for k, v in p.items()) + f"); asiento tapizado {np.mean(A):.2f}")
     return n
 

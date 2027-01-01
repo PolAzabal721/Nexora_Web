@@ -47,6 +47,7 @@ def cabecero_visto(nm, W, L, zc, d):
             while z > zc - 0.10: P.append(caja(nm + "_travesano", x0 + g_, x1 - g_, y0 + 0.006, y1 - 0.012, z, z + 0.42 * pv, m, bev=0.003)); z -= pv
         return P, 0.045
     if k == "metal": return _barrotes(nm + "_cab", (x1 - x0) / 2, L - 0.02, 0.0, zt, 0.05 if per and len(per) > 2 else 0.0, mat(nm + "_forja", c, rough=0.36, coat=0.3), None), 0.045
+    if q.get("estante"): return [caja(nm + "_mueble", x0, x1, L - 0.20, L - 0.004, zb, zt - 0.022, m, bev=0.002), caja(nm + "_tapa", x0 - 0.004, x1 + 0.004, L - 0.206, L - 0.002, zt - 0.021, zt, m, bev=0.002)], 0.21      # (31 dic) el que es un mueble: hondo, recto y con su tapa
     P = [_solido(nm + "_tablero", per, y0 + 0.006, L - 0.006, zb, m, bev=0.004)]                      # de tabla: con su remate arriba
     if len(per) == 2: P.append(caja(nm + "_remate", x0 - 0.008, x1 + 0.008, y0 - 0.004, L - 0.002, zt - 0.030, zt, m, bev=0.005))
     return P, 0.050

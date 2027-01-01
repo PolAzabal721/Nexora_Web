@@ -147,6 +147,26 @@ def poner(t, esc, cams, X, IX, tipos=("armario", "mueble_bajo", "estanteria")):
     return n
 
 
+REPASO = {"pintado": ["a white painted cabinet", "a white wardrobe", "white drawers", "a glossy white cupboard"], "madera": ["a wooden cabinet with visible wood grain", "a pine chest of drawers", "an oak wardrobe", "a dark wood cupboard"], "gris": ["a grey or coloured painted cabinet"]}
+
+
+def repaso(t, esc, tipos=("armario", "mueble_bajo", "estanteria"), cams=None, X=None, notas=None):
+    """(1 ene) los blancos que siguen saliendo de madera: poner() los compara con la pared de al lado, y sin pared al lado (una cómoda bajo la ventana, los de la cocina) ni los mira. En 478 muebles de todas las casas, 191 iban de madera y 21 eran blancos o crema (41098157, 47333838, 48018188…); con más de 0,80, ninguno de madera → cuántos"""
+    from etapa_detalle import es_de_madera
+    from mesas import blanquear
+    if notas is None:
+        import verificador, plantas
+        def notas(o): F = [f[0].convert("RGB") for f in verificador.recortes(cams, o, X, n=3)]; return plantas._notas(verificador._siglip(), F, REPASO) if F else None
+    n = 0
+    for o in esc["objetos"]:
+        c = o.get("color_frente") or o.get("color")
+        if o["tipo"] not in tipos or not c or o.get("_claro") or not (o.get("madera") or es_de_madera(c)) or sum(c) < 3 * 75: continue
+        q = notas(o)
+        if not q or q["pintado"] < 0.80: continue
+        _pintar(o, blanquear(c)); o["_pintado"] = True; n += 1; t.log(f"{o.get('nombre')}: en las fotos va pintado de blanco ({q['pintado']:.2f}; madera {q['madera']:.2f}), aunque con esta luz parecía de madera: {[int(v) for v in c]} → {o.get('color_frente') or o['color']}")
+    return n
+
+
 def encimera_sin_reflejos(t, esc, cams, X, N, fotos=90):
     """(24 dic) una encimera oscura refleja la ventana y el techo: en casi todas las fotos sale gris clara, y así se dibujaba. Los reflejos solo suman luz: comparada con la pared de al lado en la misma foto, manda el tramo
     donde menos brilla (el de debajo de la ventana es un espejo) → el color nuevo, o None si no hace falta o no hay fotos bastantes"""

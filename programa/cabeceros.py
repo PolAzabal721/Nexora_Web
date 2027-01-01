@@ -56,7 +56,9 @@ def repeticion(M, px, minimo=0.035, maximo=0.34):
     if hi - lo < 4: return 0.0, 0.0
     k = [i for i in range(max(lo, 2), hi) if a[i] >= a[i - 1] and a[i] >= a[i + 1]]
     if not k: return 0.0, 0.0
-    m = max(a[i] for i in k); i = next(i for i in k if a[i] > 0.8 * m); j = max(1, int(0.15 * i))
+    m = max(a[i] for i in k)
+    if m <= 0: return 0.0, 0.0                                                # (1 ene) nada se repite: se quedaba sin elegir y la cama, sin su cabecero
+    i = next(i for i in k if a[i] > 0.8 * m); j = max(1, int(0.15 * i))
     for v in (4, 3, 2):                                                       # el paso, afinado con las repeticiones de más lejos
         if v * i + v * j < n * 0.8: t_ = np.arange(v * i - j, v * i + j + 1); i = float(t_[int(np.argmax(a[t_]))]) / v; break
     return float(i / px), float(np.clip(m, 0, 1))
@@ -110,7 +112,9 @@ def mirar(t, o, cams, detectar, X=None):
     if tipo in ("madera", "barrotes", "metal", "rejilla", "liso") and se > 0.45 and sev > 0.50 and 0.05 < paso < 0.22 and 0.06 < pasov < 0.24 and not (fijo and tipo != "rejilla"): r["tipo"] = "rejilla"      # rayas en los dos sentidos
     elif tipo in ("liso", "madera") and not fijo: r["tipo"] = "madera" if es_de_madera(r["color"]) else "liso" if n.get("liso", 0) + n.get("canales", 0) + n.get("capitone", 0) > n.get("madera", 0) else "madera"
     elif tipo == "canales" and se < 0.25: r["tipo"] = "liso"                  # sin costuras a la misma distancia no son canales
-    elif tipo == "estante": r["tipo"] = "madera"
+    elif tipo == "estante":                                                   # (31 dic, Pol: «es totalmente cuadrado») el que hace de estante es un mueble recto con su tapa; los libros y las lámparas de encima le hacían ondas
+        r["tipo"] = "madera"; r["estante"] = True
+        if per: al_ = float(np.median([z for _, z in per])); r["alto"] = round(al_ + zc - 0.10, 3); per = None
     if per and CFG.get("cabecero_sin_ondas", True):
         al_ = float(np.median([z for _, z in per])); per = borde_de_fabrica(per); r["alto"] = round((al_ if per is None else max(z for _, z in per)) + zc - 0.10, 3)
     if per: r["perfil"] = [(round(x - W / 2, 3), round(v + zc - 0.10, 3)) for x, v in per]

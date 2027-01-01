@@ -25,4 +25,6 @@
 # (18:50) y la variante red: el tono de cada cosa lo da una red entrenada (color_ia), no las reglas
 # 45662816 47334963 42446595 48458452 47430402 40958748 44358222 42898212 47204322 42445670
 # 1 ene, ensayo 10 (22:30): el color de maderas y moquetas ya se calcula bien (base falsa) y el tope va siempre hacia lo que piden las fotos; variantes hoy, antes, claro_libre, red y sin_tono (solo claridad)
-48458452 45662816 42446595 47334963 44358222 42445670 47331700 45261407 47204322 47430402
+# 48458452 45662816 42446595 47334963 44358222 42445670 47331700 45261407 47204322 47430402
+# 1 ene, ensayo 11 (23:30): sustituye al 10, que no habia empezado; con subir-video dentro. 42444474 y 45261598 para mirar paredes, sofa en L y mirador
+42444474 45261598 45662816 48458452 42446595 47334963 44358222 42445670 47331700 47430402

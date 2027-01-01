@@ -332,3 +332,77 @@ def ropa(t, o, cams, X, notas=None):
         li = (l2 / max(1.0, float(np.median(l))))[..., None] * fin; vi = T2 / np.maximum(g2, 1) / (fin / fin.mean()); dib = np.clip((np.abs(np.log(np.maximum(vi, 0.05))).max(2, keepdims=True) - 0.30) / 0.3, 0, 1)      # donde tiene un dibujo de otro color, se respeta
         Image.fromarray(np.clip(li * (1 - dib) + T2 * dib, 0, 250).astype(np.uint8)).save(t.ruta("texturas", r), quality=92)
     t.log(f"  ropa de cama clara ({cl:.2f}): {[int(v) for v in c]} → {d['color_colcha']}"); return k
+
+
+def relieve(o, X, paso=0.045, minimo=0.65):
+    """(31 dic, Pol: «las camas que están deshechas no las calcula bien») la forma de verdad de la ropa de la cama: cuánto sube o baja sobre el colchón en cada palmo, medido en la nube. Lo que ocupan las almohadas (van aparte) y lo que no se vio se rellenan con lo de al lado
+    → dict(paso, nx, ny, z: [filas de los pies a la cabecera, en metros]) en el marco de la cama (x a lo ancho, y hacia la cabecera), o None si se vio poco"""
+    from scipy import ndimage
+    d = o.get("cama") or {}; zc = d.get("alto_colchon")
+    if not zc: return None
+    q0, p, a, L, A = ejes(o); D = X[:, :2] - q0; y, x = -(D @ p), D @ a; m = (np.abs(x) < A) & (np.abs(y) < L) & (X[:, 2] > zc - 0.12) & (X[:, 2] < zc + 0.45); nx, ny = max(4, int(round(2 * A / paso))), max(4, int(round(2 * L / paso)))
+    i, j = np.clip(((x[m] + A) / (2 * A) * nx).astype(int), 0, nx - 1), np.clip(((y[m] + L) / (2 * L) * ny).astype(int), 0, ny - 1); k = j * nx + i; o_ = np.argsort(k, kind="stable"); k, z = k[o_], X[m, 2][o_] - zc; Z = np.full(nx * ny, np.nan)
+    for t_ in np.split(np.arange(len(k)), np.flatnonzero(np.diff(k)) + 1):
+        if len(t_) >= 3: Z[k[t_[0]]] = np.percentile(z[t_], 60)
+    Z = Z.reshape(ny, nx); xs, ys = (np.arange(nx) + 0.5) / nx * 2 * A - A, (np.arange(ny) + 0.5) / ny * 2 * L - L; GX, GY = np.meshgrid(xs, ys); vale = (A - np.abs(GX) > 0.07) & (L - np.abs(GY) > 0.07)
+    for w in d.get("almohadas") or []: vale &= ~((np.abs(GX - w["v"]) < w["w"] / 2 + 0.06) & (np.abs(GY + w["u"] * L) < 0.30))
+    if vale.sum() < 20 or np.isfinite(Z[vale]).mean() < minimo: return None
+    V = np.where(vale, Z, np.nan); med = ndimage.generic_filter(V, lambda q: np.nanmedian(q) if np.isfinite(q).any() else np.nan, size=3, mode="nearest"); V = np.where(np.abs(V - med) > 0.07, med, V); ok = np.isfinite(V)      # un palmo suelto que salta es ruido o una cosa encima
+    hay = ndimage.binary_dilation(ok, iterations=1)
+    if d.get("almohadas"): cab = GY > L - 0.62; V = np.where(cab & (V > 0.07), np.nan, V); ok = np.isfinite(V)      # junto al cabecero, lo que sube son las almohadas, que ya se dibujan
+    if not ok.any(): return None
+    I = ndimage.distance_transform_edt(~ok, return_distances=False, return_indices=True); V = ndimage.gaussian_filter(V[tuple(I)], 0.6, mode="nearest")
+    return dict(paso=paso, nx=nx, ny=ny, hay=["".join("1" if v else "0" for v in f) for f in hay], z=[[round(float(v), 3) for v in f] for f in np.clip(V, -0.06, 0.32)])
+
+
+def a_su_luz(im, color, blanca):
+    """la foto de la cama con la luz quitada: lo claro de la tela llega a su color sin quemarse, las sombras se aflojan y, si es blanca, no se tiñen de la bombilla. Lo que es de otro color (una manta) se queda con el suyo"""
+    im = np.maximum(np.asarray(im, np.float32), 4); l = im.mean(2); b = im[int(0.3 * len(im)):].reshape(-1, 3); lb = b.mean(1); q = b[(lb >= np.percentile(lb, 55)) & (lb <= np.percentile(lb, 92))]; m = np.median(q, 0); c = np.array(color if color is not None else m, float); lm = float(m.mean())
+    f = np.log(im / l[..., None]) - np.log(m / lm); lu = float(np.clip(c.mean() / lm, 0.7, 1.9)); tono = np.log(c / c.mean()) if blanca else np.log(m / lm) + np.clip(np.log(c / c.mean()) - np.log(m / lm), -0.12, 0.12)
+    cal = (f[..., 0] > -0.02) & (f[..., 2] < 0.02); w = np.clip((np.where(cal, 0.95, 0.40) - np.abs(f).max(2)) / np.where(cal, 0.30, 0.20), 0, 1)[..., None] * (1.0 if blanca else 0.0);      # la sombra de una tela blanca con una bombilla se va al amarillo
+    r_ = l / lm; L = lm * lu * r_ ** (0.68 + 0.32 * np.clip((0.52 - r_) / 0.15, 0, 1)); L = np.where(L > 205, 205 + 45 * (1 - np.exp(-(L - 205) / 45)), L)      # el hombro: nada llega a blanco de golpe
+    return np.clip(L[..., None] * np.exp(tono + f * (1 - w)), 0, 250).astype(np.uint8)
+
+
+def _alturas(r, W, H, base):
+    """el relieve, punto a punto de la foto (arriba, la cabecera), sobre la altura del plano"""
+    from scipy import ndimage
+    Z = np.array(r["z"], float)[::-1]; y, x = np.meshgrid((np.arange(H) + 0.5) / H * Z.shape[0] - 0.5, (np.arange(W) + 0.5) / W * Z.shape[1] - 0.5, indexing="ij"); return ndimage.map_coordinates(Z, [y, x], order=1, mode="nearest") - base
+
+
+def _sin_lo_de_fuera(im, r, R):
+    """donde la nube no tiene cama (la caja se pasa por los pies o por un lado) la foto enseña el suelo o el armario de detrás: se rellena con la tela de al lado"""
+    from scipy import ndimage
+    G = np.array([[c == "1" for c in f] for f in r["hay"]])[::-1]; h, w = im.shape[:2]; y = np.clip(((R[0] + (np.arange(h) + 0.5) / h * (R[1] - R[0])) * G.shape[0]).astype(int), 0, G.shape[0] - 1); x = np.clip(((R[2] + (np.arange(w) + 0.5) / w * (R[3] - R[2])) * G.shape[1]).astype(int), 0, G.shape[1] - 1); M = G[y][:, x]
+    borde = max(2, int(0.10 / r["paso"])); Q = np.zeros_like(G); Q[borde:-borde, borde:-borde] = True; M = M | False
+    if M.all() or M.mean() < 0.5: return im
+    I = ndimage.distance_transform_edt(~M, return_distances=False, return_indices=True); F = im[tuple(I)]; F = np.stack([ndimage.gaussian_filter(F[..., k], 6) for k in range(3)], -1); return np.where(M[..., None], im, F)
+
+
+def estampado(im, px):
+    """¿la tela lleva dibujo? Un dibujo tiene dos tonos y pocos entre medias; unas arrugas, muchos. En 21 camas: las dos con dibujo (rayas y zigzag) dan 1,98 y 2,21 de curtosis; las demás, 2,6 o más"""
+    from scipy import ndimage
+    l = np.log(np.maximum(np.asarray(im, np.float32).mean(2), 8)); a = ndimage.gaussian_filter(l, 0.004 * px) - ndimage.gaussian_filter(l, 0.050 * px); k = max(6, int(0.12 * px)); h, w = a.shape[0] // k * k, a.shape[1] // k * k; B = a[:h, :w].reshape(h // k, k, w // k, k).transpose(0, 2, 1, 3).reshape(-1, k * k); s = B.std(1)
+    if len(s) < 6 or np.median(s) < 0.03: return False
+    q = B[s >= np.median(s)]; q = q - q.mean(1, keepdims=True); return float(np.median((q ** 4).mean(1) / (q ** 2).mean(1) ** 2)) < 2.45
+
+
+def pliegues(im, px, alto=0.009):
+    """la altura de cada arruga (metros), sacada de la propia foto: lo que está más oscuro que lo de su alrededor es el valle entre dos pliegues. El borde de una manta de otro color no es una arruga (se le pone tope), ni un dibujo por toda la tela"""
+    from scipy import ndimage
+    l = np.log(np.maximum(np.asarray(im, np.float32).mean(2), 8)); a = ndimage.gaussian_filter(l, 0.008 * px) - ndimage.gaussian_filter(l, 0.050 * px); return alto * (0.12 if estampado(im, px) else 1.0) * np.tanh(a / 0.16)
+
+
+def foto_entera(t, o, cams, objs, px=220, minimo=0.58):
+    """(31 dic) la cama vista desde arriba, enderezada y a su altura: el edredón revuelto, la manta de los pies, su dibujo. Se pone entera sobre la forma medida, en vez de un trozo de tela repetido. En 14 camas, 13 se ven lo bastante (siete décimas partes o más) → la parte vista, o None"""
+    import asiento_foto
+    d = o.get("cama") or {}; r = d.get("relieve")
+    if not r: return None
+    q0, p, a, L, A = ejes(o); z = d["alto_colchon"] + float(np.median(r["z"])); tapan = g.estorban([q for q in objs if q is not o and q["tipo"] in ("mesa", "mesita", "mueble_bajo", "armario", "silla", "estanteria")])
+    im, cob = g.textura_nitida(cams, np.array([*(q0 - a * A + p * L), z]), np.array([*a, 0.0]), np.array([*(-p), 0.0]), 2 * A, 2 * L, normal=np.array([0, 0, 1.0]), px_m=px, max_cams=8, tapan=tapan, cubrir=True, sube=_alturas(r, max(8, int(2 * A * px)), max(8, int(2 * L * px)), z - d["alto_colchon"]))
+    for c in cams: c.libre()
+    if cob < minimo: t.log(f"colcha: de la cama solo se ve el {cob:.0%}; la foto entera no vale"); return None
+    im = np.ascontiguousarray(im); H, W = im.shape[:2]; y0, y1, x0, x1 = asiento_foto.solo_tela(im, 0.86); y0, y1, x0, x1 = max(y0, int(0.02 * H)), min(y1, H - int(0.05 * px)), max(x0, int(0.07 * px)), min(x1, W - int(0.07 * px)); im = im[y0:y1, x0:x1].astype(np.float32)
+    im = _sin_lo_de_fuera(im, r, (y0 / H, y1 / H, x0 / W, x1 / W)); bl = bool(o.get("sin_tono")); q = a_su_luz(im, d.get("color_colcha"), bl); im = a_su_luz(im, d.get("color_colcha"), False) if bl and estampado(q, px) else q; P = pliegues(im, px); u_ = np.clip(np.minimum(np.arange(P.shape[1]) + 1, np.arange(P.shape[1], 0, -1)) / (0.08 * px), 0, 1); P = P * u_[None]      # (con la luz ya quitada: antes, un pliegue fuerte parece un dibujo)
+    n = f"obj{o['id']}_cama.jpg"; Image.fromarray(im).save(t.ruta("texturas", n), quality=93); o.setdefault("texturas", {})["colcha"] = n; d.pop("colcha_m", None)
+    d["uv"] = [round(x0 / W, 3), round(x1 / W, 3), round(1 - y1 / H, 3), round(1 - y0 / H, 3)]; np.savez_compressed(t.ruta("texturas", f"obj{o['id']}_pliegues.npz"), g=P.astype(np.float16)); d["pliegues"] = f"obj{o['id']}_pliegues.npz"; d["foto_entera"] = round(float(cob), 2); return cob

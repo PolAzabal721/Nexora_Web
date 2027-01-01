@@ -144,6 +144,39 @@ def girar_mapa(m, grados):
             if n.type == "MAPPING" and n.inputs["Scale"].default_value[0] != 1: n.vector_type = "TEXTURE"; s_ = n.inputs["Scale"].default_value; n.inputs["Scale"].default_value = (1 / s_[0], 1 / s_[1], 1 / s_[2]); n.inputs["Rotation"].default_value[2] = math.radians(-grados)
 
 
+def mapa_de_suelo(m, giro=0.0):
+    """(1 ene) la textura del suelo, derecha: su ancho, por x; su alto, por y; y todo girado «giro» grados. Blender, al proyectar en caja, cambia x por y en las caras que miran arriba: todas las tarimas salían con las tablas atravesadas, y las baldosas que no son cuadradas, giradas y estiradas (una de 12 × 24 cm, de 22 × 13)"""
+    if not E["render"].get("suelo_derecho", True): return m
+    nt = m.node_tree
+    for n in [n for n in nt.nodes if n.type == "MAPPING" and n.outputs[0].is_linked and any(l.to_node.type == "TEX_IMAGE" and l.to_node.projection == "BOX" for l in n.outputs[0].links)]:
+        de = n.inputs[0].links[0].from_socket; r = nt.nodes.new("ShaderNodeVectorRotate"); r.rotation_type = "Z_AXIS"; r.inputs["Angle"].default_value = math.radians(-giro); nt.links.new(de, r.inputs["Vector"]); nt.links.new(r.outputs[0], n.inputs[0]); n.vector_type = "POINT"; n.inputs["Rotation"].default_value = (0, 0, math.pi / 2)
+    return m
+
+
+def _mates(nt): return lambda op, x, y=0.0: (lambda n: (setattr(n, "operation", op), [nt.links.new(v, n.inputs[i]) if hasattr(v, "links") else setattr(n.inputs[i], "default_value", v) for i, v in enumerate((x, y))], n.outputs[0])[-1])(nt.nodes.new("ShaderNodeMath"))
+
+
+def junta_hundida(m, q):
+    """(1 ene) entre baldosa y baldosa, la junta un milímetro y medio más abajo, el canto redondeado y mate, y cada pieza puesta un pelo torcida: así el brillo se parte en cada una. q: la pieza del suelo, con lo que mide la baldosa (an, al) y la junta (grueso)"""
+    nt = m.node_tree; r = next((n for n in nt.nodes if n.type == "VECT_ROTATE" or n.bl_idname == "ShaderNodeVectorRotate"), None)
+    if not E["render"].get("junta_hundida", True) or r is None or not q.get("an") or not q.get("al"): return m
+    L = nt.links.new; M = _mates(nt); b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); s = nt.nodes.new("ShaderNodeSeparateXYZ"); L(r.outputs[0], s.inputs[0]); D, C, F = [], [], []
+    for k, t in ((0, q["an"]), (1, q["al"])): u = M("DIVIDE", s.outputs[k], t); f = M("FRACT", u); D.append(M("MULTIPLY", M("MINIMUM", f, M("SUBTRACT", 1.0, f)), t)); C.append(M("FLOOR", u)); F.append(M("SUBTRACT", f, 0.5))
+    j = float(q.get("grueso", 0.0044)) / 2; d = M("MINIMUM", D[0], D[1]); h = nt.nodes.new("ShaderNodeMapRange"); h.interpolation_type = "SMOOTHSTEP"; h.inputs["From Min"].default_value, h.inputs["From Max"].default_value = 0.8 * j, j + 0.0030; L(d, h.inputs["Value"]); h = h.outputs[0]
+    ce = nt.nodes.new("ShaderNodeCombineXYZ"); L(C[0], ce.inputs[0]); L(C[1], ce.inputs[1]); wn = nt.nodes.new("ShaderNodeTexWhiteNoise"); wn.noise_dimensions = "2D"; L(ce.outputs[0], wn.inputs["Vector"]); co = nt.nodes.new("ShaderNodeSeparateColor"); L(wn.outputs["Color"], co.inputs[0])
+    ti = M("ADD", M("MULTIPLY", M("SUBTRACT", co.outputs[0], 0.5), F[0]), M("MULTIPLY", M("SUBTRACT", co.outputs[1], 0.5), F[1])); bp = nt.nodes.new("ShaderNodeBump"); bp.name = "JUNTA"; bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = 0.0015; L(M("ADD", h, M("MULTIPLY", ti, 0.55)), bp.inputs["Height"]); nr = b.inputs["Normal"]
+    if nr.is_linked: L(nr.links[0].from_socket, bp.inputs["Normal"])
+    L(bp.outputs[0], nr); ro = b.inputs["Roughness"]; v = ro.links[0].from_socket if ro.is_linked else ro.default_value; L(M("ADD", M("MULTIPLY", v, h), M("MULTIPLY", 0.85, M("SUBTRACT", 1.0, h))), ro); return m
+
+
+def pelo_de_moqueta(m):
+    """(1 ene) la moqueta era un plano liso: el pelo hace bultitos y, según hacia dónde esté peinado, zonas un poco más claras y más oscuras"""
+    if not E["render"].get("pelo_de_moqueta", True): return m
+    nt = m.node_tree; L = nt.links.new; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); bc = b.inputs["Base Color"]
+    if not bc.is_linked: return m
+    S = _manchas(nt, bc.links[0].from_socket, 1.7, 0.95, 1.04, 0.9, 3.0, (0.32, 0.68)); S = _manchas(nt, S, 210.0, 0.80, 1.16, 0.3, 1.0, (0.30, 0.70)); L(S, bc); tc = nt.nodes.new("ShaderNodeTexCoord"); nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 210.0; nz.inputs["Detail"].default_value = 2.0; L(tc.outputs["Object"], nz.inputs["Vector"]); _realce(nt, b, nz.outputs[0], 0.9, 0.004); return m
+
+
 def relieve_pbr(nt, b, mapas, rough, tile, fuerza):
     """mapas de relieve (normal) y brillo (rugosidad) de la textura de la biblioteca, proyectados en caja"""
     L = nt.links.new
@@ -260,6 +293,7 @@ except NameError:
     AQUI_PROG = os.path.dirname(os.path.abspath(sys.argv[sys.argv.index("-P") + 1]))
 exec(open(os.path.join(AQUI_PROG, "modelos_pro.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_casa.py"), encoding="utf8").read())
+exec(open(os.path.join(AQUI_PROG, "modelos_blando.py"), encoding="utf8").read())      # (31 dic) lo blando, con su peso
 exec(open(os.path.join(AQUI_PROG, "modelos_cosas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_plantas.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_sofas.py"), encoding="utf8").read())
@@ -282,7 +316,10 @@ exec(open(os.path.join(AQUI_PROG, "modelos_estores.py"), encoding="utf8").read()
 exec(open(os.path.join(AQUI_PROG, "modelos_banos.py"), encoding="utf8").read())
 exec(open(os.path.join(AQUI_PROG, "modelos_aseo.py"), encoding="utf8").read())      # (25 dic) el baño según lo que se ve
 exec(open(os.path.join(AQUI_PROG, "modelos_menudo.py"), encoding="utf8").read())      # (25 dic) copas, platos, botes, mandos, bolsos… y lo torneado o inflado de su silueta
+exec(open(os.path.join(AQUI_PROG, "modelos_asiento.py"), encoding="utf8").read())      # (31 dic) el asiento con su propia foto
+exec(open(os.path.join(AQUI_PROG, "modelos_tapiceria.py"), encoding="utf8").read())      # (31 dic) de qué es la tapicería y qué costuras lleva
 exec(open(os.path.join(AQUI_PROG, "modelos_grandes.py"), encoding="utf8").read())      # (29 dic) espejo de pie y piano
+exec(open(os.path.join(AQUI_PROG, "modelos_huecos.py"), encoding="utf8").read())      # (1 ene) ventanas de techo y hueco de la escalera
 SILLAS["clasica"] = silla_clasica; SILLAS["reposapies"] = reposapies
 CASA = E.get("modelos_casa", True)   # (23 dic) muebles, baño, puertas y ventanas de modelos_casa.py; False = como antes
 NOCHE = bool(E.get("luz_fotos")) and E["luz_fotos"][2] / max(1e-6, E["luz_fotos"][0]) > 1.45      # (25 dic) grabada con las bombillas encendidas (luz.py): sus lámparas también
@@ -380,9 +417,9 @@ for p in E["paredes"]:
         en_pared(rodapie_alto(f"franja_{p['nombre']}", L_, [h_ for h_ in huecos if h_[3] > fz], fz, H, mf, RODAPIE), p["a"], p["b"])
 SUELO_PBR = {"espiga": ("espiga", 1.6, 0.35), "tarima": ("laminado", 1.5, 0.4), "baldosa": ("baldosa", 1.8, 0.25), "marmol": ("marmol", 1.6, 0.12), "terrazo": ("terrazo", 1.2, 0.3), "cemento": ("cemento", 2.0, 0.5), "moqueta": ("tela_cojin", 0.25, 1.0)}
 if CASA and E["suelo"].get("material") and not E["suelo"].get("pieza"):   # (24 dic) la textura del catálogo que más se parece, con el color medido
-    q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); girar_mapa(ms, -E["suelo"].get("giro", 0)); con_aguas(ms, E["suelo"].get("aguas"))   # (giro: hacia dónde van las tablas, en grados desde x)
+    q_ = E["suelo"]["material"]; BIB["suelo_cat"] = q_; r_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(E["suelo"]["tipo"], 0.45); ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.12 if r_ < 0.4 else 0.0, sheen=0.3 if r_ == 1.0 else 0.0, pbr="suelo_cat", pbr_color=True, pbr_tile=q_["m"], pbr_normal=0.9 if r_ == 1.0 else 0.5); (mapa_de_suelo(ms, E["suelo"].get("giro", 0)) if E["render"].get("suelo_derecho", True) else girar_mapa(ms, -E["suelo"].get("giro", 0))); con_aguas(ms, E["suelo"].get("aguas"))   # (giro: hacia dónde van las tablas, en grados desde x)
 elif CASA and E["suelo"].get("pieza"):   # la baldosa real, repetida
-    q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=q_.get("mate", 0.28), coat=0.2 if q_.get("mate", 0.28) < 0.36 else 0.0); girar_mapa(ms, q_.get("giro", 0))
+    q_ = E["suelo"]["pieza"]; ms = mat("m_suelo", img=q_["img"], tile=(q_["ancho"], q_["alto"]), rough=q_.get("mate", 0.28), coat=0.2 if q_.get("mate", 0.28) < 0.36 else 0.0); (mapa_de_suelo(ms, -q_.get("giro", 0)) if E["render"].get("suelo_derecho", True) else girar_mapa(ms, q_.get("giro", 0)))
 elif CASA and E["suelo"].get("tipo") in SUELO_PBR and SUELO_PBR[E["suelo"]["tipo"]][0] in BIB:
     k_, t_, r_ = SUELO_PBR[E["suelo"]["tipo"]]; ms = mat("m_suelo", color=E["suelo"]["color"], rough=r_, coat=0.15 if r_ < 0.45 else 0.0, pbr=k_, pbr_color=True, pbr_tile=t_, pbr_normal=0.6)
 elif E["suelo"].get("color_biblioteca") and "laminado" in BIB:
@@ -412,12 +449,15 @@ def recortar(Q, eje, k, mayor):
     return out
 
 
+if CASA and E["suelo"].get("pieza"): junta_hundida(ms, E["suelo"]["pieza"])
+elif CASA and E["suelo"].get("tipo") == "moqueta": pelo_de_moqueta(ms)
 plano_planta("suelo", 0.0, ms, True)
 for k_, z_ in enumerate(E["suelo"].get("zonas") or [] if CASA else []):       # (24 dic) el otro suelo de la planta (la cocina con baldosa), encima del primero, con su junquillo en la línea
     m2, r_ = None, z_["rect"]
-    if z_.get("material") and not z_.get("pieza"): BIB["suelo_cat2"] = z_["material"]; ro_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(z_["tipo"], 0.45); m2 = mat("m_suelo2", color=z_["color"], rough=ro_, coat=0.12 if ro_ < 0.4 else 0.0, sheen=0.3 if ro_ == 1.0 else 0.0, pbr="suelo_cat2", pbr_color=True, pbr_tile=z_["material"]["m"], pbr_normal=0.9 if ro_ == 1.0 else 0.5); girar_mapa(m2, -z_.get("giro", 0)); con_aguas(m2, z_.get("aguas"))
-    elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=z_["pieza"].get("mate", 0.28), coat=0.2 if z_["pieza"].get("mate", 0.28) < 0.36 else 0.0)
+    if z_.get("material") and not z_.get("pieza"): BIB["suelo_cat2"] = z_["material"]; ro_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(z_["tipo"], 0.45); m2 = mat("m_suelo2", color=z_["color"], rough=ro_, coat=0.12 if ro_ < 0.4 else 0.0, sheen=0.3 if ro_ == 1.0 else 0.0, pbr="suelo_cat2", pbr_color=True, pbr_tile=z_["material"]["m"], pbr_normal=0.9 if ro_ == 1.0 else 0.5); (mapa_de_suelo(m2, z_.get("giro", 0)) if E["render"].get("suelo_derecho", True) else girar_mapa(m2, -z_.get("giro", 0))); con_aguas(m2, z_.get("aguas"))
+    elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=z_["pieza"].get("mate", 0.28), coat=0.2 if z_["pieza"].get("mate", 0.28) < 0.36 else 0.0); mapa_de_suelo(m2, -z_["pieza"].get("giro", 0))
     if m2 is None: continue
+    junta_hundida(m2, z_["pieza"]) if z_.get("pieza") else pelo_de_moqueta(m2) if z_.get("tipo") == "moqueta" else None
     Q_ = list(PLANTA)
     for i_, v_ in enumerate(r_):
         if v_ is not None and Q_: Q_ = recortar(Q_, i_ // 2, v_, i_ % 2 == 0)
@@ -465,6 +505,9 @@ def luz_que_cabe(xa, xb, ya, yb):
     return mejor
 
 
+if CASA and (E.get("ventanas_techo") or E.get("hueco_escalera")):              # (1 ene, Pol) el agujero del techo y el de la escalera, con su cristal
+    try: hacer_huecos(E, H, bpy.data.objects["techo"], [o_ for o_ in bpy.data.objects if o_.name.split(".")[0] in ("suelo", "suelo_zona")], mt, ms)
+    except Exception as e_: print("FALLO huecos", type(e_).__name__, e_)
 for k_, q_ in enumerate(E.get("techos_bajos") or []):                         # el dintel, la viga o el falso techo: macizo hasta el techo de verdad
     mb_ = mt
     if q_.get("como") == "pared":
@@ -639,7 +682,8 @@ def plantilla(o):
            "escalera": lambda: escalera_segun(o, ex, ey, z0, z1, H), "radiador": lambda: radiador_segun(o, ex, ey, z0, z1),
            "lampara_techo": lambda: lampara_techo_pro(o, ex, ey, z0, z1, alto_en(b["cx"], b["cy"])), "tele": lambda: tele_pro(o, ex, ey, z0, z1),
            "cortina": lambda: cortina_pro(o, ex, ey, z0, z1, H), "lampara_pie": lambda: lampara_pie_pro(o, ex, ey, z0, z1)}
-    if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35 and alto < 0.55:   # balda colgada: tabla fina, no un bloque. (25 dic) Una de metro y medio de alto y 25 cm de ancho es una estantería estrecha, no una balda
+    con_fondo = CASA and not o.get("balda") and any(p["tipo"] == "hueco" for p in o.get("paneles") or []) and tx.get(o.get("frente", "y0"))      # (31 dic) una estantería de pared con costados y cosas dentro, y su foto de frente: salía una tabla pelada. En seis casas, las seis que daba el detector con esa medida eran cajones, ninguna una tabla suelta
+    if tipo == "estanteria" and z0 > 0.4 and 2 * min(ex, ey) < 0.35 and alto < 0.55 and not con_fondo:   # balda colgada: tabla fina, no un bloque. (25 dic) Una de metro y medio de alto y 25 cm de ancho es una estantería estrecha, no una balda
         PRO["estanteria"] = lambda: estante_pro(o, ex, ey, z0, z1)
     if CASA:   # (23 dic) modelos_casa.py
         if o.get("en_pared"): return []   # puertas, ventanas y cuadros: ya van con su pared
@@ -648,6 +692,7 @@ def plantilla(o):
                    electrodomestico=fr_(electro_pro), inodoro=fr_(inodoro_segun), lavabo=fr_(lavabo_segun), banera=fr_(banera_segun if o.get("estilo") or o.get("mirada") else banera_pro), alfombra=fr_(alfombra_segun if o.get("clase") else alfombra_pro))
         if (o.get("opaca") or o.get("visillo")) and max(ex, ey) < 1.4 and not tx.get("tela"): PRO["cortina"] = lambda: cortina_tela(o, ex, ey, z0, z1, H)
         if tipo == "estanteria" and "estanteria" not in PRO: PRO["estanteria"] = fr_(frentes_pro)
+        if o.get("cesto"): PRO[tipo] = fr_(cesto_ropa)
         if o.get("arbol_gato"): PRO[tipo] = fr_(arbol_gato)
         if o.get("mostrador"): PRO["mesa"] = fr_(barra_pro)
         if o.get("estilo") == "arcon": PRO["mueble_bajo"] = fr_(arcon_pro)
@@ -824,6 +869,16 @@ def plantilla(o):
 
 if CASA: barras_de_cortina(E["objetos"])
 H_ALTO = H
+for k_, r_ in enumerate(E.get("empotrados") or [] if CASA else []):              # (31 dic) el frente de obra con los armarios a ras y su hueco (empotrados.py)
+    try:
+        nm_ = f"frente_obra{k_}"; mf_ = mat(nm_, tuple(r_.get("color") or (232, 230, 224)), rough=0.55); fo_, al_ = r_["fondo"], r_["alto"]; P_ = marco_con_huecos(nm_, 0.0, r_["L"], 0.0, al_, -fo_, -fo_ + 0.024, [tuple(h) for h in r_["huecos"]], mf_)
+        for a_, b_, c_, d_ in r_["huecos"]:                                   # los costados y el techo del hueco
+            P_ += [caja(nm_ + "_costado", a_ - 0.018, a_, -fo_ + 0.001, -0.001, c_, d_, mf_), caja(nm_ + "_costado", b_, b_ + 0.018, -fo_ + 0.001, -0.001, c_, d_, mf_)] + ([caja(nm_ + "_dintel", a_ - 0.018, b_ + 0.018, -fo_ + 0.001, -0.001, d_, d_ + 0.018, mf_)] if d_ < al_ - 0.03 else []) + ([caja(nm_ + "_suelo", a_ - 0.018, b_ + 0.018, -fo_ + 0.001, -0.001, c_ - 0.018, c_, mf_)] if c_ > 0.05 else [])
+        for q_ in r_.get("tablas") or []: P_.append(caja(nm_ + "_tabla", q_["u0"], q_["u1"], -fo_ + 0.035, -0.001, q_["z"] - 0.040, q_["z"], acabado(nm_ + "_tabla", q_["color"]) if q_.get("color") else mf_, bev=0.003))
+        Mm_ = Matrix(((r_["e"][0], -r_["n"][0], 0, r_["a"][0]), (r_["e"][1], -r_["n"][1], 0, r_["a"][1]), (0, 0, 1, 0), (0, 0, 0, 1)))
+        for ob_ in P_: ob_.matrix_world = Mm_ @ ob_.matrix_world
+    except Exception as e_: print("FALLO frente de obra", e_)
+
 for o in E["objetos"]:
     if o.get("en_encimera"): continue                                         # (26 dic) la placa de cocinar la dibuja la encimera
     if TI: H = min(H_ALTO, alto_en(o["caja"]["cx"], o["caja"]["cy"]))         # la lámpara cuelga del techo que tiene encima, y la barra de la cortina no se sale por él
@@ -839,7 +894,7 @@ H = H_ALTO
 def huecos_de_lavabo():
     """(30 dic) el seno baja unos diez centímetros dentro de su mueble: sin abrirle el hueco, la tapa del mueble lo cruzaba y el lavabo salía macizo"""
     for o in E["objetos"]:
-        if o["tipo"] != "lavabo" or not o.get("sobre") or o.get("mueble") is None: continue
+        if o["tipo"] != "lavabo" or not (o.get("sobre") or o.get("encastrado")) or o.get("mueble") is None: continue
         S = [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith(f"obj{o['id']}_seno")]; M_ = [q for q in bpy.data.objects if q.type == "MESH" and q.name.startswith(f"obj{o['mueble']}_")]
         if not S or not M_: continue
         bpy.context.view_layer.update(); b = o["caja"]; R = Matrix.Translation((b["cx"], b["cy"], 0)) @ Matrix.Rotation(b["yaw"], 4, "Z"); I = R.inverted(); V = [I @ (q.matrix_world @ v.co) for q in S for v in q.data.vertices]

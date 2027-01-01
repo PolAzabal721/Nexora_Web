@@ -208,6 +208,20 @@ def partir_escalonados(t, objs, med=None):
     return nuevos
 
 
+def con_lo_medido(t, objs):
+    """(1 ene, Pol) lo que solo se sabe con cada mueble ya en su sitio: el largo de verdad de muebles y sofás → los muebles"""
+    try: z_ = np.load(t.ruta("nube.npz")); X = z_["xyz"].astype(float)
+    except Exception: return objs
+    try: t.escribir("objetos_medio.json", [dict(id=o["id"], tipo=o["tipo"], nombre=o.get("nombre"), estilo=o.get("estilo"), partes=o.get("partes"), caja={k: float(v) for k, v in o["caja"].items()}) for o in objs])      # lo que de verdad entra en estas reglas, para medirlas
+    except Exception: pass
+    import enteros
+    for que, f in (("muebles_enteros", lambda o: enteros.poner(t, o, X, z_["rgb"], z_["n"].astype(float))), ("sofas_enteros", lambda o: enteros.sofas(t, o, X, z_["rgb"]) * 0 or o)):
+        if not CFG.get(que, True): continue
+        try: objs = f(objs)
+        except Exception as e_: t.log(f"{que}: {type(e_).__name__} {e_}")
+    return objs
+
+
 CRUDO = {}
 SIN_MURO = {"cortina", "alfombra", "lampara_techo", "lampara_pie", "radiador", "planta", "cuadro", "escalera", "puerta", "otro", "descartar", "silla", "sillon", "mesa", "mesita", "tele"}   # estos no dicen dónde está la pared
 
@@ -222,6 +236,16 @@ def ejecutar(t):
             import alturas
             z_ = np.load(t.ruta("nube.npz")); alturas.corregir(t, objs, z_["xyz"], z_["n"] if "n" in z_.files else None, med["alto"])
         except Exception as e_: t.log(f"alturas: {e_}")
+    if CFG.get("sofa_en_ele", True):                                          # (1 ene, Pol) el sofá en L salía en tres piezas
+        try:
+            import enteros, sofas
+            z_ = np.load(t.ruta("nube.npz")); objs = sofas.salientes_pronto(t, enteros.asientos_en_linea(t, objs, z_["xyz"].astype(float), z_["rgb"]), z_["xyz"].astype(float))
+        except Exception as e_: t.log(f"sofá en L: {type(e_).__name__} {e_}")
+    if CFG.get("mesas_de_comer", True):
+        try:
+            import sillas
+            sillas.mesas_de_comer(t, objs)
+        except Exception as e_: t.log(f"mesas de comer: {type(e_).__name__} {e_}")
     for o in objs: o["caja_vista"] = dict(o["caja"])                          # (24 dic) dónde se vio: luego las sillas se ordenan alrededor de la mesa y sus fotos ya no caerían en su sitio
     B = med["caja"]; H = med["alto"]; cams = g.camaras(t); MU = None; VA = {}; RI_ = []; LUZ_ = None
     if CFG.get("luz_de_la_casa", True):                                       # (25 dic) un dormitorio de noche salía entero naranja: las fotos se corrigen antes de mirar ningún color
@@ -250,12 +274,15 @@ def ejecutar(t):
                 RI_ = cocina.rincones(objs, z_["xyz"], z_["n"])
                 if RI_: t.log("rincones de cocina: " + ", ".join(f"{q['sx']:.2f} × {q['sy']:.2f} m (encimera vista {q['visto']:.0%})" for q in RI_))
             PL = hb.planta(z_["xyz"], z_["n"], cams, B, H, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO] + RI_)
+            if PL and CFG.get("bloques_de_pared", True):                     # (1 ene, Pol) el bloque macizo entre el salón y la cocina: salía suelta su puerta, como una nevera
+                try: PL = hb.bloques(PL, [o["caja"] for o in objs if o["tipo"] not in SIN_MURO], dice=t.log)
+                except Exception as e_: t.log(f"bloques de pared: {type(e_).__name__} {e_}")
             if PL and PL["calidad"]["area"] > 1.5 and PL["calidad"]["camara"] > 0.3:
                 W_ = hb.muros(PL); NU_ = []
                 if CFG.get("salientes_mueble", True):                         # (24 dic) una columna de cocina o un armario empotrado no son un pilar
                     try:
                         import salientes, etapa_detalle
-                        W_, NU_ = salientes.tratar(t, W_, objs, cams, z_["xyz"], H, etapa_detalle.cajas_en_frente)
+                        W_, NU_ = salientes.tratar(t, W_, objs, cams, z_["xyz"], H, etapa_detalle.cajas_en_frente, PL.get("macizos") or ())
                     except Exception as e_:
                         import traceback; t.log("salientes: " + traceback.format_exc())
                 if CFG.get("paredes_diagonales", True):                      # (29 dic) chaflanes y habitaciones torcidas
@@ -265,6 +292,12 @@ def ejecutar(t):
                         if Q_: W_ = hb.muros_de(Q_); PL["calidad"]["area"] = abs(diagonales.area(Q_))
                     except Exception as e_:
                         import traceback; t.log("diagonales: " + traceback.format_exc())
+                if CFG.get("miradores", True):                                # (1 ene, Pol) la ventana que sale con los lados inclinados
+                    try:
+                        import miradores, diagonales
+                        Q_ = miradores.planta([w["a"] for w in W_], z_["xyz"].astype(float), z_["n"].astype(float), H, t.log)
+                        if Q_: W_ = hb.muros_de(Q_); PL["calidad"]["area"] = abs(diagonales.area(Q_))
+                    except Exception as e_: t.log(f"miradores: {type(e_).__name__} {e_}")
                 if CFG.get("detras_del_mueble", True):                        # (29 dic) una esquina en mitad de la tele y de su mesa
                     try:
                         import detras_del_mueble, diagonales
@@ -298,6 +331,8 @@ def ejecutar(t):
         try:
             import sitio, sin_dueno
             R_ = sitio.rayos(cams, 90)
+            if CFG.get("puerta_atravesada", True) and len(R_[0]) > 5000: sitio.puertas_atravesadas(t, objs, R_)
+            if CFG.get("cortina_detras", True): sitio.desde_detras(t, objs, cams)
             if len(R_[0]) > 5000: sitio.largo_de_sofa(t, objs, sitio.rayos(cams, 90, 60, 45)); sin_dueno.poner(t, objs, R_, cams, [((m_[0], m_[1]), (m_[2], m_[3])) for m_ in MU] if MU else [((B["x0"], B["y1"]), (B["x1"], B["y1"])), ((B["x1"], B["y1"]), (B["x1"], B["y0"])), ((B["x1"], B["y0"]), (B["x0"], B["y0"])), ((B["x0"], B["y0"]), (B["x0"], B["y1"]))], med.get("planta"), H, sin_dueno.PRONTO)
         except Exception as e_:
             import traceback; t.log("sin dueño: " + traceback.format_exc())
@@ -448,6 +483,7 @@ def ejecutar(t):
         except Exception as e_:
             import traceback; t.log("rumbos: " + traceback.format_exc())
     if CFG.get("fuera_de_la_pared", True) and MU: sacar_de_la_pared(t, objs, MU, ("silla",), 0.25)
+    objs[:] = con_lo_medido(t, objs)
     # lado de la pared de cada mueble (+1 = su +y local mira a la pared más cercana)
     for o in objs:
         b = o["caja"]; c, s_ = math.cos(b["yaw"]), math.sin(b["yaw"]); uy = np.array([-s_, c]); p = np.array([b["cx"], b["cy"]])
@@ -553,6 +589,9 @@ def ejecutar(t):
             import traceback; t.log("detalle: " + traceback.format_exc())
             esc.pop("_luz", None); esc["techo"].pop("_medido", None); esc.pop("_rincones", None)
             for o in objs: o.pop("_gan", None)   # si algo falla, la escena se guarda igual
+    if CFG.get("fantasmas", True):                                            # (1 ene, Pol) la silla que se movió mientras se grababa salía dos veces. Aquí, con cada silla en su sitio final: con las cajas del detector quitaba cuatro buenas
+        try: import fantasmas; objs[:] = fantasmas.quitar(t, objs, np.load(t.ruta("nube.npz"))["xyz"].astype(float)); esc["objetos"] = objs
+        except Exception as e_: t.log(f"fantasmas: {type(e_).__name__} {e_}")
     t.escribir("escena.json", esc); t.escribir("objetos.json", objs)
     t.mensaje(f"Escena lista: {len(objs)} muebles, {len(puntos)} puntos de vista 360")
     return esc

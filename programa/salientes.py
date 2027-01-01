@@ -152,13 +152,22 @@ def por_sus_puertas(im, ancho, detectar):
     a, b = min(q[2] for q in D) * ancho, max(q[3] for q in D) * ancho; return (a, b) if b - a > 0.35 else None
 
 
-def tratar(t, W, objs, cams, X, H, detectar=None):
+def del_vecino(b, objs, margen=0.15):
+    """(31 dic) ¿ese saliente es un trozo del armario de al lado, que ya está puesto? → el armario o None"""
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); P = [np.array([b["cx"] + c * x * b["sx"] - s * y * b["sy"], b["cy"] + s * x * b["sx"] + c * y * b["sy"]]) for x in np.linspace(-0.45, 0.45, 7) for y in np.linspace(-0.45, 0.45, 5)]
+    V = [(sum(g_dentro(p, o["caja"], margen) for p in P) / len(P), k) for k, o in enumerate(objs) if o["tipo"] in ("armario", "electrodomestico", "estanteria") and o["caja"]["z1"] > 1.45 and o["caja"]["z0"] < 0.6 and not o.get("saliente")]
+    m = max(V, default=(0, 0)); return objs[m[1]] if m[0] >= 0.35 else None
+
+
+def tratar(t, W, objs, cams, X, H, detectar=None, macizos=()):
     """→ (paredes nuevas, [muebles nuevos o cambiados]). Los que ya había dado el detector en ese sitio se quedan, con su caja puesta en el saliente"""
     nuevos = []; hechos = set()
     for _ in range(4):
         S = [s for s in buscar(W) if tuple(np.round(W[s["frente"]]["a"], 2)) not in hechos]
         if not S: break
-        s = S[0]; hechos.add(tuple(np.round(W[s["frente"]]["a"], 2))); f = W[s["frente"]]; e, L = _e(f); u0, u1, col = trozo_de_mueble(cams, W, s); p, d, im, cob, D2 = que_es(cams, X, W, s, u0, u1, H); inf = f"saliente de {L:.2f} × {s['fondo']:.2f} m en {f['nombre']}: {p:.2f} de que sea un mueble ({d})"
+        s = S[0]; hechos.add(tuple(np.round(W[s["frente"]]["a"], 2))); f = W[s["frente"]]; m_ = (np.array(f["a"], float) + np.array(f["b"], float)) / 2
+        if any(q[0] - 0.15 < m_[0] < q[1] + 0.15 and q[2] - 0.15 < m_[1] < q[3] + 0.15 for q in macizos): continue      # (1 ene) el bloque macizo entre salón y cocina es pared aunque lleve una puerta en un lado
+        e, L = _e(f); u0, u1, col = trozo_de_mueble(cams, W, s); p, d, im, cob, D2 = que_es(cams, X, W, s, u0, u1, H); inf = f"saliente de {L:.2f} × {s['fondo']:.2f} m en {f['nombre']}: {p:.2f} de que sea un mueble ({d})"
         b = caja_de(W, s, u0, u1); c = np.array([b["cx"], b["cy"]]); ya = [o for o in objs if o["tipo"] in ("armario", "electrodomestico", "estanteria", "mueble_bajo") and o["caja"]["z1"] > 1.45 and g_dentro(c, o["caja"], 0.1) and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.7 * max(b["sx"], b["sy"])]
         if p >= (0.45 if ya else 0.60) and not ya and D2 and (D2["puerta"] > 0.7 and D2["armario"] < 0.25 or D2["otro"] > 0.5 and D2["armario"] < 0.35):      # (25 dic) la puerta de la habitación, abierta contra la pared, salía como un armario
             c_ = costados(X, W, s); hoja = D2["puerta"] > 0.7 and L < 1.05 and (c_ < 0.25 or c_ < 0.45 and entra_por_ahi(W, cams, b)); t.log(inf + f"; pero de cerca es {'una puerta' if D2['puerta'] > 0.7 else 'una ventana, una cortina o un espejo'} ({max(D2['puerta'], D2['otro']):.2f}; costados vistos {c_:.2f}) → " + ("la hoja de una puerta abierta: la pared pasa por detrás" if hoja else "pared"))
@@ -171,6 +180,10 @@ def tratar(t, W, objs, cams, X, H, detectar=None):
                 except Exception as e_: t.log(f"  hoja de la puerta: {type(e_).__name__} {e_}")
             continue
         if p < (0.45 if ya else 0.60): t.log(inf + " → pared"); continue
+        if not ya and s["fondo"] < 0.40 and u1 - u0 < 1.10 and CFG.get("saliente_poco_hondo", True):      # (31 dic) de 28 armarios deducidos, 19 no estaban: con menos de 40 cm de fondo eran un tabique, la puerta abierta o una rodaja del armario de al lado. Un ropero tiene 50-65
+            v_ = del_vecino(b, objs)
+            if v_: W = quitar(W, s); t.log(inf + f" → es un trozo de {v_.get('nombre')}, que ya está"); continue
+            t.log(inf + f"; pero {s['fondo']:.2f} m de fondo es poco para un armario → pared"); continue
         q = por_sus_puertas(im, u1 - u0, detectar) if im is not None and detectar else None
         if q and q[1] - q[0] < 0.88 * (u1 - u0): u0, u1 = u0 + (q[0] if q[0] > 0.08 else 0.0), u0 + (q[1] if q[1] < u1 - u0 - 0.08 else u1 - u0); b = caja_de(W, s, u0, u1)
         b["z1"] = altura(X, W, s, u0, u1, H); b["sy"] = b["sy"] - 0.004

@@ -53,6 +53,11 @@
    "ronda 2": {
     "nota": 50.0,
     "parecido": 26.7
+   },
+   "ronda 20": {
+    "nota": 70.7,
+    "parecido": 35.9,
+    "color": 25.0
    }
   },
   "47670150": {
@@ -243,6 +248,11 @@
    "ronda 6": {
     "nota": 87.5,
     "parecido": 59.3
+   },
+   "ronda 19": {
+    "nota": 87.5,
+    "parecido": 69.1,
+    "color": 44.2
    }
   },
   "47670270": {
@@ -327,6 +337,26 @@
    "ronda 8": {
     "nota": 77.2,
     "parecido": 50.3
+   },
+   "ronda 19": {
+    "nota": 77.2,
+    "parecido": 52.7,
+    "color": 40.1
+   },
+   "ronda 20": {
+    "nota": 77.2,
+    "parecido": 53.1,
+    "color": 39.8
+   },
+   "ronda 21": {
+    "nota": 77.2,
+    "parecido": 54.6,
+    "color": 42.4
+   },
+   "ronda 22": {
+    "nota": 77.2,
+    "parecido": 53.2,
+    "color": 41.9
    }
   },
   "47334669": {
@@ -590,6 +620,14 @@
    "ronda 16": {
     "parecido": 54.5,
     "color": 66.7
+   },
+   "ronda 17": {
+    "parecido": 53.2,
+    "color": 65.9
+   },
+   "ronda 18": {
+    "parecido": 59.8,
+    "color": 71.1
    }
   },
   "47204522": {
@@ -653,6 +691,16 @@
     "nota": 100.0,
     "parecido": 56.1,
     "color": 35.2
+   },
+   "ronda 18": {
+    "nota": 100.0,
+    "parecido": 53.5,
+    "color": 37.6
+   },
+   "ronda 19": {
+    "nota": 100.0,
+    "parecido": 57.3,
+    "color": 34.9
    }
   },
   "44796291": {
@@ -670,6 +718,11 @@
     "nota": 79.1,
     "parecido": 45.2,
     "color": 44.4
+   },
+   "ronda 17": {
+    "nota": 79.1,
+    "parecido": 39.7,
+    "color": 42.2
    }
   },
   "47332698": {
@@ -694,6 +747,11 @@
     "nota": 81.2,
     "parecido": 68.3,
     "color": 56.7
+   },
+   "ronda 18": {
+    "nota": 81.2,
+    "parecido": 67.9,
+    "color": 57.6
    }
   },
   "47430402": {
@@ -732,6 +790,11 @@
     "nota": 92.0,
     "parecido": 49.3,
     "color": 34.1
+   },
+   "ronda 17": {
+    "nota": 92.0,
+    "parecido": 50.4,
+    "color": 36.8
    }
   },
   "47331188": {
@@ -756,6 +819,11 @@
     "nota": 93.1,
     "parecido": 58.9,
     "color": 60.8
+   },
+   "ronda 17": {
+    "nota": 93.1,
+    "parecido": 56.3,
+    "color": 52.8
    }
   },
   "48458221": {
@@ -770,6 +838,11 @@
     "nota": 94.9,
     "parecido": 52.7,
     "color": 53.5
+   },
+   "ronda 17": {
+    "nota": 94.9,
+    "parecido": 53.8,
+    "color": 63.8
    }
   },
   "42445670": {
@@ -784,6 +857,16 @@
     "nota": 81.2,
     "parecido": 60.2,
     "color": 43.7
+   },
+   "ronda 17": {
+    "nota": 81.2,
+    "parecido": 62.4,
+    "color": 45.2
+   },
+   "ronda 18": {
+    "nota": 90.7,
+    "parecido": 64.3,
+    "color": 46.2
    }
   },
   "47431046": {
@@ -791,6 +874,11 @@
     "nota": 56.1,
     "parecido": 50.7,
     "color": 60.0
+   },
+   "ronda 17": {
+    "nota": 56.9,
+    "parecido": 54.1,
+    "color": 61.0
    }
   },
   "47669959": {
@@ -805,6 +893,479 @@
     "nota": 83.0,
     "parecido": 49.0,
     "color": 38.2
+   }
+  },
+  "41291626": {
+   "ronda 17": {
+    "nota": 78.6,
+    "parecido": 47.6,
+    "color": 44.6
+   }
+  },
+  "42899905": {
+   "ronda 17": {
+    "nota": 85.7,
+    "parecido": 41.7,
+    "color": 36.2
+   }
+  },
+  "43896469": {
+   "ronda 17": {
+    "nota": 100.0,
+    "parecido": 47.4,
+    "color": 52.0
+   },
+   "ronda 18": {
+    "nota": 100.0,
+    "parecido": 51.2,
+    "color": 51.4
+   }
+  },
+  "47204591": {
+   "ronda 17": {
+    "nota": 100.0,
+    "parecido": 52.7,
+    "color": 47.4
+   },
+   "ronda 18": {
+    "nota": 100.0,
+    "parecido": 56.8,
+    "color": 54.6
+   }
+  },
+  "47332796": {
+   "ronda 17": {
+    "nota": 88.7,
+    "parecido": 45.5,
+    "color": 35.9
+   },
+   "ronda 19": {
+    "nota": 88.7,
+    "parecido": 55.8,
+    "color": 47.3
+   }
+  },
+  "48458329": {
+   "ronda 17": {
+    "nota": 87.5,
+    "parecido": 63.2,
+    "color": 58.2
+   },
+   "ronda 18": {
+    "nota": 85.5,
+    "parecido": 63.0,
+    "color": 57.4
+   }
+  },
+  "47204362": {
+   "ronda 18": {
+    "nota": 76.8,
+    "parecido": 63.9,
+    "color": 44.7
+   }
+  },
+  "43828463": {
+   "ronda 18": {
+    "nota": 83.7,
+    "parecido": 43.1,
+    "color": 38.4
+   },
+   "ronda 19": {
+    "nota": 83.7,
+    "parecido": 49.6,
+    "color": 38.3
+   },
+   "ronda 20": {
+    "nota": 83.7,
+    "parecido": 52.5,
+    "color": 40.4
+   },
+   "ronda 21": {
+    "nota": 65.9,
+    "parecido": 57.4,
+    "color": 45.9
+   },
+   "ronda 22": {
+    "nota": 65.9,
+    "parecido": 57.5,
+    "color": 46.0
+   },
+   "ronda 23": {
+    "nota": 65.9,
+    "parecido": 57.5,
+    "color": 46.0
+   }
+  },
+  "47331365": {
+   "ronda 18": {
+    "nota": 93.5,
+    "parecido": 55.4,
+    "color": 59.1
+   }
+  },
+  "47331893": {
+   "ronda 18": {
+    "nota": 92.6,
+    "parecido": 50.5,
+    "color": 46.3
+   }
+  },
+  "45261407": {
+   "ronda 18": {
+    "nota": 100.0,
+    "parecido": 55.9,
+    "color": 62.6
+   },
+   "ronda 19": {
+    "nota": 100.0,
+    "parecido": 56.1,
+    "color": 62.4
+   }
+  },
+  "47331700": {
+   "ronda 18": {
+    "nota": 62.9,
+    "parecido": 52.2,
+    "color": 48.1
+   }
+  },
+  "47429886": {
+   "ronda 19": {
+    "nota": 81.3,
+    "parecido": 64.6,
+    "color": 50.8
+   }
+  },
+  "42898160": {
+   "ronda 19": {
+    "nota": 81.8,
+    "parecido": 40.0,
+    "color": 25.8
+   }
+  },
+  "47430543": {
+   "ronda 19": {
+    "nota": 47.1,
+    "parecido": 24.4,
+    "color": 21.3
+   }
+  },
+  "47334578": {
+   "ronda 19": {
+    "nota": 72.1,
+    "parecido": 62.3,
+    "color": 45.3
+   }
+  },
+  "47115148": {
+   "ronda 19": {
+    "nota": 81.8,
+    "parecido": 64.7,
+    "color": 49.9
+   }
+  },
+  "47331904": {
+   "ronda 19": {
+    "nota": 78.6,
+    "parecido": 55.8,
+    "color": 45.0
+   }
+  },
+  "41159672": {
+   "ronda 20": {
+    "nota": 80.4,
+    "parecido": 59.6,
+    "color": 14.9
+   }
+  },
+  "43896510": {
+   "ronda 20": {
+    "nota": 100.0,
+    "parecido": 66.2,
+    "color": 61.7
+   }
+  },
+  "47115649": {
+   "ronda 20": {
+    "nota": 88.2,
+    "parecido": 60.8,
+    "color": 52.7
+   }
+  },
+  "45261598": {
+   "ronda 20": {
+    "nota": 83.3,
+    "parecido": 60.2,
+    "color": 56.0
+   }
+  },
+  "42898785": {
+   "ronda 20": {
+    "nota": 75.3,
+    "parecido": 53.3,
+    "color": 23.1
+   }
+  },
+  "42899650": {
+   "ronda 20": {
+    "nota": 96.1,
+    "parecido": 53.0,
+    "color": 12.6
+   }
+  },
+  "47430658": {
+   "ronda 20": {
+    "nota": 97.3,
+    "parecido": 46.3,
+    "color": 39.7
+   }
+  },
+  "44796198": {
+   "ronda 20": {
+    "nota": 92.6,
+    "parecido": 43.4,
+    "color": 48.4
+   }
+  },
+  "42444849": {
+   "ronda 20": {
+    "nota": 87.9,
+    "parecido": 66.5,
+    "color": 65.7
+   }
+  },
+  "47430773": {
+   "ronda 20": {
+    "nota": 23.6,
+    "parecido": 24.8,
+    "color": 19.0
+   },
+   "ronda 21": {
+    "nota": 23.6,
+    "parecido": 28.3,
+    "color": 29.2
+   }
+  },
+  "41159828": {
+   "ronda 21": {
+    "nota": 79.9,
+    "parecido": 60.2,
+    "color": 35.7
+   }
+  },
+  "47331552": {
+   "ronda 21": {
+    "nota": 95.3,
+    "parecido": 59.6,
+    "color": 53.6
+   }
+  },
+  "41098157": {
+   "ronda 21": {
+    "nota": 44.7,
+    "parecido": 54.0,
+    "color": 39.2
+   }
+  },
+  "47429750": {
+   "ronda 21": {
+    "nota": 83.3,
+    "parecido": 62.9,
+    "color": 49.2
+   }
+  },
+  "41098062": {
+   "ronda 21": {
+    "parecido": 53.8,
+    "color": 69.3
+   }
+  },
+  "45663007": {
+   "ronda 21": {
+    "nota": 93.8,
+    "parecido": 68.0,
+    "color": 61.4
+   }
+  },
+  "42447226": {
+   "ronda 21": {
+    "nota": 100.0,
+    "parecido": 54.6,
+    "color": 40.9
+   }
+  },
+  "45261027": {
+   "ronda 21": {
+    "nota": 83.3,
+    "parecido": 65.4,
+    "color": 66.3
+   }
+  },
+  "41126494": {
+   "ronda 21": {
+    "nota": 86.7,
+    "parecido": 68.4,
+    "color": 60.4
+   }
+  },
+  "47334326": {
+   "ronda 21": {
+    "nota": 81.6,
+    "parecido": 51.0,
+    "color": 49.4
+   },
+   "ronda 22": {
+    "nota": 81.6,
+    "parecido": 54.0,
+    "color": 48.5
+   }
+  },
+  "47430107": {
+   "ronda 22": {
+    "nota": 84.5,
+    "parecido": 48.5,
+    "color": 29.3
+   },
+   "ronda 23": {
+    "nota": 84.5,
+    "parecido": 48.6,
+    "color": 35.1
+   }
+  },
+  "42899245": {
+   "ronda 22": {
+    "nota": 95.3,
+    "parecido": 59.8,
+    "color": 60.2
+   }
+  },
+  "42445697": {
+   "ronda 22": {
+    "nota": 90.9,
+    "parecido": 32.4,
+    "color": 20.2
+   }
+  },
+  "43649393": {
+   "ronda 22": {
+    "nota": 75.0,
+    "parecido": 49.6,
+    "color": 27.0
+   }
+  },
+  "47332430": {
+   "ronda 22": {
+    "nota": 57.7,
+    "parecido": 34.4,
+    "color": 60.5
+   }
+  },
+  "47333005": {
+   "ronda 22": {
+    "nota": 92.9
+   },
+   "ronda 23": {
+    "nota": 92.9,
+    "parecido": 56.6,
+    "color": 46.5
+   }
+  },
+  "43828554": {
+   "ronda 22": {
+    "nota": 92.6,
+    "parecido": 52.3,
+    "color": 30.1
+   }
+  },
+  "47430496": {
+   "ronda 22": {
+    "nota": 72.7,
+    "parecido": 50.9,
+    "color": 44.8
+   }
+  },
+  "47333803": {
+   "ronda 22": {
+    "nota": 69.1,
+    "parecido": 46.7,
+    "color": 33.2
+   }
+  },
+  "47334808": {
+   "ronda 22": {
+    "nota": 100.0,
+    "parecido": 38.9,
+    "color": 51.8
+   }
+  },
+  "44358306": {
+   "ronda 23": {
+    "nota": 94.9,
+    "parecido": 45.1,
+    "color": 24.4
+   }
+  },
+  "47430713": {
+   "ronda 23": {
+    "nota": 78.9,
+    "parecido": 42.3,
+    "color": 29.2
+   }
+  },
+  "42899187": {
+   "ronda 23": {
+    "nota": 100.0,
+    "parecido": 62.0,
+    "color": 52.0
+   }
+  },
+  "44358731": {
+   "ronda 23": {
+    "nota": 83.5,
+    "parecido": 54.8,
+    "color": 35.2
+   }
+  },
+  "47333851": {
+   "ronda 23": {
+    "nota": 94.9,
+    "parecido": 62.5,
+    "color": 67.3
+   }
+  },
+  "45261507": {
+   "ronda 23": {
+    "nota": 97.7,
+    "parecido": 60.6,
+    "color": 42.0
+   }
+  },
+  "48458295": {
+   "ronda 23": {
+    "nota": 83.3,
+    "parecido": 63.5,
+    "color": 55.3
+   }
+  },
+  "47430679": {
+   "ronda 23": {
+    "nota": 85.0,
+    "parecido": 47.1,
+    "color": 48.4
+   }
+  },
+  "47334714": {
+   "ronda 23": {
+    "nota": 80.2,
+    "parecido": 61.0,
+    "color": 54.1
+   }
+  },
+  "42899753": {
+   "ronda 23": {
+    "nota": 82.7,
+    "parecido": 62.1,
+    "color": 42.9
    }
   }
  }

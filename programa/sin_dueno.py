@@ -230,6 +230,10 @@ def poner(t, objs, R, cams, paredes, planta, H, cuales, tope=10):
     for g_ in bultos(R, paredes, objs, planta, H)[:tope]:
         q, p, s, F_ = que_es(cams, g_)
         if q in ("silla", "sillon") and p >= 0.5 and recolocar(t, g_, objs, R): n += 1; continue
+        if q == "bano" and p >= 0.7 and cuales is PRONTO:                     # (31 dic)
+            import banera_vista
+            o = banera_vista.poner(t, objs, g_, cams, paredes, H)
+            if o: o.update(id=max([z["id"] for z in objs] + [-1]) + 1, confianza=round(p, 2), detecciones=g_["fotos"], puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, texturas={}); objs.append(o); n += 1; continue
         if q not in cuales or p < cuales[q]: (t.log(f"  bulto sin dueño ({g_['vox']} palmos, {g_['fotos']} fotos): parece {q} ({p:.2f})") if q and p > 0.4 else None); continue
         if q == "puerta": b = hoja(g_["X"], H); o = dict(tipo="puerta", nombre="puerta abierta", abierta=True)
         elif q == "lampara":

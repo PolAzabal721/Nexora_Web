@@ -105,13 +105,20 @@ def de_arriba(t, o):
     I = np.asarray(Image.open(t.ruta("texturas", f)).convert("RGB")); h, w = I.shape[:2]; m = int(0.08 * min(h, w)); A = Image.fromarray(np.ascontiguousarray(I[m:h - m, m:w - m])); return (plantas._notas(verificador._siglip(), [A, A.rotate(90, expand=True)], DE_ARRIBA), *dibujo_de_pelo(I, w / max(0.1, o["caja"]["sx"])))
 
 
-def segun_arriba(k, d, contraste):
+def muchos_colores(I, px):
+    """(31 dic) qué parte de la alfombra se aparta mucho del color de en medio (sin contar la luz) → 0..1. Una infantil de bloques de colores da 0,31 y 0,35; las lisas y las persas, menos de 0,15"""
+    q = ndimage.uniform_filter(np.asarray(I).astype(np.float32), (max(3, int(0.06 * px)),) * 2 + (0,)); s = max(1, int(0.04 * px)); c = _lab(q[::s, ::s].reshape(-1, 3))[:, 1:]
+    return float((np.linalg.norm(c - np.median(c, 0), axis=1) > 20).mean())
+
+
+def segun_arriba(k, d, contraste, colores=0.0):
     """k: la clase por las fotos sueltas (o None); d: notas de la foto enderezada → la clase buena, o "suelo" si no es una alfombra"""
     pd, liso = d["dibujo"] + d["persa"], d["lisa"] + d["peluda"] + d["oveja"]; de = "persa" if d["persa"] > d["dibujo"] else "dibujo"
     if d["suelo"] > 0.70 and pd < 0.10 and liso < 0.22: return "suelo"
     if k is None and CFG.get("alfombra_de_verdad", True) and pd + liso < 0.35: return "suelo"      # (29 dic) nadie la vio en las fotos sueltas y desde arriba es suelo con sillas: salía una de pelo marrón en la cocina
     if k is None: return de if pd > 0.5 and contraste > 0.42 else max(("lisa", "peluda", "oveja"), key=d.get)
     if k in ("lisa", "oveja", "yute") and pd > 0.60 and contraste > 0.42: return de
+    if k in ("lisa", "yute") and pd > 0.25 and colores > 0.20 and contraste > 0.42 and d.get("cosas", 0) < 0.60 and CFG.get("alfombra_de_colores", True): return "dibujo"      # (31 dic) media alfombra infantil tapada: la nota no llega (0,31), pero ninguna lisa junta las dos cosas (26 alfombras miradas)
     if k == "peluda" and (pd > 0.60 and contraste > 0.42 or pd > 0.35 and contraste > 0.85): return "peluda con dibujo"      # (26 dic) con rayas blancas sobre marrón, el pelo tira de la nota (0,56) pero el contraste no engaña (1,14; las de un solo color, con patas encima y todo, no juntan las dos cosas)
     return "dibujo" if k == "oveja" and liso + pd < 0.30 else k
 
@@ -140,9 +147,9 @@ def clase(t, o, cams, X):
     if not F and not r: return None
     k = _con(t, o, plantas._notas(verificador._siglip(), F, CLASES)) if F else None
     if not r: return k
-    d, dib, c = r; n = segun_arriba(k, d, c)
+    d, dib, c = r; I_ = np.asarray(Image.open(t.ruta("texturas", f0)).convert("RGB")); mc = muchos_colores(I_, I_.shape[1] / max(0.1, b["sx"])); n = segun_arriba(k, d, c, mc)
     if n == k: return k
-    t.log(f"{o.get('nombre', 'alfombra')}: enderezada parece {n} y no {k} (" + ", ".join(f"{a_} {x:.2f}" for a_, x in sorted(d.items(), key=lambda q: -q[1])[:3]) + f"; contraste {c:.2f})")
+    t.log(f"{o.get('nombre', 'alfombra')}: enderezada parece {n} y no {k} (" + ", ".join(f"{a_} {x:.2f}" for a_, x in sorted(d.items(), key=lambda q: -q[1])[:3]) + f"; contraste {c:.2f}, colores {mc:.2f})")
     if n == "suelo": o["_es_suelo"] = True; return n
     if n == "peluda con dibujo":
         if dib is not None: n_ = f"obj{o['id']}_pelo.jpg"; Image.fromarray(np.ascontiguousarray(dib)).save(t.ruta("texturas", n_), quality=94); o.setdefault("texturas", {})["arriba"] = n_

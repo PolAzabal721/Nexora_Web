@@ -229,6 +229,55 @@ def planta(X, N, cams, caja, H, muebles=(), **kw):
     P = alisar(sin_colas(P, C, M)); return dict(P, calidad=calidad(P, C))
 
 
+def bloques(P, muebles=(), visto_=0.05, apoyo=0.65, minimo=0.20, dice=lambda m: None):
+    """(1 ene, Pol: «detecta una nevera ahí») entre el salón y la cocina de 42444474 hay un bloque macizo de pared, de 1 × 0,75 m; la planta lo dejaba dentro de la habitación y solo se dibujaba suelta la puerta que lleva en un lado.
+    Un trozo de la planta en el que nadie ha podido mirar, sin ningún mueble encima y con pared vista en los lados que dan a la habitación, es macizo: fuera"""
+    M, ob, lo = P["M"], P["ob"], P["lo"]; n = [np.clip(np.round((np.array(L) - l) / D).astype(int), 0, k) for L, l, k in ((P["Lx"], lo[0], ob.shape[0]), (P["Ly"], lo[1], ob.shape[1]))]; bx, by = n; F = np.zeros(ob.shape, bool)
+    xx, yy = np.meshgrid(lo[0] + (np.arange(ob.shape[0]) + .5) * D, lo[1] + (np.arange(ob.shape[1]) + .5) * D, indexing="ij")
+    for b in muebles: c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); F |= (np.abs((xx - b["cx"]) * c + (yy - b["cy"]) * s) < b["sx"] / 2) & (np.abs(-(xx - b["cx"]) * s + (yy - b["cy"]) * c) < b["sy"] / 2)
+    Lx, Ly = np.array(P["Lx"]), np.array(P["Ly"]); d = np.zeros(ob.shape, bool)
+    for i, j in zip(*np.where(M)): d[bx[i]:bx[i + 1], by[j]:by[j + 1]] = True
+    U, k = ndimage.label(ndimage.binary_opening(d & ~F & (ob < 2.4 * visto_), np.ones((4, 4)))); N_ = M.copy(); tot = float(np.outer(np.diff(Lx), np.diff(Ly))[M].sum())
+    def raya(L, v, e, a, b):                                                  # la línea con más pared vista cerca de v, entre a y b
+        c = [(float(np.minimum(1, 2 * e(q)[a:b]).sum()) - 6 * abs(x - v), q) for q, x in enumerate(L) if abs(x - v) < 0.22]; return max(c)[1] if c else None
+    for q in range(1, k + 1):
+        I, J = np.where(U == q)
+        if len(I) * D * D < 0.7 * minimo: continue
+        a0, a1, b0, b1 = I.min(), I.max() + 1, J.min(), J.max() + 1; ex_, ey_ = (lambda q: P["ex"][min(bx[q], ob.shape[0] - 1)]), (lambda q: P["ey"][:, min(by[q], ob.shape[1] - 1)])
+        u0, u1, w0, w1 = raya(Lx, lo[0] + a0 * D, ex_, b0, b1), raya(Lx, lo[0] + a1 * D, ex_, b0, b1), raya(Ly, lo[1] + b0 * D, ey_, a0, a1), raya(Ly, lo[1] + b1 * D, ey_, a0, a1)
+        if None in (u0, u1, w0, w1) or u1 <= u0 or w1 <= w0: continue
+        c = np.s_[bx[u0]:bx[u1], by[w0]:by[w1]]; a = float((Lx[u1] - Lx[u0]) * (Ly[w1] - Ly[w0]))
+        if a < minimo or a > 0.25 * tot or min(Lx[u1] - Lx[u0], Ly[w1] - Ly[w0]) < 0.2 or (ob[c] < 2.4 * visto_).mean() < 0.65 or F[c].mean() > 0.2: continue
+        z = np.zeros(M.shape, bool); z[u0:u1, w0:w1] = True; z &= M
+        to = si = 0.0
+        for i, j in zip(*np.where(z)):                                        # los lados por los que toca lo que queda de habitación
+            for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                u, w = i + di, j + dj
+                if not (0 <= u < M.shape[0] and 0 <= w < M.shape[1]) or not M[u, w] or z[u, w]: continue
+                e = P["ex"][min(bx[max(i, u)], ob.shape[0] - 1), by[j]:by[j + 1]] if di else P["ey"][bx[i]:bx[i + 1], min(by[max(j, w)], ob.shape[1] - 1)]; to += len(e) * D; si += float(np.minimum(1, 2 * e).sum()) * D
+        ext = ~np.pad(N_, 1); zp = np.pad(z, 1)
+        if not (ndimage.binary_dilation(zp) & ext).any():                     # en medio de la habitación no hay bloques sueltos: lo une a la pared un tabique, visto por sus dos caras
+            T = []
+            for eje, L, e in ((1, Ly, P["ey"]), (0, Lx, P["ex"].T)):
+                Z = z if eje else z.T; Q = N_ if eje else N_.T; I, J = np.where(Z); b1_, b2_, L2 = (by, bx, Lx) if eje else (bx, by, Ly)
+                for k0 in range(J.min(), J.max() + 1):
+                    for k1 in range(k0 + 1, J.max() + 2):
+                        if L[k1] - L[k0] > 0.32: break
+                        for s_ in (-1, 1):
+                            i = (I.min() if s_ < 0 else I.max()) + s_; C_ = []
+                            while 0 <= i < Q.shape[0] and Q[i, k0:k1].all(): C_.append(i); i += s_
+                            if not C_ or sum(L2[i + 1] - L2[i] for i in C_) > 1.2: continue
+                            v = b2_[min(C_)], b2_[max(C_) + 1]; ap = min(float(np.minimum(1, 2 * e[v[0]:v[1], min(b1_[k], e.shape[1] - 1)]).mean()) for k in (k0, k1)) if v[1] > v[0] else 0.0
+                            if ap > 0.55: W = np.zeros_like(Z); W[min(C_):max(C_) + 1, k0:k1] = True; T.append((ap, W if eje else W.T))
+            if not T: continue
+            z = z | max(T, key=lambda q: q[0])[1]
+        R = N_ & ~z
+        if to < 0.5 or si < apoyo * to or not R.any() or ndimage.label(R)[1] != 1: continue
+        N_ = R; MZ = P.setdefault("macizos", []); x = [P["Lx"][v] for v in (np.where(z)[0].min(), np.where(z)[0].max() + 1)]; y = [P["Ly"][v] for v in (np.where(z)[1].min(), np.where(z)[1].max() + 1)]; dice(f"bloque de pared de {x[1] - x[0]:.2f} × {y[1] - y[0]:.2f} m en ({sum(x) / 2:.2f}, {sum(y) / 2:.2f}): nadie lo ha visto por dentro y tiene pared en el {si / to:.0%} de sus lados")
+        MZ.append([float(v) for v in (*x, *y)])
+    return P if (N_ == M).all() else dict(P, M=N_, rects=[(P["Lx"][i], P["Lx"][i + 1], P["Ly"][j], P["Ly"][j + 1]) for i, j in zip(*np.where(N_))])
+
+
 def contorno(P):
     """de los rectángulos elegidos al polígono exterior (antihorario), sin vértices sobrantes"""
     Lx, Ly, M = P["Lx"], P["Ly"], np.pad(P["M"], 1); S = {}

@@ -2,7 +2,7 @@
 def contorno_tapa(o, a, b, dentro=0.0):
     """el borde de la tapa de medias medidas a × b, en sentido antihorario; dentro: metido hacia dentro esos metros"""
     if o.get("tapa_forma") == "ovalada": return [((a - dentro) * math.cos(2 * math.pi * k / 96), (b - dentro) * math.sin(2 * math.pi * k / 96)) for k in range(96)]
-    r = min(float(o.get("esquina_r") or 0.0), 0.995 * min(a, b)); r = max(r - dentro, 0.0015); a, b = a - dentro, b - dentro; n = max(4, min(28, int(r / 0.008))); P = []
+    r = min(float(o.get("esquina_r") or 0.0), 0.995 * min(a, b)); n = max(4, min(28, int(r / 0.008))); r = max(r - dentro, 0.0015); a, b = a - dentro, b - dentro; P = []      # (1 ene) los puntos, antes de meterlo: con uno menos en el borde de dentro, las caras apuntaban a vértices que no existen y Blender se cerraba de golpe
     for sx, sy, a0 in ((1, 1, 0.0), (-1, 1, 0.5), (-1, -1, 1.0), (1, -1, 1.5)):
         for k in range(n): t = math.pi * (a0 + 0.5 * k / (n - 1)); P.append((sx * (a - r) + r * math.cos(t), sy * (b - r) + r * math.sin(t)))
     return P

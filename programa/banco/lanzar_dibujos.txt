@@ -23,4 +23,18 @@
 # 30 dic, ronda 16: vigas, chimeneas antiguas, cajonera de espejo, sofá de esquina, fregadero del rincón, encimera de madera, cocina crema, molduras de cerca, silla alta, baldosa con brillo e inodoro colgado (las seis primeras, nuevas; las siete últimas, repetidas)
 # lanzada: 47334597 47431046 48018872 42445670 47669959 40958748 44796291 47333040 44358222 47331188 42446595 47334963 43896558
 # 31 dic, ronda 17: filas de cocina enteras, marco oscuro de las puertas, encimeras de madera, vigas y chimeneas que no se ejecutaron en la 16, zócalo del suelo, pared de acento, malla (las seis primeras, nuevas; las siete últimas, repetidas)
-41291626 47204591 47332796 43896469 48458329 42899905 44796291 43896558 40958748 47204322 47431046 47333040 47334597
+# lanzada: 41291626 47204591 47332796 43896469 48458329 42899905 44796291 43896558 40958748 47204322 47431046 47333040 47334597
+# 31 dic, ronda 18: telas de cuadros, moqueta sin juntas, visillos, bañera y ducha, fregaderos (de punta y de isla), puertas cerradas, mesas negras, ducha en la pared, puerta atravesada, madera de las mesas y las mismas fotos de siempre (las seis primeras, nuevas; las siete últimas, repetidas)
+# lanzada: 45261407 47331700 47331365 47331893 47204362 43828463 47204591 48458329 43896469 43896558 47334597 42446595 47334963
+# 31 dic, ronda 19: estanterías de pared llenas, alfombras de colores, cosas en alto, estantes deducidos, puertas de lamas, moqueta por zonas y reintento de materiales (las seis primeras, nuevas; las siete últimas, repetidas)
+# lanzada: 47429886 42898160 47430543 47334578 47115148 47331904 47332796 43828463 42446595 47334148 47430236 45261407 44796579
+# 31 dic, ronda 20: DIEZ casas nuevas y tres repetidas (Pol: que no se las aprenda). La tela de los asientos, armarios empotrados, menos armarios inventados, pantallas cuadradas, cristales de las puertas
+# lanzada: 41159672 43896510 47115649 45261598 42898785 42899650 47430658 44796198 42444849 47430773 47430236 43828463 47334148
+# 31 dic, ronda 21: diez nuevas y tres repetidas. Camas con su forma y su ropa, almohadas y cojines con peso, sofás con su tela, moqueta dudosa, lámpara alta, sillas y el tramo bueno de la cámara
+# lanzada: 41159828 47331552 41098157 47429750 41098062 45663007 42447226 45261027 41126494 47334326 47430773 43828463 47334148
+# 1 ene, ronda 22: diez nuevas y tres repetidas. Tapicería cosida (botones, rombos, canales, pespunte), ladrillo con relieve, manteles y caminos, maderas de mesa, suelos derechos, moqueta, vigas, muebles blancos repasados y azulejo corriente en los baños
+# lanzada: 47430107 42899245 42445697 43649393 47332430 47333005 43828554 47430496 47333803 47334808 47334326 43828463 47334148
+# 1 ene, ronda 23: diez nuevas y tres repetidas. Muebles con su largo de verdad, teles que no encogen, silla tapizada de un solo respaldo, baños que no son cocinas, inodoros por la punta, pino con nudos, pared del cabecero
+# lanzada: 44358306 47430713 42899187 44358731 47333851 45261507 48458295 47430679 47334714 42899753 47430107 47333005 43828463
+# 1 ene, ronda 24: diez nuevas y tres repetidas. Planta con bloques de pared y miradores, sofá en L de una pieza, chimeneas vistas en las fotos, muebles y sofás con su largo ya en su sitio, sillas movidas una sola vez
+44796443 43896187 42446574 42898765 45260946 47895700 45261201 47331938 41126856 43896484 42444474 45261598 47430107

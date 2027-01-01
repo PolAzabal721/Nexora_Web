@@ -59,6 +59,23 @@ def _notas(F, Q):
     return plantas._notas(ve._siglip(), F, Q) if F else None
 
 
+CISTERNA = {"cisterna": ["a toilet with a ceramic cistern tank behind it", "a close coupled toilet with a water tank and a flush button on top"], "oculta": ["a wall-hung toilet with a flush plate on the wall", "a toilet against a flat wall with no water tank"], "otro": ["a washbasin", "a floor", "a door"]}
+
+
+def cisterna_vista(o, cams, X):
+    """(31 dic) ¿se le ve la cisterna?, con lo de alrededor en la foto (ceñida, el tapón de tela o el recorte la cortaban) → de 0 a 1, o None. Las que la llevan, 0,56 a 0,78; las empotradas, 0,19 como mucho"""
+    import plantas, verificador
+    F = [f[1].convert("RGB") for f in verificador.recortes(cams, dict(o, caja=dict(o["caja"], z1=1.0)), X, n=6)]
+    if not F: return None
+    N = [plantas._notas(verificador._siglip(), [f], CISTERNA) for f in F]; w = [1 - n["otro"] for n in N]
+    return float(np.average([n["cisterna"] / (n["cisterna"] + n["oculta"] + 1e-6) for n in N], weights=w)) if max(w) > 0.3 else None
+
+
+def quien_manda(p, oculta):
+    """p: la de alrededor; oculta: la de siempre → la nota de «oculta» con la que se sigue"""
+    return oculta if p is None or 0.28 < p < 0.45 else 0.05 if p >= 0.45 else 0.95
+
+
 def _fotos(cams, b, margen=0.10, n=5):
     """las que enseñan un buen trozo de la caja sin nada delante: en un baño pequeño no sale nada entero"""
     import comprobar
@@ -141,7 +158,7 @@ def esquinas_libres(paredes):
 
 def candidatas_ducha(esc):
     """cajas donde cabría un plato de ducha: en cada rincón, de las medidas que se venden, sin pisar lo que ya hay → [dict(caja, lados abiertos, frente)]"""
-    O = [o for o in esc["objetos"] if o["tipo"] in ("inodoro", "lavabo", "banera", "armario", "mueble_bajo", "estanteria", "electrodomestico", "cama", "sofa", "mesa", "silla")]; out = []
+    O = [o for o in esc["objetos"] if o["tipo"] in ("inodoro", "lavabo", "banera", "armario", "mueble_bajo", "estanteria", "electrodomestico", "cama", "sofa", "mesa", "silla", "escalera")]; out = []
     def pisa(c, ex, ey, sx, sy):
         P = np.array([[u, v] for u in np.linspace(-0.45, 0.45, 5) for v in np.linspace(-0.45, 0.45, 5)]); P = c + P[:, :1] * sx * ex + P[:, 1:] * sy * ey; n = np.zeros(len(P), bool)
         for o in O: b = o["caja"]; q = P - [b["cx"], b["cy"]]; co, si = math.cos(b["yaw"]), math.sin(b["yaw"]); n |= (np.abs(q[:, 0] * co + q[:, 1] * si) < b["sx"] / 2) & (np.abs(-q[:, 0] * si + q[:, 1] * co) < b["sy"] / 2)
@@ -153,6 +170,15 @@ def candidatas_ducha(esc):
                 x_, y_ = (min(L, x) if L - x < 0.25 else x), (min(M, y) if M - y < 0.25 else y); c = v + e * x_ / 2 + f * y_ / 2
                 if pisa(c, e, f, x_, y_) > 0.12: continue
                 out.append(dict(c=c, e=e, f=f, x=x_, y=y_, cierra=(L - x_ < 0.08, M - y_ < 0.08)))
+    if CFG.get("ducha_en_la_pared", True):                                    # (31 dic) no siempre va en un rincón: una de 1,40 entre la escalera y una silla se ponía en la esquina, con la silla dentro
+        for w in esc["paredes"]:
+            a = np.asarray(w["a"], float); e = np.asarray(w["b"], float) - a; L = float(np.hypot(*e)); e = e / max(L, 1e-6); f = np.array([e[1], -e[0]])
+            for x in (0.9, 1.0, 1.2, 1.4, 1.6):
+                for y in (0.76, 0.9):
+                    for u in np.arange(0.30, L - x - 0.25, 0.12):
+                        c = a + e * (u + x / 2) + f * y / 2
+                        if pisa(c, e, f, x, y) > 0.04: continue
+                        out.append(dict(c=c, e=e, f=f, x=x, y=y, cierra=(False, False), pared=True))
     return out
 
 
@@ -177,14 +203,15 @@ def buscar_ducha(t, esc, cams, detectar):
             if m.sum() < 4: N.append(0.0); continue
             r = ve.girar_caja((u[m].min(), v[m].min(), u[m].max(), v[m].max()), c.w, c.h, k); r = (max(0, r[0]), max(0, r[1]), min(w, r[2]), min(h, r[3])); a = max(0, min(q[2], r[2]) - max(q[0], r[0])) * max(0, min(q[3], r[3]) - max(q[1], r[1])); N.append(a / max(1.0, (q[2] - q[0]) * (q[3] - q[1]) + max(0, r[2] - r[0]) * max(0, r[3] - r[1]) - a))
         n = float(np.average(N, weights=[x[4] for x in V])) - 0.01 * (z["x"] * z["y"])      # a igualdad, la más pequeña
+        if z.get("pared"): n -= 0.06                                          # a igualdad, en un rincón
         if best is None or n > best[0]: best = (n, z)
     n, z = best
     if n < float(CFG.get("ducha_minimo", 0.42)): t.log(f"ducha de cristales: vista en {len(V)} fotos, pero no cae bien en ningún rincón ({n:.2f})"); return None
-    yaw = math.atan2(z["e"][1], z["e"][0]); eje_y = np.array([-math.sin(yaw), math.cos(yaw)]); sg = 1 if z["f"] @ eje_y > 0 else -1; ab = [] if z["cierra"][0] else ["x1"]; ab += [] if z["cierra"][1] else ["y1" if sg > 0 else "y0"]      # lados abiertos, en los ejes de su caja (el vértice está en −x y en −sg·y)
+    yaw = math.atan2(z["e"][1], z["e"][0]); eje_y = np.array([-math.sin(yaw), math.cos(yaw)]); sg = 1 if z["f"] @ eje_y > 0 else -1; ab = [] if z["cierra"][0] else ["x1"]; ab += [] if z["cierra"][1] else ["y1" if sg > 0 else "y0"]; ab += ["x0"] if z.get("pared") else []      # lados abiertos, en los ejes de su caja (el vértice está en −x y en −sg·y)
     if not ab: ab = ["x1"]
     fr = max(ab, key=lambda l: z["y"] if l[0] == "x" else z["x"]); o = dict(id=max([q["id"] for q in esc["objetos"]] + [-1]) + 1, tipo="banera", nombre="ducha", estilo="ducha", confianza=round(float(np.mean([x[4] for x in V])), 2), detecciones=len(V), puntos=0, desde_fotos=True, color=[236, 236, 234], frente=fr, texturas={}, caja=dict(cx=float(z["c"][0]), cy=float(z["c"][1]), sx=float(z["x"]), sy=float(z["y"]), yaw=float(yaw), z0=0.0, z1=0.075))
     _, ex, _, _, _ = marco(o); R = lambda l: np.array([math.cos(yaw) * SALE[l][0] - math.sin(yaw) * SALE[l][1], math.sin(yaw) * SALE[l][0] + math.cos(yaw) * SALE[l][1]]); o["lados"] = [int(round(float(R(l) @ ex))) for l in ab if l != fr]
-    t.log(f"ducha de cristales de {z['x']:.2f} × {z['y']:.2f} m en un rincón: {len(V)} fotos, cae al {100 * n:.0f} %, abierta por {len(ab)} lado(s)"); return o
+    t.log(f"ducha de cristales de {z['x']:.2f} × {z['y']:.2f} m {'contra la pared' if z.get('pared') else 'en un rincón'}: {len(V)} fotos, cae al {100 * n:.0f} %, abierta por {len(ab)} lado(s)"); return o
 
 
 def _bajo(X, o, fr, x=0.13, y=(0.07, 0.32), z=(0.10, 0.50)):
@@ -209,7 +236,7 @@ def sobre_su_mueble(t, esc, o, X):
     m = next((q for q in esc["objetos"] if q["id"] == o.get("mueble")), None)
     if m is None: return
     fr = m.get("frente", o.get("frente", "y0")); c0, ex, ey, W, F = marco(m, fr); b = o["caja"]
-    if W > 0.46: return                                                       # un mueble de más de noventa: la loza no lo tapa
+    if W > (0.53 if o.get("forma_lavabo") == "recto" and CFG.get("loza_de_un_metro", True) else 0.46): return      # un mueble de más de un metro (de noventa, si no es de frente recto): la loza no lo tapa
     z = borde_de(X, dict(m["caja"], sx=m["caja"]["sx"] + 0.06, sy=m["caja"]["sy"] + 0.06), max(0.70, m["caja"]["z1"] - 0.03), 0.99); zt = float(np.clip(z if z is not None else max(m["caja"]["z1"] + 0.04, min(b["z1"], 0.88)), 0.74, 0.98)); re = o["forma_lavabo"] == "recto"
     w, f = W + 0.012, max(F + 0.008, 0.0 if re else min(0.23, F + 0.06)); c = c0 + ey * (F - f); o["caja"] = dict(cx=float(c[0]), cy=float(c[1]), sx=2 * w, sy=2 * f, yaw=float(math.atan2(ex[1], ex[0])), z0=zt - 0.15, z1=zt); o["frente"] = "y0"; al = 0.045 if re else 0.105; o["alto_loza"] = al
     m["sin_tapa"] = True                                                      # (25 dic) la tapa del mueble asomaba, de madera, dentro del seno
@@ -246,13 +273,18 @@ def poner(t, esc, cams, detectar, X=None):
     for o in L:
         b = o["caja"]
         if o["tipo"] == "inodoro":
+            al_ = (o.get("frente") or "y0")[0]; lar = "x" if b["sx"] > 1.25 * b["sy"] else "y" if b["sy"] > 1.25 * b["sx"] else al_
+            if lar != al_ and CFG.get("inodoro_a_lo_largo", True): D_ = a_la_pared(o, esc["paredes"]); o["frente"] = max((lar + "0", lar + "1"), key=lambda l: D_[l]); t.log(f"inodoro: se mira por la punta, no por el costado: {o['frente']}")      # (1 ene)
             n = _notas(_fotos(cams, dict(b, z1=0.9)), INODORO); k = _bajo(X, o, o.get("frente", "y0"), 0.20, (0.06, 0.26), (0.55, 0.85))      # la cisterna, si se ve, tiene puntos
+            p_ = cisterna_vista(o, cams, X) if n and CFG.get("cisterna_alrededor", True) else None
+            if p_ is not None: n["oculta"] = quien_manda(p_, n["oculta"]); t.log(f"  con lo de alrededor, cisterna a la vista: {p_:.2f}")
             if n and CFG.get("cajon_de_obra", True):
                 try:
                     import cajon_obra
                     cajon_obra.mirar(t, o, esc["paredes"], X, cams, n["oculta"])
                 except Exception as e_: t.log(f"detrás del inodoro: {type(e_).__name__} {e_}")
-            if n and (o.get("estilo") == "oculta" or n["oculta"] > float(CFG.get("cisterna_oculta", 0.68)) and (k is None or k < 150) or n["oculta"] > 0.55 and k is not None and k < 15):
+            if p_ is not None and p_ >= 0.45 and o.get("estilo") == "oculta": o.pop("estilo")
+            if n and (p_ is not None and p_ <= 0.28 or o.get("estilo") == "oculta" or n["oculta"] > float(CFG.get("cisterna_oculta", 0.68)) and (k is None or k < 150) or n["oculta"] > 0.55 and k is not None and k < 15):
                 o["estilo"] = "oculta"; b = o["caja"]; m = _notas(_fotos(cams, dict(b, z1=0.5), 0.15), COLGADO); o["colgado"] = bool(m and m["si"] > 0.4)
             if n: t.log(f"inodoro: cisterna {'metida en la pared' if o.get('estilo') == 'oculta' else 'a la vista'} ({n['oculta']:.2f}; {k} puntos donde iría)" + (", colgado" if o.get("colgado") else ""))
             if CFG.get("inodoro_como_es", True):                              # (25 dic) la tapa, como esté, y su forma
@@ -302,3 +334,44 @@ def poner(t, esc, cams, detectar, X=None):
     if not any(o.get("estilo") == "ducha" for o in L):
         d = buscar_ducha(t, esc, cams, detectar)
         if d: esc["objetos"].append(d)
+
+
+def arrimar(o, paredes, hueco=0.17, tope=2.0):
+    """(1 ene) una bañera de obra va de pared a pared: salía con una rendija de 5 a 16 cm por detrás y por las puntas. Se estira hasta la pared que tiene a menos de un palmo (la que lleva su piedra al lado, no). Y la exenta, que se dibuja de 1,40 como
+    poco y con su grifo de pie detrás, se aparta para no atravesar la pared → qué se ha hecho, o nada"""
+    b = o["caja"]; fr = o.get("frente") or ("y0" if b["sx"] >= b["sy"] else "x0"); at = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}; D = a_la_pared(o, paredes); c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); R = np.array([[c, -s], [s, c]]); de = at[fr]; pu = [l for l in SALE if l not in (fr, de)]; h = []
+    if o.get("estilo") == "ducha": return ""
+    k = lambda l: "sx" if l[0] == "x" else "sy"
+    if o.get("estilo") == "exenta":
+        _, _, _, W, F = marco(o, fr); W, F = max(0.70, min(W, 0.92)), max(0.34, min(F, 0.42)); D = con_signo(o, paredes); sale = lambda l, m: D[l] + b[k(l)] / 2 - m; x = np.zeros(2); q = sale(de, F + 0.09)
+        if q < 0: x += R @ np.array(SALE[fr]) * min(-q, 0.35)
+        q = [sale(l, W + 0.03) for l in pu]
+        if min(q) < 0: m = (q[0] - q[1]) / 2 if max(q) < -min(q) else q[0] if q[0] < 0 else -q[1]; x += R @ np.array(SALE[pu[0]]) * float(np.clip(m, -0.35, 0.35))
+        if np.hypot(*x) < 0.01: return ""
+        b["cx"] += float(x[0]); b["cy"] += float(x[1]); return f"apartada {100 * np.hypot(*x):.0f} cm de la pared"
+    if o.get("repisa"): return ""
+    for l in [de] + sorted(pu, key=D.get):
+        if 0.01 < D[l] <= hueco and b[k(l)] + D[l] <= (tope if l != de else 1.0):
+            v = R @ np.array(SALE[l]) * D[l] / 2; b["cx"] += float(v[0]); b["cy"] += float(v[1]); b[k(l)] += float(D[l]); h.append(f"{100 * D[l]:.0f} cm {'por detrás' if l == de else 'por una punta'}")
+    return "estirada hasta la pared: " + ", ".join(h) if h else ""
+
+
+def con_signo(o, paredes, lejos=9.0):
+    """como a_la_pared, pero negativo si ya la atraviesa"""
+    b = o["caja"]; q = dict(o, caja=dict(b, sx=0.02, sy=0.02)); D = a_la_pared(q, paredes, lejos); return {l: d + 0.01 - (b["sx"] if l[0] == "x" else b["sy"]) / 2 for l, d in D.items()}
+
+
+def repetidos(t, esc):
+    """(1 ene) en un baño pequeño, lo que se ve a través del cristal de la ducha se mide en el cristal: salían dos inodoros y dos lavabos en 4 m², con medio mueble de cocina en el rincón. Se queda el visto muchas más veces; el lavabo repetido es el que no tiene
+    mueble debajo habiendo otro que sí, y con él se va el trozo de mueble que salió a su lado → los quitados"""
+    import cocina
+    O = esc["objetos"]; P = np.array([w["a"] for w in esc["paredes"]], float); q = np.roll(P, -1, 0); m2 = abs(float((P[:, 0] * q[:, 1] - q[:, 0] * P[:, 1]).sum())) / 2
+    if m2 > 9.0 or not cocina.es_bano(O): return []
+    fu = [o for o in O if o.get("nombre") == "mueble del rincón"]; I = sorted((o for o in O if o["tipo"] == "inodoro"), key=lambda o: -(o.get("detecciones") or 0)); fu += [o for o in I[1:] if 3 * (o.get("detecciones") or 0) <= (I[0].get("detecciones") or 0)]
+    L = [o for o in O if o["tipo"] == "lavabo"]; con = [o for o in L if o.get("mueble") is not None]; di = lambda a, b: math.hypot(a["caja"]["cx"] - b["caja"]["cx"], a["caja"]["cy"] - b["caja"]["cy"])
+    if con:
+        for o in L:
+            if o.get("mueble") is not None or not o.get("sobre") or max((c.get("detecciones") or 0) for c in con) < (o.get("detecciones") or 0): continue
+            fu.append(o); fu += [m for m in O if m["tipo"] == "mueble_bajo" and di(m, o) < 0.5 and not any(c["mueble"] == m["id"] for c in con) and (m.get("detecciones") or 0) <= 5 and not any(m is f for f in fu)]
+    if fu: O[:] = [o for o in O if not any(o is f for f in fu)]; t.log("baño, visto a través de un cristal o repetido, fuera: " + ", ".join(f"{o.get('nombre')} ({o.get('detecciones')} veces)" for o in fu))
+    return fu

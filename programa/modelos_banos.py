@@ -94,6 +94,14 @@ def banera_segun(o, ex, ey, z0, z1):
     if o.get("faldon_img"): FA = mat(nm + "_faldon", img=o["faldon_img"], uv=False, tile=tuple(o.get("faldon_m", (0.6, 0.6))), rough=0.2, coat=0.4)
     elif o.get("faldon"): FA = acabado(nm + "_faldon", tuple(o["faldon"])) if es_madera(o["faldon"]) else mat(nm + "_faldon", tuple(o["faldon"]), rough=0.25, coat=0.3)
     P = [caja(nm + "_faldon", -W + 0.004, W - 0.004, -F + 0.010, -F + 0.026, 0.0, zt - 0.034, FA, bev=0.0015)] + [caja(nm + "_testero", *sorted((q * (W - 0.010), q * (W - 0.026))), -F + 0.026, F, 0.0, zt - 0.034, FA, bev=0.0015) for q in (-1, 1)] + [vaso_de_banera(nm + "_vaso", W, F, zt, LO), torno(nm + "_desague", [(0, 0), (0.032, 0), (0.028, 0.004), (0, 0.004)], CR, c=(s * W * 0.52 if s else 0, 0, 0.121), seg=28)]
+    if o.get("repisa"):                                                       # (31 dic) metida en obra: la piedra sigue en las puntas hasta la pared, y sube por ella un par de palmos
+        r = o["repisa"]; PI = FA if o.get("faldon_img") else mat(nm + "_piedra", tuple(r["color"]), rough=0.35, coat=0.15); xa, xb = -W - r["izq"], W + r["der"]
+        if r["izq"] > 0.05: P.append(caja(nm + "_repisa", xa, -W + 0.004, -F + 0.010, F, 0.0, zt - 0.006, PI, bev=0.002))
+        if r["der"] > 0.05: P.append(caja(nm + "_repisa", W - 0.004, xb, -F + 0.010, F, 0.0, zt - 0.006, PI, bev=0.002))
+        if r.get("murete"):
+            zm = zt + r["murete"]; P.append(caja(nm + "_murete", xa, xb, F - 0.002, F + 0.010, zt - 0.01, zm, PI, bev=0.0015))
+            if r["izq"] > 0.05: P.append(caja(nm + "_murete", xa, xa + 0.012, -F + 0.010, F, zt - 0.01, zm, PI, bev=0.0015))
+            if r["der"] > 0.05: P.append(caja(nm + "_murete", xb - 0.012, xb, -F + 0.010, F, zt - 0.01, zm, PI, bev=0.0015))
     if s: P += grifo_de_banera(nm, s * (W - 0.035), 0, (-s, 0), zt, CR)
     else: P += grifo_de_banera(nm, 0, F - 0.035, (0, -1), zt, CR)
     if o.get("ducha"): P += ducha_de_pared(nm, s * W if s else 0.16, 0.10 if s else F, (-s, 0) if s else (0, -1), zt + 0.065, CR, alto=max(1.85, zt + 1.35))

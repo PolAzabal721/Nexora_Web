@@ -26,6 +26,27 @@ def cruzan(R, b, dentro=0.0):
     c, p, t0, t1, k = en_caja(R, b, -dentro); L = np.linalg.norm(p - c, axis=1); fuera = np.abs(c / np.maximum(0.02, np.array([b["sx"] / 2, b["sy"] / 2, (b["z1"] - b["z0"]) / 2]) + 0.10)).max(1) > 1; ll = k & fuera & (t0 > 0) & (L * (1 - t0) > -0.12); x = ll & (L * (1 - t1) > np.maximum(0.15, 0.06 * L)); return (float(x.sum() / max(1, ll.sum())), int(ll.sum()), len(np.unique(R[2][x])))
 
 
+def puertas_atravesadas(t, objs, R):
+    """(31 dic) una puerta abierta en medio de la habitación a través de la que se ve la ventana del fondo: las primeras fotos del vídeo estaban mal colocadas y la puerta con ellas (44796291). La atraviesan el 77 % de las miradas; a las quince de verdad de otras tantas casas, el 24 % como mucho → cuántas se quitan"""
+    n = 0
+    for o in [o for o in objs if o["tipo"] == "puerta" and not o.get("de_paso")]:
+        r, m, k = cruzan(R, o["caja"], 0.0)
+        if r > 0.5 and m >= 200 and k >= 6: objs[:] = [q for q in objs if q is not o]; n += 1; t.log(f"{o.get('nombre')}: la vista la atraviesa ({r:.0%} de {m} líneas, {k} fotos): no está ahí, fuera")
+    return n
+
+
+def desde_detras(t, objs, cams):
+    """(31 dic) una cortina de tres metros en medio de un dormitorio (43828463): catorce fotos estaban hechas desde detrás, y media habitación se veía a través de la tela. Nadie graba metido entre la cortina y la pared
+    → cuántas se quitan. De 60 casas, solo esa; la siguiente, una de 21 cm con cinco fotos"""
+    C = np.array([c.C for c in cams]); me = np.median(C[:, :2], 0); n = 0
+    for o in [o for o in objs if o["tipo"] == "cortina"]:
+        b = o["caja"]; e = np.array([math.cos(b["yaw"]), math.sin(b["yaw"])]); f = np.array([-e[1], e[0]]); L = b["sx"]
+        if b["sy"] > b["sx"]: e, f, L = f, e, b["sy"]
+        q = C[:, :2] - [b["cx"], b["cy"]]; v = (q @ f) * np.sign((me - [b["cx"], b["cy"]]) @ f); k = (np.abs(q @ e) < L / 2) & (C[:, 2] > b["z0"]) & (C[:, 2] < b["z1"]) & (v < -0.04) & (v > -1.2)
+        if k.sum() >= 8 and L > 0.5: objs[:] = [x for x in objs if x is not o]; n += 1; t.log(f"{o.get('nombre')}: {int(k.sum())} fotos están hechas desde detrás ({L:.2f} m de ancho): no está ahí, fuera")
+    return n
+
+
 def tela(R, b, paso=0.08):
     """una cortina: en cada columna, qué parte de las líneas la atraviesan → (centros a lo ancho, parte, cuántas)"""
     c, p, t0, t1, k = en_caja(R, dict(b, sy=0.02)); L = np.linalg.norm(p - c, axis=1); t = np.where(np.abs(p[:, 1] - c[:, 1]) > 1e-6, -c[:, 1] / (p[:, 1] - c[:, 1]), 9); q = c + (p - c) * t[:, None]; m = (np.abs(q[:, 0]) < b["sx"] / 2) & (np.abs(q[:, 2]) < (b["z1"] - b["z0"]) / 2 - 0.10) & (t > 0) & (L * (1 - t) > -0.15) & (np.abs(c[:, 1]) > 0.15)

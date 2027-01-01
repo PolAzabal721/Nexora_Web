@@ -19,7 +19,10 @@ def levantadas(t, objs, S, flojo=0.5, fuerte=1.8):
     P = sorted((lejos(o["caja"], e["b"]) / (0.3 + e["peso"]), i, j) for i, o in enumerate(T) for j, e in enumerate(L) if lejos(o["caja"], e["b"]) < 0.7); ui, uj = set(), set()
     for _, i, j in P:
         if i in ui or j in uj: continue
-        ui.add(i); uj.add(j); b = T[i]["caja"]; v = (max(b["sx"], b["sy"]), b["z1"] - b["z0"], b["z0"]); poner(b, L[j]); T[i]["tele_levantada"] = L[j]["n"]; n += 1
+        b = T[i]["caja"]; v = (max(b["sx"], b["sy"]), b["z1"] - b["z0"], b["z0"]); an_ = max(L[j]["b"][2:4])
+        if CFG.get("tele_no_encoge", True) and L[j]["n"] <= 3 and an_ < 0.85 * v[0] and 0.45 < v[0] < 1.9:      # (1 ene, Pol) una de 1,19 m se quedaba en 0,60 por dos fotos en las que solo asomaba un trozo
+            ui.add(i); uj.add(j); t.log(f"{T[i].get('nombre', 'tele')}: {L[j]['n']} fotos dicen que mide {an_:.2f} m y no {v[0]:.2f}: son pocas para encogerla, se queda"); continue
+        ui.add(i); uj.add(j); poner(b, L[j]); T[i]["tele_levantada"] = L[j]["n"]; n += 1
         t.log(f"{T[i].get('nombre', 'tele')}: {v[0]:.2f} × {v[1]:.2f} m a {v[2]:.2f} del suelo → {b['sx']:.2f} × {b['z1'] - b['z0']:.2f} a {b['z0']:.2f} (levantada en {L[j]['n']} fotos, acuerdo {L[j]['acuerdo']:.2f})")
     for j, e in enumerate(L) if CFG.get("teles_nuevas", True) else []:
         if j in uj or e["n"] < 3 or e["peso"] < fuerte or e["s"] < 0.55: continue

@@ -126,9 +126,84 @@ CAE = {"cuelga": ["a table covered with a tablecloth hanging down over the sides
        "desnuda": ["a bare table without any cloth", "a wooden table"]}
 
 
+FALDON = {"mantel": ["a table covered with a tablecloth hanging down the sides", "a round table with a draped tablecloth"], "camino": ["a table with a small table runner or placemats"], "desnuda": ["a bare wooden table", "a plain table without tablecloth", "a desk", "a glass table", "a coffee table"]}
+
+
+def con_faldon(I_):
+    """¿le cuelga un mantel por los lados? Entonces no se le pueden ver cajones: lo oscuro de debajo es la sombra o una silla metida. (31 dic) una mesa ovalada con mantel salía de escritorio con un cajón (42899650). En 82 mesas: ella da 0,76; las que tienen cajones de verdad, 0,27 como mucho"""
+    if not I_: return False, 0.0
+    import plantas, verificador
+    v = float(plantas._notas(verificador._siglip(), I_, FALDON)["mantel"]); return v > 0.45, v
+
+
+QUE_MADERA = {"tablones": ["a rustic farmhouse table made of wooden planks with knots", "a knotty pine wood table"], "gastada": ["an old worn weathered wooden table with scratches and stains"], "pulida": ["a polished dark mahogany antique table", "a glossy reddish brown wood table"],
+              "normal": ["a modern wooden table with a smooth plain top", "an oak table", "a laminate wood effect table"], "otra": ["a white painted table", "a black table", "a glass table", "a table covered with a cloth", "a plastic table"]}
+
+
+def que_madera(t, objs, cams, X, notas=None):
+    """(1 ene) ¿de tablones con nudos, o barnizada y con brillo? → o["madera_que"]. En 103 mesas, con más de 0,6: de tablones, tres de tres; pulidas, ocho de nueve (la otra es un piano). La que ya lleva su foto o su chapa se queda como está"""
+    k = 0
+    if notas is None:
+        import plantas, verificador as ve
+        def notas(o): F = [f[0].convert("RGB") for f in ve.recortes(cams, o, X, n=4)]; return plantas._notas(ve._siglip(), F, QUE_MADERA) if F else None
+    for o in objs:
+        if o["tipo"] not in ("mesa", "mesita") or o.get("sin_puntos") or o.get("tablero_que") or o.get("tapa_foto") or o.get("estilo") in ("cristal", "tv_cristal", "puf"): continue
+        n = notas(o); q = n and max(n, key=n.get)
+        if n and q in ("tablones", "pulida") and n[q] > 0.6: o["madera_que"] = q; k += 1; t.log(f"{o.get('nombre')}: madera {'de tablones, con sus nudos' if q == 'tablones' else 'barnizada, con brillo'} ({n[q]:.2f})")
+    return k
+
+
+CAMINO = {"camino": ["a dining table with a long fabric table runner down the middle", "a table with a table runner"], "mantel": ["a table fully covered with a tablecloth"], "nada": ["a bare table", "a desk with a laptop", "a table with objects on it", "a sideboard"]}
+
+
+def franja_de_otro_color(X, C, b, paso=0.04):
+    """la tira de tela a lo largo (o a lo ancho) de la mesa, por el color de los puntos de la tapa → (cuánto destaca, eje (0: a lo largo de x), (desde, hasta) desde el centro, color de la tira, color de la mesa) o None"""
+    from alfombras import _lab
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); D = X[:, :2] - [b["cx"], b["cy"]]; u, v = D @ [c, s], D @ [-s, c]; m = (np.abs(u) < b["sx"] / 2 - .02) & (np.abs(v) < b["sy"] / 2 - .02) & (np.abs(X[:, 2] - b["z1"]) < .035)
+    if m.sum() < 1500: return None
+    K = C[m].astype(np.float32); L = np.asarray(_lab(K)); u, v = u[m], v[m]; me = None; pe = np.array([.7, 1.3, 1.3])
+    for eje, t, T in ((0, v, b["sy"]), (1, u, b["sx"])):
+        n = int(T / paso)
+        if n < 8: continue
+        k = np.clip(((t + T / 2) / T * n).astype(int), 0, n - 1); P = np.array([np.median(L[k == i], 0) if (k == i).sum() > 25 else [np.nan] * 3 for i in range(n)])
+        if np.isnan(P[:, 0]).mean() > .3: continue
+        for i in range(2, n - 3):
+            for j in range(i + 3, n - 1):
+                if not .18 < (j - i) * paso < .62 or abs((i + j) / 2 - n / 2) * paso > .16: continue
+                d, f = P[i:j], np.r_[P[:i], P[j:]]
+                if np.isnan(d[:, 0]).all() or np.isnan(f[:, 0]).all(): continue
+                cd, cf = np.nanmedian(d, 0), np.nanmedian(f, 0); q = float(np.linalg.norm((cd - cf) * pe) / (4 + np.nanmean(np.linalg.norm((d - cd) * pe, axis=1)) + np.nanmean(np.linalg.norm((f - cf) * pe, axis=1))))
+                if me is None or q > me[0]: me = (q, eje, (i * paso - T / 2, j * paso - T / 2), k, i, j)
+    if me is None: return None
+    q, eje, ab, k, i, j = me; en = (k >= i) & (k < j); return q, eje, ab, np.median(K[en], 0), np.median(K[~en], 0)
+
+
+def camino_de_mesa(t, objs, cams, X, C, notas=None):
+    """(1 ene) el camino de mesa: o["camino"] = dict(eje, a, b, color). En 53 mesas, los tres que lo llevan destacan 1,9 o más y en las fotos dan 0,44 o más; ninguna otra cumple las dos cosas (un escritorio con su hule destaca, pero no lo parece) → cuántos"""
+    n = 0
+    if notas is None:
+        import plantas, verificador as ve
+        def notas(o): F = [f[0].convert("RGB") for f in ve.recortes(cams, o, X, n=4)]; return plantas._notas(ve._siglip(), F, CAMINO) if F else None
+    for o in objs:
+        b = o["caja"]
+        if o["tipo"] != "mesa" or o.get("tablero_que") == "mantel" or o.get("tapa_foto") or max(b["sx"], b["sy"]) < .9 or b["z1"] < .6: continue
+        r = franja_de_otro_color(X, C, b)
+        if r is None or r[0] < 1.7: continue
+        q = notas(o)
+        if not q or q["camino"] < 0.4: continue
+        k = np.clip(np.array(o.get("color_tablero") or o["color"], float) / np.maximum(r[4], 8), .6, 1.8).mean(); o["camino"] = dict(eje=r[1], a=round(r[2][0], 3), b=round(r[2][1], 3), color=[int(v) for v in np.clip(r[3] * k, 8, 240)]); n += 1
+        t.log(f"{o.get('nombre')}: con un camino de mesa de {100 * (r[2][1] - r[2][0]):.0f} cm {o['camino']['color']} (destaca {r[0]:.1f}; {q['camino']:.2f})")
+    return n
+
+
 def solo_un_tapete(n):
     """(30 dic) una mesa de alas de madera, con un camino navideño encima, salía con un mantel marrón hasta media pata. En siete mesas: las de mantel dan 0,44-0,60 en «cuelga»; la del camino y la del tapete de ganchillo, 0,14 y 0,17"""
     return n["encima"] > 0.5 and n["encima"] > 2.5 * n["cuelga"]
+
+
+def parda(c):
+    """(31 dic) un tablero blanco con luz de bombilla sale crema, no marrón oscuro: [123, 101, 77] es madera (47333040), aunque la foto entera, con sus patas blancas, pareciera de una mesa blanca (0,48)"""
+    return max(c) < 150 and c[0] >= c[1] >= c[2] and max(c) - min(c) > 0.33 * max(c)
 
 
 def rematar(t, objs):
@@ -137,6 +212,7 @@ def rematar(t, objs):
     for o in objs:
         if o.get("tablero_que") != "blanco": continue
         c = list(o.get("color_tablero") or o["color"])[:3]; p = o.get("color_patas")
+        if parda(c): t.log(f"{o.get('nombre')}: parecía blanca, pero mide {[int(v) for v in c]}: se queda con su color"); o["tablero_que"] = None; continue
         if max(c) - min(c) > 0.55 * max(c): continue                          # un color de verdad (amarillo, rojo): el modelo se ha equivocado
         o["color_tablero"] = blanquear(c); o["sin_tono"] = True; n += 1
         if p is None or o.get("patas_que") == "blancas" or o.pop("_patas_blanca", None) == "blancas" or max(p[:3]) - min(p[:3]) < 0.22 * max(p[:3]) and sum(p[:3]) > 0.7 * sum(c):
