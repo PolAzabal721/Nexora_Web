@@ -33,4 +33,6 @@
 # 31 dic, ronda 21: diez nuevas y tres repetidas. Camas con su forma y su ropa, almohadas y cojines con peso, sofás con su tela, moqueta dudosa, lámpara alta, sillas y el tramo bueno de la cámara
 # lanzada: 41159828 47331552 41098157 47429750 41098062 45663007 42447226 45261027 41126494 47334326 47430773 43828463 47334148
 # 1 ene, ronda 22: diez nuevas y tres repetidas. Tapicería cosida (botones, rombos, canales, pespunte), ladrillo con relieve, manteles y caminos, maderas de mesa, suelos derechos, moqueta, vigas, muebles blancos repasados y azulejo corriente en los baños
-47430107 42899245 42445697 43649393 47332430 47333005 43828554 47430496 47333803 47334808 47334326 43828463 47334148
+# lanzada: 47430107 42899245 42445697 43649393 47332430 47333005 43828554 47430496 47333803 47334808 47334326 43828463 47334148
+# 1 ene, ronda 23: diez nuevas y tres repetidas. Muebles con su largo de verdad, teles que no encogen, silla tapizada de un solo respaldo, baños que no son cocinas, inodoros por la punta, pino con nudos, pared del cabecero
+44358306 47430713 42899187 44358731 47333851 45261507 48458295 47430679 47334714 42899753 47430107 47333005 43828463

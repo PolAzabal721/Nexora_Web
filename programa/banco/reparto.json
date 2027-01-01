@@ -761,6 +761,40 @@
           "43828463",
           "47334148"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "muebles cortos: el de la tele, de 2,05 m, en tres trozos (47430107)",
+          "baño dibujado como cocina, lavabo e inodoro repetidos (47332430)",
+          "silla tapizada con dos respaldos; sillas de la misma mesa de modelos distintos",
+          "Blender se cierra con una mesa de esquinas redondas: 47333005 sin dibujos",
+          "vestidor y cortina grande detrás de la cama que no salen (42445697)",
+          "salón a oscuras: se dibuja como de día (43649393)"
+        ],
+        "acierto": 83.1,
+        "parecido": 45.9,
+        "color": 39.7,
+        "repetidas_parecido": "47334326 51.0 → 54.0; 43828463 57.4 → 57.5; 47334148 54.6 → 53.2"
+      },
+      {
+        "ronda": 23,
+        "fecha": "2027-01-01",
+        "casas": [
+          "44358306",
+          "47430713",
+          "42899187",
+          "44358731",
+          "47333851",
+          "45261507",
+          "48458295",
+          "47430679",
+          "47334714",
+          "42899753"
+        ],
+        "repetidas": [
+          "47430107",
+          "47333005",
+          "43828463"
+        ],
         "estado": "lanzada",
         "fallos": []
       }

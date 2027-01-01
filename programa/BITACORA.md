@@ -11,16 +11,16 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 21)
+### Dónde estamos (última nota de cada casa, hasta la ronda 22)
 | | 24 dic | 28 dic | 1 ene |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,2 (131) |
-| Parecido | 44,1 (6) | 51,7 (36) | 53,5 (127) |
-| Color | sin medir | sin medir | 46,2 (66) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,3 (141) |
+| Parecido | 44,1 (6) | 51,7 (36) | 53,1 (136) |
+| Color | sin medir | sin medir | 45,4 (75) |
 
-Mismas casas, primera vez → última: parecido 49,7 → 54,8 (48 casas; suben 46, bajan 2); muebles 79,6 → 81,1 (47); color 45,7 → 48,5 (23). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82,5, parecido 53,4, color 39,4; ronda 21, muebles 83,2, parecido 59,8, color 52,5.
-En marcha: ronda 22 (diez nuevas y tres repetidas), la primera con las texturas de la noche del 31 (tapicería cosida, ladrillo con relieve, manteles, suelos, mesas) y el azulejo corriente de los baños.
+Mismas casas, primera vez → última: parecido 49,7 → 54,8 (49 casas; suben 47, bajan 2); muebles 79,6 → 81,1 (48); color 45,9 → 48,5 (24). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
+**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82,5, parecido 53,4, color 39,4; ronda 21, muebles 83,2, parecido 59,8, color 52,5; ronda 22, muebles 83,1, parecido 45,9 (9 casas), color 39,7 (9).
+En marcha: ronda 23 (diez nuevas y tres repetidas), la primera con los muebles enteros, la silla tapizada de un solo respaldo y los baños corregidos.
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -1031,6 +1031,10 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
 - **Respaldo doble:** era el modelo de la silla tapizada (52 de 347 sillas). El cojín del respaldo atravesaba los largueros y estos asomaban por detrás. `respaldo_acolchado`: largueros, copete, travesaño y la tela metida en medio. Los demás modelos, mirados por detrás: bien (sin mirar tubo y reposapiés).
 - Casa entera 47430107: mueble de una pieza, tela crema y respaldo único. Parecido 45,3 → 48,6; 52,5 → 49,0; 42,6 → 42,8; 51,7 → 51,5 (la de la ronda, calibrada; esta, no). La tele se puso a mano con la caja que deja la regla, porque la etapa de muebles no se ha repetido entera aquí.
 - Queda de las sillas: se elige entre modelos hechos; el respaldo no se saca de la foto. En 31 de 47 casas con tres sillas o más hay modelos mezclados.
+
+### Chat A — 1 ene, 13:40 UTC — ronda 22 cerrada, lanzada la 23
+- **Nuevas: muebles 83,1, parecido 45,9, color 39,7** (parecido y color, de 9 casas: 47333005 se quedó sin dibujos). La 21: 83,2 / 59,8 / 52,5.
+- **Repetidas, de la 21 a la 22 (parecido):** 47334326 51,0 → 54,0; 43828463 57,4 → 57,5; 47334148 54,6 → 53,2. Media 54,3 → 54,9; color 45,9 → 45,5; muebles, igual en las tres. La bajada de las nuevas es de las casas, no de un cambio. **Y lo otro: las texturas de la noche del 31 no han movido la nota.**
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
