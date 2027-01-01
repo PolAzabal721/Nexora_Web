@@ -989,6 +989,10 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - **Probado y apagado (`banera_estirada`):** estirar la bañera de obra hasta la pared que tiene a menos de 17 cm. Quita la rendija, pero el parecido no sube: 47331188 −1,1 +0,5 −0,2 −0,5; 47334326 −0,7 −0,9.
 - Visto en 47331188: dos lavadoras sin su puerta redonda. En estas pruebas faltaban las fotos de los aparatos, así que hay que mirarlo en los dibujos de la ronda antes de darlo por fallo.
 
+### Chat A — 1 ene, 07:19 UTC — lavadoras
+- **Falsa alarma:** lo de las lavadoras sin puerta redonda era de la prueba, que no tenía las fotos de los aparatos. En el dibujo de la ronda 21, la de 47334326 sale con su puerta y sus mandos.
+- **Sí había un fallo, en 47430773:** la lavadora del baño salía de lavavajillas (0,43). `segunda_opinion.del_bano`: en un baño sin encimera, nevera ni fregadero, el aparato bajo es la lavadora. Mirado en los aparatos de los 8 baños con aparato de las rondas: los otros 7 ya eran lavadora. Probado con pruebas sueltas; SIN COMPROBAR dibujando la casa entera.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

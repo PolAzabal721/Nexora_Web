@@ -214,3 +214,15 @@ def piano_de_pared(t, objs, cams, X, notas=None):
         b.update(cx=float(c[0] + nv[0] * k), cy=float(c[1] + nv[1] * k), sx=1.48, sy=float(max(0.60, min(ho, 0.68))), yaw=float(math.atan2(nv[0], -nv[1])))      # el modelo mira a -y
         b["z0"] = 0.0; o["tipo"] = "piano"; o["nombre"] = "piano"; [o.pop(k_, None) for k_ in ("paneles", "con_marco", "tirador", "texturas", "patas")]; n += 1
     return n
+
+
+def del_bano(esc, est):
+    """(1 ene) en un baño no hay lavavajillas ni horno: el aparato bajo es la lavadora (o la secadora). Solo si no es también cocina: ni encimera, ni nevera, ni fregadero → los que cambian"""
+    O = esc["objetos"]
+    if not any(o["tipo"] in ("inodoro", "banera") for o in O) or esc.get("encimeras") or any(o.get("estilo") in ("nevera", "fregadero") or o["tipo"] == "electrodomestico" and (o.get("campana") or o["caja"]["z1"] >= 1.4 and o.get("estilo") != "caldera") for o in O): return []
+    r = []
+    for o in O:
+        if o["tipo"] != "electrodomestico" or o["caja"]["z1"] >= 1.1 or o["caja"]["z0"] > 0.3: continue
+        d = est.get(o["id"]) or {}; a = o.get("estilo") or (max(d, key=d.get) if d else None)
+        if a in ("lavavajillas", "horno", "cocina"): o["estilo"] = "lavadora"; r.append((o.get("nombre"), a))
+    return r

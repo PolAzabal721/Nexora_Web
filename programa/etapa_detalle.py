@@ -2252,6 +2252,11 @@ def ejecutar(t, esc, cams, crudo):
                 try: cocina.fregadero_de_isla(t, objs)
                 except Exception as e_: t.log(f"fregadero de la isla: {type(e_).__name__} {e_}")
     else: FOTOFR = {}
+    if CFG.get("lavadora_de_bano", True):
+        try:
+            import segunda_opinion
+            for n_, a_ in segunda_opinion.del_bano(esc, est): t.log(f"{n_}: parecía {a_}, pero en un baño es la lavadora")
+        except Exception as e_: t.log(f"aparatos del baño: {type(e_).__name__} {e_}")
     coc = sorted((o for o in objs if o["tipo"] == "electrodomestico" and o["caja"]["z1"] < 1.4), key=lambda o: (o.get("estilo") not in ("horno", "cocina"), -max(est.get(o["id"], {}).get("cocina", 0), est.get(o["id"], {}).get("horno", 0)))); hay = 0
     for o in coc:                                                             # en una cocina hay un horno; los demás aparatos bajos son lavadora, secadora o lavavajillas
         if o.get("estilo") in ("horno", "cocina"): hay = 1; continue
