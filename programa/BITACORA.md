@@ -1043,7 +1043,7 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
   - La silla dudosa iba siempre de tapizada; ahora, del modelo que más parece (desde 0,20; las raras, 0,30).
   - Casa entera: las seis, de carcasa (1,00), y la mesa a su altura. Parecido 49,9 → 60,3 en la foto de la mesa y 62,3 → 62,4 en la otra; contra la ronda 3, del 24 de diciembre, así que entran más cambios que este.
 - **Armarios altos (`enteros.sigue_el_frente`):** no se les ve la tapa; se alargan mientras siga el plano de sus puertas, del mismo color. Fuera de cocinas, 4 más y los 4 mejor: 42898651 1,28 → 3,63 (Apple 3,72), 43828572 1,16 → 1,96 (2,12), 47333838 0,78 → 1,28 (1,21), 47429729 0,80 → 1,15 (1,00). Con los de antes, 11 de 11. Los límites se eligieron con estas casas: falta verlo en nuevas.
-- **En las cocinas no se hace:** de 34 que tocaría, 25 empeoran; las puertas siguen de un mueble a otro. De los cortos, 26 son filas que ya están cubiertas entre varios muebles nuestros.
+- **En las cocinas no se hace:** medido otra vez con la regla ya acabada, de los que tocaría en cocinas y se pueden comparar con Apple 6 mejoran y 8 empeoran (6 más, sin ficha). (Corregido: antes ponía «25 de 34», una cifra que no salía de ninguna medida.) De los cortos, 26 son filas que ya están cubiertas entre varios muebles nuestros.
 - **Descartado:** reconocer la forma del respaldo (copete, globo, acolchado) con SigLIP. Acierta 7 de 23 grupos; dice «copete» para casi todo.
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
