@@ -22,7 +22,7 @@ def decidir(piel, n, silla=True):
     if not piel:
         f = n(NO_TELA) if silla else {"forrado": 1.0}                         # un sofá siempre va forrado; con mantas o a cuadros se dudaba
         if f["forrado"] < 0.4 and max(f, key=f.get) != "forrado": return None
-        t = n(TELA); k = max(t, key=t.get); r = dict(que=k if k not in ("lisa", "dibujo") and t[k] > 0.6 else "lisa")
+        t = n(TELA); k = max(t, key=t.get); r = dict(que=k if k not in ("lisa", "dibujo") and (t[k] > 0.6 or k == "terciopelo" and t[k] > 0.5 and t[k] > 2 * t["lisa"]) else "lisa")      # (1 ene) con varias fotos la nota se reparte: dos sofás de terciopelo daban 0,58 y 0,54
     else: r = dict(que="cuero_gastado" if n(CUERO)["cuero_gastado"] > 0.6 else "cuero")
     c = n(COSIDO)
     if n(BOTONES)["botones"] > 0.75 and c["botones"] + c["rombos"] > 0.42: r["botones"] = "asiento" if n(DONDE)["asiento"] > 0.6 else "respaldo"; r["rombos"] = c["rombos"] > 0.35

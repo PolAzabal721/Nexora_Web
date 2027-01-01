@@ -956,6 +956,12 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Mirado y **no se hace**: el radiador de lamas tumbadas de esa casa sale liso; es 1 de 82 y las fotos no lo distinguen.
 - Cortinas y alfombras ya tenían forma y tela propias: no se tocan. Quedan cestas, encimeras y puertas.
 
+### Chat A — 1 ene, 03:30 UTC — vigas oscuras que salían blancas; terciopelo con varias fotos
+- Ronda 21, 41159828 (salón con vigas): ocho vigas casi negras, pintadas de blanco. El color se medía en la foto enderezada a la altura del techo y estas cuelgan hasta medio metro: queda corrida y coge yeso. Ahora sale de los puntos que caen dentro de cada viga, y **cada una lleva el suyo** (`vigas.de_la_nube`, `una_a_una`; interruptor `vigas_de_la_nube`). Las pegadas al techo que casi no tienen puntos siguen como antes. En las otras tres casas con vigas, siguen de madera.
+- Tapicería en ese salón, nuevo para ella: el cuero gastado, bien; de dos sofás de terciopelo azul solo veía uno (con varias fotos la nota se reparte). Vale también con más de 0,5 si dobla a la tela lisa.
+- El disco se llenó: se borraron los vídeos en bruto ya convertidos (`w/arkit/…`); se vuelven a bajar cuando hagan falta.
+- Visto y sin hacer: juntas de azulejos grandes y flojas en un baño (41098062: el programa las toma por pintura).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

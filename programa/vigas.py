@@ -116,6 +116,29 @@ def colores(im, li, px, V, B):
     l = b.mean(1); return np.median(a, 0), np.median(b[l > np.percentile(l, 50)], 0)
 
 
+def de_la_nube(V, X, C, H, minimo=60):
+    """(1 ene) el color de cada viga, por los puntos que caen dentro de ella. En la foto enderezada a la altura del techo, una viga que cuelga medio metro queda corrida y se mide el yeso de al lado: ocho vigas casi negras salían blancas (41159828) → ([color o None], color del yeso o None)"""
+    te = C[np.abs(X[:, 2] - H) < 0.05]; yeso = None
+    if len(te) > 200: l = te.mean(1); yeso = np.median(te[l >= np.percentile(l, 50)], 0)
+    S = []
+    for v in V: m = (X[:, 0] > v["x0"] + .02) & (X[:, 0] < v["x1"] - .02) & (X[:, 1] > v["y0"] + .05) & (X[:, 1] < v["y1"] - .05) & (X[:, 2] > v["z0"] - .05) & (X[:, 2] < H - .07); S.append(np.median(C[m], 0) if m.sum() >= minimo else None)
+    return S, yeso
+
+
+def una_a_una(V, S, yeso, te, H=None):
+    """qué vigas son de madera oscura y cuáles van pintadas; las que no se ven bien, como la mayoría (por metros). → cuántas de madera, o None si la nube no basta"""
+    largo = lambda v: max(v["x1"] - v["x0"], v["y1"] - v["y0"]); J = [(v, s) for v, s in zip(V, S) if s is not None]
+    if yeso is None or not J or sum(largo(v) for v, _ in J) < 1.5: return None
+    k = float(np.clip(te.mean() / max(20.0, yeso.mean()), 0.6, 1.8)); osc = lambda s: s.mean() < 0.62 * yeso.mean(); D = [(v, s) for v, s in J if osc(s)]; mad = sum(largo(v) for v, _ in D) >= 0.5 * sum(largo(v) for v, _ in J); n = 0
+    med = np.median([s for _, s in D], 0) if D else None
+    for v, s in zip(V, S):
+        if s is None and H is not None and H - v["z0"] < 0.16 and "madera" in v: n += v["madera"]; continue      # la que va pegada al techo se mide bien en la foto enderezada
+        q = s if s is not None and osc(s) else med if s is None and mad else None
+        if q is None: v.update(color=[int(x) for x in te], madera=False); continue
+        c = [int(x) for x in np.clip(np.asarray(q) * k, 12, 235)]; v.update(color=c if c[0] > c[2] else [70, 52, 38], madera=True); n += 1
+    return n
+
+
 def poner(t, esc, cams, X, N, nota=None):
     """esc["vigas"]: [dict(x0, x1, y0, y1, z0, color, madera)] → cuántas"""
     import geometria as g, techos_bajos as tb
@@ -161,6 +184,12 @@ def poner(t, esc, cams, X, N, nota=None):
     co = [int(v) for v in np.clip(a * k, 12, 235)] if mad else [int(v) for v in te]
     if mad and not co[0] > co[2]: co = [70, 52, 38]
     for v in V: v.update(color=co, madera=bool(mad))
+    from comun import CFG
+    if CFG.get("vigas_de_la_nube", True):
+        try:
+            C_ = np.load(t.ruta("nube.npz"))["rgb"].astype(float); n_ = una_a_una(V, *de_la_nube(V, X, C_, H), te, H) if len(C_) == len(X) else None
+            if n_ is not None: mad = n_ > 0; co = next((v["color"] for v in V if v["madera"]), [int(v) for v in te]); t.log(f"vigas, por sus puntos: {n_} de {len(V)} de madera {co if mad else ''}")
+        except Exception as e_: t.log(f"color de las vigas: {type(e_).__name__} {e_}")
     pi = lambda q: sum(max(0.0, min(q["x1"], v["x1"] + .06) - max(q["x0"], v["x0"] - .06)) * max(0.0, min(q["y1"], v["y1"] + .06) - max(q["y0"], v["y0"] - .06)) for v in V) / max(1e-6, (q["x1"] - q["x0"]) * (q["y1"] - q["y0"])); viejos = esc.get("techos_bajos") or []; esc["techos_bajos"] = [q for q in viejos if min(q["x1"] - q["x0"], q["y1"] - q["y0"]) > 0.55 or pi(q) < 0.4]
     esc["vigas"] = V; n = sum(v["grande"] for v in V)
     t.log(f"techo con vigas ({p:.2f}): {n} grandes" + (f" y viguetas cada {100 * vg[0]['cada']:.0f} cm (por {vg[0]['por']}, {vg[0]['fuerza']})" if vg else "") + f", {'de madera' if mad else 'pintadas como el techo'} {co}" + (f"; {len(viejos) - len(esc['techos_bajos'])} «dinteles» eran vigas" if len(viejos) > len(esc["techos_bajos"]) else "")); return len(V)

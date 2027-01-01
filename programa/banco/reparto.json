@@ -3888,12 +3888,13 @@
         "42899650",
         "47429886",
         "40958748",
-        "42444751"
+        "42444751",
+        "41159828"
       ],
       "comprobada_en": [
         "47334963"
       ],
-      "resultado": "reconocer: 186 asientos, a ojo terciopelo 19 de 20, botones 10 de 12, canales las seis que los llevan. Casa entera 42444751: falló (no vio los canales y el cuero claro salía manchado), corregido ahí mismo; hace falta otra casa. Casa 47334963: la tela lisa, bien; se le escapan los botones pequeños del asiento"
+      "resultado": "reconocer: 186 asientos, a ojo terciopelo 19 de 20, botones 10 de 12, canales las seis que los llevan. Casa entera 42444751: falló (no vio los canales y el cuero claro salía manchado), corregido ahí mismo; hace falta otra casa. Casa 47334963: la tela lisa, bien; se le escapan los botones pequeños del asiento. Casa 41159828: el cuero gastado, bien; de dos sofás de terciopelo veía uno, corregido"
     },
     "pared_en_relieve": {
       "hecha_con": [
@@ -3968,6 +3969,17 @@
         "42899650"
       ],
       "resultado": "la moqueta sale moqueta; las cinco de tarima, siguen de tarima. Falta verla acertar en otra moqueta con rayas"
+    },
+    "vigas_de_la_nube": {
+      "hecha_con": [
+        "41159828"
+      ],
+      "comprobada_en": [
+        "41159672",
+        "44796291",
+        "42446595"
+      ],
+      "resultado": "las oscuras que salían blancas, oscuras; en las otras tres casas con vigas siguen siendo de madera, algo más oscuras"
     }
   },
   "examen_quitadas": {
