@@ -8,6 +8,7 @@ CUERO = {"cuero_gastado": ["a worn distressed leather {} with creases", "an old 
 NO_TELA = {"malla": ["a mesh office {}"], "plastico": ["a hard plastic {}"], "madera": ["a bare wooden {}"], "forrado": ["an upholstered fabric {}", "a leather {}", "a {} with a padded cushion"]}
 BOTONES = {"botones": ["a button tufted {}", "a {} with buttons on the backrest"], "sin": ["a {} with plain cushions", "a {} with smooth upholstery without buttons"]}
 CANALES = {"canales": ["a {} with parallel vertical stitched channels"], "sin": ["a {} with plain cushions", "a {} with smooth upholstery"]}
+RAYAS_COSIDAS = {"canales": ["a {} upholstered with parallel horizontal stitched lines", "a ribbed leather {}", "a {} with channel quilted upholstery"], "sin": ["a {} with plain smooth upholstery", "a {} with button tufting", "a {} with a striped fabric pattern", "a {} made of wood"]}      # (1 ene) con las dos preguntas salen las seis que los llevan; con una sola, media docena de sofás de cuero lisos
 PESPUNTE = {"pespunte": ["a leather {} with visible stitched seams dividing the panels", "a {} with contrast stitching"], "sin": ["a {} without visible seams", "a {} with smooth upholstery"]}
 COSIDO = {"liso": ["a {} with smooth plain upholstery and no buttons"], "botones": ["a {} with buttons on the cushions", "a button tufted {}"], "rombos": ["a chesterfield {} with deep diamond tufting", "a {} with diamond quilted stitching"], "canales": ["a {} with vertical channel stitching", "a {} with parallel stitched ribs"],
           "pespunte": ["a {} with visible contrast stitching along the seams"], "ribete": ["a {} with piping along the edges of the cushions"]}
@@ -25,7 +26,7 @@ def decidir(piel, n, silla=True):
     else: r = dict(que="cuero_gastado" if n(CUERO)["cuero_gastado"] > 0.6 else "cuero")
     c = n(COSIDO)
     if n(BOTONES)["botones"] > 0.75 and c["botones"] + c["rombos"] > 0.42: r["botones"] = "asiento" if n(DONDE)["asiento"] > 0.6 else "respaldo"; r["rombos"] = c["rombos"] > 0.35
-    elif c["canales"] >= 0.3 and n(CANALES)["canales"] > 0.6: r["canales"] = "tumbados" if n(SENTIDO)["tumbados"] > 0.5 else "de_pie"
+    elif n(RAYAS_COSIDAS)["canales"] > 0.7 and n(CANALES)["canales"] > 0.4: r["canales"] = "tumbados" if n(SENTIDO)["tumbados"] > 0.5 else "de_pie"
     elif piel and n(PESPUNTE)["pespunte"] > 0.55: r["pespunte"] = True
     return r
 

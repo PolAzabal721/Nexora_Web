@@ -153,6 +153,30 @@ def mapa_de_suelo(m, giro=0.0):
     return m
 
 
+def _mates(nt): return lambda op, x, y=0.0: (lambda n: (setattr(n, "operation", op), [nt.links.new(v, n.inputs[i]) if hasattr(v, "links") else setattr(n.inputs[i], "default_value", v) for i, v in enumerate((x, y))], n.outputs[0])[-1])(nt.nodes.new("ShaderNodeMath"))
+
+
+def junta_hundida(m, q):
+    """(1 ene) entre baldosa y baldosa, la junta un milímetro y medio más abajo, el canto redondeado y mate, y cada pieza puesta un pelo torcida: así el brillo se parte en cada una. q: la pieza del suelo, con lo que mide la baldosa (an, al) y la junta (grueso)"""
+    nt = m.node_tree; r = next((n for n in nt.nodes if n.type == "VECT_ROTATE" or n.bl_idname == "ShaderNodeVectorRotate"), None)
+    if not E["render"].get("junta_hundida", True) or r is None or not q.get("an") or not q.get("al"): return m
+    L = nt.links.new; M = _mates(nt); b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); s = nt.nodes.new("ShaderNodeSeparateXYZ"); L(r.outputs[0], s.inputs[0]); D, C, F = [], [], []
+    for k, t in ((0, q["an"]), (1, q["al"])): u = M("DIVIDE", s.outputs[k], t); f = M("FRACT", u); D.append(M("MULTIPLY", M("MINIMUM", f, M("SUBTRACT", 1.0, f)), t)); C.append(M("FLOOR", u)); F.append(M("SUBTRACT", f, 0.5))
+    j = float(q.get("grueso", 0.0044)) / 2; d = M("MINIMUM", D[0], D[1]); h = nt.nodes.new("ShaderNodeMapRange"); h.interpolation_type = "SMOOTHSTEP"; h.inputs["From Min"].default_value, h.inputs["From Max"].default_value = 0.8 * j, j + 0.0030; L(d, h.inputs["Value"]); h = h.outputs[0]
+    ce = nt.nodes.new("ShaderNodeCombineXYZ"); L(C[0], ce.inputs[0]); L(C[1], ce.inputs[1]); wn = nt.nodes.new("ShaderNodeTexWhiteNoise"); wn.noise_dimensions = "2D"; L(ce.outputs[0], wn.inputs["Vector"]); co = nt.nodes.new("ShaderNodeSeparateColor"); L(wn.outputs["Color"], co.inputs[0])
+    ti = M("ADD", M("MULTIPLY", M("SUBTRACT", co.outputs[0], 0.5), F[0]), M("MULTIPLY", M("SUBTRACT", co.outputs[1], 0.5), F[1])); bp = nt.nodes.new("ShaderNodeBump"); bp.name = "JUNTA"; bp.inputs["Strength"].default_value = 1.0; bp.inputs["Distance"].default_value = 0.0015; L(M("ADD", h, M("MULTIPLY", ti, 0.55)), bp.inputs["Height"]); nr = b.inputs["Normal"]
+    if nr.is_linked: L(nr.links[0].from_socket, bp.inputs["Normal"])
+    L(bp.outputs[0], nr); ro = b.inputs["Roughness"]; v = ro.links[0].from_socket if ro.is_linked else ro.default_value; L(M("ADD", M("MULTIPLY", v, h), M("MULTIPLY", 0.85, M("SUBTRACT", 1.0, h))), ro); return m
+
+
+def pelo_de_moqueta(m):
+    """(1 ene) la moqueta era un plano liso: el pelo hace bultitos y, según hacia dónde esté peinado, zonas un poco más claras y más oscuras"""
+    if not E["render"].get("pelo_de_moqueta", True): return m
+    nt = m.node_tree; L = nt.links.new; b = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"); bc = b.inputs["Base Color"]
+    if not bc.is_linked: return m
+    S = _manchas(nt, bc.links[0].from_socket, 1.7, 0.95, 1.04, 0.9, 3.0, (0.32, 0.68)); S = _manchas(nt, S, 210.0, 0.80, 1.16, 0.3, 1.0, (0.30, 0.70)); L(S, bc); tc = nt.nodes.new("ShaderNodeTexCoord"); nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 210.0; nz.inputs["Detail"].default_value = 2.0; L(tc.outputs["Object"], nz.inputs["Vector"]); _realce(nt, b, nz.outputs[0], 0.9, 0.004); return m
+
+
 def relieve_pbr(nt, b, mapas, rough, tile, fuerza):
     """mapas de relieve (normal) y brillo (rugosidad) de la textura de la biblioteca, proyectados en caja"""
     L = nt.links.new
@@ -424,12 +448,15 @@ def recortar(Q, eje, k, mayor):
     return out
 
 
+if CASA and E["suelo"].get("pieza"): junta_hundida(ms, E["suelo"]["pieza"])
+elif CASA and E["suelo"].get("tipo") == "moqueta": pelo_de_moqueta(ms)
 plano_planta("suelo", 0.0, ms, True)
 for k_, z_ in enumerate(E["suelo"].get("zonas") or [] if CASA else []):       # (24 dic) el otro suelo de la planta (la cocina con baldosa), encima del primero, con su junquillo en la línea
     m2, r_ = None, z_["rect"]
     if z_.get("material") and not z_.get("pieza"): BIB["suelo_cat2"] = z_["material"]; ro_ = {"moqueta": 1.0, "tarima": 0.38, "espiga": 0.35, "vinilo": 0.42, "cemento": 0.5}.get(z_["tipo"], 0.45); m2 = mat("m_suelo2", color=z_["color"], rough=ro_, coat=0.12 if ro_ < 0.4 else 0.0, sheen=0.3 if ro_ == 1.0 else 0.0, pbr="suelo_cat2", pbr_color=True, pbr_tile=z_["material"]["m"], pbr_normal=0.9 if ro_ == 1.0 else 0.5); (mapa_de_suelo(m2, z_.get("giro", 0)) if E["render"].get("suelo_derecho", True) else girar_mapa(m2, -z_.get("giro", 0))); con_aguas(m2, z_.get("aguas"))
     elif z_.get("pieza"): m2 = mat("m_suelo2", img=z_["pieza"]["img"], tile=(z_["pieza"]["ancho"], z_["pieza"]["alto"]), rough=z_["pieza"].get("mate", 0.28), coat=0.2 if z_["pieza"].get("mate", 0.28) < 0.36 else 0.0); mapa_de_suelo(m2, -z_["pieza"].get("giro", 0))
     if m2 is None: continue
+    junta_hundida(m2, z_["pieza"]) if z_.get("pieza") else pelo_de_moqueta(m2) if z_.get("tipo") == "moqueta" else None
     Q_ = list(PLANTA)
     for i_, v_ in enumerate(r_):
         if v_ is not None and Q_: Q_ = recortar(Q_, i_ // 2, v_, i_ % 2 == 0)

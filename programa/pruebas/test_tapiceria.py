@@ -20,7 +20,7 @@ def test_una_bolsa_de_lunares_no_son_botones():
 
 
 def test_cuero_con_canales_o_pespunte():
-    assert ta.decidir(True, _n(cuero=0.9, canales=0.7, tumbados=0.9, botones=0.05))["canales"] == "tumbados"
+    assert ta.decidir(True, _n(cuero=0.9, canales=0.75, tumbados=0.9, botones=0.05))["canales"] == "tumbados"
     assert ta.decidir(True, _n(cuero=0.9, pespunte=0.8, canales=0.1, botones=0.02)).get("pespunte")
 
 

@@ -939,6 +939,11 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Las tapas de madera de los muebles se han mirado también: su veta va a lo largo, están bien. En paredes no pasa.
 - La ronda 21 todavía lleva el fallo; la 22, no. Siguiente: junta hundida en las baldosas y pelo en la moqueta y las alfombras.
 
+### Chat A — 1 ene, 01:45 UTC — baldosas, moqueta y la tapicería en una casa entera
+- **Baldosas** (`junta_hundida`): la junta, milímetro y medio más abajo y mate, el canto redondeado y cada pieza un pelo torcida, para que el brillo se parta. **Moqueta** (`pelo_de_moqueta`): grano del pelo y zonas peinadas. De lejos se nota poco. Las alfombras ya llevaban hebras.
+- **La tapicería, en una casa que no sirvió para hacerla (42444751), falló:** no vio los canales cosidos de dos taburetes y el cuero claro parecía sucio. Los canales se preguntan ahora de otra manera y con dos preguntas que coincidan (`RAYAS_COSIDAS` > 0,7 y `CANALES` > 0,4): de los 186 asientos salen los que los llevan. Las manchas del cuero bajan cuanto más claro es. Cada canal lleva su costura, calculada en el material (atributos `canal` y `canalp`). Comprobado dibujando la cocina entera; hace falta otra casa distinta.
+- Siguiente: el ladrillo de las cocinas (es plano), cestas, cortinas, encimeras y puertas.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

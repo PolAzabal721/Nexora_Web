@@ -3887,10 +3887,11 @@
         "47204522",
         "42899650",
         "47429886",
-        "40958748"
+        "40958748",
+        "42444751"
       ],
       "comprobada_en": [],
-      "resultado": "reconocer: 186 asientos de todas las casas, a ojo terciopelo 19 de 20 y botones 10 de 12; el dibujo, solo en piezas sueltas. SIN COMPROBAR en una casa entera"
+      "resultado": "reconocer: 186 asientos, a ojo terciopelo 19 de 20, botones 10 de 12, canales las seis que los llevan. Casa entera 42444751: falló (no vio los canales y el cuero claro salía manchado), corregido ahí mismo; hace falta otra casa"
     },
     "pared_en_relieve": {
       "hecha_con": [
@@ -3929,6 +3930,22 @@
         "44796744"
       ],
       "resultado": "medido con una baldosa de 12 × 24 cm (salía de 22 × 13) y a la vista en dos casas de tarima: las tablas, como en la foto. En nota, sin medir"
+    },
+    "junta_hundida": {
+      "hecha_con": [
+        "47430949"
+      ],
+      "comprobada_en": [
+        "42444751"
+      ],
+      "resultado": "en primer plano se nota; en las fotos de las casas, casi nada"
+    },
+    "pelo_de_moqueta": {
+      "hecha_con": [
+        "42899220"
+      ],
+      "comprobada_en": [],
+      "resultado": "SIN COMPROBAR en otra casa"
     }
   },
   "examen_quitadas": {

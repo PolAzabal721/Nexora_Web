@@ -1304,9 +1304,9 @@ def pintar_suelo(t, S, suf=""):
     q = S["baldosa"]
     if q.get("piezas"):                                                       # (25 dic) con sus propias baldosas, sacadas de las fotos
         import baldosa_real as br
-        A, wa, ha = br.pintar(br.leer(t.ruta("texturas", q["piezas"]["img"]), q["piezas"]["n"]), S["color"], q["junta"], q["an"], q["al"], q.get("grueso", 0.0044)); Image.fromarray(A).save(t.ruta("texturas", f"suelo_baldosa{suf}.png")); S.update(tipo="pieza", pieza=dict(img=f"suelo_baldosa{suf}.png", ancho=wa, alto=ha, giro=float(q.get("giro", 0.0)), **(dict(mate=q["mate"]) if q.get("mate") is not None else {}))); return
+        A, wa, ha = br.pintar(br.leer(t.ruta("texturas", q["piezas"]["img"]), q["piezas"]["n"]), S["color"], q["junta"], q["an"], q["al"], q.get("grueso", 0.0044)); Image.fromarray(A).save(t.ruta("texturas", f"suelo_baldosa{suf}.png")); S.update(tipo="pieza", pieza=dict(img=f"suelo_baldosa{suf}.png", ancho=wa, alto=ha, giro=float(q.get("giro", 0.0)), an=q["an"], al=q["al"], grueso=q.get("grueso", 0.0044), **(dict(mate=q["mate"]) if q.get("mate") is not None else {}))); return
     di = np.asarray(Image.open(catalogo.material(q["dibujo"])["color"]).convert("RGB").resize((int(catalogo.lista()[q["dibujo"]]["m"] * 420),) * 2)) if q.get("dibujo") else None
-    A, wa, ha = su.pintar_baldosa(q["an"], q["al"], S["color"], q["junta"], di, fuerza=q.get("fuerza", 1.0), grueso=q.get("grueso", 0.0044), varia=q.get("varia", 0.012)); Image.fromarray(A).save(t.ruta("texturas", f"suelo_baldosa{suf}.png")); S.update(tipo="pieza", pieza=dict(img=f"suelo_baldosa{suf}.png", ancho=wa, alto=ha, giro=float(q.get("giro", 0.0)), **(dict(mate=q["mate"]) if q.get("mate") is not None else {})))
+    A, wa, ha = su.pintar_baldosa(q["an"], q["al"], S["color"], q["junta"], di, fuerza=q.get("fuerza", 1.0), grueso=q.get("grueso", 0.0044), varia=q.get("varia", 0.012)); Image.fromarray(A).save(t.ruta("texturas", f"suelo_baldosa{suf}.png")); S.update(tipo="pieza", pieza=dict(img=f"suelo_baldosa{suf}.png", ancho=wa, alto=ha, giro=float(q.get("giro", 0.0)), an=q["an"], al=q["al"], grueso=q.get("grueso", 0.0044), **(dict(mate=q["mate"]) if q.get("mate") is not None else {})))
 
 
 def chapas(t, esc):

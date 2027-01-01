@@ -31,6 +31,7 @@ def _costuras(nt, b):
     """la costura: un surco fino con sus puntadas y los frunces de la tela a los lados. El sitio viene en la malla (atributo cost = 1 + distancia, costl = metros a lo largo)"""
     L = nt.links.new; M = lambda op, x, y=None: (lambda n: ([L(q, n.inputs[i]) if hasattr(q, "node") else setattr(n.inputs[i], "default_value", q) for i, q in enumerate((x, y)) if q is not None], n.outputs[0])[1])(_nodo(nt, "ShaderNodeMath", operation=op))
     a, l = _nodo(nt, "ShaderNodeAttribute", attribute_name="cost"), _nodo(nt, "ShaderNodeAttribute", attribute_name="costl"); d = M("ABSOLUTE", M("SUBTRACT", a.outputs["Fac"], 1.0))
+    ca, cp = _nodo(nt, "ShaderNodeAttribute", attribute_name="canal"), _nodo(nt, "ShaderNodeAttribute", attribute_name="canalp"); d = M("MINIMUM", d, M("ADD", M("MULTIPLY", M("ABSOLUTE", M("SUBTRACT", M("FRACT", M("ADD", ca.outputs["Fac"], 0.5)), 0.5)), cp.outputs["Fac"]), M("MULTIPLY", M("LESS_THAN", cp.outputs["Fac"], 0.001), 1.0)))
     surco = M("MINIMUM", M("DIVIDE", d, 0.0045), 1.0); cerca = M("EXPONENT", M("MULTIPLY", d, -55.0)); nz = _nodo(nt, "ShaderNodeTexNoise", _Scale=60.0, noise_dimensions="1D"); L(l.outputs["Fac"], nz.inputs["W"]); fr = M("MULTIPLY", M("MULTIPLY", nz.outputs[0], cerca), 0.9)
     _realce(nt, b, M("ADD", surco, fr), 0.75, 0.0035)
     pun = M("MULTIPLY", M("LESS_THAN", M("ABSOLUTE", M("SUBTRACT", d, 0.0065)), 0.0010), M("LESS_THAN", M("FRACT", M("DIVIDE", l.outputs["Fac"], 0.0065)), 0.62)); return pun, surco
@@ -50,9 +51,9 @@ def acabar(m, que, foto=False):
     else: q = _nodo(nt, "ShaderNodeRGB"); q.outputs[0].default_value = tuple(bc.default_value); S = q.outputs[0]
     c = bc.default_value; claro = float(max(c[:3])); piel_ = que.startswith("cuero")
     if piel_:
-        g_ = que == "cuero_gastado"; S = _manchas(nt, S, 2.6, 0.80 if not g_ else 0.66, 1.16 if not g_ else 1.30, 1.8, 3.0); ar = nt.nodes.get("ARRUGAS")
+        g_ = que == "cuero_gastado"; k_ = min(1.0, max(0.0, (claro - 0.06) / 0.22)) * (0.5 if g_ else 1.0); S = _manchas(nt, S, 2.6, (0.66 if g_ else 0.80) * (1 - k_) + 0.95 * k_, (1.30 if g_ else 1.16) * (1 - k_) + 1.04 * k_, 1.8, 3.0); ar = nt.nodes.get("ARRUGAS")      # (1 ene) en un cuero claro, las mismas manchas parecían suciedad
         if ar and ar.inputs["Height"].is_linked:                              # dentro de cada arruga, el cuero es más oscuro
-            r = _nodo(nt, "ShaderNodeMapRange"); r.inputs["From Min"].default_value, r.inputs["From Max"].default_value, r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.0, 0.5, 0.62 if g_ else 0.74, 1.0; L(ar.inputs["Height"].links[0].from_socket, r.inputs["Value"]); S = _por(nt, S, r.outputs[0])
+            r = _nodo(nt, "ShaderNodeMapRange"); r.inputs["From Min"].default_value, r.inputs["From Max"].default_value, r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.0, 0.5, (0.62 if g_ else 0.74) * (1 - k_) + 0.96 * k_, 1.0; L(ar.inputs["Height"].links[0].from_socket, r.inputs["Value"]); S = _por(nt, S, r.outputs[0])
         vo = _nodo(nt, "ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", _Scale=330.0); tc = _nodo(nt, "ShaderNodeTexCoord"); L(tc.outputs["Object"], vo.inputs["Vector"]); r = _nodo(nt, "ShaderNodeMapRange", interpolation_type="SMOOTHSTEP"); r.inputs["From Max"].default_value = 0.14; L(vo.outputs["Distance"], r.inputs["Value"]); _realce(nt, b, r.outputs[0], 0.30, 0.0008)      # el grano
     elif not foto and que == "terciopelo":                                    # el pelo peinado a un lado o a otro: aguas claras y oscuras, y el borde más claro
         S = _manchas(nt, S, 2.8, 0.74, 1.20, 1.4, 2.0, (0.36, 0.64), (0.7, 1.0, 1.0)); S = _manchas(nt, S, 8.0, 0.93, 1.07, 1.0, 2.0, (0.35, 0.65)); lw = _nodo(nt, "ShaderNodeLayerWeight", _Blend=0.35); r = _nodo(nt, "ShaderNodeMapRange"); r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 0.84, 1.75; L(lw.outputs["Facing"], r.inputs["Value"]); S = _por(nt, S, r.outputs[0])
@@ -60,7 +61,7 @@ def acabar(m, que, foto=False):
     elif not foto:
         fino, amp = {"gruesa": (190.0, 0.26), "borrego": (120.0, 0.16), "pana": (240.0, 0.08)}.get(que, (300.0, 0.14)); S = _manchas(nt, S, fino, 1 - amp, 1 + amp, 0.4, 2.0, (0.30, 0.70)); S = _manchas(nt, S, 3.0, 0.92, 1.07, 1.2)
     if m.get("con_costura") or piel_:
-        pun, surco = _costuras(nt, b); r = _nodo(nt, "ShaderNodeMapRange"); r.inputs["To Min"].default_value = 0.55; L(surco, r.inputs["Value"]); S = _por(nt, S, r.outputs[0]); r = _nodo(nt, "ShaderNodeMapRange"); r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 1.0, 2.2 if claro < 0.12 else 0.72; L(pun, r.inputs["Value"]); S = _por(nt, S, r.outputs[0])
+        pun, surco = _costuras(nt, b); r = _nodo(nt, "ShaderNodeMapRange"); r.inputs["To Min"].default_value = 0.72; L(surco, r.inputs["Value"]); S = _por(nt, S, r.outputs[0]); r = _nodo(nt, "ShaderNodeMapRange"); r.inputs["To Min"].default_value, r.inputs["To Max"].default_value = 1.0, 2.2 if claro < 0.12 else 0.72; L(pun, r.inputs["Value"]); S = _por(nt, S, r.outputs[0])
     L(S, bc)
 
 
@@ -91,7 +92,7 @@ def labrar(ob, q, atras, asiento, semilla=0, piel_=False):
     if k_.sum() < 30: return []
     v0, v1, A = v[k_].min(), v[k_].max(), np.abs(x[k_]).max(); bo = np.minimum(A - np.abs(x), np.minimum(v - v0, v1 - v)); d = np.zeros(n); B = []
     if can:
-        s = v if q.get("canales") == "tumbados" else x; paso = 0.045 if q.get("canales") == "tumbados" else 0.075; L_ = (v1 - v0) if q.get("canales") == "tumbados" else 2 * A; paso = L_ / max(3, round(L_ / paso)); fa = (s - (v0 if q.get("canales") == "tumbados" else -A)) / paso; d += 0.16 * paso * (np.abs(np.sin(np.pi * fa)) ** 0.6 - 1) * w * _paso_suave(bo / 0.02)
+        s = v if q.get("canales") == "tumbados" else x; paso = 0.045 if q.get("canales") == "tumbados" else 0.075; L_ = (v1 - v0) if q.get("canales") == "tumbados" else 2 * A; paso = L_ / max(3, round(L_ / paso)); fa = (s - (v0 if q.get("canales") == "tumbados" else -A)) / paso; d += 0.17 * paso * (np.abs(np.sin(np.pi * fa)) ** 0.45 - 1) * w * _paso_suave(bo / 0.02)
     if bot:
         a = 2 * A / max(2, round(2 * A / (0.20 if A > 0.45 else 0.15))); h = (v1 - v0) / max(2, round((v1 - v0) / 0.125)); u, t = x / a, (v - v0) / h - 0.5; s1, s2 = u + t / 2, u - t / 2; hondo = 0.020 if q.get("rombos") else 0.013; bo_ = _paso_suave(bo / 0.09)
         ro = np.sqrt(np.abs(np.sin(np.pi * s1) * np.sin(np.pi * s2))); d += (hondo * (0.75 if q.get("rombos") else 0.42)) * (ro - 1) * w * bo_
@@ -100,9 +101,12 @@ def labrar(ob, q, atras, asiento, semilla=0, piel_=False):
                 px, pv = (i + 0.5 * (j % 2)) * a, v0 + (j + 0.5) * h
                 if A - abs(px) < 0.055 or pv - v0 < 0.045 or v1 - pv < 0.045: continue
                 r2 = (x - px) ** 2 + (v - pv) ** 2; d -= hondo * np.exp(-r2 / 0.028 ** 2) * w; c_ = np.where(k_, r2, 9.0); B.append(int(c_.argmin()))
-    if piel_ or q.get("pespunte"):                                            # el pespunte, a dos dedos del canto; y en el respaldo de un sofá de cuero, una costura de lado a lado
+    if piel_ or can or q.get("pespunte"):                                            # el pespunte, a dos dedos del canto; y en el respaldo de un sofá de cuero, una costura de lado a lado
         c1 = bo - 0.024; l_ = np.where(A - np.abs(x) < np.minimum(v - v0, v1 - v), v, x); c1 = np.where(k_ | (w > 0.05), c1, 0.5)
         if q.get("pespunte") and asiento is False and not (bot or can) and v1 - v0 > 0.3 and A > 0.2: c2 = np.where(w > 0.05, v - (v0 + 0.60 * (v1 - v0)), 0.5); d -= 0.010 * np.exp(-(c2 / 0.022) ** 2) * w * _paso_suave(bo / 0.03); me_ = np.abs(c2) < np.abs(c1); c1 = np.where(me_ & (bo > 0.024), c2, c1); l_ = np.where(me_, x, l_)
+        if can:                                                               # en los canales, la costura va en cada surco: a la malla va por dónde se está (seguido) y cada cuánto hay uno; la distancia la saca el material, que entre punto y punto no salta
+            c1 = np.full(n, 0.5); l_ = x if q.get("canales") == "tumbados" else v
+            for nm_, v_ in (("canal", 50 + fa), ("canalp", np.full(n, paso))): at = me.attributes.get(nm_) or me.attributes.new(nm_, "FLOAT", "POINT"); at.data.foreach_set("value", v_.astype(np.float32))
         for nm_, v_ in (("cost", 1 + np.clip(c1, -0.5, 0.5)), ("costl", l_)): at = me.attributes.get(nm_) or me.attributes.new(nm_, "FLOAT", "POINT"); at.data.foreach_set("value", v_.astype(np.float32))
     if q.get("arrugas") and not uno:                                          # la barriga del cojín y las arrugas que nacen en la costura: las hace el peso, no el patrón
         f_ = float(q["arrugas"]); p_ = np.where(A - np.abs(x) < np.minimum(v - v0, v1 - v), v, x); r_ = np.random.default_rng(semilla + int(1000 * abs(G[0, 0])) % 97); fr = np.zeros(n)
@@ -128,7 +132,7 @@ def tapizar(P, o):
         try: B += labrar(ob, q, atras, parte, o["id"], piel_)
         except Exception as e_: print("tapicería:", ob.name, type(e_).__name__, e_)
     for m in {m for p in P if p.type == "MESH" for m in p.data.materials if es_t(m)}:
-        if q.get("pespunte"): m["con_costura"] = True
+        if q.get("pespunte") or q.get("canales"): m["con_costura"] = True
         try: acabar(m, que, foto="_foto" in m.name)
         except Exception as e_: print("tapicería:", m.name, type(e_).__name__, e_)
     if B and T: P.append(esferas(nm + "_botones", B, 0.0085, T, seg=12))
