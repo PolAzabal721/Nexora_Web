@@ -5,6 +5,14 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 1 ene 2027 (09:40) · CHAT B: COLOR — la corrección nueva, PUESTA; ensayo 7 con ocho casas nunca vistas
+- **Ensayo 6, diez casas de once (hoy → tope_15)**: 40958748 61,6 → 62,4; 47204322 37,6 → 37,8; 42445670 32,0 → 37,1; 47334963 56,8 → 58,1; 41159856 24,2 → 24,6; 47333040 58,2 → 58,8; 47334597 47,9 → 49,4; 44358222 34,3 → 33,7; 48018872 33,9 → 33,8; 47430402 45,6 → 42,2. Sube en siete, baja en tres; media 43,2 → 43,8. `tope_15_claro`, igual o peor: descartada, y el sofá de 47334963 sigue casi blanco.
+- **A la vista** (cinco miradas ahora y dos a las 6): mejor la mesa de pino de 47430402, el barro del suelo de 47334597, las paredes malvas de 47334963 y los rojos de 42445670. Estropeaba dos cosas, y las dos están tocadas:
+  - 47430402, una pared blanca marrón: el color ya venía mal. Una sola pared, medida en sombra, daba su marrón a cinco que no se veían. `repartir_pinturas` ya no deja mandar a una sola oscura si hay dos claras, y `calibrar._pared_de_la_otra` le da la pintura clara a la que en las fotos es más del doble de clara que su color.
+  - 42445670, la lámpara amarilla verdosa: lo tostado vivo ya no se va a verde. (De verdad es naranja: su color se mide mal, sin arreglar.)
+- **Valores de fábrica nuevos en `calibrar.py`**: no_apaga, suyo_tono, matiz (0.9, 0.5, 0.35, 0.7), quita_tono 0.15 y tres vueltas. AVISO AL CHAT A: al juntar las ramas cambian los colores de todo; para volver a lo de antes, la variante «antes» de `banco/color/variantes.json`.
+- **OJO**: los dos arreglos de arriba no se han visto en ninguna casa; el ensayo 7 lo dirá, y si las casas nuevas no mejoran, se vuelve atrás.
+
 ## 1 ene 2027 (06:20) · CHAT B: COLOR — ensayo 5 cerrado, ensayo 6 con dos casas de once
 - **Ensayo 5, las tres que faltaban (hoy → tope_15)**: 41159856 24,2 → 24,3; 42446595 37,1 → 37,9; 42899567 43,0 → 42,5. En total sube en 5 y baja en 5: esa versión (con madera rosa) no se deja puesta.
 - **Ensayo 6 (hoy / tope_15 / tope_15_claro)**: 40958748 61,6 / 62,4 / 60,8; 47204322 37,6 / 37,8 / 37,3. Vistas: las paredes blancas de 40958748 vuelven a ser blancas y las dos oscuras, oscuras («hoy» 53,0 → 61,6); en 47204322 el suelo ya no sale rosa, aunque sigue más claro y pálido que en la foto, y el mueble alto con tope_15 tira a rojizo.

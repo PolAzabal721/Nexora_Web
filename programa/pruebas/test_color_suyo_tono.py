@@ -61,3 +61,15 @@ def test_la_madera_no_se_va_a_rosa_ni_a_verde():
     for b in ([0.61, 0.39, 0.24], [0.9, 0.49, 0.22], [0.75, 0.68, 0.55]):
         for s in ([0.9, 0.6, 1.0], [1.1, 0.6, 1.1], [0.7, 1.0, 0.7]):
             b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert -0.03 < g[1] - (g[0] + g[2]) / 2 < 0.06
+
+
+def test_pared_medida_en_sombra():
+    """47430402: marrón oscura y, en las fotos, tres veces más clara"""
+    import re
+    F = {"np": np}; exec(re.search(r"^def _pared_de_la_otra\(.*?(?=^\S)", open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "calibrar.py")).read(), re.S | re.M).group(0), F); f = F["_pared_de_la_otra"]
+    b = [0.13, 0.10, 0.07]; o = [(900, [0.82, 0.82, 0.82])]
+    assert f(1.1, b, o) is not None and f(0.3, b, o) is None and f(1.1, [0.4, 0.4, 0.4], o) is None and f(1.1, b, [(20, [0.8, 0.8, 0.8])]) is None and f(1.1, b, [(900, [0.8, 0.2, 0.1])]) is None
+
+
+def test_la_lampara_amarilla_no_se_va_a_verde():
+    b = np.array([0.94, 0.5, 0.012]); g = np.log(N["_tono_total"](np.array([0.5, 0.75, 0.7]), b)); assert g[1] - (g[0] + g[2]) / 2 < 0.02

@@ -15,4 +15,6 @@
 # 31 dic, ensayo 5 (21:40, sustituye al de las 18:55, que no había empezado): además, el suelo sin lo de al lado, la moqueta que puede ser gris y el rojo que no se apaga; solo hoy y tope_15
 # 42445670 48018872 47334963 44358222 42899567 47204322 47430402 47334597 42446595 41159856
 # 1 ene, ensayo 6 (1:45): lo tostado no se va a rosa, dos pinturas contra el mismo rodapié y, en tope_15_claro, los muebles no se aclaran más que en la foto
-47204322 47430402 40958748 47334963 42445670 44358222 47334597 48018872 47333040 41159856 42446595
+# 47204322 47430402 40958748 47334963 42445670 44358222 47334597 48018872 47333040 41159856 42446595
+# 1 ene, ensayo 7 (9:40): la corrección nueva ya es «hoy» («antes»: la de siempre). Ocho casas que el programa no ha visto nunca y, para mirar los arreglos, 47430402 y 42446595
+47430402 42446595 42898212 44358112 47332522 48458452 48018538 45662816 41159381 47670295

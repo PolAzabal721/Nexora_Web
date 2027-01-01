@@ -35,3 +35,12 @@ def test_dos_pinturas_contra_el_mismo_rodapie():
     Z = [dict(pared="a", largo=0.9, claro=1.04), dict(pared="b", largo=0.3, claro=1.1), dict(pared="c", largo=0.96, claro=3.5), dict(pared="d", largo=0.26, claro=8.7)]
     R = ed.paredes_por_rodapie(W, Z); assert R and min(W[0]["color_liso"]) > 205 and W[2].get("_otra_pintura") and W[3].get("_otra_pintura") and not W[0].get("_otra_pintura")
     W[2]["color_liso"] = [50, 54, 58]; assert pb.las_otras_oscuras(T(), dict(paredes=W), ["c"]) == ["d"] and W[3]["color_liso"] == [50, 54, 58] and not any("_otra_pintura" in w for w in W)
+
+
+def test_una_sola_pared_oscura_no_manda():
+    """(1 ene) 47430402: cinco paredes sin ver cogían el marrón de una en sombra"""
+    import etapa_detalle as ed
+    W = [dict(nombre="e", _crudo=[93, 67, 40], color_liso=[76, 66, 57], l=2.5), dict(nombre="n", _crudo=[172, 150, 122], color_liso=[1, 1, 1], l=0.9), dict(nombre="o", _crudo=[176, 155, 126], color_liso=[1, 1, 1], l=0.8), dict(nombre="s", color_liso=[1, 1, 1], l=1.5)]
+    ed.repartir_pinturas(W, lambda w: w["l"]); assert min(W[3]["_crudo"]) > 110 and max(W[0]["_crudo"]) < 100
+    W = [dict(nombre="e", _crudo=[93, 67, 40], color_liso=[1, 1, 1], l=2.5), dict(nombre="e2", _crudo=[95, 68, 41], color_liso=[1, 1, 1], l=1.5), dict(nombre="n", _crudo=[172, 150, 122], color_liso=[1, 1, 1], l=1.9), dict(nombre="o", _crudo=[176, 155, 126], color_liso=[1, 1, 1], l=1.2), dict(nombre="s", color_liso=[1, 1, 1], l=1.5)]
+    ed.repartir_pinturas(W, lambda w: w["l"]); assert max(W[4]["_crudo"]) < 110      # dos oscuras y más largas: sí

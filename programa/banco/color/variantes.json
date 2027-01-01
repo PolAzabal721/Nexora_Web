@@ -1,5 +1,4 @@
 [
  {"nombre": "hoy", "puntos": true},
- {"nombre": "tope_15", "env": {"CAL_NO_APAGA": 1, "CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15}},
- {"nombre": "tope_15_claro", "env": {"CAL_NO_APAGA": 1, "CAL_SUYO_TONO": 1, "CAL_MATIZ": "0.9,0.5,0.35,0.7", "CAL_VUELTAS": 3, "CAL_QUITA": 0.15, "CAL_SIN_BLANQUEAR": 1}}
+ {"nombre": "antes", "env": {"CAL_NO_APAGA": 0, "CAL_SUYO_TONO": 0, "CAL_MATIZ": "0.35,0.25,0.10,0.25", "CAL_VUELTAS": 2, "CAL_QUITA": 0.33}}
 ]

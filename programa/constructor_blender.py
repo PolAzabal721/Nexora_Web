@@ -956,7 +956,7 @@ def exposicion_auto(objetivo=0.30):
 
 
 if CASA and E["render"].get("calibrar", True) and not os.environ.get("SIN_CALIBRAR"):
-    try: exec(open(os.path.join(AQUI_PROG, "calibrar.py"), encoding="utf8").read()); calibrar_con_fotos(vueltas=int(os.environ.get("CAL_VUELTAS", 2)), prueba=int(os.environ.get("CAL_PRUEBA", 0)))
+    try: exec(open(os.path.join(AQUI_PROG, "calibrar.py"), encoding="utf8").read()); calibrar_con_fotos(vueltas=int(os.environ.get("CAL_VUELTAS", 3)), prueba=int(os.environ.get("CAL_PRUEBA", 0)))
     except Exception as e_:
         import traceback; print("sin calibrar:", traceback.format_exc())
 EXPO_AUTO = exposicion_auto() if CASA and E["render"].get("exposicion_auto", True) else None

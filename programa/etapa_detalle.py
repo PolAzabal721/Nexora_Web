@@ -1651,7 +1651,9 @@ def repartir_pinturas(paredes, largo, luz=None):
             if np.abs(b_).max() < 0.22 and np.abs(a_ - b_).max() < 0.16:
                 for w in g_: w["_crudo"] = list(P_[0]["_crudo"]); w["color_liso"] = pintura(w["_crudo"])
     if G:
-        c = max(G, key=lambda g_: sum(largo(w) for w in g_))[0]["_crudo"]
+        g0 = max(G, key=lambda g_: sum(largo(w) for w in g_)); cl_ = [g_ for g_ in G if g_ is not g0 and len(g_) > 1 and sum(g_[0]["_crudo"]) > 1.5 * sum(g0[0]["_crudo"]) and sum(largo(w) for w in g_) > 0.5 * sum(largo(w) for w in g0)]
+        if len(g0) == 1 and cl_: g0 = max(cl_, key=lambda g_: sum(largo(w) for w in g_))      # (1 ene) una sola pared oscura, aunque sea la más larga, no es la pintura de la casa si otras dos o más salen claras: cinco que no se veían salían marrones (47430402)
+        c = g0[0]["_crudo"]
         for w in paredes:
             if w.get("color_liso") and not w.get("_crudo"): w["_crudo"] = list(c); w["color_liso"] = pintura(c)
     return len(G)
