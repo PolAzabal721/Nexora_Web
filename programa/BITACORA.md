@@ -5,6 +5,14 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 1 ene 2027 (22:30) · CHAT B: COLOR — el programa creía otro color en maderas y moquetas; ensayo 10
+- **EL FALLO GORDO**: `_color_base` no contaba que a la textura se le quita su tono antes de teñirla (`tinte_y_gris`). En maderas y moquetas se creía otro color, con el azul a casi la mitad. Topes, reglas y red corregían sobre un dato falso. En el dibujo, el color de la moqueta, la mesa y las sillas de 48458452 ya estaba casi clavado. Arreglado con `_media_sin_tono`. AVISO AL CHAT A: es del 24 de diciembre, os afecta igual.
+- **Paredes rosas de 45662816**: `_tono_total` recortaba cada componente por su lado y salía una mezcla no pedida. Ahora aplica lo que piden las fotos, entero o una parte, siempre en esa dirección.
+- **Casas nunca vistas, las doce (antes → hoy)**: las cuatro del ensayo 8, 47670270 46,8 → 48,0; 45261407 59,4 → 59,0; 47331700 48,0 → 51,2; 47331365 54,6 → 54,5. Gana en siete y pierde en cinco; media 50,9 → 51,3.
+- **Ensayo 9, cuatro de diez (antes / hoy / claro_libre / red)**: 48458452 64,2 / 64,6 / 65,4 / 37,9; 42446595 36,4 / 37,2 / 37,2 / 22,4; 47334963 56,8 / 58,2 / 57,8 / 52,6; 45662816 solo hoy, 45,1 (se cerraba el Blender que dibuja las vistas; ahora lo repite y apunta por qué).
+- **La red sacaba moquetas moradas y mesas grises por ese mismo fallo**, no (solo) por ella: esa nota no vale. Se repite en el ensayo 10.
+- **Arreglado a la vista**: la cortina de 42446595 ya es verde azulada, la pared de la tele de 47334963 vuelve a ser azul oscura, y con claro_libre el sillón crema de 48458452 deja de verse verdoso.
+
 ## 1 ene 2027 (18:50) · CHAT B: COLOR — `programa/color_ia`, un programa aparte que saca el color de un solo vídeo
 - **Lo pidió Pol**: nada de normas ni de aprenderse casas de memoria; que lo detecte con un solo vídeo. Puede ser un mini programa que trabaje con los demás.
 - **Cómo es**: una red pequeña que mira cómo sale cada cosa en cada foto y cómo salen las demás de esa foto, y dice su color sin la luz. No sabe qué mueble es. Se entrena con habitaciones inventadas (`habitaciones.py`): colores al azar, ventana y bombillas, sombras y la cámara del móvil. Ninguna casa real en el entrenamiento, tampoco las de ARKitScenes.

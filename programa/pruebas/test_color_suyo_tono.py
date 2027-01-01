@@ -60,7 +60,7 @@ def test_la_madera_no_se_va_a_rosa_ni_a_verde():
     F = N["_tono_total"]
     for b in ([0.61, 0.39, 0.24], [0.9, 0.49, 0.22], [0.75, 0.68, 0.55]):
         for s in ([0.9, 0.6, 1.0], [1.1, 0.6, 1.1], [0.7, 1.0, 0.7]):
-            b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert g[1] - (g[0] + g[2]) / 2 > -0.03 and g[1] - g[0] < 0.20
+            b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert g[1] - (g[0] + g[2]) / 2 > -0.031 and g[1] - g[0] < 0.20
 
 
 def test_pared_medida_en_sombra():

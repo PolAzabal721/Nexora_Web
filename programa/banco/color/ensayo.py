@@ -51,7 +51,11 @@ def main(vid, fold, salida, modelo, blender):
                 r = subprocess.run([blender, "-b", "-P", os.path.join(PROG, "constructor_blender.py"), "--", T, "solo_escena"], capture_output=True, text=True, env=am)
                 if not os.path.exists(os.path.join(T, "escena.blend")): print("Blender se ha cerrado solo en", n, r.returncode, "→ otra vez", flush=True); r = subprocess.run(r.args, capture_output=True, text=True, env=am)      # (31 dic) 44358222, a los 15 s y sin error escrito
                 open(os.path.join(S, "blender.log"), "w").write(r.stdout[-30000:] + r.stderr[-8000:]); [print("   ", l.strip()[:300]) for l in r.stdout.splitlines() if "vuelta" in l or "tono de la luz" in l or "por el tono" in l or "sin calibrar" in l]
-                json.dump(dict(salida=S, generales=G[:1] if v.get("puntos") else [], fotos=F, muestras=24), open(os.path.join(S, "plan.json"), "w")); r = subprocess.run([blender, "-b", os.path.join(T, "escena.blend"), "-P", os.path.join(BANCO, "dibujar_blender.py"), "--", os.path.join(S, "plan.json")], capture_output=True, text=True); K, N = [], []
+                json.dump(dict(salida=S, generales=G[:1] if v.get("puntos") else [], fotos=F, muestras=24), open(os.path.join(S, "plan.json"), "w")); r = subprocess.run([blender, "-b", os.path.join(T, "escena.blend"), "-P", os.path.join(BANCO, "dibujar_blender.py"), "--", os.path.join(S, "plan.json")], capture_output=True, text=True)
+                for _ in range(2):                                            # (1 ene) 45662816: el que se cerraba era este, el que dibuja las vistas
+                    if not [q for q in F if not os.path.exists(os.path.join(S, "dibujo_" + os.path.basename(q["nombre"])))]: break
+                    print("faltan vistas de", n, r.returncode, (r.stderr or "")[-300:].replace("\n", " "), "→ otra vez", flush=True); r = subprocess.run(r.args, capture_output=True, text=True)
+                K, N = [], []
                 for a, c in zip(A, F):
                     z = os.path.join(S, "dibujo_" + os.path.basename(c["nombre"]))
                     if os.path.exists(z): b = Image.open(z).convert("RGB"); K.append(round(parecido.nota_color(a, b)[0], 1)); N.append(round(parecido.nota(a, b)[0], 1))

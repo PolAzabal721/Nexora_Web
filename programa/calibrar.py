@@ -26,6 +26,11 @@ def _calibrable(m):
     return q("Metallic", 0) < 0.5 and q("Transmission Weight", 0) < 0.35 and q("Alpha", 1) > 0.85 and q("Emission Strength", 0) == 0
 
 
+def _media_sin_tono(c, q):
+    """c: color medio de una textura; q: cuánto de su color se le quita antes de teñirla (constructor_blender.tinte_y_gris). (1 ene) No se contaba: en maderas y moquetas se creía otro color, con el azul a casi la mitad, y todos los topes de tono iban mal (48458452, 42446595…)"""
+    c = np.asarray(c, float); return (1 - q) * c + q * float(c @ np.array([0.2126, 0.7152, 0.0722]))
+
+
 def _color_base(m):
     """(color lineal medio, clave): los materiales con la misma clave son el mismo acabado y se corrigen juntos"""
     b = _principal(m); s = b.inputs["Base Color"]; ag = m.node_tree.nodes.get("AGUAS")
@@ -37,7 +42,8 @@ def _color_base(m):
         while q.is_linked and q.links[0].from_node.type == "MIX": q = q.links[0].from_node.inputs[6]
         if not q.is_linked: c = tuple(q.default_value)[:3]; return np.array(c), ("liso",) + tuple(round(v, 3) for v in c)
     t = next((n for n in m.node_tree.nodes if n.type == "MIX" and n.blend_type == "MULTIPLY" and n.name not in ("CALIBRADO", "AGUAS")), None); k = tuple(round(v, 3) for v in t.inputs[7].default_value[:3]) if t else (1, 1, 1)
-    try: c = media_lineal(bpy.path.abspath(im.filepath)) * np.array(k) if im else np.array([0.5] * 3)
+    g_ = next((n for n in m.node_tree.nodes if n.type == "MIX" and n.blend_type == "MIX" and n.inputs[7].is_linked and n.inputs[7].links[0].from_node.type == "RGBTOBW"), None)
+    try: c = _media_sin_tono(media_lineal(bpy.path.abspath(im.filepath)), float(g_.inputs[0].default_value) if g_ else 0.0) * np.array(k) if im else np.array([0.5] * 3)
     except Exception: c = np.array([0.5] * 3)
     ru = bpy.path.abspath(im.filepath) if im else "?"
     return c, (os.path.join(os.path.dirname(ru), os.path.basename(ru).removeprefix("v_")),) + k   # la misma chapa con la veta de pie o tumbada es la misma madera
@@ -145,10 +151,11 @@ def _tono_total(s, b, l_=None, pintura=False):
     """(31 dic) s: por cuánto se multiplica ya un acabado, contando todas las vueltas; b: su color. El tope era por vuelta y en tres se juntaban: un suelo de roble acababa rosa (47204322), una mesa de pino, rosa chicle (47430402), y un rodapié blanco, amarillo.
     Lo que se cambia el tono EN TOTAL: un color vivo, ni se apaga ni gira más de un poco; uno casi neutro, casi nada → s, con la misma claridad"""
     s = np.asarray(s, float); D = np.log(np.maximum(s, 1e-4)); m = D.mean(); D = D - m; t = np.log(np.maximum(np.asarray(b, float), 0.004)); t = t - t.mean(); n = math.sqrt(float(t @ t)) + 1e-9; u = t / n
-    viva = float(np.clip((np.ptp(t) - 0.20) / 0.40, 0, 1)); p = float(D @ u); o = D - p * u; go = float(np.abs(o).max()); N = max(p, -(0.60 if pintura and np.ptp(t) < 1.3 else 0.18) * n) * u + o * min(1.0, 0.08 / max(go, 1e-9)); q = float(np.abs(D).max())      # con color: apagarse, un 18 % como mucho; girar, 0,08
-    N = viva * N + (1 - viva) * D * min(1.0, 0.09 / max(q, 1e-9)); N = N * min(1.0, (0.09 + 0.41 * viva) / max(float(np.abs(N).max()), 1e-9)); 
-    if t[0] >= t[1] >= t[2]: gm = float(N[1] - (N[0] + N[2]) / 2); N = N + max(0.0, -0.02 - gm) * np.array([-1, 2, -1]) / 3.0; gr = max(0.0, float(N[1] - N[0]) - (0.06 if np.ptp(t) > 3.0 else 0.18)); N = N + gr * np.array([0.5, -0.5, 0.0])      # a verde, medido contra el rojo: contando también el azul, una mesa de roble a la que solo le sobraba azul salía naranja (48458452)
-    if t[0] >= t[1] >= t[2]: N = N - N.mean()      # (1 ene) lo tostado (madera, beis, crema) no se va a rosa ni a verde: eso es la luz. Con el giro de 0,08 el roble aún salía rosa (47204322) y la mesa de pino también (47430402)
+    # (1 ene) lo que piden las fotos, entero o una parte, siempre en la misma dirección: recortando cada componente por su lado salía una mezcla que nadie había pedido (una pared crema que pedía menos azul acababa con más: rosa, 45662816)
+    viva = float(np.clip((np.ptp(t) - 0.20) / 0.40, 0, 1)); p = float(D @ u); o = D - p * u; fia = pintura and np.ptp(t) < 1.3; x = float(np.abs(D).max()); T_ = [(-p, (0.60 if fia else 0.18) * n), (float(np.abs(o).max()), 0.30 if fia else 0.10), (x, 0.50)]
+    T0 = [(x, 0.09)]
+    if t[0] >= t[1] >= t[2]: R_ = [(-float(D[1] - (D[0] + D[2]) / 2), 0.03), (float(D[1] - D[0]), 0.06 if np.ptp(t) > 3.0 else 0.18)]; T_ += R_; T0 += R_      # lo tostado, ni a rosa ni a verde
+    q, q0 = (min([1.0] + [b_ / a_ for a_, b_ in Z if a_ > b_]) for Z in (T_, T0)); N = D * (viva * q + (1 - viva) * q0)
     z = np.exp(m + N); l = np.array([0.2126, 0.7152, 0.0722]) * np.maximum(np.asarray(b, float), 1e-4); k = float((s @ l) / (z @ l))
     if l_ is not None and viva > 0: k = math.exp((1 - viva) * math.log(max(k, 1e-4)) + viva * math.log(max(k, math.exp(l_) / float((z @ l) / l.sum()), 1e-4)))      # (31 dic) l_: la claridad que se le quería dar. Quitarle rojo a un sofá rojo es también quitarle luz: uno de tres iguales salía granate (42445670)
     return z * k

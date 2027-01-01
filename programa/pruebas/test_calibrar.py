@@ -75,3 +75,9 @@ def test_la_calle_se_ve_con_su_luz():
 def test_que_es_claro():
     f = _suelta("_es_claro"); lin = lambda c: (np.array(c) / 255) ** 2.2
     assert f(lin((148, 133, 116))) and f(lin((183, 182, 168))) and not f(lin((92, 81, 68))) and not f(lin((31, 24, 18)))
+
+
+def test_el_color_de_una_madera_tenida():
+    """(1 ene) lo que se pinta: la textura sin su tono, por el tinte → el color medido. La base tiene que decir lo mismo"""
+    m = np.array([0.35, 0.18, 0.08]); c = np.array([0.45, 0.30, 0.19]); l_ = np.array([0.2126, 0.7152, 0.0722]); q = 0.8; tinte = 0.8 * c / ((1 - q) * m + q * float(m @ l_)); f = _suelta("_media_sin_tono")
+    assert np.allclose(f(m, q) * tinte, 0.8 * c) and np.allclose(f(m, 0.0), m)

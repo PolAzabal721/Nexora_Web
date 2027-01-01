@@ -23,4 +23,6 @@
 # 1 ene, ensayo 9 (18:30): los topes ya no ponen rosa (ni la pared crema ni la mesa de pino), la pared azul oscura se queda oscura y la cortina del rincón
 # (18:20) y la variante claro_libre: los muebles claros no pasan por la regla de «era gris»; sustituye al anterior, que no había empezado
 # (18:50) y la variante red: el tono de cada cosa lo da una red entrenada (color_ia), no las reglas
-45662816 47334963 42446595 48458452 47430402 40958748 44358222 42898212 47204322 42445670
+# 45662816 47334963 42446595 48458452 47430402 40958748 44358222 42898212 47204322 42445670
+# 1 ene, ensayo 10 (22:30): el color de maderas y moquetas ya se calcula bien (base falsa) y el tope va siempre hacia lo que piden las fotos; variantes hoy, antes, claro_libre, red y sin_tono (solo claridad)
+48458452 45662816 42446595 47334963 44358222 42445670 47331700 45261407 47204322 47430402
