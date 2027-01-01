@@ -332,3 +332,28 @@ def poner(t, esc, cams, detectar, X=None):
     if not any(o.get("estilo") == "ducha" for o in L):
         d = buscar_ducha(t, esc, cams, detectar)
         if d: esc["objetos"].append(d)
+
+
+def arrimar(o, paredes, hueco=0.17, tope=2.0):
+    """(1 ene) una bañera de obra va de pared a pared: salía con una rendija de 5 a 16 cm por detrás y por las puntas. Se estira hasta la pared que tiene a menos de un palmo (la que lleva su piedra al lado, no). Y la exenta, que se dibuja de 1,40 como
+    poco y con su grifo de pie detrás, se aparta para no atravesar la pared → qué se ha hecho, o nada"""
+    b = o["caja"]; fr = o.get("frente") or ("y0" if b["sx"] >= b["sy"] else "x0"); at = {"y0": "y1", "y1": "y0", "x0": "x1", "x1": "x0"}; D = a_la_pared(o, paredes); c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); R = np.array([[c, -s], [s, c]]); de = at[fr]; pu = [l for l in SALE if l not in (fr, de)]; h = []
+    if o.get("estilo") == "ducha": return ""
+    k = lambda l: "sx" if l[0] == "x" else "sy"
+    if o.get("estilo") == "exenta":
+        _, _, _, W, F = marco(o, fr); W, F = max(0.70, min(W, 0.92)), max(0.34, min(F, 0.42)); D = con_signo(o, paredes); sale = lambda l, m: D[l] + b[k(l)] / 2 - m; x = np.zeros(2); q = sale(de, F + 0.09)
+        if q < 0: x += R @ np.array(SALE[fr]) * min(-q, 0.35)
+        q = [sale(l, W + 0.03) for l in pu]
+        if min(q) < 0: m = (q[0] - q[1]) / 2 if max(q) < -min(q) else q[0] if q[0] < 0 else -q[1]; x += R @ np.array(SALE[pu[0]]) * float(np.clip(m, -0.35, 0.35))
+        if np.hypot(*x) < 0.01: return ""
+        b["cx"] += float(x[0]); b["cy"] += float(x[1]); return f"apartada {100 * np.hypot(*x):.0f} cm de la pared"
+    if o.get("repisa"): return ""
+    for l in [de] + sorted(pu, key=D.get):
+        if 0.01 < D[l] <= hueco and b[k(l)] + D[l] <= (tope if l != de else 1.0):
+            v = R @ np.array(SALE[l]) * D[l] / 2; b["cx"] += float(v[0]); b["cy"] += float(v[1]); b[k(l)] += float(D[l]); h.append(f"{100 * D[l]:.0f} cm {'por detrás' if l == de else 'por una punta'}")
+    return "estirada hasta la pared: " + ", ".join(h) if h else ""
+
+
+def con_signo(o, paredes, lejos=9.0):
+    """como a_la_pared, pero negativo si ya la atraviesa"""
+    b = o["caja"]; q = dict(o, caja=dict(b, sx=0.02, sy=0.02)); D = a_la_pared(q, paredes, lejos); return {l: d + 0.01 - (b["sx"] if l[0] == "x" else b["sy"]) / 2 for l, d in D.items()}

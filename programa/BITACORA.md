@@ -984,6 +984,11 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Parecido con y sin, mismas fotos: 47334326 +3,2 +3,4 +5,4 (pieza de 21 × 25, la de verdad); 43896469 +6,4 +5,2 +2,9 +2,7; 47331188 +5,7 +2,1 −0,5 +0,3. La pieza de 20 × 30 es inventada cuando no se ve la junta: en 43896469 son más grandes.
 - Visto de paso: la bañera exenta de 43896469 sale con el borde ondulado.
 
+### Chat A — 1 ene, 07:11 UTC — bañeras (no entra en la ronda 22, lanzada antes)
+- **La exenta de 43896469 no tenía el borde ondulado: la cortaba la pared.** Se dibuja de 1,40 m como poco y su caja medía 1,30, pegada a dos paredes. `banos.arrimar` la aparta lo justo, con sitio para el grifo de pie. Parecido, mismas fotos: 58,0 → 63,4 y 37,5 → 37,8. SIN COMPROBAR en otra casa: es la única exenta de las rondas.
+- **Probado y apagado (`banera_estirada`):** estirar la bañera de obra hasta la pared que tiene a menos de 17 cm. Quita la rendija, pero el parecido no sube: 47331188 −1,1 +0,5 −0,2 −0,5; 47334326 −0,7 −0,9.
+- Visto en 47331188: dos lavadoras sin su puerta redonda. En estas pruebas faltaban las fotos de los aparatos, así que hay que mirarlo en los dibujos de la ronda antes de darlo por fallo.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

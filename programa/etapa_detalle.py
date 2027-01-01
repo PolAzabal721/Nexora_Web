@@ -3667,6 +3667,14 @@ def ejecutar(t, esc, cams, crudo):
         if v_ and math.hypot(v_["cx"] - b_["cx"], v_["cy"] - b_["cy"]) > 0.10: o["movido"] = True
     for o in objs: [o.pop(q, None) for q in ("_gan", "_miradas", "_sin_brillo", "_plano", "_tapa_vista", "_razon", "_entero", "_hojas_espejo", "_madera", "_pintado", "_era_cristal", "_tir_vistos", "caja_vista", "comprobado", "rumbos")]
     if esc.get("techos_bajos") or esc.get("techo_inclinado"): techos_bajos.acomodar(t, esc)
+    if CFG.get("banera_arrimada", True):                                      # (1 ene) la exenta, sin atravesar la pared
+        try:
+            import banos
+            for o in objs:
+                if o["tipo"] == "banera" and not o.get("encastrado") and (o.get("estilo") == "exenta" or CFG.get("banera_estirada", False)):      # estirar la de obra no sube el parecido: apagado
+                    q_ = banos.arrimar(o, esc["paredes"])
+                    if q_: t.log(f"bañera {q_}")
+        except Exception as e_: t.log(f"bañera arrimada: {type(e_).__name__} {e_}")
     if CFG.get("azulejo_corriente", True):                                    # (1 ene) el baño de azulejo sin juntas a la vista no va liso como si fuera pintura
         try:
             import azulejo_fotos
