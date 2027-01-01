@@ -950,6 +950,12 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Tapicería en 47334963 (casa que no sirvió para hacerla): reconoce la tela lisa y no estropea nada; se le escapan los botones pequeños del asiento.
 - Siguiente: cestas, cortinas, encimeras y puertas.
 
+### Chat A — 1 ene, 02:45 UTC — una moqueta con rayas salía de tarima
+- Visto en las primeras casas de la ronda 21 (45663007, sofás negros): moqueta beis dibujada con tablas. Unas rayas flojas y torcidas (9 cm a 13°, fuerza 0,12) multiplicaban por cuatro la nota de «tarima» y, ya inflada, no dejaba actuar a la comprobación con la habitación entera (`moqueta_dudosa`).
+- Ahora esa comprobación mira la nota de antes de contar las rayas; las rayas flojas y torcidas no cuentan como tablas; y el corte baja de 0,85 a 0,80 (las casas de madera no pasan de 0,75; esta moqueta da 0,84 y las demás, 0,94 o más). Vuelta a pasar por `suelo_de_verdad`: moqueta. Cinco casas de tarima siguen igual.
+- Mirado y **no se hace**: el radiador de lamas tumbadas de esa casa sale liso; es 1 de 82 y las fotos no lo distinguen.
+- Cortinas y alfombras ya tenían forma y tela propias: no se tocan. Quedan cestas, encimeras y puertas.
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

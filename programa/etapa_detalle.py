@@ -1188,7 +1188,7 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
         c_ = color_medio(np.concatenate([z.reshape(-1, 3) for z in T])); TO_ = (S.get("_toda") if CFG.get("suelo_toda", True) else None) or S.get("color"); col = color_del_suelo(TO_, S.get("_n", 0), c_)
         if list(col) != list(c_): t.log(f"suelo: de cerca {c_}, pero en toda la casa es {[int(v) for v in TO_]} ({S['_n']} trozos): {col}")
     r = cocina.rejilla(im, li, px, dmin=0.14, dmax=0.75) if li.mean() > 0.05 else None
-    tb_ = None
+    tb_ = None; P0_ = None
     if CFG.get("rejilla_suelo", True):                                        # (25 dic) las juntas a cualquier ángulo, por ventanas (suelos.juntas_suelo)
         try: ju_ = su.juntas_suelo(im, li, px, visto=va & (z_ if zona and zona[1] else ~z_ if zona else True))
         except Exception as e_: ju_ = None; t.log(f"juntas del suelo: {type(e_).__name__} {e_}")
@@ -1206,15 +1206,15 @@ def suelo_de_verdad(t, esc, cams, zona=None, S=None, suf=""):
                 if j_: t.log(f"  de cerca, la junta es de {1000 * j_['grueso']:.0f} mm y {j_['junta']} ({j_['perfiles']} vistas en {j_['fotos']} fotos; × {j_['veces']})"); r.update(junta=j_["junta"], grueso=j_["grueso"])
             except Exception as e_: t.log(f"juntas de cerca: {type(e_).__name__} {e_}")
         if ju_ and not r2 and (tb_ or ju_["ventanas"] >= 6):                  # una baldosa sin una sola junta en metros de suelo no es baldosa; y si las rayas van en una sola dirección, son tablas
-            antes = tipo; P = {k_: x * ({"baldosa": 0.15, "tarima": 4.0, "vinilo": 0.6, "moqueta": 0.4, "cemento": 0.4}.get(k_, 1.0) if tb_ else 0.5 if k_ == "baldosa" else 1.0) for k_, x in P.items()}; n_ = sum(P.values()); P = {k_: x / n_ for k_, x in P.items()}; tipo = max(P, key=P.get)
+            antes = tipo; P0_ = dict(P); P = {k_: x * ({"baldosa": 0.15, "tarima": 4.0, "vinilo": 0.6, "moqueta": 0.4, "cemento": 0.4}.get(k_, 1.0) if tb_ else 0.5 if k_ == "baldosa" else 1.0) for k_, x in P.items()}; n_ = sum(P.values()); P = {k_: x / n_ for k_, x in P.items()}; tipo = max(P, key=P.get)
             if tipo != antes: t.log(f"suelo: parecía {antes}, pero {'las juntas son de tablas' if tb_ else 'no tiene juntas'}: {tipo}"); r = None
     if CFG.get("moqueta_sin_juntas", True) and tipo in ("tarima", "baldosa") and not tb_ and not r and max(P.values()) < 0.62:      # (31 dic) unas tablas dudosas y sin una sola junta
         q_ = su.con_la_habitacion([c for c, _ in F])
         if zona and esc["suelo"].get("moqueta_vista"): t.log(f"suelo: esta zona parecía {tipo} ({P[tipo]:.2f}), pero la casa entera es de moqueta"); tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}      # (31 dic) 42446595: acertaba con todo el suelo y, al mirarlo por zonas, volvía a poner tablas
         elif su.es_moqueta_sin_juntas(P, q_): t.log(f"suelo: parecía {tipo} ({P[tipo]:.2f}), pero sin juntas y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); S["moqueta_vista"] = True; tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
-    if CFG.get("moqueta_dudosa", True) and tipo != "moqueta" and not r and (not tb_ or tb_["fuerza"] < 0.15) and max(P.values()) < 0.62:      # (31 dic) una moqueta clara y pisada salía de mármol: ninguna nota pasaba de 0,28. En 57 casas, con la habitación entera delante, las de madera no pasan de 0,75 y las moquetas no bajan de 0,90
+    if CFG.get("moqueta_dudosa", True) and tipo != "moqueta" and not r and (not tb_ or tb_["fuerza"] < 0.15) and max((P0_ or P).values()) < 0.62:      # (31 dic) una moqueta clara y pisada salía de mármol: ninguna nota pasaba de 0,28. En 57 casas, con la habitación entera delante, las de madera no pasan de 0,75 y las moquetas no bajan de 0,90
         q_ = su.con_la_habitacion([c for c, _ in F])
-        if q_ and q_["moqueta"] >= 0.85: t.log(f"suelo: parecía {tipo}, pero sin nada claro ({P[tipo]:.2f}), y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); S["moqueta_vista"] = True; tb_ = None; tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
+        if q_ and q_["moqueta"] >= (0.80 if (P0_ or P).get("moqueta", 0) >= 0.10 else 0.85): t.log(f"suelo: parecía {tipo}, pero sin nada claro ({P[tipo]:.2f}), y en las fotos enteras es moqueta ({q_['moqueta']:.2f})"); S["moqueta_vista"] = True; tb_ = None; tipo = "moqueta"; P = {k_: (1.0 if k_ == "moqueta" else 0.0) for k_ in P}
     if r and r["claridad"] > 0.62 and tipo in ("moqueta", "vinilo", "cemento", "marmol", "terrazo"): t.log(f"suelo: parecía {tipo}, pero tiene juntas cada {r['ancho']:.2f} × {r['alto']:.2f} m: baldosa"); tipo = "baldosa"
     if tb_ and tb_.get("color") and tipo in ("tarima", "espiga") and (not col or min(col) > 180 and max(col) - min(col) < 0.13 * max(col) and sum(tb_["color"]) < 0.82 * sum(col)): t.log(f"suelo: color de las tablas, donde se ven ({100 * tb_['parte']:.0f} % del suelo mirado): {tb_['color']}; antes {col}"); col = list(tb_["color"])
     S.pop("pieza", None); S.pop("_n", None); S.pop("_toda", None); S.update(tipo=tipo, color=col or [170, 160, 145]); inf = ""

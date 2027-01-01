@@ -43,8 +43,8 @@ def con_la_habitacion(cams):
 
 
 def es_moqueta_sin_juntas(P, q):
-    """(31 dic) de 57 casas: las de madera dan 0,75 o menos con la habitación entera delante; las once moquetas, 0,90 o más; la 42446595, dibujada con tablas siendo moqueta beis, 0,87"""
-    return bool(q) and q["moqueta"] >= 0.85 and P.get("moqueta", 0) >= 0.10
+    """(31 dic) de 57 casas: las de madera dan 0,75 o menos con la habitación entera delante; las once moquetas, 0,90 o más; la 42446595, dibujada con tablas siendo moqueta beis, 0,87; y la 45663007 (1 ene), 0,84"""
+    return bool(q) and q["moqueta"] >= 0.80 and P.get("moqueta", 0) >= 0.10
 
 
 def tipo_de_suelo(fotos, trozos=(), px=300):
@@ -346,7 +346,7 @@ def es_baldosa_aunque_rayas(P):
 def tablas_creibles(tb, P):
     """(25 dic) unas rayas flojas en una moqueta (las de la aspiradora, el borde de la alfombra) no son tablas. Las de verdad se marcan más (0,14 y 0,15, contra 0,10) y van con las paredes, y al que reconoce fotos el suelo le parece de madera. P: {tipo: probabilidad}"""
     ma, mo = P.get("tarima", 0) + P.get("espiga", 0) + 0.5 * P.get("vinilo", 0), P.get("moqueta", 0) + 0.5 * P.get("baldosa", 0); g_ = tb["giro"] % 45; torcidas = min(g_, 45 - g_) > 5
-    return tb["fuerza"] >= 0.125 or ma > 0.45 and not torcidas or ma > 2 * mo and ma > 0.45
+    return tb["fuerza"] >= 0.125 or ma > 0.45 and not torcidas or ma > 2 * mo and ma > 0.45 and (not torcidas or tb["fuerza"] >= 0.15 or ma > 0.8)      # (1 ene) 45663007: una moqueta con rayas flojas a 13° salía de tarima
 
 
 def _como_es(im, li, m, f, px, an, al, a, sg, c, ruido, k):
