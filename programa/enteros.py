@@ -4,7 +4,7 @@ En las cocinas no: la encimera sigue por encima de varios muebles que sí están
 import math
 import numpy as np
 
-TIPOS = ("mueble_bajo", "armario", "estanteria")
+TIPOS = ("mueble_bajo", "armario")                                          # las estanterías no: de 4 alargadas, 3 empeoraban
 NO_ESTORBAN = ("alfombra", "lampara_techo", "cuadro", "cortina", "tele", "lampara_pie", "planta", "radiador")
 PASO = 0.05
 
@@ -62,7 +62,7 @@ def sigue_el_frente(X, N, C, o, otros, lejos=1.6, parte=0.55, tono=22.0):
     return r
 
 
-def sigue(X, o, otros, C=None, lejos=1.6, parte=0.5, tono=22.0):
+def sigue(X, o, otros, C=None, lejos=1.6, parte=0.35, tono=22.0):
     """→ cuánto sigue la tapa de o por cada punta, en metros"""
     b = o["caja"]; c, a, f, W, F = _ejes(b); q = X[:, :2] - c; u, d = q @ a, q @ f; z = X[:, 2]; m = (np.abs(d) < F - 0.03) & (np.abs(u) < W + lejos); u, z = u[m], z[m]; B = np.arange(-W - lejos, W + lejos + PASO / 2, PASO); me = (B[:-1] + B[1:]) / 2
     tapa = np.histogram(u[np.abs(z - b["z1"]) < 0.045], B)[0].astype(float); suelo = np.histogram(u[z < 0.06], B)[0]; base = float(np.median(tapa[np.abs(me) < W])) if (np.abs(me) < W).any() else 0.0
@@ -109,7 +109,7 @@ def _alargar(b, menos, mas):
     c, a, _, _, _ = _ejes(b); c = c + a * (mas - menos) / 2; b["cx"], b["cy"] = float(c[0]), float(c[1]); k = "sx" if b["sx"] >= b["sy"] else "sy"; b[k] = float(b[k] + menos + mas)
 
 
-def sofas(t, objs, X, C, minimo=0.20):
+def sofas(t, objs, X, C, minimo=0.40):
     """los sofás cortados por la mitad, enteros → cuántos. Los que llevan saliente ya guardan su largo en «partes»"""
     n = 0
     for o in objs:
@@ -142,8 +142,8 @@ def asientos_en_linea(t, objs, X, C):
     return [o for o in objs if not any(o is z for z in fuera)]
 
 
-def poner(t, objs, X, C=None, N=None, minimo=0.30):
-    """→ los objetos, con los muebles cortados ya enteros"""
+def poner(t, objs, X, C=None, N=None, minimo=0.45):
+    """→ los objetos, con los muebles cortados ya enteros. (1 ene) Medido con las cajas que de verdad entran aquí, en 91 casas: con medio metro o más que añadir, 5 mejor y 0 peor; pidiendo solo 30 cm, 7 y 3"""
     if es_cocina(objs): return objs
     fuera = []
     for o in sorted((o for o in objs if o["tipo"] in TIPOS and 0.28 < o["caja"]["z1"] and (o["caja"]["z0"] < 0.35 or o["caja"]["z1"] >= 1.5)), key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])):

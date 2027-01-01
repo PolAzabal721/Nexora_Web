@@ -83,7 +83,7 @@ def main(vid, fold, salida, modelo, blender):
             for q in Q: X.paste(q, (0, y)); y += q.height + 6
             X.save(os.path.join(D, "donde.jpg"), quality=85)
         except Exception: traceback.print_exc()
-        for f in ("proceso.log", "objetos.json", "escena.json"): shutil.copy(t.ruta(f), D)
+        for f in ("proceso.log", "objetos.json", "escena.json", "objetos_medio.json"): os.path.exists(t.ruta(f)) and shutil.copy(t.ruta(f), D)
     except Exception as e_:
         traceback.print_exc(); inf["error"] = traceback.format_exc()[-3000:]
         try: [shutil.copy(t.ruta(f), D) for f in ("proceso.log", "escena.json") if os.path.exists(t.ruta(f))]      # (26 dic) y si se cae, hasta dónde llegó

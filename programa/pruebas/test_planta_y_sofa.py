@@ -21,7 +21,7 @@ def test_bloque():
 
 def test_mirador():
     Q = [(0, 0), (0, 4), (3, 4), (3, 3.5), (3.5, 3.5), (3.5, 0.5), (3, 0.5), (3, 0)]; n = np.array([1, -1]) / 2 ** .5; d = float(np.array([3.5, 0.5]) @ n - 0.1)
-    assert (3.0, 3.5) in [tuple(map(float, p)) for p in di.sin_entrante(Q, n, d)]; assert len(di.sin_entrante(Q, n, d)) < len(Q)
+    assert (3.0, 3.5) in [tuple(map(float, p)) for p in di.sin_entrante(Q, n, d, (2.3, 3.0))]; assert len(di.sin_entrante(Q, n, d, (2.3, 3.0))) < len(Q)
 
 
 def asiento(x0, x1, z): k = int(9000 * (x1 - x0)); return np.c_[R.uniform(x0, x1, k), R.uniform(-.5, .5, k), R.normal(z, .01, k)]
@@ -40,6 +40,11 @@ def test_sofa_en_linea():
 
 def test_saliente_sin_respaldo():
     X = asiento(0, 1, .55); q = so(1, .5, 1); assert sofas.baja_por_los_bordes(q, X); X[X[:, 0] < .2, 2] += .3; assert not sofas.baja_por_los_bordes(q, X)
+
+
+def test_sofa_en_ele():
+    X = np.r_[asiento(0, 3, .46), np.c_[R.uniform(0, 3, 9000), R.uniform(.35, .5, 9000), R.uniform(.5, .85, 9000)], asiento(0, 1, .46) + [0, -.9, 0]]; q = so(2, .5, 1, "sillon"); q["caja"].update(cy=-.8)
+    O = sofas.salientes_pronto(t, [so(1, 1.5, 3), q], X); assert len(O) == 1 and len(O[0]["partes"]) == 2 and abs(O[0]["caja"]["sy"] - 1.8) < .1
 
 
 if __name__ == "__main__":

@@ -51,13 +51,13 @@ def _dentro(Q, P):
     return d
 
 
-def sin_entrante(Q, n, d, cerca=0.6):
+def sin_entrante(Q, n, d, tramo=None):
     """las esquinas hacia dentro que quedan del lado bueno de la recta: la pared de verdad es la diagonal, no ese escalón → el polígono con el escalón relleno.
-    (1 ene) Solo el que toca la diagonal: en el mirador de 45261598 se rellenaba también el del otro lado, a 1,8 m, y salía plano"""
+    (1 ene) Solo el que queda delante del tramo de diagonal que se ve (tramo: desde, hasta): en el mirador de 45261598 se rellenaba también el del otro lado, y salía plano"""
     Q = [tuple(p) for p in Q]; s = 1 if area(Q) > 0 else -1; i = 0
     while i < len(Q) and len(Q) > 4:
         p, r, q = np.array(Q[i - 1]), np.array(Q[i]), np.array(Q[(i + 1) % len(Q)]); c = (r - p)[0] * (q - r)[1] - (r - p)[1] * (q - r)[0]
-        if c * s < 0 and d - cerca < r @ n < d - 0.05 and abs((r - p) @ (q - r)) < 1e-3: Q[i] = tuple(p + q - r); Q = [z for k, z in enumerate(Q) if k == 0 or math.hypot(z[0] - Q[k - 1][0], z[1] - Q[k - 1][1]) > 1e-6]; Q = _rectos(Q); i = 0; continue
+        if c * s < 0 and r @ n < d - 0.05 and (tramo is None or tramo[0] - 0.3 < r[1] * n[0] - r[0] * n[1] < tramo[1] + 0.3) and abs((r - p) @ (q - r)) < 1e-3: Q[i] = tuple(p + q - r); Q = [z for k, z in enumerate(Q) if k == 0 or math.hypot(z[0] - Q[k - 1][0], z[1] - Q[k - 1][1]) > 1e-6]; Q = _rectos(Q); i = 0; continue
         i += 1
     return Q
 
@@ -99,7 +99,7 @@ def planta(Q, X, N, H, C, dice=lambda m: None):
         n, d = l["n"], l["d"]; s = C @ n - d
         if np.mean(s < -0.08) < 0.98: continue                                # la cámara pasó al otro lado: no es una pared de esta habitación
         mejor = None
-        for R in (Q, sin_entrante(Q, n, d)):
+        for R in (Q, sin_entrante(Q, n, d, (min(u for u, _ in l["I"]), max(v for _, v in l["I"])))):
             Z = _rectos(cortar(R, n, d))
             if len(Z) < 3: continue
             on = [p for p in Z if abs(p[0] * n[0] + p[1] * n[1] - d) < 0.02]

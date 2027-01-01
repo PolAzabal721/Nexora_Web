@@ -795,6 +795,39 @@
           "47333005",
           "43828463"
         ],
+        "estado": "cerrada",
+        "fallos": [
+          "el mueble de la tele de 47430107 siguió en 0,71 m: la regla se midió con cajas ya colocadas y en el programa entraba antes",
+          "silla de oficina que se movió, dibujada dos veces (44358306)",
+          "chimenea de piedra que no sale (44358306)",
+          "muebles de sobra: 6 en 42899753",
+          "43828463 sigue en 65,9 de muebles, igual que en las dos rondas anteriores"
+        ],
+        "acierto": 88.1,
+        "parecido": 56.1,
+        "color": 45.1,
+        "repetidas_parecido": "47430107 48.5 → 48.6; 47333005 — → 56.6; 43828463 57.5 → 57.5"
+      },
+      {
+        "ronda": 24,
+        "fecha": "2027-01-01",
+        "casas": [
+          "44796443",
+          "43896187",
+          "42446574",
+          "42898765",
+          "45260946",
+          "47895700",
+          "45261201",
+          "47331938",
+          "41126856",
+          "43896484"
+        ],
+        "repetidas": [
+          "42444474",
+          "45261598",
+          "47430107"
+        ],
         "estado": "lanzada",
         "fallos": []
       }
@@ -4174,16 +4207,12 @@
     "muebles_enteros": {
       "hecha_con": [
         "47430107",
-        "43649408",
-        "47670295",
+        "42445697",
         "42898651",
-        "47430578",
-        "47334578",
-        "42898785",
-        "42445697"
+        "47333838"
       ],
       "comprobada_en": [],
-      "resultado": "7 muebles, los 7 más cerca de Apple, pero los límites se eligieron con ellos. SIN COMPROBAR en casas nuevas"
+      "resultado": "(1 ene, corregido) medida mal antes, con cajas ya colocadas. Con las que entran de verdad y pidiendo 45 cm o más: 5 mejor, 0 peor en 91 casas. SIN COMPROBAR en casas nuevas"
     },
     "tele_no_encoge": {
       "hecha_con": [
@@ -4211,40 +4240,26 @@
     "armarios_altos_enteros": {
       "hecha_con": [
         "42898651",
-        "43828572",
-        "47333838",
-        "47429729"
+        "47333838"
       ],
       "comprobada_en": [],
-      "resultado": "los cuatro más cerca de Apple, pero los límites se eligieron con ellos. SIN COMPROBAR en casas nuevas"
+      "resultado": "(corregido) va con la de arriba: 2 de los 5. SIN COMPROBAR en casas nuevas"
     },
     "sofas_enteros": {
       "hecha_con": [
         "41159381",
         "48458202",
-        "48017950",
-        "47331091",
-        "47334963",
-        "47331904",
-        "45261598",
-        "43649408",
-        "42898785"
+        "45261598"
       ],
       "comprobada_en": [],
-      "resultado": "7 mejor y 2 peor contra Apple, con los límites elegidos en ellas. SIN COMPROBAR en casas nuevas"
+      "resultado": "(corregido) con cajas de verdad y 20 cm de mínimo, 5 mejor y 4 peor; ahora pide 40 cm. SIN COMPROBAR en casas nuevas"
     },
     "fantasmas": {
       "hecha_con": [
-        "44358306",
-        "42446444",
-        "47204362",
-        "48458329",
-        "43828554",
-        "44796744",
-        "48458202"
+        "44358306"
       ],
       "comprobada_en": [],
-      "resultado": "7 fuera y las 7 sobraban; 0 de 326 buenas. Límites elegidos en las mismas rondas: SIN COMPROBAR en casas nuevas"
+      "resultado": "(corregido) al principio de la escena quitaba 4 sillas buenas; ahora actúa al final, donde se midió 7 fuera y 0 buenas perdidas. SIN COMPROBAR con el programa corriendo"
     },
     "chimenea_por_fotos": {
       "hecha_con": [
@@ -4283,6 +4298,16 @@
       ],
       "comprobada_en": [],
       "resultado": "reconoce el saliente sin respaldo; en las demás no cambia nada. SIN COMPROBAR acertando en otra"
+    },
+    "salientes_pronto": {
+      "hecha_con": [
+        "42444474"
+      ],
+      "comprobada_en": [
+        "42899795",
+        "47430107"
+      ],
+      "resultado": "une el saliente en las tres; en las otras 138 no toca nada. Falta verlo dibujado"
     }
   },
   "examen_quitadas": {

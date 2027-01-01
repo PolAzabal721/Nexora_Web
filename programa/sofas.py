@@ -269,6 +269,22 @@ def sin_respaldo(t, objs, X):
     return n
 
 
+def salientes_pronto(t, objs, X):
+    """(1 ene) el saliente del sofá en L, unido nada más empezar: si se espera, antes lo apartan 20 cm porque «atraviesa» el sofá, y ya no encaja → los objetos"""
+    import copy
+    S = sorted([o for o in objs if o["tipo"] in ("sofa", "sillon")], key=lambda o: -max(o["caja"]["sx"], o["caja"]["sy"])); fuera = []
+    for o in S:
+        if len(o.get("partes") or []) > 1 or any(o is z for z in fuera): continue
+        for q in S:
+            if q is o or any(q is z for z in fuera): continue
+            o_, q_ = copy.deepcopy(o), copy.deepcopy(q); orientar(o_, dentro_de(X, o_["caja"])); orientar(q_, dentro_de(X, q_["caja"]))
+            if not baja_por_los_bordes(q_, X): continue
+            r = con_chaise(o_, dict(q_, caja=dict(q_["caja"], z1=0.58)))
+            if r is None: continue
+            o.update(caja=r[0], partes=r[1], tipo="sofa", respaldo=o_.get("respaldo", 1)); fuera.append(q); t.log(f"{o.get('nombre')}: en L, con {q.get('nombre')} de saliente: {o['caja']['sx']:.2f} × {o['caja']['sy']:.2f} m"); break
+    return [o for o in objs if not any(o is z for z in fuera)]
+
+
 def preparar(t, objs, X, IX, cams=None):
     """los sofás, con su lado largo y su respaldo donde toca, y la chaise longue (que el detector da como otro sillón) unida al sofá"""
     S = [o for o in objs if o["tipo"] in ("sofa", "sillon")]; P = lambda o: dentro_de(X, o["caja"])      # (24 dic) toda la nube de su sitio: los puntos apuntados al mueble no estaban si lo había añadido el revisor

@@ -159,13 +159,15 @@ def del_vecino(b, objs, margen=0.15):
     m = max(V, default=(0, 0)); return objs[m[1]] if m[0] >= 0.35 else None
 
 
-def tratar(t, W, objs, cams, X, H, detectar=None):
+def tratar(t, W, objs, cams, X, H, detectar=None, macizos=()):
     """→ (paredes nuevas, [muebles nuevos o cambiados]). Los que ya había dado el detector en ese sitio se quedan, con su caja puesta en el saliente"""
     nuevos = []; hechos = set()
     for _ in range(4):
         S = [s for s in buscar(W) if tuple(np.round(W[s["frente"]]["a"], 2)) not in hechos]
         if not S: break
-        s = S[0]; hechos.add(tuple(np.round(W[s["frente"]]["a"], 2))); f = W[s["frente"]]; e, L = _e(f); u0, u1, col = trozo_de_mueble(cams, W, s); p, d, im, cob, D2 = que_es(cams, X, W, s, u0, u1, H); inf = f"saliente de {L:.2f} × {s['fondo']:.2f} m en {f['nombre']}: {p:.2f} de que sea un mueble ({d})"
+        s = S[0]; hechos.add(tuple(np.round(W[s["frente"]]["a"], 2))); f = W[s["frente"]]; m_ = (np.array(f["a"], float) + np.array(f["b"], float)) / 2
+        if any(q[0] - 0.15 < m_[0] < q[1] + 0.15 and q[2] - 0.15 < m_[1] < q[3] + 0.15 for q in macizos): continue      # (1 ene) el bloque macizo entre salón y cocina es pared aunque lleve una puerta en un lado
+        e, L = _e(f); u0, u1, col = trozo_de_mueble(cams, W, s); p, d, im, cob, D2 = que_es(cams, X, W, s, u0, u1, H); inf = f"saliente de {L:.2f} × {s['fondo']:.2f} m en {f['nombre']}: {p:.2f} de que sea un mueble ({d})"
         b = caja_de(W, s, u0, u1); c = np.array([b["cx"], b["cy"]]); ya = [o for o in objs if o["tipo"] in ("armario", "electrodomestico", "estanteria", "mueble_bajo") and o["caja"]["z1"] > 1.45 and g_dentro(c, o["caja"], 0.1) and max(o["caja"]["sx"], o["caja"]["sy"]) < 1.7 * max(b["sx"], b["sy"])]
         if p >= (0.45 if ya else 0.60) and not ya and D2 and (D2["puerta"] > 0.7 and D2["armario"] < 0.25 or D2["otro"] > 0.5 and D2["armario"] < 0.35):      # (25 dic) la puerta de la habitación, abierta contra la pared, salía como un armario
             c_ = costados(X, W, s); hoja = D2["puerta"] > 0.7 and L < 1.05 and (c_ < 0.25 or c_ < 0.45 and entra_por_ahi(W, cams, b)); t.log(inf + f"; pero de cerca es {'una puerta' if D2['puerta'] > 0.7 else 'una ventana, una cortina o un espejo'} ({max(D2['puerta'], D2['otro']):.2f}; costados vistos {c_:.2f}) → " + ("la hoja de una puerta abierta: la pared pasa por detrás" if hoja else "pared"))

@@ -273,7 +273,8 @@ def bloques(P, muebles=(), visto_=0.05, apoyo=0.65, minimo=0.20, dice=lambda m: 
             z = z | max(T, key=lambda q: q[0])[1]
         R = N_ & ~z
         if to < 0.5 or si < apoyo * to or not R.any() or ndimage.label(R)[1] != 1: continue
-        N_ = R; x = [P["Lx"][v] for v in (np.where(z)[0].min(), np.where(z)[0].max() + 1)]; y = [P["Ly"][v] for v in (np.where(z)[1].min(), np.where(z)[1].max() + 1)]; dice(f"bloque de pared de {x[1] - x[0]:.2f} × {y[1] - y[0]:.2f} m en ({sum(x) / 2:.2f}, {sum(y) / 2:.2f}): nadie lo ha visto por dentro y tiene pared en el {si / to:.0%} de sus lados")
+        N_ = R; MZ = P.setdefault("macizos", []); x = [P["Lx"][v] for v in (np.where(z)[0].min(), np.where(z)[0].max() + 1)]; y = [P["Ly"][v] for v in (np.where(z)[1].min(), np.where(z)[1].max() + 1)]; dice(f"bloque de pared de {x[1] - x[0]:.2f} × {y[1] - y[0]:.2f} m en ({sum(x) / 2:.2f}, {sum(y) / 2:.2f}): nadie lo ha visto por dentro y tiene pared en el {si / to:.0%} de sus lados")
+        MZ.append([float(v) for v in (*x, *y)])
     return P if (N_ == M).all() else dict(P, M=N_, rects=[(P["Lx"][i], P["Lx"][i + 1], P["Ly"][j], P["Ly"][j + 1]) for i, j in zip(*np.where(N_))])
 
 

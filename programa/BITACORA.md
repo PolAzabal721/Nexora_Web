@@ -11,16 +11,16 @@ Pol lo ha dividido en dos chats que trabajan a la vez sobre la rama `subir-video
 - **Chat A (el de siempre): MUEBLES y PARECIDO.** Lanza las rondas y lleva `banco/reparto.json`, `banco/lanzar_dibujos.txt`, los módulos de muebles y los `modelos_*.py`.
 - **Chat B (nuevo): COLOR.** Lleva `calibrar.py`, `luz.py`, `pared_blanco.py`, `suelo_blanco.py`, `revelado.py`, `banco/color/` y las partes de color de `etapa_detalle.py`.
 
-### Dónde estamos (última nota de cada casa, hasta la ronda 22)
+### Dónde estamos (última nota de cada casa, hasta la ronda 23)
 | | 24 dic | 28 dic | 1 ene |
 |---|---|---|---|
-| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,3 (141) |
-| Parecido | 44,1 (6) | 51,7 (36) | 53,1 (136) |
-| Color | sin medir | sin medir | 45,4 (75) |
+| Muebles | 70,9 (12 casas) | 81,2 (42) | 82,7 (151) |
+| Parecido | 44,1 (6) | 51,7 (36) | 53,3 (147) |
+| Color | sin medir | sin medir | 45,4 (86) |
 
-Mismas casas, primera vez → última: parecido 49,7 → 54,8 (49 casas; suben 47, bajan 2); muebles 79,6 → 81,1 (48); color 45,9 → 48,5 (24). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
-**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82,5, parecido 53,4, color 39,4; ronda 21, muebles 83,2, parecido 59,8, color 52,5; ronda 22, muebles 83,1, parecido 45,9 (9 casas), color 39,7 (9).
-En marcha: ronda 23 (diez nuevas y tres repetidas), la primera con los muebles enteros, la silla tapizada de un solo respaldo y los baños corregidos.
+Mismas casas, primera vez → última: parecido 49,7 → 54,7 (50 casas; suben 48, bajan 2); muebles 80,0 → 81,4 (50); color 45,2 → 48,0 (25). Notas casa por casa y ronda por ronda: `banco/notas_rondas.json`.
+**La nota que vale, solo casas nuevas:** ronda 18, muebles 84,9, parecido 53,5, color 49,9; ronda 19, muebles 73,8, parecido 52,0, color 39,7; ronda 20, muebles 82,5, parecido 53,4, color 39,4; ronda 21, muebles 83,2, parecido 59,8, color 52,5; ronda 22, muebles 83,1, parecido 45,9 (9 casas), color 39,7 (9); **ronda 23, muebles 88,1, parecido 56,1, color 45,1; bien a la primera, 3 de 10.**
+En marcha: ronda 24 (diez nuevas y 42444474, 45261598 y 47430107), la primera con la planta corregida, el sofá en L, las chimeneas por las fotos y los muebles enteros en su punto bueno. Quedan 14 casas nuevas más en la lista.
 
 ### COLOR: lo que se sabe (para el chat B)
 **Qué mide la nota.** `banco/parecido.nota_color`: foto y dibujo a 26 casillas de lado, en Lab, con la luz general de la foto quitada a medias (potencia 0,7), un margen de una casilla y la claridad pesando 0,7. 0 = como una foto de otra casa (distancia 19), 100 = los mismos tonos en el mismo sitio. Ojo: también la bajan un mueble que falta, las sombras y las cosas encima de los muebles.
@@ -1071,6 +1071,23 @@ Pol (14:04): los muebles salen más pequeños de lo que son y las sillas no se p
 - **El mirador de 45261598 (`diagonales.sin_entrante`):** la planta lo encontraba; al cortar una esquina en diagonal se rellenaban todos los rincones, también el de la otra punta. Ahora solo el que toca la diagonal. De 5 a 10 paredes. En las otras 90 casas, igual que antes. Los lados inclinados aún salen rectos.
 - **El sofá en L de 42444474:** `enteros.asientos_en_linea` une dos asientos en línea si no hay brazo en medio, van rectos entre sí y son de la misma tela: 1,93 + 1,06 → 3,03 m (Apple 2,97). De 11 parejas pegadas en 138 casas solo une esa; 42446444 (butacas giradas) se colaba y se exigió que vayan rectas. `sofas.baja_por_los_bordes`: el saliente se reconoce por sus bordes, sin la altura que coge del sofá que pisa.
 - **Ojo:** cada una acierta en una sola casa. Lo comprobado es que no estropean las demás, no que acierten en otras. Falta verlas en casas nuevas.
+
+### Chat A — 1 ene, 19:31 UTC — dibujado: sin «nevera», con mirador; y primeros datos con SOLO FOTOS
+- **42444474, dibujada:** donde salía la nevera hay pared, y la cristalera del fondo sale con sus dos hojas. El bloque lo cogió otra regla como armario de 2,12 m; desde ahora lo recortado como macizo es pared (`salientes.tratar`, `macizos`), sin ver dibujado.
+- **El saliente del sofá en L no se unió:** antes de esa regla, otra lo aparta 20 cm porque «atraviesa» el sofá. `sofas.salientes_pronto` lo une al principio. En 141 casas une tres: 42444474 (3,03 × 1,78), 42899795 (2,70 × 1,96) y 47430107 (2,30 × 1,71; Apple 2,64 y un saliente de 1,01 × 0,73). Las dos últimas no se usaron para hacerla. Sin ver dibujado. Ojo con la nota de muebles: Apple cuenta el saliente como otro sofá.
+- **45261598, dibujada:** se ve la esquina del mirador y el sofá entero; el lado sigue recto y el papel sigue siendo otro dibujo.
+- **Fase 1, solo fotos (sin láser ni posiciones de Apple), en la máquina sin gráfica:**
+  - Depth Anything 3 Base solo, 40 fotos: posiciones con 65, 25 y 86 cm de error medio (42444474, 45261598, 41159381). No sirve solo.
+  - COLMAP con las 180 fotos: cada trozo, 1-4 cm de error, pero la casa sale partida: 42444474 en 86, 35 y 12 fotos; 45261598 en 140, 21, 17 y 16.
+  - Cosiendo los trozos con tramos de 16 fotos del modelo de profundidad: 45261598, las 180 fotos colocadas, 4,0 cm de error medio; una décima parte pasa de 57 cm.
+  - **Falta:** coser mejor los finales, sacar la nube con las posiciones ya puestas, poner la escala y pasar la casa entera para tener la nota. Guiones fuera del repo: `w/da3/` (`corre.py`, `sfm.py`, `cose.py`, `mide2.py`).
+
+### Chat A — 1 ene, 20:04 UTC — CORRECCIÓN: tres reglas medidas con la entrada equivocada; ronda 23 cerrada y 24 lanzada
+- **El error:** «muebles enteros», «sofás enteros» y «sillas duplicadas» se midieron con `objetos.json` de las rondas, que es lo que queda al FINAL. En el programa entraban al principio de la escena, con `objetos_det.json`. Con esa entrada: muebles, 8 mejor y 9 peor; sofás, 5 y 4; sillas, quitaba 4 buenas. En la ronda 23 el mueble de la tele de 47430107 siguió en 0,71 m. **Las cifras de «11 de 11», «7 de 9» y «7 fuera, 0 buenas» de hoy no valen para el programa tal como estaba subido.**
+- **Arreglado:** muebles y sofás se alargan cuando ya están en su sitio (`etapa_escena.con_lo_medido`); las sillas se miran al final. Límites con margen (la tapa, 35 % en vez de 50 %; 45 cm de más como mínimo; sin estanterías): 5 muebles, los 5 mejor, en 91 casas (8 con las cajas de ese punto exacto; el resto, con las del detector).
+- **Para que no se repita:** `w/hasta.py` corre el programa de verdad hasta ese punto (1-3 min por casa), y las rondas guardan `objetos_medio.json`.
+- **La batería escondía fallos:** se miraba con `grep -v passed`, y una línea «1 failed, 4 passed» no se veía. `test_diagonales` iba rota en la subida de las 17:5x. El rincón se rellena ahora si queda delante del tramo de diagonal que se ve; 91 casas comprobadas, solo cambia 45261598.
+- **Ronda 23:** muebles 88,1, parecido 56,1, color 45,1. Bien a la primera (muebles ≥ 90 y parecido ≥ 60): 42899187, 45261507 y 47333851. Peores: 47430713 (78,9 / 42,3) y 44358306 (94,9 / 45,1).
 
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
