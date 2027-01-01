@@ -3310,6 +3310,10 @@ def ejecutar(t, esc, cams, crudo):
             if CFG.get("tapas_de_mesa", True):                                # (25 dic) y su foto, quitando lo que tiene encima: los tablones, el ganchillo
                 import tapas
                 tapas.fotos(t, esc, cams, X)
+                if CFG.get("camino_de_mesa", True):
+                    import mesas
+                    C_ = np.load(t.ruta("nube.npz"))["rgb"]
+                    if len(C_) == len(X): mesas.camino_de_mesa(t, esc["objetos"], cams, X, C_)
         except Exception as e_:
             import traceback; t.log("cosas: " + traceback.format_exc())
     # el hueco de una puerta abierta da «columnas» falsas (el canto de la hoja, el marco)

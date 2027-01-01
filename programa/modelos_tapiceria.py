@@ -176,4 +176,13 @@ def lacada(P, o):
     return P
 
 
-def mesa_segun(o, ex, ey, z0, z1): return lacada(tablas_a_lo_largo(_mesa_sin_hilo(o, ex, ey, z0, z1), o), o)
+def camino_pro(o, ex, ey, z1, cae=0.20):
+    """el camino de mesa: una tira de tela que corre de punta a punta y cae por los dos lados"""
+    q = o["camino"]; nm = f"obj{o['id']}_camino"; L = ex if q["eje"] == 0 else ey; rnd = random.Random(o["id"] + 5); T_ = mat(nm, q["color"], rough=0.95, sheen=0.3, pbr="gruesa", pbr_color=False, pbr_tile=0.27, pbr_normal=0.8); R = 0.012
+    S = [(-(L + 0.004 + R * math.sin(t) + 0.006), z1 + 0.003 - R + R * math.cos(t) - c_) for t, c_ in [(math.pi / 2, cae * (1 - k / 7)) for k in range(7)] + [(math.pi / 2 * (1 - k / 4), 0.0) for k in range(5)]]; red = o.get("tapa_forma") == "ovalada" or o.get("estilo") == "redonda"; L = 0.80 * L if red else L; S = [] if red else S; n = max(8, int(2 * L / 0.05)); S += [(-L + 2 * L * (i + 0.5) / n, z1 + 0.003) for i in range(n)] + [(-x, z) for x, z in reversed(S[:12] if not red else [])]; m = 12; vs = []
+    for i, (x, z) in enumerate(S):
+        for j in range(m + 1): w = q["a"] + (q["b"] - q["a"]) * j / m; d = 0.004 * math.sin(7.0 * j / m + o["id"]) * min(1.0, max(0.0, (z1 - z) / 0.1)) * (1 if x > 0 else -1); vs.append((x + d, w, z) if q["eje"] == 0 else (-w, x + d, z))
+    fs = [(i * (m + 1) + j, (i + 1) * (m + 1) + j, (i + 1) * (m + 1) + j + 1, i * (m + 1) + j + 1) for i in range(len(S) - 1) for j in range(m)]; ob = malla(nm, vs, fs, [T_], suave=True); g_ = ob.modifiers.new("g", "SOLIDIFY"); g_.thickness = 0.0018; g_.offset = 1; acabar(T_, "gruesa"); return ob
+
+
+def mesa_segun(o, ex, ey, z0, z1): P = lacada(tablas_a_lo_largo(_mesa_sin_hilo(o, ex, ey, z0, z1), o), o); return P + [camino_pro(o, ex, ey, z1)] if o.get("camino") and not o.get("tapa_foto") else P

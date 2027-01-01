@@ -4009,6 +4009,16 @@
       ],
       "comprobada_en": [],
       "resultado": "31 mesas de las rondas llevan la marca «brilla»; dibujada suelta. SIN COMPROBAR en una casa entera"
+    },
+    "camino_de_mesa": {
+      "hecha_con": [
+        "41126494"
+      ],
+      "comprobada_en": [
+        "48018872",
+        "42897600"
+      ],
+      "resultado": "en 53 mesas, los tres que hay y ninguno de más; dibujados sueltos"
     }
   },
   "examen_quitadas": {

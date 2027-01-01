@@ -973,6 +973,10 @@ Encargo de Pol (31 dic, 23:13-23:15 en España): los sofás parecen placas de al
 - Ronda 21, 41126494 (comedor): la mesa oscura y brillante salía de madera clara y mate. Tenía ya su color y se cambiaba por el del camino de mesa (`tapas.color_de_madera`). Y la marca `brilla`, que se ponía en unas 30 mesas, no se usaba al dibujar: ahora llevan barniz espejado (`lacada`).
 - Pendiente: el camino de mesa no se dibuja (se ve en varias casas); la buhardilla 41098157; azulejos grandes de baño.
 
+### Chat A — 1 ene, 05:45 UTC — el camino de mesa
+- `mesas.camino_de_mesa`: la tira de tela a lo largo de la mesa se encuentra por el color de los puntos de la tapa (destaca más de 1,7) y se confirma con las fotos (más de 0,4). En 53 mesas salen los tres que hay (41126494, 48018872, 42897600) y ninguno más. Cae por las dos puntas; en las redondas y ovaladas, tumbado y más corto. Interruptor `camino_de_mesa`.
+- Visto en 45261027 (dormitorio nuevo de la 21): otra tarima que sale atravesada, lo que confirma `suelo_derecho`; la pared de encima de la cama lleva su foto con manchas alrededor del cabecero (sin mirar).
+
 ### Tarea programada — 16 dic 10:46 UTC — sin ronda (tema APARCADO y PARAR del 9 dic)
 - Bucle parado desde el 9 dic 22:41 con PARAR; el tema está aparcado por orden de Pol → NO se relanza ni se cambia código.
 - Leída la confirmación pendiente de paredes 0,01 (arriba): baja la media en salas no vistas → descartado.

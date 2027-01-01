@@ -153,6 +153,49 @@ def que_madera(t, objs, cams, X, notas=None):
     return k
 
 
+CAMINO = {"camino": ["a dining table with a long fabric table runner down the middle", "a table with a table runner"], "mantel": ["a table fully covered with a tablecloth"], "nada": ["a bare table", "a desk with a laptop", "a table with objects on it", "a sideboard"]}
+
+
+def franja_de_otro_color(X, C, b, paso=0.04):
+    """la tira de tela a lo largo (o a lo ancho) de la mesa, por el color de los puntos de la tapa → (cuánto destaca, eje (0: a lo largo de x), (desde, hasta) desde el centro, color de la tira, color de la mesa) o None"""
+    from alfombras import _lab
+    c, s = math.cos(b["yaw"]), math.sin(b["yaw"]); D = X[:, :2] - [b["cx"], b["cy"]]; u, v = D @ [c, s], D @ [-s, c]; m = (np.abs(u) < b["sx"] / 2 - .02) & (np.abs(v) < b["sy"] / 2 - .02) & (np.abs(X[:, 2] - b["z1"]) < .035)
+    if m.sum() < 1500: return None
+    K = C[m].astype(np.float32); L = np.asarray(_lab(K)); u, v = u[m], v[m]; me = None; pe = np.array([.7, 1.3, 1.3])
+    for eje, t, T in ((0, v, b["sy"]), (1, u, b["sx"])):
+        n = int(T / paso)
+        if n < 8: continue
+        k = np.clip(((t + T / 2) / T * n).astype(int), 0, n - 1); P = np.array([np.median(L[k == i], 0) if (k == i).sum() > 25 else [np.nan] * 3 for i in range(n)])
+        if np.isnan(P[:, 0]).mean() > .3: continue
+        for i in range(2, n - 3):
+            for j in range(i + 3, n - 1):
+                if not .18 < (j - i) * paso < .62 or abs((i + j) / 2 - n / 2) * paso > .16: continue
+                d, f = P[i:j], np.r_[P[:i], P[j:]]
+                if np.isnan(d[:, 0]).all() or np.isnan(f[:, 0]).all(): continue
+                cd, cf = np.nanmedian(d, 0), np.nanmedian(f, 0); q = float(np.linalg.norm((cd - cf) * pe) / (4 + np.nanmean(np.linalg.norm((d - cd) * pe, axis=1)) + np.nanmean(np.linalg.norm((f - cf) * pe, axis=1))))
+                if me is None or q > me[0]: me = (q, eje, (i * paso - T / 2, j * paso - T / 2), k, i, j)
+    if me is None: return None
+    q, eje, ab, k, i, j = me; en = (k >= i) & (k < j); return q, eje, ab, np.median(K[en], 0), np.median(K[~en], 0)
+
+
+def camino_de_mesa(t, objs, cams, X, C, notas=None):
+    """(1 ene) el camino de mesa: o["camino"] = dict(eje, a, b, color). En 53 mesas, los tres que lo llevan destacan 1,9 o más y en las fotos dan 0,44 o más; ninguna otra cumple las dos cosas (un escritorio con su hule destaca, pero no lo parece) → cuántos"""
+    n = 0
+    if notas is None:
+        import plantas, verificador as ve
+        def notas(o): F = [f[0].convert("RGB") for f in ve.recortes(cams, o, X, n=4)]; return plantas._notas(ve._siglip(), F, CAMINO) if F else None
+    for o in objs:
+        b = o["caja"]
+        if o["tipo"] != "mesa" or o.get("tablero_que") == "mantel" or o.get("tapa_foto") or max(b["sx"], b["sy"]) < .9 or b["z1"] < .6: continue
+        r = franja_de_otro_color(X, C, b)
+        if r is None or r[0] < 1.7: continue
+        q = notas(o)
+        if not q or q["camino"] < 0.4: continue
+        k = np.clip(np.array(o.get("color_tablero") or o["color"], float) / np.maximum(r[4], 8), .6, 1.8).mean(); o["camino"] = dict(eje=r[1], a=round(r[2][0], 3), b=round(r[2][1], 3), color=[int(v) for v in np.clip(r[3] * k, 8, 240)]); n += 1
+        t.log(f"{o.get('nombre')}: con un camino de mesa de {100 * (r[2][1] - r[2][0]):.0f} cm {o['camino']['color']} (destaca {r[0]:.1f}; {q['camino']:.2f})")
+    return n
+
+
 def solo_un_tapete(n):
     """(30 dic) una mesa de alas de madera, con un camino navideño encima, salía con un mantel marrón hasta media pata. En siete mesas: las de mantel dan 0,44-0,60 en «cuelga»; la del camino y la del tapete de ganchillo, 0,14 y 0,17"""
     return n["encima"] > 0.5 and n["encima"] > 2.5 * n["cuelga"]
