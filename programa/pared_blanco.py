@@ -169,6 +169,14 @@ def acento_oscuro(t, esc, cams, medidas=None):
     return S
 
 
+def las_otras_oscuras(t, esc, hechas):
+    """(1 ene) hechas: las paredes que `acento_oscuro` ha pasado a su color. Las que contra el rodapié también salían oscurísimas (_otra_pintura) pero se ven en pocas fotos son de esa misma pintura → las cambiadas"""
+    W = {w["nombre"]: w for w in esc["paredes"]}; S = [n for n, w in W.items() if w.pop("_otra_pintura", False) and n not in hechas and w.get("color_liso")]
+    if not hechas: return []
+    for n in S: t.log(f"{n} {W[n]['color_liso']}: contra su rodapié es igual de oscura que {hechas[0]}: {W[hechas[0]]['color_liso']}"); W[n]["color_liso"] = list(W[hechas[0]]["color_liso"])
+    return S
+
+
 def no_tan_clara(t, esc, cams, medidas=None):
     """(30 dic) un dormitorio verde azulado salía BLANCO: su rodapié, medio tapado por la moqueta, parecía igual de claro que la pared. Mirado pared a pared y por tramos, tres daban el mismo verde azulado contra lo blanco que tienen al lado (el rodapié o el radiador).
     En 60 casas, las claras dan de 180 para arriba y solo tres dan menos de 165, y las tres son oscuras de verdad → cuántas paredes cambia"""

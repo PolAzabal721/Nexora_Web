@@ -13,4 +13,6 @@
 # 31 dic, ensayo 5 (18:55): la tela de las sillas talladas y el sofá gris al sol; espera a que acabe el 4
 # 48018872 47334963 42899567 44358222 47204322 47430402
 # 31 dic, ensayo 5 (21:40, sustituye al de las 18:55, que no había empezado): además, el suelo sin lo de al lado, la moqueta que puede ser gris y el rojo que no se apaga; solo hoy y tope_15
-42445670 48018872 47334963 44358222 42899567 47204322 47430402 47334597 42446595 41159856
+# 42445670 48018872 47334963 44358222 42899567 47204322 47430402 47334597 42446595 41159856
+# 1 ene, ensayo 6 (1:45): lo tostado no se va a rosa, dos pinturas contra el mismo rodapié y, en tope_15_claro, los muebles no se aclaran más que en la foto
+47204322 47430402 40958748 47334963 42445670 44358222 47334597 48018872 47333040 41159856 42446595

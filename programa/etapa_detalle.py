@@ -1395,6 +1395,11 @@ def paredes_por_rodapie(paredes, zocalos, blanco=232.0, minimo=0.8, techo=None):
         if w.get("color_liso"): G.setdefault(tuple(w["color_liso"]), []).append(w)
     for c, L in G.items():
         R = [r for r in zocalos if r.get("claro") and any(r.get("pared") == w["nombre"] for w in L)]; la = sum(r["largo"] for r in R)
+        ot = {r["pared"] for r in R if r["claro"] >= 2.5}; cl = [r for r in R if r["claro"] < 1.6 and r["pared"] not in ot]
+        if ot and sum(r["largo"] for r in cl) >= minimo:                      # (1 ene) contra su mismo rodapié unas salen igual de claras y otras, la tercera parte: son dos pinturas. Las oscuras no cuentan para la clara (40958748: seis paredes blancas salían grises)
+            R = cl; la = sum(r["largo"] for r in R)
+            for w in L:
+                if w["nombre"] in ot: w["_otra_pintura"] = True
         if la < minimo: continue
         o = sorted(R, key=lambda r: r["claro"]); ac = np.cumsum([r["largo"] for r in o]); k = o[int(np.searchsorted(ac, ac[-1] / 2))]["claro"]; a = np.array(c, float); me = float(np.clip(blanco / k, 90, 236))
         if techo: me = min(me, 1.15 * blanco * float(np.median([techo[w["nombre"]] for w in L if w["nombre"] in techo] or [9])))      # (25 dic) ni más clara, comparada con el techo, de lo que se ve: el rodapié de un comedor, medio tapado y a la sombra, hacía casi blanca una pared verde
@@ -3493,7 +3498,7 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("acento_oscuro", True):
         try:
             import pared_blanco
-            [AGUAS.pop(n_, None) for n_ in pared_blanco.acento_oscuro(t, esc, cams)]
+            ac_ = pared_blanco.acento_oscuro(t, esc, cams); ac_ += pared_blanco.las_otras_oscuras(t, esc, ac_); [AGUAS.pop(n_, None) for n_ in ac_]
         except Exception as e_: t.log(f"pared de acento: {type(e_).__name__} {e_}")
     if CFG.get("muebles_claros", True):
         try:

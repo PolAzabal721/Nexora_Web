@@ -24,3 +24,14 @@ def test_manda_la_mejor_iluminada():
 
 def test_mejor_iluminada_no_aclara_una_oscura():
     C = {f"p{i}": [113, 117, 80] for i in range(4)}; assert pb.por_el_techo(T, _e([99, 123, 101]), C, [178, 155, 127], {}, mejor=True) == []
+
+
+def test_dos_pinturas_contra_el_mismo_rodapie():
+    """(1 ene) 40958748: una oscura entre las claras dejaba en gris las blancas"""
+    import etapa_detalle as ed, pared_blanco as pb
+    class T:
+        def log(self, *a): pass
+    c = [182, 179, 170]; W = [dict(nombre=n, color_liso=list(c)) for n in "abcd"]
+    Z = [dict(pared="a", largo=0.9, claro=1.04), dict(pared="b", largo=0.3, claro=1.1), dict(pared="c", largo=0.96, claro=3.5), dict(pared="d", largo=0.26, claro=8.7)]
+    R = ed.paredes_por_rodapie(W, Z); assert R and min(W[0]["color_liso"]) > 205 and W[2].get("_otra_pintura") and W[3].get("_otra_pintura") and not W[0].get("_otra_pintura")
+    W[2]["color_liso"] = [50, 54, 58]; assert pb.las_otras_oscuras(T(), dict(paredes=W), ["c"]) == ["d"] and W[3]["color_liso"] == [50, 54, 58] and not any("_otra_pintura" in w for w in W)

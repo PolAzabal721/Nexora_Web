@@ -53,3 +53,11 @@ def test_el_tope_es_en_total():
 def test_un_rojo_no_acaba_granate():
     """42445670: al sillón se le quería dejar en 0,70 de claridad y salía en 0,28"""
     b = np.array([0.72, 0.011, 0.012]); z = N["_tono_total"](np.array([0.276, 0.58, 0.588]), b, np.log(0.70)); l = np.array([0.2126, 0.7152, 0.0722]); assert 0.6 < float((b * z) @ l) / float(b @ l) < 0.8
+
+
+def test_la_madera_no_se_va_a_rosa_ni_a_verde():
+    """47204322 y 47430402"""
+    F = N["_tono_total"]
+    for b in ([0.61, 0.39, 0.24], [0.9, 0.49, 0.22], [0.75, 0.68, 0.55]):
+        for s in ([0.9, 0.6, 1.0], [1.1, 0.6, 1.1], [0.7, 1.0, 0.7]):
+            b_ = np.array(b); g = np.log(F(np.array(s), b_)); assert -0.03 < g[1] - (g[0] + g[2]) / 2 < 0.06

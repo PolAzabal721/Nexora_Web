@@ -115,6 +115,7 @@ def _lo_suyo(d, ancho=0.14, lejos=0.55):
 SUYO_TONO = os.environ.get("CAL_SUYO_TONO", "1" if E["render"].get("suyo_tono", False) else "0") == "1"      # (31 dic) lo de encima, también por el tono
 
 
+SIN_BLANQUEAR = os.environ.get("CAL_SIN_BLANQUEAR", "1" if E["render"].get("sin_blanquear", False) else "0") == "1"      # (1 ene) un mueble que ya sale en el dibujo tan claro como en la foto no se aclara más: en un cuarto en sombra, el sofá gris de la ventana salía blanco (47334963)
 NO_APAGA = os.environ.get("CAL_NO_APAGA", "1" if E["render"].get("no_apaga", False) else "0") == "1"      # (31 dic) a un color vivo no se le quita viveza
 
 
@@ -133,7 +134,9 @@ def _tono_total(s, b, l_=None):
     Lo que se cambia el tono EN TOTAL: un color vivo, ni se apaga ni gira más de un poco; uno casi neutro, casi nada → s, con la misma claridad"""
     s = np.asarray(s, float); D = np.log(np.maximum(s, 1e-4)); m = D.mean(); D = D - m; t = np.log(np.maximum(np.asarray(b, float), 0.004)); t = t - t.mean(); n = math.sqrt(float(t @ t)) + 1e-9; u = t / n
     viva = float(np.clip((np.ptp(t) - 0.20) / 0.40, 0, 1)); p = float(D @ u); o = D - p * u; go = float(np.abs(o).max()); N = max(p, -0.18 * n) * u + o * min(1.0, 0.08 / max(go, 1e-9)); q = float(np.abs(D).max())      # con color: apagarse, un 18 % como mucho; girar, 0,08
-    N = viva * N + (1 - viva) * D * min(1.0, 0.14 / max(q, 1e-9)); N = N * min(1.0, (0.14 + 0.36 * viva) / max(float(np.abs(N).max()), 1e-9)); z = np.exp(m + N); l = np.array([0.2126, 0.7152, 0.0722]) * np.maximum(np.asarray(b, float), 1e-4); k = float((s @ l) / (z @ l))
+    N = viva * N + (1 - viva) * D * min(1.0, 0.09 / max(q, 1e-9)); N = N * min(1.0, (0.09 + 0.41 * viva) / max(float(np.abs(N).max()), 1e-9)); 
+    if t[0] >= t[1] >= t[2]: gm = float(N[1] - (N[0] + N[2]) / 2); N = N + (float(np.clip(gm, -0.02, 0.05)) - gm) * np.array([-1, 2, -1]) / 3.0      # (1 ene) lo tostado (madera, beis, crema) no se va a rosa ni a verde: eso es la luz. Con el giro de 0,08 el roble aún salía rosa (47204322) y la mesa de pino también (47430402)
+    z = np.exp(m + N); l = np.array([0.2126, 0.7152, 0.0722]) * np.maximum(np.asarray(b, float), 1e-4); k = float((s @ l) / (z @ l))
     if l_ is not None and viva > 0: k = math.exp((1 - viva) * math.log(max(k, 1e-4)) + viva * math.log(max(k, math.exp(l_) / float((z @ l) / l.sum()), 1e-4)))      # (31 dic) l_: la claridad que se le quería dar. Quitarle rojo a un sofá rojo es también quitarle luz: uno de tres iguales salía granate (42445670)
     return z * k
 
@@ -303,7 +306,7 @@ def calibrar_con_fotos(nfotos=10, vueltas=2, ancho=176, muestras=32, contraste=0
             if SUYO_TONO:                                                 # el tono, solo de los puntos que son suyos; y si aun así cada uno dice un color, se corrige menos
                 C_ = r[q] - d_[:, None]; qt_, bt_ = _lo_suyo_tono(C_); t_ = np.median(C_[qt_], 0) * qt_.sum() / (qt_.sum() + 12.0) * min(1.0, (0.16 / max(0.16, bt_)) ** 1.5); x = x - (x - float(x @ lum)) + t_ - float(t_ @ lum)
                 if not qt_.all(): print(f"  {L[0]}: por el tono, {100 * (1 - qt_.mean()):.0f} % de sus puntos son de otra cosa")
-            l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) or any(m.startswith("encimera") for m in L) and float(np.mean([base[m] for m in L])) < 0.16 else float(np.clip(l_, MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel y la encimera oscura ya se midieron sin brillos (en la foto reflejan la ventana: aclararlas las dejaba grises); los muebles, con su color medido, tampoco se van lejos
+            l_ = float(x @ lum); mi_ = SUELO_MIN if any(m.startswith("m_suelo") for m in L) else PARED_MIN if any(m.startswith("m_pared") for m in L) else None; ya_ = YA.get(k, 0.0); l_ = l_ if mi_ is None else max(l_, mi_ - ya_); l_ = float(np.clip(l_, -0.5 - ya_, 0.05 - ya_)) if any("_piel" in m for m in L) or any(m.startswith("encimera") for m in L) and float(np.mean([base[m] for m in L])) < 0.16 else float(np.clip(l_ if not SIN_BLANQUEAR else min(l_, max(0.0, float(np.median((lp - lr)[q] @ lum)) + 0.10)), MUEBLE_MIN - ya_, MUEBLE_MAX - ya_)) if any(m.startswith("obj") for m in L) else l_      # la piel y la encimera oscura ya se midieron sin brillos (en la foto reflejan la ventana: aclararlas las dejaba grises); los muebles, con su color medido, tampoco se van lejos
             if E["render"].get("blanco_es_blanco", True) and any(m.startswith(BLANCOS) or m.endswith(("_esmalte", "_loza")) for m in L) and float(np.mean([base[m] for m in L])) > 0.45: l_ = max(l_, BLANCO_MIN - ya_)
             YA[k] = ya_ + l_                                                  # lo que ya se le ha corregido en total: es a lo que se le pone el tope
             x = x - float(x @ lum) + l_; cr = _matiz(x - l_, np.mean([base[m] for m in L], 0) * S.get(k, np.ones(3)), MATIZ) * (0.0 if k in NEUTRO else 1.0)

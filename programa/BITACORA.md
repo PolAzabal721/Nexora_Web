@@ -5,6 +5,16 @@ Listón de calidad: el salón hecho a mano (piso3d\blender_salon\salon_v2.blend)
 Normas de Pol: avisar en español cada poco; no decir que algo está hecho sin comprobarlo; nada a la web principal sin su «súbelo»;
 los vídeos de ARKitScenes solo para probar por dentro, nunca se publican.
 
+## 1 ene 2027 (01:45) · CHAT B: COLOR — ensayo 4 cerrado, ensayo 5 con siete casas de diez, ensayo 6 en cola
+- **Ensayo 4, final (hoy → tope_15)**: sube en 6 (las de abajo) y baja en 4: 48018872, 47430402 45,6 → 42,6; 47204322 37,6 → 36,3; 40958748 53,0 → 52,7.
+- **Ensayo 5 (hoy → tope_15)**: 44358222 34,3 → 34,1; 47204322 37,6 → 36,4; 47334597 46,7 → 49,3; 42445670 34,7 → 37,6; 47430402 45,6 → 42,7; 48018872 32,5 → 32,3; 47334963 56,8 → 58,2. Sube en 3 y baja en 4: NO se deja puesto.
+- **«hoy», del ensayo 4 al 5 con las mismas fotos**: 44358222 30,4 → 34,3; 42445670 32,2 → 34,7; 47334597 48,0 → 46,7; 48018872 33,5 → 32,5; 47204322 y 47430402, igual.
+- **Arreglado a la vista**: sillas verdes y escritorio de 48018872, moqueta beis y sillones iguales de 42445670, roble de 44358222.
+- **Madera rosa con tope_15** (suelo de 47204322, mesa de 47430402): el tope dejaba girar 0,08. Ahora lo tostado no se va a rosa ni a verde, y lo casi neutro cambia 0,09 como mucho (antes 0,14).
+- **40958748, 61,6 → 53,0 desde el ensayo 1 (mismas fotos)**: seis paredes blancas en gris. Una oscura que esta vez se midió entraba en la cuenta contra el rodapié. `paredes_por_rodapie` separa las dos pinturas y `las_otras_oscuras` les da su color.
+- **47334963, el sofá gris sigue blanco**: su color ya está bien ([156, 153, 144]); lo aclara `calibrar` (× 1,8), porque el cuarto está en sombra y él junto a la ventana. Variante `tope_15_claro`: un mueble no se aclara más de lo que se ve en la foto.
+- **La caché funciona**: las casas ya vistas tardan 40-60 minutos.
+
 ## 31 dic 2026 (21:40) · CHAT B: COLOR — ensayo 4, siete casas de diez; ensayo 5 rehecho
 - **tope_15 contra «hoy»**: 48018872 33,5 → 33,3; 42446595 37,1 → 37,6; 47333040 58,6 → 58,7; 44358222 30,4 → 30,5; 41159856 24,2 → 25,1; 42445670 32,2 → 33,3; 47334597 48,0 → 50,2. Sube en seis de siete (media 37,7 → 38,4), pero cuatro de ellas menos de un punto o casi nada, y **en 42445670 estropea**: un sillón rojo sale granate y la lámpara, verde oliva. Por eso NO se deja puesto todavía. hoy_tope, descartado (baja en 42445670 y 44358222).
 - **El granate**: `_tono_total` conservaba la claridad que quedaba después de quitarle rojo, y en un sofá rojo el rojo es la luz. Ahora se le da la que se le quería dar.
