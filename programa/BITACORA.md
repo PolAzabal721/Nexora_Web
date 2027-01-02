@@ -9,7 +9,8 @@
 - **Visto en fotos**: pared negra corta de 40958748, negra; paredes de 45662816, crema (la nota casi no cambia: 47,5 → 47,1).
 - **El tabique de 42444474 no salió**: la nevera se lleva los puntos que tiene a 13 cm (y 45 por encima), y del bloque quedaba una esquina. Ahora el bulto da la pista y `sin_dueno.cara` mide la pared con todos los puntos; si no vale, se apunta por qué.
 - **Sin arreglar**: 41159856, casa muy oscura: la corrección lo aclara todo (× 1,5-1,8) y la mesa de madera vieja sale de pino; falta el tapete. 40958748: escritorio blanco entero (es tapa blanca con patas negras) y mesilla de tapa blanca. 45662816: nevera de acero que es blanca.
-- **Ensayo 14**: las seis casas donde se vio un bulto que es pared.
+- **Neveras blancas que salían de acero (45662816)**: lo amarillento de la bombilla contaba como «aparato de color». `segunda_opinion.sin_bombilla` quita esa opción si lo medido es un gris templado y no hay pinta de acero. De nueve aparatos con registro, solo cambian esas dos.
+- **Ensayo 14**: las seis casas donde se vio un bulto que es pared, y 45662816.
 
 ## 2 ene 2027 (4:20) · 42444474 SOLO CON VÍDEO, y el recorrido recalculado de una vez
 - **42444474 sin láser**: muebles 83,0 (con láser, 90,3), color 51,7 (54,0). Trozos [543, 203, 95, 73, 42, 30]; `unir.py` junta cinco de seis: fotos del programa 99 → 166; error medio 3,3 cm (antes 7,2, con un trozo a 4,5 m), pero los trozos 1, 2 y 5 quedan torcidos 18, 48 y 105 cm. Distancias 2,4 %, 3,3 cm.

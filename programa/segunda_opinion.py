@@ -86,6 +86,13 @@ ACABADO = {"blanco": ["a white {}", "a white enamel {} in a kitchen"], "acero": 
 TONO = {"blanco": [236, 236, 234], "acero": [176, 177, 178], "negro": [32, 32, 34]}
 
 
+def sin_bombilla(p, c):
+    """(2 ene) dos neveras blancas de 45662816 salían de acero: medían amarillento por la bombilla, y eso contaba como «de color». Si lo medido es un gris templado por una bombilla (del rojo al azul bajando, y poco), no es un aparato de color → las notas sin esa opción"""
+    c = [float(v) for v in c[:3]]
+    if not c[0] >= c[1] >= c[2] or c[0] - c[2] > 0.42 * c[0] or c[0] < 90 or p.get("acero", 0) >= 0.12: return p, False
+    q = {k: v for k, v in p.items() if k != "color"}; z = sum(q.values()); return {k: v / max(z, 1e-6) for k, v in q.items()}, True
+
+
 def acabados(t, objs, cams, X, notas=None):
     """(25 dic) un aparato blanco a la sombra mide (162, 157, 149) y se dibujaba de acero. De qué es se ve en las fotos: blanco, acero o negro → a cuántos les cambia el color"""
     n = 0
@@ -97,7 +104,7 @@ def acabados(t, objs, cams, X, notas=None):
             if not F: continue
             k = COSA_EN.get(o.get("estilo"), "home appliance"); p = plantas._notas(ve._siglip(), F, {a: [q.format(k) for q in L] for a, L in ACABADO.items()})
         else: p = notas(o)
-        a = max(p, key=p.get); c = o.get("color") or [150, 150, 150]; l = sum(c[:3]) / 3; o["acabado_ve"] = {k_: round(float(v), 2) for k_, v in p.items()}
+        c = o.get("color") or [150, 150, 150]; p, _ = sin_bombilla(p, c); a = max(p, key=p.get); l = sum(c[:3]) / 3; o["acabado_ve"] = {k_: round(float(v), 2) for k_, v in p.items()}
         sombra = a == "blanco" and p[a] > 0.38 and p["acero"] < 0.12 and max(c[:3]) - min(c[:3]) < 25      # (25 dic) gris sin una pizca de acero: blanco a la sombra (la lavadora de carga por arriba de 47331696)
         if a == "color" or p[a] < (0.50 if a == "blanco" else 0.60) and not sombra: continue      # en 17 aparatos de ocho casas, los once que pasan de aquí están bien
         if a == "blanco" and l < 212 or a == "acero" and (l > 205 or l < 120) or a == "negro" and l > 85: o["color"] = list(TONO[a]); n += 1; t.log(f"{o.get('nombre')}: {a} ({p[a]:.2f}); medía {[int(v) for v in c[:3]]}")

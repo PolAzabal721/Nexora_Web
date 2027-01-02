@@ -83,3 +83,11 @@ def test_de_que_es_la_escalera_que_baja():
 def test_la_pantalla_negra_delante_de_la_persiana():
     import numpy as np, etapa_detalle as d
     r = np.random.default_rng(0); Q = np.r_[r.normal(30, 6, (60, 3)), r.normal(225, 8, (40, 3))]; c = d.pantalla_oscura(Q, .9); assert max(c) < 45 and d.pantalla_oscura(Q, .5) is None and d.pantalla_oscura(Q + 90, .9) is None
+
+
+def test_la_nevera_blanca_con_luz_de_bombilla():
+    import segunda_opinion as s
+    o = lambda c: dict(tipo="electrodomestico", nombre="n", color=c)
+    def va(c, p): q = o(c); s.acabados(T(), [q], None, None, notas=lambda _: p); return q["color"]
+    assert va([165, 150, 120], dict(blanco=.45, acero=.1, negro=.21, color=.24)) == s.TONO["blanco"] and va([150, 138, 112], dict(blanco=.41, acero=.09, negro=.04, color=.46)) == s.TONO["blanco"]
+    assert va([165, 150, 120], dict(blanco=.3, acero=.4, negro=.1, color=.2)) == [165, 150, 120] and va([150, 105, 60], dict(blanco=.3, acero=.05, negro=.05, color=.6)) == [150, 105, 60] and va([170, 30, 30], dict(blanco=.3, acero=.05, negro=.05, color=.6)) == [170, 30, 30]
