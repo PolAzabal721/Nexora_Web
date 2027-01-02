@@ -91,3 +91,16 @@ def test_la_nevera_blanca_con_luz_de_bombilla():
     def va(c, p): q = o(c); s.acabados(T(), [q], None, None, notas=lambda _: p); return q["color"]
     assert va([165, 150, 120], dict(blanco=.45, acero=.1, negro=.21, color=.24)) == s.TONO["blanco"] and va([150, 138, 112], dict(blanco=.41, acero=.09, negro=.04, color=.46)) == s.TONO["blanco"]
     assert va([165, 150, 120], dict(blanco=.3, acero=.4, negro=.1, color=.2)) == [165, 150, 120] and va([150, 105, 60], dict(blanco=.3, acero=.05, negro=.05, color=.6)) == [150, 105, 60] and va([170, 30, 30], dict(blanco=.3, acero=.05, negro=.05, color=.6)) == [170, 30, 30]
+
+
+def test_los_escalones_naranjas_no_son_de_la_moqueta_beis():
+    import huecos as h
+    q = dict(moqueta=.6, madera=.25, abierta=.05, piedra=.1); assert h.elegir(q, [174, 98, 41], [196, 160, 120])["material"] == "madera" and h.elegir(q, [190, 150, 105], [196, 160, 120])["material"] == "moqueta" and h.elegir(q, [174, 98, 41])["material"] == "moqueta"
+
+
+def test_las_grecas_alternadas_son_una_pieza_de_dos_columnas():
+    import numpy as np, papel
+    r = np.random.default_rng(0); G = np.zeros((20, 22), np.float32); G[2:4, 2:20] = 1; G[2:18, 18:20] = 1; G[16:18, 4:20] = 1; G[8:18, 4:6] = 1; G[8:10, 4:14] = 1
+    def pared(alterna): P = np.concatenate([np.concatenate([np.roll(G, 10 * alterna * (k % 2), 0)[:, ::-1 if alterna and k % 2 else 1]] * 10, 0) for k in range(10)], 1); return np.repeat((P - P.mean())[..., None], 3, -1) + r.normal(0, .5, P.shape + (3,)).astype(np.float32)
+    M = np.ones((200, 220), bool); M[120:, 60:150] = False
+    assert papel.si_van_alternadas(pared(1), M, .22, .20, 100)[0] == .44 and papel.si_van_alternadas(pared(0), M, .22, .20, 100) == (.22, .20)

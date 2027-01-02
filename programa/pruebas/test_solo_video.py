@@ -78,3 +78,9 @@ def test_el_tabique_pegado_a_la_nevera_se_mide_con_todos_los_puntos():
     import sin_dueno as s
     r = np.random.default_rng(0); H = 2.34; n = 2500; A = np.c_[-2 + r.random(n) * .9, r.normal(-.4, .01, n), .2 + r.random(n) * 1.95]; C = [[0, 2, 1.4], [-2, 2, 1.4]]; X = A[(A[:, 0] > -1.4) & (A[:, 2] > 1.5)]
     assert not s.tabiques(X, H, C); T = s.tabiques(X, H, C, todo=A); assert len(T) == 1 and abs(T[0]["sx"] - .9) < .06 and abs(T[0]["cx"] + 1.55) < .04
+
+
+def test_un_trozo_a_kilometros_no_se_pega():
+    import preparar as Q
+    X = {i: dict(R=np.eye(3), t=np.array([-.1 * i, 0, 0]), uv=np.zeros((3, 2)), z=np.array([2, 2.5, 3.0])) for i in range(12)}
+    assert Q.creible((1.2, np.eye(3), np.array([3.0, 0, 0])), X, X) and not Q.creible((900.0, np.eye(3), np.zeros(3)), X, X) and not Q.creible((1.0, np.eye(3), np.array([2000.0, 0, 0])), X, X)

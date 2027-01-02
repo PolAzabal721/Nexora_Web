@@ -67,6 +67,11 @@ def al_trozo(X, J, E, Z, tam):
     return (s, Q, t), float(np.median(np.linalg.norm(D - t, axis=1))) / max(fondo, 1e-6) + float(np.std(S))
 
 
+def creible(T, A, B):
+    """un trozo pegado a kilómetros (40958748) no es la misma casa: llevado a los ejes del otro, ni las cámaras ni lo que ven pueden caer a más de treinta veces la distancia a la que ese otro ve las cosas"""
+    s, Q, t = T; C = lambda X: np.array([-x["R"].T @ x["t"] for x in X.values()]); f = lambda X: float(np.median([np.median(x["z"]) for x in X.values() if len(x["z"])] or [1.0])); a, b = C(A), s * C(B) @ Q.T + t; fa = max(f(A), 1e-9); return 1 / 6 < s * f(B) / fa < 6 and float(np.linalg.norm(np.median(b, 0) - np.median(a, 0))) < 30 * fa
+
+
 def coser(M, tam, mirar, lado=7, hueco=45, seguros=None):
     """(2 ene) la casa salía partida donde el vídeo pasa por una pared lisa o va movido. En cada corte, el modelo mira las últimas fotos de un trozo y las primeras del siguiente y dice cómo encajan. Si dos trozos se tocan varias veces, manda el corte que más se parece a los demás.
     mirar(fotogramas) → (giro y sitio de cada uno, distancias de cada uno, derechas o no: como las fotos sin girar) → (un solo trozo, cuántos se han unido)"""
@@ -91,7 +96,7 @@ def coser(M, tam, mirar, lado=7, hueco=45, seguros=None):
     for k, v in (seguros or {}).items(): U[k] = v                             # los puntos en común mandan sobre lo que diga el modelo
     X = dict(M[0]); puestos = {0: (1.0, np.eye(3), np.zeros(3))}
     while True:
-        c = [(e, k, T) for k, (e, T) in U.items() if (k[0] in puestos) != (k[1] in puestos) and e < 0.55]
+        c = [(e, k, T) for k, (e, T) in U.items() if (k[0] in puestos) != (k[1] in puestos) and e < 0.52 and creible(T, M[k[0]], M[k[1]])]
         if not c: break
         e, (a, b), (s, Q, t) = min(c, key=lambda q: q[0])
         if a in puestos: nuevo, base = b, puestos[a]

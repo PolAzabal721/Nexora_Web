@@ -99,13 +99,16 @@ def _de_que(cams, X, N, h):
     import plantas, verificador, escaleras, sin_dueno
     m = (X[:, 0] > h["x0"] + .04) & (X[:, 0] < h["x1"] - .04) & (X[:, 1] > h["y0"]) & (X[:, 1] < h["y1"]) & (X[:, 2] < -0.08) & (X[:, 2] > -1.9); Y = X[m & (np.abs(N[:, 2]) > 0.8)]
     if len(Y) < 80: return None
+    al = X[(np.abs(X[:, 2]) < 0.04) & (N[:, 2] > 0.9) & (X[:, 0] > h["x0"] - 1.2) & (X[:, 0] < h["x1"] + 1.2) & (X[:, 1] > h["y0"] - 1.2) & (X[:, 1] < h["y1"] + 1.2)]      # el suelo de al lado, medido igual
     o = dict(tipo="escalera", caja=dict(cx=(h["x0"] + h["x1"]) / 2, cy=(h["y0"] + h["y1"]) / 2, sx=h["x1"] - h["x0"], sy=h["y1"] - h["y0"], yaw=0.0, z0=float(np.percentile(Y[:, 2], 2)) - 0.1, z1=0.05)); F = [f[0] for f in verificador.recortes(cams, o, X[m], n=5)]
-    return elegir(plantas._notas(verificador._siglip(), F, escaleras.QUE), sin_dueno._color(cams, Y)) if F else None
+    return elegir(plantas._notas(verificador._siglip(), F, escaleras.QUE), sin_dueno._color(cams, Y), sin_dueno._color(cams, al) if len(al) > 200 else None) if F else None
 
 
-def elegir(q, c):
-    """notas de cada clase y color de los escalones → dict o None"""
-    q = {k: float(v) for k, v in q.items()}; q["madera"] = q.get("madera", 0) + q.pop("abierta", 0); k = max(q, key=q.get); return dict(material=k, color=[int(v) for v in c]) if q[k] >= 0.55 else None
+def elegir(q, c, suelo=None):
+    """notas de cada clase, color de los escalones y el del suelo de al lado (los dos tal como salen en las fotos) → dict o None. En la foto hay más moqueta que escalera, y la foto sola decía «moqueta» de unos escalones naranjas de roble: si tienen mucho más color que el suelo, no son de la misma moqueta"""
+    q = {k: float(v) for k, v in q.items()}; q["madera"] = q.get("madera", 0) + q.pop("abierta", 0); v = lambda x: (max(x) - min(x)) / max(1.0, max(x)); c = [int(x) for x in c]
+    if suelo is not None and q.get("moqueta", 0) and v(c) > 0.35 and v(c) > v([float(x) for x in suelo[:3]]) + 0.2 and c[0] > c[1] > c[2]: del q["moqueta"]; z = sum(q.values()) or 1.0; q = {k: x / z for k, x in q.items()}
+    k = max(q, key=q.get); return dict(material=k, color=c) if q[k] >= 0.55 else None
 
 
 def poner(t, esc, X, N, cams=None, mirar=None, de_que=None):
@@ -124,7 +127,7 @@ def poner(t, esc, X, N, cams=None, mirar=None, de_que=None):
             v = mirar(l) if mirar else que_hay(cams, X, l); t.log(f"  lado ({l[0]:.2f}, {l[1]:.2f})-({l[2]:.2f}, {l[3]:.2f}): " + (", ".join(f"{k} {p:.2f}" for k, p in v.items()) if v else "no se ve"))
             if v and max(v["cristal"], v["barrotes"]) >= 0.5: h["barandillas"].append(dict(lado=[round(q, 3) for q in l], como="cristal" if v["cristal"] >= v["barrotes"] else "barrotes", nota=round(float(max(v["cristal"], v["barrotes"])), 2)))
         try:
-            d = (de_que or _de_que)(cams, X, N, h) if (de_que or cams) else None
+            d = (de_que(cams, X, N, h) if de_que else _de_que(cams, X, N, h)) if (de_que or cams) else None
             if d: h.update(d); t.log(f"  la escalera que baja es de {d['material']} {d['color']}")
         except Exception as e_: t.log(f"de qué es la escalera que baja: {type(e_).__name__} {e_}")
         esc["hueco_escalera"] = h

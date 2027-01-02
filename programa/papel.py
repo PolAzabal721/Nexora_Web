@@ -253,6 +253,27 @@ def _dos(P, media):
     return P + [(Z, M, y0 + ey / 2, x0 + ex / 2, ey, ex, b - 0.01) for Z, M, y0, x0, ey, ex, b in P] if media else P
 
 
+def adivina(Z, M, ey, ex):
+    """con la mitad de las repeticiones se hace la pieza y con ella se adivina la otra mitad → qué parte del dibujo se acierta (0-1)"""
+    h, w = M.shape; ny, nx = int(round(ey)), int(round(ex)); yy, xx = np.arange(h), np.arange(w); pa = ((yy // ey).astype(int)[:, None] + (xx // ex).astype(int)[None]) % 2; r = []
+    for p in (0, 1):
+        A, B = M & (pa == p), M & (pa != p)
+        if min(A.sum(), B.sum()) < 0.6 * ny * nx: return None
+        S, N = doblar(Z, A, ny, nx, 0.0, 0.0, ey, ex); T = S / np.maximum(N, 1)[..., None]; q = (yy % ey / ey * ny).astype(int).clip(0, ny - 1)[:, None] * nx + (xx % ex / ex * nx).astype(int).clip(0, nx - 1)[None]; B = B & (N.reshape(-1)[q] > 0); b = Z[B]; t = T.reshape(-1, T.shape[-1])[q[B]]
+        if len(b) < 0.4 * ny * nx: return None
+        r.append(1.0 - float(((b - t) ** 2).sum()) / max(float((b ** 2).sum()), 1e-9))
+    return float(np.mean(r))
+
+
+def si_van_alternadas(Z, M, an, al, px, tope=1.75):
+    """(2 ene) un papel de grecas salía a rayas (45261598): las columnas van alternadas, el dibujo casi casa a una columna y al juntarlas todas se borra. ¿La pieza son dos columnas, o dos filas? Lo es si adivina bastante mejor lo que no ha visto → (ancho, alto)"""
+    b = adivina(Z, M, al * px, an * px)
+    if b is None: return an, al
+    C = [(v, a, h) for a, h in ((2 * an, al), (an, 2 * al), (2 * an, 2 * al)) if max(a, h) <= tope for v in [adivina(Z, M, h * px, a * px)] if v is not None]
+    if not C: return an, al
+    v, a, h = max(C); return (a, h) if v > 0.08 and v > max(b, 0) * 1.3 + 0.03 else (an, al)
+
+
 def buscar(W, notas=None, log=lambda m: None):
     """W: {pared: (imagen enderezada, dónde está libre, px)} → None, o dict(ancho, alto, parecido, paredes={pared: (y0, x0, ey, ex) en puntos de su imagen}, pieza y vista en casillas de 1 cm, fotos=[las que llevan papel pero sin pieza])"""
     if notas is None:
@@ -299,7 +320,7 @@ def buscar(W, notas=None, log=lambda m: None):
             if q[0][0] > 0.38 and (me is None or q[0][0] > me[0][0]): me = q
     if dudas and (me is None or me[0][0] < 0.38): log("papel pintado: parecía, pero no se ve que nada se repita: no lo es"); return None
     if me is None: log("papel pintado: no se ve cada cuánto se repite: se queda su foto"); return dict(fotos=[n for n in C if np.mean(S[n]) > 0.45])
-    media = len(me[0]) > 3; (c, an, al), n0, l0 = me[0][:3], me[1], me[2]; ey, ex = al * px, an * px; ny, nx = int(round(ey)), int(round(ex)); P = [(D[n0], l0, 0.0, 0.0, ey, ex, 1.0)]; une = (lambda P: juntar_encajando(_dos(P, media), ny, nx, metros=al)) if media else (lambda P: juntar(P, ny, nx)); T, V = une(P); Q = {n0: (0.0, 0.0, ey, ex)}; N_ = {n0: 1.0}
+    media = len(me[0]) > 3; (c, an, al), n0, l0 = me[0][:3], me[1], me[2]; an, al = (an, al) if media else si_van_alternadas(D[n0], l0, *(float(q) for q in (an, al)), px); ey, ex = al * px, an * px; ny, nx = int(round(ey)), int(round(ex)); P = [(D[n0], l0, 0.0, 0.0, ey, ex, 1.0)]; une = (lambda P: juntar_encajando(_dos(P, media), ny, nx, metros=al)) if media else (lambda P: juntar(P, ny, nx)); T, V = une(P); Q = {n0: (0.0, 0.0, ey, ex)}; N_ = {n0: 1.0}
     for v in range(2):                                                        # las demás paredes: si llevan el mismo papel, el dibujo casa en algún sitio; con ellas la pieza sale mejor, y se repite
         P = [(D[n0], l0, 0.0, 0.0, ey, ex, 1.0)]
         for n in Z:

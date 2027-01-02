@@ -4,6 +4,15 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (7:00) · 48458452 solo con vídeo, igual que con láser; escalones, grecas y trozos locos
+- **48458452 sin láser**: muebles 85,3 (faltan 0; sobran sofá, mesa y tele), color 64,8 (con láser, 66,2). Recorrido 1,5 cm; distancias 1,7 %, 3,4 cm, 96 % a menos de 10 cm. A la vista, casi la foto.
+- **40958748 sin láser, mal**: muebles 35,4, color 39,7. Recorrido en 6 trozos; `coser` pegó uno a 2 km con una sola mirada del modelo (duda 0,542). Ahora el límite es 0,52, y `creible` mira que el trozo no caiga a otra escala ni a treinta veces lo que se ve. Solo usa 125 de 180 fotos.
+- **Las distancias tardan de 3,5 a 45 min** según la máquina que toque (180 fotos).
+- **Ensayo 13, vistas en fotos**: 42445670 (muebles 93,5; color 29,9 → 37,1), moqueta beis; 45261598 (83,3; 41,6), pantalla de la lámpara negra.
+- **Escalones de roble (42445670) que salían de moqueta**: la foto decía «moqueta» y medía [174, 98, 41]. `huecos.elegir`: si tienen mucho más color que el suelo de al lado, medido igual, no son de su moqueta.
+- **Papel de grecas a rayas (45261598)**: las columnas van alternadas y la pieza era de una. `papel.si_van_alternadas`: si dos columnas (o filas) adivinan mejor la pared que no han visto, la pieza son dos.
+- **Pendiente**: asientos bajos sin brazos, de suelo (42445670), que salen sofás normales; lámpara naranja que sale amarilla.
+
 ## 2 ene 2027 (6:20) · ensayo 12: dos colores arreglados, vistos; el tabique no salía
 - **Ensayo 12, muebles / color**: 40958748 100 / 61,9 (antes 54,7); 41159856 100 / 22,5; 47333040 93,1 / 58,5; 42444474 90,3 / 53,7; 44358112 90,2 / 46,6; 48018872 83,0 / 33,4; 47334597 81,2 / 48,7; 45662816 77,2 / 47,1. Medias: muebles 89,4; color 46,6. `claro_no` da lo mismo o menos.
 - **Visto en fotos**: pared negra corta de 40958748, negra; paredes de 45662816, crema (la nota casi no cambia: 47,5 → 47,1).
