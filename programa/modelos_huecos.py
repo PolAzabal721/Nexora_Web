@@ -24,11 +24,11 @@ def hacer_huecos(E, H, techo, suelos, m_techo, m_suelo):
     if not h: return
     x0, x1, y0, y1 = h["x0"], h["x1"], h["y0"], h["y1"]
     if not sum(agujerear(s, (x0, x1, y0, y1)) for s in suelos): return
-    e, sg, hu, ta = h["eje"], h["sentido"], h["huella"], h["tabica"]; bl = mat("zanca_blanca", (226, 225, 221), rough=0.5); ab = -2.7; L = (x1 - x0) if e == 0 else (y1 - y0); ini = (x0 if sg > 0 else x1) if e == 0 else (y0 if sg > 0 else y1)
+    e, sg, hu, ta = h["eje"], h["sentido"], h["huella"], h["tabica"]; bl = mat("zanca_blanca", (226, 225, 221), rough=0.5); mp = acabado("escalon_bajada", h["color"], rough=0.4, madera=True) if h.get("material") == "madera" else mat("escalon_bajada", h["color"], rough=0.35) if h.get("material") == "piedra" else m_suelo; mt_ = mp if h.get("material") == "madera" else bl; ab = -2.7; L = (x1 - x0) if e == 0 else (y1 - y0); ini = (x0 if sg > 0 else x1) if e == 0 else (y0 if sg > 0 else y1)
     v = [(x, y, z) for z in (ab, 0.0) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]; malla("caja_escalera", v, [(4, 5, 1, 0), (5, 6, 2, 1), (6, 7, 3, 2), (7, 4, 0, 3), (0, 1, 2, 3)], [bl])
     for k in range(1, min(int(L / hu), int(2.5 / ta)) + 1):
-        u = sorted((ini + sg * (k - 1) * hu - (0.02 if sg > 0 else -0.02), ini + sg * k * hu)); r = (*u, y0 + 0.02, y1 - 0.02) if e == 0 else (x0 + 0.02, x1 - 0.02, *u); caja(f"escalon_{k}", *r, -k * ta - 0.04, -k * ta, m_suelo, bev=0.004)
-        c = ini + sg * (k - 1) * hu; c = (c - 0.008, c + 0.008); r = (*c, y0 + 0.02, y1 - 0.02) if e == 0 else (x0 + 0.02, x1 - 0.02, *c); caja(f"tabica_{k}", *r, -k * ta, -(k - 1) * ta - 0.02, bl)
+        u = sorted((ini + sg * (k - 1) * hu - (0.02 if sg > 0 else -0.02), ini + sg * k * hu)); r = (*u, y0 + 0.02, y1 - 0.02) if e == 0 else (x0 + 0.02, x1 - 0.02, *u); caja(f"escalon_{k}", *r, -k * ta - 0.04, -k * ta, mp, bev=0.004)
+        c = ini + sg * (k - 1) * hu; c = (c - 0.008, c + 0.008); r = (*c, y0 + 0.02, y1 - 0.02) if e == 0 else (x0 + 0.02, x1 - 0.02, *c); caja(f"tabica_{k}", *r, -k * ta, -(k - 1) * ta - 0.02, mt_)
     ac = mat("acero_barandilla", (196, 197, 198), metal=1.0, rough=0.28); pasamanos = False
     for k, b in enumerate(h.get("barandillas") or []):
         a0, b0, a1, b1 = b["lado"]; lx = abs(a1 - a0) > abs(b1 - b0); r = (min(a0, a1), max(a0, a1), b0 - 0.006, b0 + 0.006) if lx else (a0 - 0.006, a0 + 0.006, min(b0, b1), max(b0, b1)); z = (r[0], r[1], b0 - 0.03, b0 + 0.03) if lx else (a0 - 0.03, a0 + 0.03, r[2], r[3]); caja(f"zocalo_cristal_{k}", *z, -0.20, 0.045, bl, bev=0.003)

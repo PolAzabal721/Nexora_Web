@@ -92,7 +92,14 @@ def cuanto_fiarse(d):
     return 0.65 + 0.25 * float(np.clip((d - 0.25) / 0.40, 0, 1))
 
 
-def aplicar(t, esc, cams):
+def rodapie_crema(c, blanco, techo):
+    """(2 ene) la moqueta beis de 42445670 salía gris rosada: su rodapié es crema, y todo lo amarillo que tiene se achacaba a la bombilla y se le quitaba al suelo. La bombilla da también en el techo: si el rodapié es bastante más amarillo que él, lo que sobra es pintura → el color del suelo con ese tono devuelto, o None"""
+    b, k = pb.lineal(blanco), pb.lineal(techo); b, k = b / b.mean(), k / k.mean()
+    if b[2] / b[0] > 0.85 * k[2] / k[0]: return None
+    q = pb.lineal(c) * b / k; return [int(round(v)) for v in pb.srgb(np.minimum(q * pb.lineal(c).mean() / q.mean(), 0.95))]
+
+
+def aplicar(t, esc, cams, techo=None):
     """→ el color nuevo (el último, si hay dos suelos), o None si no se toca"""
     from etapa_detalle import pintar_suelo
     S0 = esc.get("suelo") or {}; Z = S0.get("zonas") or []; R = None; antes = CFG.get("suelo_con_pared", True); ro = (esc.get("rodapie") or {}).get("color"); M = []
@@ -103,6 +110,8 @@ def aplicar(t, esc, cams):
         d = float(np.abs(np.log(np.maximum(5, M[0]["color"])) - np.log(np.maximum(5, M[1]["color"]))).max())
         if d < 0.12: t.log(f"los dos suelos, comparados con su pared, son el mismo: {M[0]['color']} y {M[1]['color']}"); S0.pop("zonas"); Z = []; M = M[:1]
     for S, r in zip([S0] + Z, M):
+        q = rodapie_crema(r["color"], r["blanco"], techo) if r and techo and r["con"] != "la pared" and r.get("blanco") else None
+        if q: t.log(f"suelo {[int(v) for v in S['color']]}: su rodapié {r['blanco']} es más amarillo que el techo {[int(v) for v in techo]}: es crema, no blanco; {r['color']} → {q}"); r["color"] = q
         if r and CFG.get("suelo_sin_enfriar", True):
             c_ = sin_enfriar(S["color"], r["color"], r["tramos"])
             if c_ != [int(v) for v in r["color"]] and CFG.get("moqueta_a_medias", True) and moqueta_a_medias(S, r): q = moqueta_a_medias(S, r); t.log(f"suelo {[int(v) for v in S['color']]}: es moqueta y contra lo blanco sale {r['color']}: su tono, a medias: {q}"); r["color"] = c_ = q

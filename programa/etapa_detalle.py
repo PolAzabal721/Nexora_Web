@@ -3565,7 +3565,7 @@ def ejecutar(t, esc, cams, crudo):
             if CFG.get("muebles_y_blanco", True): pared_blanco.muebles(t, esc, cams, X, IX)
             if CFG.get("suelo_blanco", True):                                 # (25 dic) y el suelo, con el rodapié
                 import suelo_blanco
-                suelo_blanco.aplicar(t, esc, cams)
+                suelo_blanco.aplicar(t, esc, cams, techo=TECHO_ME)
         except Exception as e_: t.log(f"pared junto a lo blanco: {type(e_).__name__} {e_}")
     seguir_paredes(t, esc, "rodapie y blanco de al lado")
     if ZB_:

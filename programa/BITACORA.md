@@ -4,6 +4,12 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (4:00) · ensayo 11 cerrado; moqueta que salía gris y escalera de roble que salía blanca
+- **Ensayo 11, las diez** (hoy / claro_libre / red / sin_tono): 45662816 47,5 / 48,3 / 47,5 / 45,3; 42445670 29,9 / 30,0 / 33,0 / 23,4; 40958748 54,7 / 54,9 / 52,9 / 53,8; 42446595 39,4 / 39,6 / 36,2 / 37,6; 47334963 56,1 / 55,6 / 53,8 / 54,2; 47331700 51,3 / 51,2 / 48,2 / 49,0; 45261598 41,0 / 40,9 / 45,5 / 39,1; 42444474 54,0 / 54,1 / 51,6 / 53,8; 44358222 33,6 / 34,1 / 31,3 / 32,2; 48458452 65,2 / 66,2 / 62,8 / 63,6. Medias: 47,3 / 47,5 / 46,3 / 45,2. `sin_tono`, descartada. La red queda a un punto de las reglas, y con la base falsa quedaba a doce: se sigue con ella.
+- **42445670, de 38,0 a 29,9**: la moqueta beis salía gris rosada. Su rodapié es crema y se tomaba por blanco. `suelo_blanco.rodapie_crema`: si es bastante más amarillo que el techo, lo que sobra es pintura. De seis casas con registro, solo salta en esta.
+- **La escalera que baja** ya sale en esa casa (antes no), pero blanca y enmoquetada: es de roble. `huecos._de_que` lo pregunta a sus fotos y coge el color de los escalones. Sin ver dibujado.
+- **Ensayo 13**: 42445670, 45261598 y cuatro casas nunca vistas (47895824 47334624 47430074 47331618). Quedan diez sin estrenar.
+
 ## 2 ene 2027 (3:20) · PRIMERA CASA DIBUJADA SOLO CON EL VÍDEO; el bloque de la «nevera», tabique
 - **47334963 sin láser**: 856 de 864 fotos en un trozo, 1,7 cm; distancias 2,6 % (4,6 cm, 91 % a menos de 10 cm). Muebles 63,7 (faltan una mesa y un taburete, sobran dos sillas), color 52,4 (con láser, 56,1). A la vista, a la par que la del láser: mejor la mesa baja y el suelo de espiga; peor, el sofá en L partido y con brazos de madera, y la mesa grande gris. Enseñada a Pol.
 - **45261598** sin láser: 729 de 729, 2,4 cm; distancias 3,2 cm. Se paró por lo del suelo, ya arreglado.

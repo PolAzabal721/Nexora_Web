@@ -68,3 +68,13 @@ def test_las_juntas_suben_o_bajan_con_la_baldosa():
     a = _con(BIEN); p = ed.pintar_suelo; V = []; ed.pintar_suelo = lambda t, S, suf="": V.append(S["color"])
     try: E = dict(suelo=dict(tipo="baldosa", color=[177, 133, 94], baldosa=dict(junta=[150, 120, 90])), rodapie=dict(color=[227, 224, 219])); sb.aplicar(T(), E, []); assert V and E["suelo"]["baldosa"]["junta"][2] > 115
     finally: sb.medir = a; ed.pintar_suelo = p
+
+
+def test_el_rodapie_crema_no_le_quita_el_beis_a_la_moqueta():
+    c = sb.rodapie_crema([195, 190, 196], [234, 195, 135], [212, 181, 145]); assert c[0] > c[1] > c[2] and 150 < c[2] < 180
+    for b, t in (([178, 159, 143], [139, 122, 97]), ([170, 157, 133], [187, 176, 151]), ([168, 161, 146], [185, 175, 165]), ([201, 189, 177], [188, 175, 145])): assert sb.rodapie_crema([180, 160, 140], b, t) is None
+
+
+def test_de_que_es_la_escalera_que_baja():
+    import huecos as h
+    assert h.elegir(dict(abierta=.3, madera=.4, moqueta=.2, piedra=.1), (150.4, 90, 40)) == dict(material="madera", color=[150, 90, 40]) and h.elegir(dict(abierta=.1, madera=.35, moqueta=.4, piedra=.15), (1, 2, 3)) is None
