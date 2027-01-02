@@ -105,6 +105,20 @@ def coser(M, tam, mirar, lado=7, hueco=45, seguros=None):
     return X, len(puestos)
 
 
+def cortes(trozos, n, margen=18, hueco=9, tope=700):
+    """trozos: los fotogramas de cada uno; n: cuántos tiene el vídeo → los que hay que mirar enteros: donde se pasa de un trozo a otro o faltan unos cuantos, y un poco a cada lado. Si son demasiados, primero los cortes más cortos, que son los que se pueden salvar"""
+    de = {}
+    for k in range(len(trozos) - 1, -1, -1): de.update({i: k for i in trozos[k]})
+    I = sorted(de); T = [(b - a, a, b) for a, b in zip(I, I[1:]) if de[a] != de[b] or b - a > hueco]; S = set()
+    if I and I[0] > hueco: T.append((I[0], 0, I[0]))
+    if I and n - 1 - I[-1] > hueco: T.append((n - 1 - I[-1], I[-1], n - 1))
+    for _, a, b in sorted(T):
+        q = set(range(max(0, a - margen), min(n, b + margen + 1)))
+        if len(S | q) > tope: continue
+        S |= q
+    return sorted(S)
+
+
 def recorrido_del_video(F, D, sal, fijos, grandes_url=None):
     """→ (los trozos, del más grande al más pequeño; la cámara; qué fotogramas se miraron)"""
     import pycolmap as pc
@@ -114,9 +128,20 @@ def recorrido_del_video(F, D, sal, fijos, grandes_url=None):
         try: import grandes; t0 = time.time(); hay = grandes.bajar(grandes_url, {P.ts(F[i]): nom(i) for i in I}); print(f"SOLO VIDEO fotos grandes: {hay} de {len(I)} en {time.time() - t0:.0f} s", flush=True)
         except Exception as x: print("SOLO VIDEO sin fotos grandes:", type(x).__name__, x, flush=True)
     if hay < 0.9 * len(I): [os.remove(f) for f in glob.glob(D + "/*.jpg")]; [Image.open(F[i]).convert("RGB").save(nom(i), quality=95) for i in I]
-    e, m = P.rasgos(pc, "sift"); e.sift.max_num_features = 8000 if hay >= 0.9 * len(I) else 4000; db = os.path.join(sal, "puntos.db"); pc.extract_features(db, D, camera_mode=pc.CameraMode.SINGLE, extraction_options=e, device=pc.Device.cpu); p = pc.SequentialPairingOptions(); p.overlap = 12; p.quadratic_overlap = True; pc.match_sequential(db, matching_options=m, pairing_options=p, device=pc.Device.cpu)
-    d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); import unir
-    bien = lambda M: [x for x in M if x.num_reg_images() >= 12 or x is M[0]]; M = bien(M); S, si, no = unir.por_puntos(pc, db, M, sal, m); M2 = bien(unir.de_una_vez(pc, db, D, sal, M, si, no, P.por_pasos(pc)))
+    import unir
+    bien = lambda M: [x for x in M if x.num_reg_images() >= 12 or x is M[0]]
+    def montar(nombre, fino, cuantos):
+        e, m = P.rasgos(pc, "sift"); e.sift.max_num_features = cuantos; e.sift.peak_threshold = fino; db = os.path.join(sal, nombre + ".db"); pc.extract_features(db, D, camera_mode=pc.CameraMode.SINGLE, extraction_options=e, device=pc.Device.cpu); p = pc.SequentialPairingOptions(); p.overlap = 12; p.quadratic_overlap = True; pc.match_sequential(db, matching_options=m, pairing_options=p, device=pc.Device.cpu)
+        d = os.path.join(sal, nombre); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(glob.glob(D + "/*.jpg")), flush=True); return db, m, M
+    db, m, M = montar("modelo", 0.003, 8000 if hay >= 0.9 * len(I) else 4000); num = lambda r: [int(x.name[1:6]) for x in r.images.values() if x.has_pose]
+    if len(bien(M)) > 1:                                                      # (2 ene) se parte donde la cámara gira deprisa o pasa por una pared lisa: en los cortes, todos los fotogramas, y puntos más flojos
+        mas = cortes([num(r) for r in M], len(F)); mas = [i for i in mas if i not in set(I)]; cubre = lambda M: sum(len([1 for i in num(r) if i in set(fijos)]) ** 2 for r in M)
+        if mas:
+            for i in mas: Image.open(F[i]).convert("RGB").save(nom(i), quality=95)
+            a = time.time(); db2, m2, M2 = montar("modelo_b", 0.002, 5000); mejor = (cubre(M2), sum(map(len, map(num, M2)))) > (cubre(M), sum(map(len, map(num, M)))); print(f"SOLO VIDEO con {len(mas)} fotogramas más en los cortes ({(time.time() - a) / 60:.0f} min): {'mejor' if mejor else 'no mejora'}", flush=True)
+            if mejor: db, m, M = db2, m2, M2; I = sorted(set(I) | set(mas))
+            else: [os.remove(nom(i)) for i in mas]
+    M = bien(M); S, si, no = unir.por_puntos(pc, db, M, sal, m); M2 = bien(unir.de_una_vez(pc, db, D, sal, M, si, no, P.por_pasos(pc)))
     if M2 is not M and M2[0] is not M[0]: M = M2; S = unir.por_puntos(pc, db, M, sal, m, buscar=True)[0] if len(M) > 1 else {}
     return [en_limpio(x) for x in M], list(M[0].cameras.values())[0], I, S
 

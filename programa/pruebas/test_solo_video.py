@@ -90,3 +90,9 @@ def test_el_tabique_que_no_se_ve_hasta_el_techo():
     import sin_dueno as s
     r = np.random.default_rng(0); H = 2.34; n = 3000; A = np.c_[-2.6 + r.random(n) * 1.4, r.normal(-.4, .01, n), .41 + r.random(n) * 1.42]; C = [[0, 2, 1.4], [-2, 2, 1.4]]
     T = s.tabiques(A, H, C, todo=A); assert len(T) == 1 and T[0]["z1"] == H and 1.75 < T[0]["visto"] < 1.84 and not s.tabiques(A[A[:, 2] < 1.3], H, C, todo=A[A[:, 2] < 1.3])
+
+
+def test_los_cortes_se_miran_enteros():
+    import preparar as Q
+    C = Q.cortes([list(range(0, 300, 3)), list(range(330, 600, 3))], 600); assert C[0] == 297 - 18 and C[-1] == 330 + 18 and len(C) == C[-1] - C[0] + 1
+    assert Q.cortes([list(range(0, 600, 3))], 600) == [] and len(Q.cortes([list(range(0, 300, 3)), list(range(330, 600, 3))], 600, tope=20)) == 0

@@ -63,7 +63,7 @@ def rasgos(pc, nombre):
 
 
 def por_pasos(pc):
-    o = pc.IncrementalPipelineOptions(); o.min_model_size = 15; o.mapper.abs_pose_min_num_inliers = 18; o.mapper.init_min_tri_angle = 8; o.ba_global_frames_ratio = 1.3; o.ba_global_points_ratio = 1.3; o.max_runtime_seconds = 5400; return o
+    o = pc.IncrementalPipelineOptions(); o.min_model_size = 15; o.mapper.abs_pose_min_num_inliers = 18; o.mapper.init_min_tri_angle = 8; o.ba_global_frames_ratio = 1.3; o.ba_global_points_ratio = 1.3; o.max_runtime_seconds = 5400; o.min_focal_length_ratio = 0.4; o.max_focal_length_ratio = 1.25; return o      # (2 ene) lo que va del gran angular al objetivo normal de un móvil: en un trozo corto en que solo se gira salía una lente el doble de larga
 
 
 def probar(pc, D, nombre, T, C, n, sal):

@@ -84,4 +84,4 @@ def de_una_vez(pc, db, D, sal, M, si, no, opciones):
         except AttributeError: d.delete_two_view_geometry(ids[x], ids[y])
         except Exception: pass
     d.close(); s = os.path.join(sal, "modelo2"); os.makedirs(s, exist_ok=True); R = sorted(pc.incremental_mapping(db, D, s, options=opciones).values(), key=lambda r: -r.num_reg_images()); a, b = (sum(r.num_reg_images() for r in q if r.num_reg_images() >= 12) for q in (M, R)); print(f"SOLO VIDEO de una vez, con {len(si)} parejas lejanas: trozos {[r.num_reg_images() for r in R]} (antes {[r.num_reg_images() for r in M]})", flush=True)
-    return R if R and R[0].num_reg_images() >= M[0].num_reg_images() * 0.98 and b >= 0.97 * a else M
+    q2 = lambda q: sum(r.num_reg_images() ** 2 for r in q); return R if R and R[0].num_reg_images() >= M[0].num_reg_images() * 0.98 and b >= 0.8 * a and q2(R) > q2(M) else M      # vale más una casa casi entera que otra con más fotos en más trozos

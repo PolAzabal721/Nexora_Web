@@ -268,9 +268,10 @@ def adivina(Z, M, ey, ex):
 def si_van_alternadas(Z, M, an, al, px, tope=1.75):
     """(2 ene) un papel de grecas salía a rayas (45261598): las columnas van alternadas, el dibujo casi casa a una columna y al juntarlas todas se borra. ¿La pieza son dos columnas, o dos filas? Lo es si adivina bastante mejor lo que no ha visto → (ancho, alto)"""
     b = adivina(Z, M, al * px, an * px)
-    if b is None: return an, al
+    if b is None: print(f"PAPEL pieza {an:.2f} × {al:.2f}: se repite muy pocas veces para probar la doble", flush=True); return an, al
     C = [(v, a, h) for a, h in ((2 * an, al), (an, 2 * al), (2 * an, 2 * al)) if max(a, h) <= tope for v in [adivina(Z, M, h * px, a * px)] if v is not None]
     if not C: return an, al
+    print(f"PAPEL pieza {an:.2f} × {al:.2f}: adivina {b:.3f}; dobles " + ", ".join(f"{a:.2f} × {h:.2f} {v:.3f}" for v, a, h in C), flush=True)
     v, a, h = max(C); return (a, h) if v > 0.08 and v > max(b, 0) * 1.3 + 0.03 else (an, al)
 
 
