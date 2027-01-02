@@ -211,6 +211,7 @@ def moldura(cams, esc, m, n=6):
 
 def clase(o):
     """con qué se compara: una lámpara de techo de un palmo es un foco empotrado"""
+    if o.get("tabique"): return None                                          # (2 ene) ya se ha mirado en sus fotos
     if o.get("columna"): return "columna"                                     # (25 dic) tres de tres no lo eran: el rincón de una vitrina y los de dos bañeras
     return "foco" if o["tipo"] == "lampara_techo" and max(o["caja"]["sx"], o["caja"]["sy"]) < 0.20 else o["tipo"]
 

@@ -4,6 +4,14 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (3:20) · PRIMERA CASA DIBUJADA SOLO CON EL VÍDEO; el bloque de la «nevera», tabique
+- **47334963 sin láser**: 856 de 864 fotos en un trozo, 1,7 cm; distancias 2,6 % (4,6 cm, 91 % a menos de 10 cm). Muebles 63,7 (faltan una mesa y un taburete, sobran dos sillas), color 52,4 (con láser, 56,1). A la vista, a la par que la del láser: mejor la mesa baja y el suelo de espiga; peor, el sofá en L partido y con brazos de madera, y la mesa grande gris. Enseñada a Pol.
+- **45261598** sin láser: 729 de 729, 2,4 cm; distancias 3,2 cm. Se paró por lo del suelo, ya arreglado.
+- **42444474 (ensayo 11), vista en fotos**: el agujero del techo y el cristal de la escalera, bien. El bloque entre salón y cocina seguía sin salir: `habitacion.bloques` no salta aquí. El programa veía «un bulto sin dueño que parece pared (0,90)» en 16 fotos y lo tiraba. `sin_dueno.tabiques`: sus caras planas, de pie y que llegan arriba, pasan a tabique del suelo al techo.
+- **45261598, vista en fotos**: el mirador de tres caras, bien, con sus persianas; sofá de dibujos y sofá azul con cojines, bien. Falta: el papel de grecas sale a rayas, la pantalla negra de la lámpara sale blanca, la mesita negra, azul.
+- **Ronda 24, cerrada (muebles)**: 43896484 100; 43896187 94,9; 45261201 93,5; 42444474 90,3; 45260946 89,7; 41126856 87,7; 42446574 86,9; 47430107 84,5; 47895700 83,4; 45261598 83,3; 44796443 75,9; 42898765 68,6; 47331938 51,1. Media 83,8; las once nuevas, 83,3. El parecido va cifrado con la clave del chat A.
+- **Ensayo 11**: la red gana por primera vez en una (45261598 41,0 → 45,5) y pierde en las demás.
+
 ## 2 ene 2027 (2:30) · claro_libre, de fábrica; paredes crema que salían rosas
 - **claro_libre encendido**: sube en seis casas y baja en dos menos de un punto; a la vista, sofá crema (48458452) y mantel (42898212), que salían grises o blancos. Para medir sin él, CAL_CLARO_LIBRE=0 (variante `claro_no`).
 - **45662816, crema que salía rosa**: `pared_blanco.aplicar` hacía caso a una sola pared (6 fotos, junto a un blanco azulado) contra otras dos claras (14 y 24 fotos). `sin_apoyo`: si las demás quedan más cerca de como está, se queda. En las otras casas con registro no cambia nada.

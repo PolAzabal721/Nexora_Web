@@ -3438,7 +3438,7 @@ def ejecutar(t, esc, cams, crudo):
             a_ = np.array(w["a"], float); v_ = np.array(w["b"], float) - a_; L_ = float(np.hypot(*v_)); u_ = v_ / L_; d_ = (E_ - a_) @ np.array([u_[1], -u_[0]]); x_ = (E_ - a_) @ u_
             if d_.min() < 0.05 and d_.max() < 0.12 and x_.min() > -0.15 and x_.max() < L_ + 0.15: return True
         return False
-    fuera = [o for o in objs if o.get("columna", o.get("nombre") == "columna") and (junto_a_puerta(o) or en_ventana(o) or no_pintada(o) or es_la_pared(o))]; objs[:] = [o for o in objs if not any(o is f for f in fuera)]
+    fuera = [o for o in objs if o.get("columna", o.get("nombre") == "columna") and not o.get("tabique") and (junto_a_puerta(o) or en_ventana(o) or no_pintada(o) or es_la_pared(o))]; objs[:] = [o for o in objs if not any(o is f for f in fuera)]
     for o in objs:
         if (o.get("columna") or o.get("nombre") == "columna") and conocidas:
             

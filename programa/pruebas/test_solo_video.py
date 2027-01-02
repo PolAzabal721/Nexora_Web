@@ -1,5 +1,5 @@
 """(1 ene 2027) solo vídeo: la nota de las posiciones y la elección de fotogramas"""
-import os, sys
+import math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banco", "solo_video"))
 import posiciones as P
@@ -63,3 +63,11 @@ def test_se_une_por_los_puntos_y_no_con_un_papel_que_se_repite():
     T, m = U.consenso(X, B, par, tol); assert abs(T[0] - 1.7) < .02 and m[90:].mean() > .9 and m[:90].mean() < .1
     R_ = np.where(np.arange(200)[:, None] % 2, X + [.8, 0, 0], X); assert U.consenso(R_, (X - [1, 2, 0]) @ Q / 1.7, np.arange(200) // 10 * 2 + np.arange(200) % 2, tol) is None
     assert U.consenso(X[:20], X[:20], par[:20], tol[:20]) is None
+
+
+def test_el_bulto_que_es_pared_se_vuelve_tabique():
+    import sin_dueno as s
+    r = np.random.default_rng(0); H = 2.34; n = 900; A = np.c_[-1.3 + r.random(n) * .9, r.normal(-.4, .01, n), .2 + r.random(n) * 1.95]; B = np.c_[r.normal(-1.3, .01, n), -.4 - r.random(n) * .7, .2 + r.random(n) * 1.95]; C = [[0, 2, 1.4], [-2, 2, 1.4], [-2.5, 1, 1.4]]
+    T = s.tabiques(np.r_[A, B], H, C); assert len(T) == 2 and all(t["z0"] == 0 and t["z1"] == H for t in T)
+    a = min(T, key=lambda t: abs(math.sin(t["yaw"]))); assert abs(a["cy"] + .44) < .02 and abs(a["sx"] - .87) < .06
+    assert not s.tabiques(A[A[:, 2] < 1.1], H, C) and not s.tabiques(A, H, C, [([-3, -.3], [2, -.3])]) and len(s.tabiques(A, H, C, [([-3, 1.5], [2, 1.5])])) == 1

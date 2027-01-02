@@ -224,6 +224,30 @@ def recolocar(t, g_, objs, R):
     b.update(cx=q["cx"], cy=q["cy"], z1=q["z1"]); o["movido"] = True; t.log(f"{o.get('nombre', o['tipo'])}: estaba {f * d:.2f} m corrida (la vista la atravesaba en el {r:.0%}); donde está el bulto encaja mejor"); return True
 
 
+def tabiques(X, H, camaras=None, paredes=(), semilla=0):
+    """(2 ene, Pol: «la pared del fondo, mal y rara») un bulto que es pared: el bloque entre el salón y la cocina de 42444474 se veía en 16 fotos, se reconocía (0,90) y se tiraba. Sus caras planas, de pie y que llegan arriba → [caja de 8 cm de gordo, del suelo al techo]"""
+    az = np.random.default_rng(semilla); q = np.asarray(X, float); S = []
+    for _ in range(3):
+        if len(q) < 60: break
+        P = q[:, :2]; mejor = np.zeros(len(q), bool)
+        for _ in range(300):
+            i, j = az.choice(len(q), 2, replace=False); e = P[j] - P[i]; L = float(np.hypot(*e))
+            if L < 0.25: continue
+            m = np.abs((P - P[i]) @ np.array([-e[1], e[0]]) / L) < 0.04
+            if m.sum() > mejor.sum(): mejor = m
+        if mejor.sum() < 60: break
+        c = P[mejor].mean(0); w, v = np.linalg.eigh(np.cov((P[mejor] - c).T)); an = math.atan2(v[1, 1], v[0, 1]); r = round(an / (math.pi / 2)) * math.pi / 2; an = r if abs(an - r) < math.radians(9) else an; e, n = np.array([math.cos(an), math.sin(an)]), np.array([-math.sin(an), math.cos(an)]); d = float(np.median((P[mejor] - c) @ n)); c = c + n * d; Y = q[mejor]; q = q[~mejor]
+        u, z = (Y[:, :2] - c) @ e, Y[:, 2]; a, b = np.percentile(u, 2), np.percentile(u, 98); z0, z1 = np.percentile(z, 3), np.percentile(z, 97)
+        if not 0.35 <= b - a <= 3.5 or z1 < H - 0.45 or z1 - z0 < 0.9: continue
+        k = {(int(x / 0.1), int(y / 0.1)) for x, y in zip(u - a, z - z0) if 0 <= x <= b - a and 0 <= y <= z1 - z0}
+        if len(k) < 0.5 * max(1.0, (b - a) / 0.1) * ((z1 - z0) / 0.1): continue      # a trozos: lo que asoma por detrás de otra cosa
+        m = c + e * (a + b) / 2
+        if any(abs(float((np.asarray(p, float) - m) @ n)) < 0.30 and abs(float((np.asarray(o, float) - np.asarray(p, float)) @ e)) > 0.9 * math.dist(p, o) and min((np.asarray(p, float) - m) @ e, (np.asarray(o, float) - m) @ e) < 0 < max((np.asarray(p, float) - m) @ e, (np.asarray(o, float) - m) @ e) for p, o in paredes): continue      # la de al lado, medida con unos centímetros de error
+        if camaras is not None and len(camaras): m = m - n * 0.04 * (1 if float(np.median((np.asarray(camaras)[:, :2] - m) @ n)) > 0 else -1)      # el grueso, por detrás de lo que se ve
+        S.append(dict(cx=float(m[0]), cy=float(m[1]), sx=float(b - a), sy=0.08, yaw=float(an), z0=0.0, z1=float(H)))
+    return S
+
+
 def poner(t, objs, R, cams, paredes, planta, H, cuales, tope=10):
     """los bultos que son algo que se sabe dibujar, a la lista → cuántos"""
     n = 0
@@ -234,6 +258,13 @@ def poner(t, objs, R, cams, paredes, planta, H, cuales, tope=10):
             import banera_vista
             o = banera_vista.poner(t, objs, g_, cams, paredes, H)
             if o: o.update(id=max([z["id"] for z in objs] + [-1]) + 1, confianza=round(p, 2), detecciones=g_["fotos"], puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, texturas={}); objs.append(o); n += 1; continue
+        if q == "pared" and p >= 0.7 and cuales is PRONTO:
+            import sitio
+            for b in tabiques(g_["X"], H, [c.C for c in cams], paredes):
+                r_, m_, k_ = sitio.cruzan(R, b, 0.0)
+                if m_ >= 60 and r_ > 0.25: t.log(f"  tabique de {b['sx']:.2f} m en ({b['cx']:.2f}, {b['cy']:.2f}): la vista lo atraviesa ({r_:.0%} de {m_} líneas)"); continue
+                objs.append(dict(id=max([z["id"] for z in objs] + [-1]) + 1, tipo="otro", nombre="tabique", columna=True, tabique=True, confianza=round(p, 2), detecciones=g_["fotos"], puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, color=_color(cams, g_["X"]), texturas={}, caja=b)); n += 1
+                t.log(f"se vio y no estaba: un tabique ({p:.2f}) de {b['sx']:.2f} m en ({b['cx']:.2f}, {b['cy']:.2f}), {g_['fotos']} fotos")
         if q not in cuales or p < cuales[q]: (t.log(f"  bulto sin dueño ({g_['vox']} palmos, {g_['fotos']} fotos): parece {q} ({p:.2f})") if q and p > 0.4 else None); continue
         if q == "puerta": b = hoja(g_["X"], H); o = dict(tipo="puerta", nombre="puerta abierta", abierta=True)
         elif q == "lampara":
