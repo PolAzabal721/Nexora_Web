@@ -4,6 +4,13 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (6:20) · ensayo 12: dos colores arreglados, vistos; el tabique no salía
+- **Ensayo 12, muebles / color**: 40958748 100 / 61,9 (antes 54,7); 41159856 100 / 22,5; 47333040 93,1 / 58,5; 42444474 90,3 / 53,7; 44358112 90,2 / 46,6; 48018872 83,0 / 33,4; 47334597 81,2 / 48,7; 45662816 77,2 / 47,1. Medias: muebles 89,4; color 46,6. `claro_no` da lo mismo o menos.
+- **Visto en fotos**: pared negra corta de 40958748, negra; paredes de 45662816, crema (la nota casi no cambia: 47,5 → 47,1).
+- **El tabique de 42444474 no salió**: la nevera se lleva los puntos que tiene a 13 cm (y 45 por encima), y del bloque quedaba una esquina. Ahora el bulto da la pista y `sin_dueno.cara` mide la pared con todos los puntos; si no vale, se apunta por qué.
+- **Sin arreglar**: 41159856, casa muy oscura: la corrección lo aclara todo (× 1,5-1,8) y la mesa de madera vieja sale de pino; falta el tapete. 40958748: escritorio blanco entero (es tapa blanca con patas negras) y mesilla de tapa blanca. 45662816: nevera de acero que es blanca.
+- **Ensayo 14**: las seis casas donde se vio un bulto que es pared.
+
 ## 2 ene 2027 (4:20) · 42444474 SOLO CON VÍDEO, y el recorrido recalculado de una vez
 - **42444474 sin láser**: muebles 83,0 (con láser, 90,3), color 51,7 (54,0). Trozos [543, 203, 95, 73, 42, 30]; `unir.py` junta cinco de seis: fotos del programa 99 → 166; error medio 3,3 cm (antes 7,2, con un trozo a 4,5 m), pero los trozos 1, 2 y 5 quedan torcidos 18, 48 y 105 cm. Distancias 2,4 %, 3,3 cm.
 - A la vista, a la par que la del láser; la alfombra, mejor (rombos). Faltan el agujero del techo, la escalera y el bloque (un bulto de 452 palmos, pared 0,79: era antes de los tabiques).

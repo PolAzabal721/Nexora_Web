@@ -71,3 +71,10 @@ def test_el_bulto_que_es_pared_se_vuelve_tabique():
     T = s.tabiques(np.r_[A, B], H, C); assert len(T) == 2 and all(t["z0"] == 0 and t["z1"] == H for t in T)
     a = min(T, key=lambda t: abs(math.sin(t["yaw"]))); assert abs(a["cy"] + .44) < .02 and abs(a["sx"] - .87) < .06
     assert not s.tabiques(A[A[:, 2] < 1.1], H, C) and not s.tabiques(A, H, C, [([-3, -.3], [2, -.3])]) and len(s.tabiques(A, H, C, [([-3, 1.5], [2, 1.5])])) == 1
+
+
+def test_el_tabique_pegado_a_la_nevera_se_mide_con_todos_los_puntos():
+    """(2 ene) 42444474: la nevera se llevaba los puntos que tenía a 13 cm y del bloque quedaba una esquina"""
+    import sin_dueno as s
+    r = np.random.default_rng(0); H = 2.34; n = 2500; A = np.c_[-2 + r.random(n) * .9, r.normal(-.4, .01, n), .2 + r.random(n) * 1.95]; C = [[0, 2, 1.4], [-2, 2, 1.4]]; X = A[(A[:, 0] > -1.4) & (A[:, 2] > 1.5)]
+    assert not s.tabiques(X, H, C); T = s.tabiques(X, H, C, todo=A); assert len(T) == 1 and abs(T[0]["sx"] - .9) < .06 and abs(T[0]["cx"] + 1.55) < .04

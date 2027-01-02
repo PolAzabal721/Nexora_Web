@@ -5,4 +5,5 @@
 # (1:20) las normales vacias ya no hacen de vertical
 # (2:00) fotos grandes y trozos unidos por sus puntos
 # 2 ene (5:00): el recorrido, de una vez con las parejas lejanas de fiar
+# (6:20) lo mismo, con el tabique medido con todos los puntos; la anterior no habia empezado
 42444474 40958748 47334963 45261598 48458452

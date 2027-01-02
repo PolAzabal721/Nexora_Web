@@ -4,9 +4,9 @@
   "puntos": true
  },
  {
-  "nombre": "claro_no",
+  "nombre": "red",
   "env": {
-   "CAL_CLARO_LIBRE": 0
+   "CAL_RED": 1
   }
  }
 ]
