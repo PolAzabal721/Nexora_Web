@@ -78,3 +78,8 @@ def test_el_rodapie_crema_no_le_quita_el_beis_a_la_moqueta():
 def test_de_que_es_la_escalera_que_baja():
     import huecos as h
     assert h.elegir(dict(abierta=.3, madera=.4, moqueta=.2, piedra=.1), (150.4, 90, 40)) == dict(material="madera", color=[150, 90, 40]) and h.elegir(dict(abierta=.1, madera=.35, moqueta=.4, piedra=.15), (1, 2, 3)) is None
+
+
+def test_la_pantalla_negra_delante_de_la_persiana():
+    import numpy as np, etapa_detalle as d
+    r = np.random.default_rng(0); Q = np.r_[r.normal(30, 6, (60, 3)), r.normal(225, 8, (40, 3))]; c = d.pantalla_oscura(Q, .9); assert max(c) < 45 and d.pantalla_oscura(Q, .5) is None and d.pantalla_oscura(Q + 90, .9) is None

@@ -9,6 +9,7 @@
 - A la vista, a la par que la del láser; la alfombra, mejor (rombos). Faltan el agujero del techo, la escalera y el bloque (un bulto de 452 palmos, pared 0,79: era antes de los tabiques).
 - **`unir.de_una_vez`**: las parejas de fotos lejanas que cuadran (también dentro de un mismo trozo, para que no se tuerza al volver a pasar) se dejan en la base, las dudosas se quitan, y COLMAP rehace el recorrido entero. Inventada: 0,2 → 0,0 cm.
 - **Fotos grandes: no sirven así**. Apple solo da 173 de las 1.002 elegidas (van a muchas menos por segundo). Se sigue con las pequeñas; el vídeo de un cliente será mejor que esto.
+- **Pantalla negra que salía blanca (45261598)**: se cogían los puntos más claros, que eran de la persiana de detrás. Ahora se pregunta a la foto si es oscura (`TONO_PANTALLA`) y, si lo es, se cogen los oscuros. Va en el ensayo 13.
 
 ## 2 ene 2027 (4:00) · ensayo 11 cerrado; moqueta que salía gris y escalera de roble que salía blanca
 - **Ensayo 11, las diez** (hoy / claro_libre / red / sin_tono): 45662816 47,5 / 48,3 / 47,5 / 45,3; 42445670 29,9 / 30,0 / 33,0 / 23,4; 40958748 54,7 / 54,9 / 52,9 / 53,8; 42446595 39,4 / 39,6 / 36,2 / 37,6; 47334963 56,1 / 55,6 / 53,8 / 54,2; 47331700 51,3 / 51,2 / 48,2 / 49,0; 45261598 41,0 / 40,9 / 45,5 / 39,1; 42444474 54,0 / 54,1 / 51,6 / 53,8; 44358222 33,6 / 34,1 / 31,3 / 32,2; 48458452 65,2 / 66,2 / 62,8 / 63,6. Medias: 47,3 / 47,5 / 46,3 / 45,2. `sin_tono`, descartada. La red queda a un punto de las reglas, y con la base falsa quedaba a doce: se sigue con ella.

@@ -34,4 +34,5 @@
 # (3:20) y 42444474 con el tabique entre el salon y la cocina; sustituye al anterior, que no habia empezado
 # 42444474 45662816 40958748 48018872 41159856 47334597 47333040 44358112
 # 2 ene, ensayo 13 (4:00): 42445670 (moqueta beis, escalera de roble), 45261598, y cuatro casas nunca vistas
+# (4:45) el mismo, con la pantalla negra de la lampara
 42445670 45261598 47895824 47334624 47430074 47331618

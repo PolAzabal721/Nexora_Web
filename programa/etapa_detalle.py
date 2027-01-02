@@ -1516,20 +1516,28 @@ def las_que_cuelgan(t, objs, H):
         if d["cuelga"] > 0.62: z0 = float(max(b["z0"], b["z1"] - 0.42)); o.update(tipo="lampara_techo", nombre="lámpara de techo", cuelga=round(H - z0, 2), caja=dict(b, z0=z0, z1=float(H))); o.pop("base", None); t.log(f"lámpara de pie o de mesa: cuelga del techo ({d['cuelga']:.2f}), {H - z0:.2f} m")
 
 
+TONO_PANTALLA = {"oscura": ["a lamp with a black lampshade", "a lamp with a dark lampshade"], "clara": ["a lamp with a white lampshade", "a lamp with a cream or beige lampshade", "a lamp with a glowing lampshade that is switched on"], "color": ["a lamp with a brightly coloured lampshade"], "metal": ["a metal lamp without a fabric shade"]}
+
+
+def pantalla_oscura(Q, v):
+    """(2 ene) una pantalla negra delante de unas persianas blancas salía blanca (45261598): se cogían sus puntos más claros, que eran de la persiana. Q: colores de la pantalla; v: cuánto dicen las fotos que es oscura → el color de lo oscuro, o None si no lo hay"""
+    l = Q.mean(1); m = l <= np.percentile(l, 45); c = np.median(Q[m], 0); return [int(x) for x in c] if v > 0.6 and m.sum() >= 15 and c.mean() < 95 else None
+
+
 def estilos_lampara(t, objs, X=None, C=None, IX=None):
     """(24 dic) qué lámpara es: de techo (plafón, pantalla, globo, araña, brazos, ventilador, focos, tulipas) y, en las de pie y de mesa, de qué es el cuerpo y cómo es la pantalla. Y el color de la pantalla, solo de la pantalla"""
     import torch, verificador
-    L = [o for o in objs if o["tipo"] in ("lampara_techo", "lampara_pie")]
+    L = [o for o in objs if o["tipo"] in ("lampara_techo", "lampara_pie")]; PAN_ = {}
     for o in L:                                                               # la pantalla de una de pie es el tercio de arriba; casi todas son claras y con luz: el gris o el beige es sombra
         if o["tipo"] != "lampara_pie" or IX is None or str(o["id"]) not in IX.files: continue
         P, Q = X[IX[str(o["id"])]], C[IX[str(o["id"])]].astype(float); b = o["caja"]; h = b["z1"] - o.get("base", 0.0); m = P[:, 2] > b["z1"] - min(0.32, 0.42 * h if h < 0.8 else 0.22 * h)
         if m.sum() < 40: continue
         l_ = Q[m].mean(1); c = np.median(Q[m][(l_ >= np.percentile(l_, 55)) & (l_ <= np.percentile(l_, 95))], 0) * np.array(o.get("_gan") if o.get("_gan") is not None else 1.0)
         if max(c) - min(c) < 0.34 * max(c) and c[0] >= c[2] - 6 and c.mean() > 105: c = np.array(tono([int(v) for v in c], 0.35), float); c = c * min(2.2, max(1.0, 232 / c.max()))
-        o["color"] = [int(v) for v in np.clip(c, 0, 250)]
+        o["color"] = [int(v) for v in np.clip(c, 0, 250)]; PAN_[id(o)] = Q[m] * np.array(o.get("_gan") if o.get("_gan") is not None else 1.0)
     L = [o for o in L if os.path.exists(t.ruta("recortes", "obj%02d.jpg" % o["id"]))]
     if not L: return
-    M = verificador._siglip(); I = [Image.open(t.ruta("recortes", "obj%02d.jpg" % o["id"])).convert("RGB") for o in L]; ALL = [(g_, k, x) for g_, T in (("t", LAMPARAS), ("c", CUERPOS), ("p", PANTALLAS)) for k, v in T.items() for x in v]
+    M = verificador._siglip(); I = [Image.open(t.ruta("recortes", "obj%02d.jpg" % o["id"])).convert("RGB") for o in L]; ALL = [(g_, k, x) for g_, T in (("t", LAMPARAS), ("c", CUERPOS), ("p", PANTALLAS), ("o", TONO_PANTALLA)) for k, v in T.items() for x in v]
     with torch.no_grad(): z = M["sm"](input_ids=M["sp"](text=[f"This is a photo of {x}." for *_, x in ALL], return_tensors="pt", padding="max_length", max_length=64)["input_ids"].to(M["sdev"]), **M["sp"](images=I, return_tensors="pt").to(M["sdev"])).logits_per_image.cpu().numpy().astype(float)
     def mejor(f, g_, sin=()):
         J = [i for i, q in enumerate(ALL) if q[0] == g_ and q[1] not in sin]; p = np.exp(f[J] - f[J].max()); p /= p.sum(); d = {}
@@ -1538,7 +1546,7 @@ def estilos_lampara(t, objs, X=None, C=None, IX=None):
     for o, f in zip(L, z):
         if o["tipo"] == "lampara_techo" and o.get("cuelga", 0) > 0.4: k, v = mejor(f, "t", ("plafon", "focos")); o["estilo"] = k; t.log(f"{o.get('nombre')}: cuelga {o['cuelga']:.2f} m, {k} ({v:.2f})")      # (24 dic) lo que cuelga medio metro no es un plafón
         elif o["tipo"] == "lampara_techo": k, v = mejor(f, "t"); o["estilo"] = k if v > 0.34 else "tulipas" if k in ("focos", "brazos") else "plafon"; t.log(f"{o.get('nombre')}: {o['estilo']} ({v:.2f})")
-        else: (k, v), (p, w) = mejor(f, "c"), mejor(f, "p"); o["cuerpo"] = k if v > 0.4 else "metal"; o["pantalla"] = p; t.log(f"{o.get('nombre')}: cuerpo de {o['cuerpo']} ({v:.2f}), pantalla {p} ({w:.2f}) {o['color']}")
+        else: (k, v), (p, w) = mejor(f, "c"), mejor(f, "p"); o["cuerpo"] = k if v > 0.4 else "metal"; o["pantalla"] = p; (q, r) = mejor(f, "o"); n_ = pantalla_oscura(PAN_[id(o)], r) if q == "oscura" and id(o) in PAN_ else None; o["color"] = n_ or o["color"]; t.log(f"{o.get('nombre')}: cuerpo de {o['cuerpo']} ({v:.2f}), pantalla {p} ({w:.2f}), {q} ({r:.2f}) {o['color']}")
 
 
 def al_ras(esc):
