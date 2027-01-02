@@ -96,3 +96,16 @@ def test_los_cortes_se_miran_enteros():
     import preparar as Q
     C = Q.cortes([list(range(0, 300, 3)), list(range(330, 600, 3))], 600); assert C[0] == 297 - 18 and C[-1] == 330 + 18 and len(C) == C[-1] - C[0] + 1
     assert Q.cortes([list(range(0, 600, 3))], 600) == [] and len(Q.cortes([list(range(0, 300, 3)), list(range(330, 600, 3))], 600, tope=20)) == 0
+
+
+def test_las_fotos_disparadas_fuera():
+    import preparar as Q
+    X = lambda x: dict(R=np.eye(3), t=-np.array(x, float), uv=np.zeros((3, 2)), z=np.array([2.0, 2, 2])); L = {i: X([.03 * i, 0, 1.4]) for i in range(60)}; assert Q.saltos(L) == []
+    M = {**L, **{i: X([25 + .03 * i, 0, 1.4]) for i in range(30, 38)}}; assert sorted(Q.saltos(M)) == list(range(30, 38)) and Q.saltos({**L, 20: X([.9, .2, 1.4])}) == []
+
+
+def test_la_pared_sigue_detras_de_la_nevera():
+    import sin_dueno as s
+    P_ = [dict(nombre="n2", a=[-3.17, -.48], b=[-2.2, -.48]), dict(nombre="o", a=[-2.2, -.48], b=[-2.2, 4.5])]; m = lambda cx, sx, z1: dict(tipo="armario", caja=dict(cx=cx, cy=-.78, sx=sx, sy=.6, yaw=0.0, z0=0.0, z1=z1))
+    S = s.sigue_detras(P_, [m(-2.28, .8, .88), m(-1.56, .61, 2.06)]); assert len(S) == 1 and S[0][0]["nombre"] == "n2" and abs(S[0][2][0] + 1.255) < .01 and S[0][3][1] > .9
+    assert not s.sigue_detras(P_, [m(-2.28, .8, .88), m(-1.56, .61, .9)]) and not s.sigue_detras(P_, [m(-1.0, .61, 2.06)])

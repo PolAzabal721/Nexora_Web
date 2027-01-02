@@ -3566,7 +3566,7 @@ def ejecutar(t, esc, cams, crudo):
     if CFG.get("pared_blanco", True):                                         # (25 dic) y con el radiador o el cerco de la puerta, que son blancos y tienen su misma luz
         try:
             import pared_blanco
-            if not (CFG.get("pintura_oscura", True) and pared_blanco.oscuras(t, esc, cams)) and not (CFG.get("no_tan_clara", True) and pared_blanco.no_tan_clara(t, esc, cams)): pared_blanco.aplicar(t, esc, cams)
+            if not (CFG.get("pintura_oscura", True) and pared_blanco.oscuras(t, esc, cams)) and not (CFG.get("no_tan_clara", True) and pared_blanco.no_tan_clara(t, esc, cams)): pared_blanco.aplicar(t, esc, cams, techo=TECHO_ME)
             if CFG.get("pintura_clara_igual", True): pared_blanco.claras(t, esc, cams)
             if CFG.get("blanca_como_su_rodapie", True): pared_blanco.blanca_como_su_rodapie(t, esc, cams)
             if CFG.get("oscura_con_brillo", True): [AGUAS.pop(n_, None) for n_ in pared_blanco.oscura_con_brillo(t, esc, cams)]
@@ -3730,6 +3730,7 @@ def ejecutar(t, esc, cams, crudo):
         try:
             import sitio, sin_dueno
             R_ = sitio.rayos(cams, 90); M_ = esc.get("medidas") or {}
+            if len(R_[0]) > 5000 and CFG.get("sigue_detras", True): sin_dueno.seguir_paredes(t, objs, R_, esc["paredes"], float(M_.get("alto") or 2.5))
             if len(R_[0]) > 5000: sin_dueno.poner(t, objs, R_, cams, [(w["a"], w["b"]) for w in esc["paredes"]], M_.get("planta"), M_.get("alto") or 2.5, sin_dueno.TARDE)
         except Exception as e_: t.log(f"sin dueño: {type(e_).__name__} {e_}")
     if CFG.get("sofa_de_esquina", True):                                      # (30 dic)

@@ -233,6 +233,43 @@ def cara(Y, c, e, a, b, H, mas=0.8):
     j = np.flatnonzero(L == max(I, key=lambda i: (L == i).sum())); q = (u >= o + 0.1 * j[0]) & (u <= o + 0.1 * j[-1] + 0.1); a2, b2 = np.percentile(u[q], 1), np.percentile(u[q], 99); z0, z1 = np.percentile(z[q], 2), np.percentile(z[q], 98); return float(a2), float(b2), float(z0), float(z1), float(G[j].sum() / max(1.0, len(j) * (z1 - z0) / 0.1))
 
 
+def sigue_detras(paredes, objs, junto=0.16):
+    """(2 ene, Pol: «la pared del fondo, mal y rara») en 42444474 una pared se acababa donde acaba el otro cuarto, y los armarios y la nevera seguían en fila con la espalda al aire: desde el salón se veía una nevera suelta donde hay una pared. Si los muebles siguen en la misma línea, pegados unos a otros, la pared sigue hasta el último alto (los bajos solos no: eso es una barra) → [(pared, punto donde acaba, hasta dónde, hacia dónde queda la espalda)]"""
+    S = []
+    for w in paredes:
+        for a, b in ((w["a"], w["b"]), (w["b"], w["a"])):
+            a, b = np.array(a, float), np.array(b, float); L = float(np.hypot(*(b - a)))
+            if L < 0.4: continue
+            e = (b - a) / L; n = np.array([-e[1], e[0]])
+            for lado in (1, -1):
+                F = []
+                for o in objs:
+                    c = o["caja"]
+                    if o["tipo"] not in ("armario", "mueble_bajo", "electrodomestico") or c["z1"] < 0.75 or c["z0"] > 0.3: continue
+                    k, m = math.cos(c.get("yaw", 0)), math.sin(c.get("yaw", 0)); P = np.array([[c["cx"] + k * x - m * y, c["cy"] + m * x + k * y] for x in (-c["sx"] / 2, c["sx"] / 2) for y in (-c["sy"] / 2, c["sy"] / 2)]); u, v = (P - b) @ e, (P - b) @ n * lado
+                    if abs(v.min()) < junto and v.max() > 0.25: F.append((u.min(), u.max(), c["z1"]))
+                x = 0.0; alto = 0.0
+                for u0, u1, z in sorted(F):
+                    if u0 > x + 0.15: break
+                    if u1 > x:
+                        x = u1
+                        if z > 1.7: alto = u1
+                if alto >= 0.3: S.append((w, b, b + e * alto, -n * lado))
+    return S
+
+
+def seguir_paredes(t, objs, R, paredes, H):
+    import sitio
+    k = 0
+    for w, p, q, n in sigue_detras(paredes, objs):
+        m = (p + q) / 2 + n * 0.05; L = float(np.hypot(*(q - p)))
+        if any(abs(float((np.array(z["a"], float) - m) @ n)) < 0.25 and abs(float((np.array(z["b"], float) - np.array(z["a"], float)) @ n)) < 0.1 and min((np.array(z["a"], float) - p) @ (q - p), (np.array(z["b"], float) - p) @ (q - p)) < 0.5 * L * L < max((np.array(z["a"], float) - p) @ (q - p), (np.array(z["b"], float) - p) @ (q - p)) for z in paredes if z is not w): continue      # ya hay otra pared ahí
+        b = dict(cx=float(m[0]), cy=float(m[1]), sx=L, sy=0.08, yaw=float(math.atan2(*(q - p)[::-1])), z0=0.0, z1=float(H)); r, v, _ = sitio.cruzan(R, b, 0.0)
+        if v >= 60 and r > 0.45: t.log(f"detrás de los muebles que siguen a {w['nombre']} ({L:.2f} m) se ve a través ({r:.0%} de {v}): no hay pared"); continue
+        objs.append(dict(id=max([z["id"] for z in objs] + [-1]) + 1, tipo="otro", nombre="tabique", columna=True, tabique=True, confianza=0.8, detecciones=0, puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, pintada_como=w["nombre"], color=list(w.get("color_liso") or [225, 222, 216]), texturas={}, caja=b)); k += 1; t.log(f"{w['nombre']} sigue {L:.2f} m por detrás de los muebles ({r:.0%} de {v} líneas la cruzan)")
+    return k
+
+
 def tabiques(X, H, camaras=None, paredes=(), semilla=0, todo=None, decir=lambda m: None):
     """(2 ene, Pol: «la pared del fondo, mal y rara») un bulto que es pared: el bloque entre el salón y la cocina de 42444474 se veía en 16 fotos, se reconocía (0,90) y se tiraba. Sus caras planas, de pie y que llegan arriba → [caja de 8 cm de gordo, del suelo al techo]"""
     az = np.random.default_rng(semilla); q = np.asarray(X, float); S = []

@@ -83,7 +83,7 @@ def tono_en_medio(x, c):
     m = np.sqrt(np.maximum(a * b, 1e-6)); return m / m.mean() * x.mean()
 
 
-def aplicar(t, esc, cams):
+def aplicar(t, esc, cams, techo=None):
     """las paredes de la misma pintura, con lo medido en todas ellas → cuántos colores cambia"""
     J, n = {}, 0
     for w in esc["paredes"]:
@@ -91,6 +91,11 @@ def aplicar(t, esc, cams):
     for c, L in J.items():
         V = [(w["nombre"], medir(esc, cams, w)) for w in L]; B = [r for _, r in V if buena(r)]
         if not B: continue
+        if techo:                                                             # (2 ene) un rodapié (o radiador) crema, más amarillo que el techo, pintaba de lila las paredes grises de 45261598: lo que le sobra de amarillo es pintura suya
+            import suelo_blanco
+            for r in B:
+                q = suelo_blanco.rodapie_crema(r["color"], r["blanco"], techo)
+                if q: t.log(f"pared {list(c)}: lo blanco de al lado {r['blanco']} es crema (techo {[int(v) for v in techo]}): {r['color']} → {q}"); r["color"] = q
         p = np.array([r["fotos"] / (0.08 + r["dispersion"]) for r in B]); x = np.exp(np.average(np.log(np.maximum(1e-3, lineal([r["color"] for r in B]))), axis=0, weights=p)); d = float(np.abs(np.log((x + 0.02) / (lineal(c) + 0.02))).max())
         if d < 0.18: continue
         if len(B) == 1 and sin_apoyo(x, c, [r for _, r in V if r and not buena(r)]): t.log(f"pared {list(c)}: una sola da {B[0]['color']} ({B[0]['fotos']} fotos) y las demás salen más parecidas a como está: se queda"); continue

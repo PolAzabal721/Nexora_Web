@@ -9,4 +9,5 @@
 # (7:00) ya no pega un trozo con una sola mirada dudosa (40958748, a 2 km)
 # 42444474 40958748 47334963 45261598 48458452
 # 2 ene (12:40): todos los fotogramas en los cortes y lente de movil; dos que se parten y dos con nota con laser (78,1 y 90,5)
+# (14:10) sin fotos disparadas; la anterior no habia empezado
 40958748 42444474 47430074 47331618

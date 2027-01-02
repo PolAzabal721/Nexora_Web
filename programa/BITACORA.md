@@ -4,6 +4,13 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (14:10) · qué era el bloque de 42444474; fotos disparadas; paredes lilas
+- **47334963 sin láser: muebles 65,2 → 91,7** (con láser, 81,2), color 54,4; falta una mesa. El mismo recorrido, atado con 120 parejas lejanas: distancias de 4,8 a 3,0 cm.
+- **42444474 sin láser: 83,0 → 20,3, lo estropeó `de_una_vez`**: al rehacer el recorrido un bloque (una de cada diez fotos) cayó a 25 m, y los ejes se sacaban con todos los trozos. Ahora `saltos` (una cámara de mano no salta media habitación entre dos fotogramas): si el recorrido nuevo tiene más fotos disparadas, se queda el de antes, y las disparadas se quitan. Los ejes, por el trozo mayor. Un trozo pegado solo por el modelo, con duda de 0,434, quedó a 1,8 m: el límite baja a 0,30.
+- **El bloque de la «nevera» (42444474)**: no era un bulto. Es pared_n2, que sigue 94 cm por detrás de los armarios y de la nevera. `sin_dueno.sigue_detras`: si los muebles siguen en la línea de una pared que se acaba, pegados, la pared sigue hasta el último alto. Los tabiques por bulto se quedan, pero aquí miraban otro sitio.
+- **Paredes lilas (45261598), segunda causa**: dos medidas contra radiadores crema. Se aplica `rodapie_crema` también a las paredes.
+- **Ensayo 15, lo que va**: 42444474 90,3 / 54,1 y 45261598 83,3 / 41,6, igual que antes. Faltan las cuatro nuevas.
+
 ## 2 ene 2027 (12:40) · ensayo 14 cerrado; el recorrido, con todos los fotogramas en los cortes y con lente de móvil
 - **Ensayo 14, muebles / color (red)**: 41159856 100 / 23,6 (23,2); 42446595 100 / 39,7 (36,3); 42445670 93,5 / 42,6 (36,2), era 29,9; 42444474 90,3 / 54,1 (51,9); 47430402 89,5 / 43,6 (43,5); 47895824 86,7 / 55,7 (54,6); 45261598 83,3 / 41,6 (46,1); 48458452 83,0 / 66,0 (62,3); 47334963 81,2 / 55,6 (53,4); 47430074 78,1 / 38,0 (40,8); 45662816 77,2 / 49,8 (49,4), era 47,1. Medias: muebles 87,5; color 46,4; red 45,2.
 - **Vistos en fotos**: escalera de roble (42445670), neveras blancas (45662816), pantalla negra (45261598). **No**: grecas, siguen a rayas (`si_van_alternadas` no salta; ahora apunta sus notas, PAPEL).

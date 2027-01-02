@@ -43,6 +43,22 @@ def en_limpio(m):
     return o
 
 
+def saltos(X, lejos=4.0):
+    """X: un trozo en limpio → los fotogramas que han salido disparados. Entre dos fotogramas seguidos una cámara de mano no se mueve ni media vez la distancia a la que están las cosas: donde pasa eso, se corta, y se queda el pedazo más grande y los que caen cerca de él (al rehacer el recorrido de 42444474, uno de cada diez cayó a 25 m)"""
+    I = sorted(X)
+    if len(I) < 8: return []
+    C = {i: -X[i]["R"].T @ X[i]["t"] for i in I}; z = {i: float(np.median(X[i]["z"])) for i in I if len(X[i]["z"])}; f = float(np.median(list(z.values()) or [1.0])); G = [[I[0]]]
+    for a, b in zip(I, I[1:]):
+        if b - a <= 12 and np.linalg.norm(C[b] - C[a]) > (0.35 + 0.05 * (b - a)) * f: G.append([])
+        G[-1].append(b)
+    if len(G) == 1: return []
+    G.sort(key=len, reverse=True); K = np.array([C[i] for i in G[0]]); fuera = []
+    for g in G[1:]:
+        d = np.median([np.linalg.norm(K - C[i], axis=1).min() for i in g]); k = float(np.median([z[i] for i in g if i in z] or [f])) / f
+        if d > lejos * f or not 0.25 < k < 4: fuera += g
+    return fuera
+
+
 def mover(T, X):
     """lleva un trozo a los ejes de otro. T = (escala, giro, sitio): punto nuevo = escala · giro · punto + sitio"""
     s, Q, t = T; o = {}
@@ -92,11 +108,11 @@ def coser(M, tam, mirar, lado=7, hueco=45, seguros=None):
     def lejos(x, y): return float(np.linalg.norm(x[1] - y[1])) + abs(np.log(x[0] / y[0])) + float(np.linalg.norm(x[2] - y[2])) / (1 + float(np.linalg.norm(x[2])))
     U = {}
     for k, v in L.items():
-        r = [e + (float(np.median([lejos(T, T2) for m, (_, T2) in enumerate(v) if m != n])) if len(v) > 1 else 0.5) for n, (e, T) in enumerate(v)]; n = int(np.argmin(r)); U[k] = (r[n], v[n][1])
+        r = [e + (float(np.median([lejos(T, T2) for m, (_, T2) in enumerate(v) if m != n])) if len(v) > 1 else 0.2 + 5 * e) for n, (e, T) in enumerate(v)]; n = int(np.argmin(r)); U[k] = (r[n], v[n][1])
     for k, v in (seguros or {}).items(): U[k] = v                             # los puntos en común mandan sobre lo que diga el modelo
     X = dict(M[0]); puestos = {0: (1.0, np.eye(3), np.zeros(3))}
     while True:
-        c = [(e, k, T) for k, (e, T) in U.items() if (k[0] in puestos) != (k[1] in puestos) and e < 0.52 and creible(T, M[k[0]], M[k[1]])]
+        c = [(e, k, T) for k, (e, T) in U.items() if (k[0] in puestos) != (k[1] in puestos) and e < 0.3 and creible(T, M[k[0]], M[k[1]])]
         if not c: break
         e, (a, b), (s, Q, t) = min(c, key=lambda q: q[0])
         if a in puestos: nuevo, base = b, puestos[a]
@@ -142,8 +158,16 @@ def recorrido_del_video(F, D, sal, fijos, grandes_url=None):
             if mejor: db, m, M = db2, m2, M2; I = sorted(set(I) | set(mas))
             else: [os.remove(nom(i)) for i in mas]
     M = bien(M); S, si, no = unir.por_puntos(pc, db, M, sal, m); M2 = bien(unir.de_una_vez(pc, db, D, sal, M, si, no, P.por_pasos(pc)))
+    if M2 is not M and M2[0] is not M[0]:
+        a, b = (sum(len(saltos(en_limpio(x))) for x in q) for q in (M, M2))
+        if b > a + 0.02 * sum(x.num_reg_images() for x in M2): print(f"SOLO VIDEO de una vez salen disparadas {b} fotos (antes {a}): se queda como estaba", flush=True); M2 = M
     if M2 is not M and M2[0] is not M[0]: M = M2; S = unir.por_puntos(pc, db, M, sal, m, buscar=True)[0] if len(M) > 1 else {}
-    return [en_limpio(x) for x in M], list(M[0].cameras.values())[0], I, S
+    L = []
+    for x in M:
+        x = en_limpio(x); q = saltos(x)
+        if q: print(f"SOLO VIDEO fuera {len(q)} fotos disparadas de {len(x)}", flush=True)
+        L.append({i: v for i, v in x.items() if i not in set(q)})
+    return L, list(M[0].cameras.values())[0], I, S
 
 
 def el_modelo():
@@ -203,7 +227,7 @@ def preparar(H, sal, max_fotos=180, modelo=None, grandes_url=None):
     def mirar(J):
         E, Z = sin_sitio([derecha(i) for i in J], red); return [np.vstack([np.c_[G[gi].T @ e[:3, :3], G[gi].T @ e[:3, 3]], [0, 0, 0, 1]]) for e in E], [np.rot90(z, -k90) for z in Z]
     solo = sum(i in M[0] for i in fijos); X, juntos = coser(M, (w0, h0), mirar, seguros=seguros)
-    I = sorted(X); B = np.array([-X[i]["R"].T @ X[i]["t"] for i in I]); t = np.array([P.ts(F[i]) for i in I]); A = np.stack([np.interp(t, T, C[:, k]) for k in range(3)], 1); err, s, (Q, mb, ma) = P.encajar(B, A, todo=True)
+    I = sorted(X); B = np.array([-X[i]["R"].T @ X[i]["t"] for i in I]); t = np.array([P.ts(F[i]) for i in I]); A = np.stack([np.interp(t, T, C[:, k]) for k in range(3)], 1); g_ = [k for k, i in enumerate(I) if i in M[0]]; _, s, (Q, mb, ma) = P.encajar(B[g_], A[g_], todo=True); err = np.linalg.norm(s * (B - mb) @ Q.T + ma - A, axis=1)      # los ejes, por el trozo más grande: uno mal pegado los torcía todos
     inf = dict(fotos=len(I), trozos=len(M), unidos=juntos, posicion_cm=round(100 * float(np.median(err)), 1), p90_cm=round(100 * float(np.percentile(err, 90)), 1), focal=round(f0 / w0, 3), curva=round(k0, 4), fijas=sum(i in X for i in fijos), fijas_sin_unir=solo); print("RESULTADO POSICIONES", json.dumps(inf), flush=True)
     if len(M) > 1:                                                            # cuánto falla cada trozo, con la casa puesta por el más grande: dice cuál se ha pegado mal
         g0 = [k for k, i in enumerate(I) if i in M[0]]; _, s_, (Q_, mb_, ma_) = P.encajar(B[g0], A[g0], todo=True); e_ = np.linalg.norm(s_ * (B - mb_) @ Q_.T + ma_ - A, axis=1); print("SOLO VIDEO error de cada trozo (cm):", {n: round(100 * float(np.median([e_[k] for k, i in enumerate(I) if i in m]))) for n, m in enumerate(M) if any(i in m for i in I)}, flush=True)
