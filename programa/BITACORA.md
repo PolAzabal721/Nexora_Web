@@ -4,6 +4,15 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (15:55) · solo vídeo gana al láser en tres casas; la nota de color estaba mal hecha para casas de colores vivos
+- **Solo vídeo, recorrido de una pieza (muebles, sin láser / con láser)**: 45261598 100 / 83,3; 47334963 91,7 / 81,2; 48458452 89,4 / 83,0. Color: 38,3 / 41,6; 54,4 / 55,6; 66,3 / 66,0. Distancias a 3,0-3,4 cm del láser. Lo que queda es el recorrido que se parte (40958748, 42444474).
+- **`de_una_vez` partió 45261598 en nueve trozos** (estaba entera) y el criterio lo descartó bien.
+- **Ensayo 15, casas sin estrenar (con láser), muebles / color**: 47333117 95,7 / 13,5; 41418138 87,5 / 58,5; 47334559 71,5 / 42,9. Falta 43896066. Con las cuatro de antes, siete: muebles 83,6.
+- **La nota de color no vale en casas de colores vivos**: 47333117, una cocina naranja casi clavada, sacaba 13,5. `nota_color` supone que la media de cada foto es gris para quitar la bombilla, y eso vuelve gris el naranja. `parecido.nota_vista`: la luz se iguala entre foto y dibujo, solo lo que cambia una bombilla, y las diferencias como las nota el ojo (CIE94). Cero, con dibujos de otra casa: 15,7. Vieja → nueva: 47333117 13,5 → 33,2; 42445670 42,6 → 56,1; 42446595 39,7 → 46,0; 48458452 66,0 → 66,2. **No son mejoras del dibujo**: se apuntan las dos, `color` y `vista`.
+- **Mesa de roble verdosa (47334559)**: el sol en el barniz quema el rojo (255) y no el resto. `color_con_trastos` coge el tono de lo que no está quemado, y `juntos` baja el color entero en vez de recortar un canal (sillas, pantallas, cama, frentes).
+- **La red**, fuera de los ensayos por ahora: pierde de media y alarga cada casa.
+- **Visto sin arreglar**: 47334559, mapa colgado que sale dentro de una repisa; 41418138, ropa tirada en la cama que sale como estampado, escritorio de tablero de madera que sale negro entero; 47333117, azulejos beis que salen como ventana.
+
 ## 2 ene 2027 (14:10) · qué era el bloque de 42444474; fotos disparadas; paredes lilas
 - **47334963 sin láser: muebles 65,2 → 91,7** (con láser, 81,2), color 54,4; falta una mesa. El mismo recorrido, atado con 120 parejas lejanas: distancias de 4,8 a 3,0 cm.
 - **42444474 sin láser: 83,0 → 20,3, lo estropeó `de_una_vez`**: al rehacer el recorrido un bloque (una de cada diez fotos) cayó a 25 m, y los ejes se sacaban con todos los trozos. Ahora `saltos` (una cámara de mano no salta media habitación entre dos fotogramas): si el recorrido nuevo tiene más fotos disparadas, se queda el de antes, y las disparadas se quitan. Los ejes, por el trozo mayor. Un trozo pegado solo por el modelo, con duda de 0,434, quedó a 1,8 m: el límite baja a 0,30.

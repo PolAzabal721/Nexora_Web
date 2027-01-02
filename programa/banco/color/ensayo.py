@@ -65,11 +65,11 @@ def main(vid, fold, salida, modelo, blender):
                 for _ in range(2):                                            # (1 ene) 45662816: el que se cerraba era este, el que dibuja las vistas
                     if not [q for q in F if not os.path.exists(os.path.join(S, "dibujo_" + os.path.basename(q["nombre"])))]: break
                     print("faltan vistas de", n, r.returncode, (r.stderr or "")[-300:].replace("\n", " "), "→ otra vez", flush=True); r = subprocess.run(r.args, capture_output=True, text=True)
-                K, N = [], []
+                K, N, Y = [], [], []
                 for a, c in zip(A, F):
                     z = os.path.join(S, "dibujo_" + os.path.basename(c["nombre"]))
-                    if os.path.exists(z): b = Image.open(z).convert("RGB"); K.append(round(parecido.nota_color(a, b)[0], 1)); N.append(round(parecido.nota(a, b)[0], 1))
-                os.path.exists(os.path.join(T, "calibrado.json")) and shutil.copy(os.path.join(T, "calibrado.json"), S); inf["variantes"][n] = dict(color=round(float(np.mean(K)), 1), fotos=K, parecido=round(float(np.mean(N)), 1)); print("NOTA", vid, n, inf["variantes"][n], flush=True)
+                    if os.path.exists(z): b = Image.open(z).convert("RGB"); K.append(round(parecido.nota_color(a, b)[0], 1)); N.append(round(parecido.nota(a, b)[0], 1)); Y.append(round(parecido.nota_vista(a, b)[0], 1))
+                os.path.exists(os.path.join(T, "calibrado.json")) and shutil.copy(os.path.join(T, "calibrado.json"), S); inf["variantes"][n] = dict(color=round(float(np.mean(K)), 1), vista=round(float(np.mean(Y)), 1), fotos=K, parecido=round(float(np.mean(N)), 1)); print("NOTA", vid, n, inf["variantes"][n], flush=True)
             except Exception: traceback.print_exc()
             hito(n)
     except Exception: traceback.print_exc(); inf["error"] = traceback.format_exc()[-3000:]
@@ -78,7 +78,7 @@ def main(vid, fold, salida, modelo, blender):
         for r_, _, F_ in os.walk(D):
             for n in sorted(F_): z.write(os.path.join(r_, n), os.path.relpath(os.path.join(r_, n), D))
     k = os.path.join(R, vid + ".k"); open(k, "w").write(os.urandom(32).hex()); subprocess.run(["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-in", f, "-out", os.path.join(salida, vid + ".cifrado"), "-pass", "file:" + k], check=True); subprocess.run(["openssl", "pkeyutl", "-encrypt", "-pubin", "-inkey", os.path.join(AQUI, "publica.pem"), "-in", k, "-out", os.path.join(salida, vid + ".clave")], check=True)
-    print("RESULTADO", vid, {n: q["color"] for n, q in inf["variantes"].items()}, "con error" if inf.get("error") or any(not q["fotos"] for q in inf["variantes"].values()) else "bien", flush=True)
+    print("RESULTADO", vid, {n: q["color"] for n, q in inf["variantes"].items()}, "vista", {n: q.get("vista") for n, q in inf["variantes"].items()}, "con error" if inf.get("error") or any(not q["fotos"] for q in inf["variantes"].values()) else "bien", flush=True)
 
 
 if __name__ == "__main__": main(*sys.argv[1:6])

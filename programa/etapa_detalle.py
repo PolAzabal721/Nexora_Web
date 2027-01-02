@@ -303,7 +303,10 @@ def color_con_trastos(im, v, px, borde=0.05):
         else: r.append(k)
     r = max(gr, key=lambda r: sum(n_[k] for k in r))
     if sum(n_[k] for k in r) <= 0.2: return None
-    z = q[np.isin(d, r)]; l = z.mean(1); a_, b_ = np.percentile(l, (35, 88)); return [int(x) for x in np.median(z[(l >= a_) & (l <= b_)], 0)]                 # lo más oscuro del grupo es la sombra de los trastos
+    med_ = lambda z: (lambda l: np.median(z[(l >= np.percentile(l, 35)) & (l <= np.percentile(l, 88))], 0))(z.mean(1)); c = med_(q[np.isin(d, r)])
+    if c.max() >= 249 and c.max() - c.min() > 40:                             # (2 ene) con el sol en el barniz el rojo topa en 255 y el resto no: un roble miel salía amarillo verdoso (47334559). Lo quemado no dice el tono: se coge de lo que no lo está
+        z = q[(q.max(1) < 246) & (q.max(1) > 70) & (q.argmax(1) == c.argmax())]; return [int(x) for x in med_(z)] if len(z) > 0.08 * len(q) else None
+    return [int(x) for x in c]                 # lo más oscuro del grupo es la sombra de los trastos
 
 
 def poner_tiradores(P, T, W, H, arco=None):
@@ -552,7 +555,7 @@ def tapiceria(A, R):
 def colores_silla(o, P, Q, gan=None):
     """(24 dic) el color de la silla por partes: respaldo y asiento por un lado, patas por otro. Antes se cogía el 30 % más claro de toda la silla: bien para una silla blanca, pero una morada salía rosa y una gris, blanca.
     Si asiento y patas son de colores muy distintos, no es una silla toda de madera: va tapizada"""
-    gan = np.ones(3) if gan is None else np.array(gan, float); z, l_ = P[:, 2], Q.mean(1); f = lambda c: [int(v) for v in np.clip(c * gan, 0, 250)]
+    gan = np.ones(3) if gan is None else np.array(gan, float); z, l_ = P[:, 2], Q.mean(1); f = lambda c: [int(v) for v in juntos(c * gan)]
     def zona(m, a=25, b=95): q, l = Q[m], l_[m]; return np.median(q[(l >= np.percentile(l, a)) & (l <= np.percentile(l, b))], 0)
     r, a = z > 0.55, (z > 0.36) & (z <= 0.55); arr = r if r.sum() >= 60 else r | a
     if arr.sum() < 40: return None
@@ -1327,7 +1330,7 @@ def lados_vistos(t, esc, cams):
             c_ = np.median(q, 0)
             if np.median(np.abs(q - c_).max(1)) < 14: V.append((len(q), c_))    # liso: es el costado y no un montón de cosas
         if not V: continue
-        c_ = max(V, key=lambda v: v[0])[1]; f = np.array(o.get("color_frente") or o["color"], float); g_ = o.get("_gan"); c_ = np.clip(c_ * (np.array(g_) if g_ is not None else 1), 0, 250)
+        c_ = max(V, key=lambda v: v[0])[1]; f = np.array(o.get("color_frente") or o["color"], float); g_ = o.get("_gan"); c_ = juntos(c_ * (np.array(g_) if g_ is not None else 1))
         if not es_de_madera(c_) and es_de_madera(f) and max(c_) - min(c_) < 0.24 * max(c_) and max(c_) > 0.55 * max(f): o["color_lados"] = [int(v) for v in c_]; o["casco"] = True; t.log(f"{o.get('nombre')}: costado visto {o['color_lados']}, distinto del frente")
         elif es_de_madera(c_) or np.abs(c_ - f).max() < 45: o["_costado_igual"] = True
     CO_ = [o for o in esc["objetos"] if o.get("casco")]
@@ -1534,7 +1537,7 @@ def estilos_lampara(t, objs, X=None, C=None, IX=None):
         if m.sum() < 40: continue
         l_ = Q[m].mean(1); c = np.median(Q[m][(l_ >= np.percentile(l_, 55)) & (l_ <= np.percentile(l_, 95))], 0) * np.array(o.get("_gan") if o.get("_gan") is not None else 1.0)
         if max(c) - min(c) < 0.34 * max(c) and c[0] >= c[2] - 6 and c.mean() > 105: c = np.array(tono([int(v) for v in c], 0.35), float); c = c * min(2.2, max(1.0, 232 / c.max()))
-        o["color"] = [int(v) for v in np.clip(c, 0, 250)]; PAN_[id(o)] = Q[m] * np.array(o.get("_gan") if o.get("_gan") is not None else 1.0)
+        o["color"] = [int(v) for v in juntos(c)]; PAN_[id(o)] = Q[m] * np.array(o.get("_gan") if o.get("_gan") is not None else 1.0)
     L = [o for o in L if os.path.exists(t.ruta("recortes", "obj%02d.jpg" % o["id"]))]
     if not L: return
     M = verificador._siglip(); I = [Image.open(t.ruta("recortes", "obj%02d.jpg" % o["id"])).convert("RGB") for o in L]; ALL = [(g_, k, x) for g_, T in (("t", LAMPARAS), ("c", CUERPOS), ("p", PANTALLAS), ("o", TONO_PANTALLA)) for k, v in T.items() for x in v]
@@ -1693,6 +1696,11 @@ def repartir_pinturas(paredes, largo, luz=None):
         for w in paredes:
             if w.get("color_liso") and not w.get("_crudo"): w["_crudo"] = list(c); w["color_liso"] = pintura(c)
     return len(G)
+
+
+def juntos(c, tope=250):
+    """(2 ene) si un color se pasa de claro, baja entero: recortar solo el rojo lo vuelve amarillo o verde"""
+    c = np.maximum(np.asarray(c, float), 0); m = c.max(-1, keepdims=True); return c * np.minimum(1.0, tope / np.maximum(m, 1.0))
 
 
 def subir(c, f):
@@ -2359,7 +2367,7 @@ def ejecutar(t, esc, cams, crudo):
         b = o["caja"]; tp = o["tipo"]; hechos_.add(id(o))
         if tp == "cama" and o.get("cuna"):
             import cunas
-            cunas.detalle(t, o, X, N, C); o["cama"]["color_colcha"] = [int(min(250, v * w)) for v, w in zip(o["cama"]["color_colcha"], o.get("_gan", (1, 1, 1)))]; continue
+            cunas.detalle(t, o, X, N, C); o["cama"]["color_colcha"] = [int(v) for v in juntos(np.multiply(o["cama"]["color_colcha"], o.get("_gan", (1, 1, 1))))]; continue
         if tp == "cama":
             Ip_ = IX[str(o["id"])] if IX is not None and str(o["id"]) in IX.files else None; o["frente"], o["cama"] = detalle_cama(o, X, N, C, B, Ip_, esc["paredes"])
             if o["cama"].pop("_vuelta", None): t.log(f"cama: tenía los pies contra la pared: la cabecera va ahí, pies hacia {o['frente']}")
@@ -2416,7 +2424,7 @@ def ejecutar(t, esc, cams, crudo):
                 if qm_ > 0.06: t.log(f"colcha: la foto está quemada ({qm_:.0%}): lisa, sin dibujo"); o["cama"].pop("uv", None); o["cama"].pop("colcha_m", None); o["cama"]["color_colcha"] = [int(min(240, v_)) for v_ in o["cama"].get("color_colcha", (236, 234, 230))]
                 elif lim or cob > 0.6: Image.fromarray(np.ascontiguousarray(im)).save(t.ruta("texturas", f"obj{o['id']}_colcha.jpg"), quality=92); o.setdefault("texturas", {})["colcha"] = f"obj{o['id']}_colcha.jpg"
             for q in ("color_almohada", "color_base", "color_brazos"):
-                if q in o["cama"]: o["cama"][q] = [int(min(255, v * w)) for v, w in zip(o["cama"][q], o.get("_gan", (1, 1, 1)))]
+                if q in o["cama"]: o["cama"][q] = [int(v) for v in juntos(np.multiply(o["cama"][q], o.get("_gan", (1, 1, 1))), 255)]
             if CFG.get("ropa_de_cama", True):
                 try:
                     import camas

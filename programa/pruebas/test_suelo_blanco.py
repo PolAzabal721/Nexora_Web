@@ -104,3 +104,17 @@ def test_las_grecas_alternadas_son_una_pieza_de_dos_columnas():
     def pared(alterna): P = np.concatenate([np.concatenate([np.roll(G, 10 * alterna * (k % 2), 0)[:, ::-1 if alterna and k % 2 else 1]] * 10, 0) for k in range(10)], 1); return np.repeat((P - P.mean())[..., None], 3, -1) + r.normal(0, .5, P.shape + (3,)).astype(np.float32)
     M = np.ones((200, 220), bool); M[120:, 60:150] = False
     assert papel.si_van_alternadas(pared(1), M, .22, .20, 100)[0] == .44 and papel.si_van_alternadas(pared(0), M, .22, .20, 100) == (.22, .20)
+
+
+def test_el_roble_con_sol_no_sale_verdoso():
+    import numpy as np, etapa_detalle as d
+    r = np.random.default_rng(0); im = np.clip(np.array([223, 170, 96]) + r.normal(0, 5, (100, 140, 3)), 0, 255); im[:, 30:] = np.clip(np.array([335, 237, 145]) + r.normal(0, 4, (100, 110, 3)), 0, 255); v = np.ones((100, 140), bool)
+    c = d.color_con_trastos(im.astype(np.uint8), v, 160); assert abs(c[0] - 223) < 8 and abs(c[1] - 170) < 8 and abs(c[2] - 96) < 8
+    im[:] = [255, 237, 145]; assert d.color_con_trastos(im.astype(np.uint8), v, 160) is None
+    q = d.juntos([320.0, 200, 100]); assert abs(q[0] - 250) < 1e-6 and abs(q[1] / q[0] - 200 / 320) < 1e-6 and list(d.juntos([100.0, 50, 20])) == [100, 50, 20]
+
+
+def test_la_nota_vista_no_castiga_una_cocina_naranja():
+    import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "banco"))
+    import parecido, numpy as np; from PIL import Image
+    im = lambda c: Image.fromarray(np.uint8(np.r_[np.full((60, 160, 3), c, np.uint8), np.full((60, 160, 3), (150, 150, 155), np.uint8)])); a = im((235, 85, 5)); assert parecido.nota_vista(a, im((215, 80, 20)))[0] > 75 > 45 > parecido.nota_vista(a, im((90, 120, 200)))[0]

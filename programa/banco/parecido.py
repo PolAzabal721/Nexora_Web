@@ -57,3 +57,30 @@ def nota_color(foto, dibujo, margen=1):
         for dx in range(-margen, margen + 1):
             y0, y1, x0, x1 = max(0, dy), H + min(0, dy), max(0, dx), W + min(0, dx); d = np.linalg.norm(A[y0:y1, x0:x1] - B[y0 - dy:y1 - dy, x0 - dx:x1 - dx], axis=-1); R[0, y0:y1, x0:x1] = np.minimum(R[0, y0:y1, x0:x1], d); R[1, y0 - dy:y1 - dy, x0 - dx:x1 - dx] = np.minimum(R[1, y0 - dy:y1 - dy, x0 - dx:x1 - dx], d)
     return float(np.clip(1 - np.minimum(R.mean(0), 45).mean() / CERO_COLOR, 0, 1) * 100), R.mean(0)
+
+
+CERO_VISTA = 15.7                                                             # distancia media entre una foto y el dibujo de OTRA casa (diez casas, 2 ene)
+
+
+def _lab(im, lado=26):
+    from PIL import Image
+    k = lado / max(im.size); a = np.asarray(im.convert("RGB").resize((max(4, round(im.width * k)), max(4, round(im.height * k))), Image.BOX), np.float32) / 255; return np.where(a > 0.04045, ((a + 0.055) / 1.055) ** 2.4, a / 12.92)
+
+
+def _a_lab(a):
+    f = (np.clip(a, 0, 4) @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]])) / [0.9505, 1.0, 1.089]; f = np.where(f > 0.008856, np.cbrt(f), 7.787 * f + 16 / 116); return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def _dist(p, q):
+    """diferencia tal como la nota el ojo (CIE94): en un naranja vivo un poco más o menos de color casi no se ve; en un gris, sí"""
+    d = p - q; c1, c2 = np.hypot(p[..., 1], p[..., 2]), np.hypot(q[..., 1], q[..., 2]); c = np.sqrt(c1 * c2); dc = c1 - c2; dh = np.maximum(d[..., 1] ** 2 + d[..., 2] ** 2 - dc ** 2, 0); return np.sqrt((0.7 * d[..., 0]) ** 2 + (dc / (1 + 0.045 * c)) ** 2 + dh / (1 + 0.015 * c) ** 2)
+
+
+def nota_vista(foto, dibujo, margen=1):
+    """(2 ene 2027) nota_color quitaba la bombilla suponiendo que la media de cada foto es gris: una cocina naranja casi clavada sacaba 13,5 (47333117). Aquí la luz se iguala entre las dos imágenes, y solo lo que puede cambiar una bombilla: una ganancia por color, la de en medio entre todos los trozos, entre 0,7 y 1,4, y a medias"""
+    a, b = _lab(foto), _lab(dibujo.resize(foto.size)); H, W = min(a.shape[0], b.shape[0]), min(a.shape[1], b.shape[1]); a, b = a[:H, :W], b[:H, :W]; r = np.median(np.log((a + 0.02) / (b + 0.02)).reshape(-1, 3), 0); l = r.mean(); g = np.exp(np.clip(l, -0.9, 0.9) * 0.8 + np.clip(r - l, -0.34, 0.34) * 0.7); b = b * g; k = 0.20 / max(float(np.exp(np.log(a.mean(-1) + 0.01).mean())), 1e-3); k = k ** 0.7
+    A, B = _a_lab(a * k), _a_lab(b * k); R = np.full((2, H, W), 1e9)
+    for dy in range(-margen, margen + 1):
+        for dx in range(-margen, margen + 1):
+            y0, y1, x0, x1 = max(0, dy), H + min(0, dy), max(0, dx), W + min(0, dx); d = _dist(A[y0:y1, x0:x1], B[y0 - dy:y1 - dy, x0 - dx:x1 - dx]); R[0, y0:y1, x0:x1] = np.minimum(R[0, y0:y1, x0:x1], d); R[1, y0 - dy:y1 - dy, x0 - dx:x1 - dx] = np.minimum(R[1, y0 - dy:y1 - dy, x0 - dx:x1 - dx], d)
+    M = np.minimum(R.mean(0), 45); return float(np.clip(1 - M.mean() / CERO_VISTA, 0, 1) * 100), M

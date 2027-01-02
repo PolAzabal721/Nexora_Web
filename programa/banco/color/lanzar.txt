@@ -44,4 +44,5 @@
 # 2 ene, ensayo 15 (10:30): tabique que no se ve hasta el techo (42444474), pared gris que salia lila (45261598), y cuatro casas nunca vistas; quedan 6
 # 42444474 45261598 47333117 41418138 47334559 43896066
 # 2 ene, ensayo 16 (14:10): la pared que sigue detras de los muebles (42444474), paredes con rodapie crema y notas del papel (45261598), 42445670
-42444474 45261598 42445670
+# (15:55) y 47334559: la mesa de roble que salia verdosa; solo la variante de hoy, con la nota vieja y la nueva (vista)
+42444474 45261598 42445670 47334559

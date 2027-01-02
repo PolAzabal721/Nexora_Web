@@ -2,11 +2,5 @@
  {
   "nombre": "hoy",
   "puntos": true
- },
- {
-  "nombre": "red",
-  "env": {
-   "CAL_RED": 1
-  }
  }
 ]
