@@ -3,4 +3,5 @@
 # (1:05) otra vez: faltaba una libreria
 # 2 ene (0:30): arranca con el torch nuevo y une los trozos
 # (1:20) las normales vacias ya no hacen de vertical
+# (2:00) fotos grandes y trozos unidos por sus puntos
 48458452 42444474 40958748 47334963 45261598

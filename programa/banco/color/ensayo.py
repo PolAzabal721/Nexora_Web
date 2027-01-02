@@ -32,7 +32,7 @@ def main(vid, fold, salida, modelo, blender):
         CFG.update(modelo_propio=modelo, cache_por_habitacion=True, revisor=True, blender=blender); tid = f"arkit-{vid}"; hito("bajada"); HV = H
         if os.environ.get("SOLO_VIDEO"):                                      # (2 ene) sin láser ni posiciones de Apple: todo del vídeo
             sys.path.insert(0, os.path.join(BANCO, "solo_video")); import preparar
-            HV = preparar.preparar(H, os.path.join(R, "solo", vid)); hito("solo video"); inf["solo_video"] = json.load(open(os.path.join(R, "solo", vid, "solo_video.json")))
+            HV = preparar.preparar(H, os.path.join(R, "solo", vid), grandes_url=f"{URL}/{fold}/{vid}/wide.zip"); hito("solo video"); inf["solo_video"] = json.load(open(os.path.join(R, "solo", vid, "solo_video.json")))
         desde_arkit.main(HV, tid); t = Trabajo(tid)
         etapa_medidas.ejecutar(t); etapa_objetos.ejecutar(t); hito("muebles")
         try:

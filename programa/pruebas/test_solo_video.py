@@ -55,3 +55,11 @@ def test_las_normales_vacias_no_hacen_de_vertical():
     r = np.random.default_rng(0); n = 4000; P_ = np.c_[r.random((n, 2)) * 4, np.zeros(n)]; N = np.tile([0, 0, 1.0], (n, 1)); N[::9] = 0; w = n // 3; P_[:w] = np.c_[r.random(w) * 4, np.zeros(w), r.random(w) * 2.4]; N[:w] = [0, 1, 0]; N[:w:9] = 0
     im = [dict(R=np.array([[-np.sin(a), np.cos(a), 0], [0, 0, -1], [-np.cos(a), -np.sin(a), 0]]), C=np.array([2, 2, 1.4])) for a in np.linspace(0, 5, 30)]; assert em.vertical(P_, N, im)[2] > .99
     v = np.ones((5, 5), bool); v[2, 2] = False; assert da.entero(v).sum() == 20
+
+
+def test_se_une_por_los_puntos_y_no_con_un_papel_que_se_repite():
+    import unir as U, desde_arkit as da
+    r = np.random.default_rng(1); X = r.random((200, 3)) * [4, 3, 2.5]; Q = da.rodrigues(np.array([.4, -1, .2])); B = (X - [1, 2, 0]) @ Q / 1.7 + r.normal(0, .002, X.shape); B[:90] = r.random((90, 3)) * 3; par = np.arange(200) % 8; tol = np.full(200, .05)
+    T, m = U.consenso(X, B, par, tol); assert abs(T[0] - 1.7) < .02 and m[90:].mean() > .9 and m[:90].mean() < .1
+    R_ = np.where(np.arange(200)[:, None] % 2, X + [.8, 0, 0], X); assert U.consenso(R_, (X - [1, 2, 0]) @ Q / 1.7, np.arange(200) // 10 * 2 + np.arange(200) % 2, tol) is None
+    assert U.consenso(X[:20], X[:20], par[:20], tol[:20]) is None

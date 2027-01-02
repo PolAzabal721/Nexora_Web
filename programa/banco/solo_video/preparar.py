@@ -67,7 +67,7 @@ def al_trozo(X, J, E, Z, tam):
     return (s, Q, t), float(np.median(np.linalg.norm(D - t, axis=1))) / max(fondo, 1e-6) + float(np.std(S))
 
 
-def coser(M, tam, mirar, lado=7, hueco=45):
+def coser(M, tam, mirar, lado=7, hueco=45, seguros=None):
     """(2 ene) la casa salía partida donde el vídeo pasa por una pared lisa o va movido. En cada corte, el modelo mira las últimas fotos de un trozo y las primeras del siguiente y dice cómo encajan. Si dos trozos se tocan varias veces, manda el corte que más se parece a los demás.
     mirar(fotogramas) → (giro y sitio de cada uno, distancias de cada uno, derechas o no: como las fotos sin girar) → (un solo trozo, cuántos se han unido)"""
     if len(M) < 2: return M[0], 1
@@ -87,10 +87,11 @@ def coser(M, tam, mirar, lado=7, hueco=45):
     def lejos(x, y): return float(np.linalg.norm(x[1] - y[1])) + abs(np.log(x[0] / y[0])) + float(np.linalg.norm(x[2] - y[2])) / (1 + float(np.linalg.norm(x[2])))
     U = {}
     for k, v in L.items():
-        r = [e + (float(np.median([lejos(T, T2) for m, (_, T2) in enumerate(v) if m != n])) if len(v) > 1 else 0.15) for n, (e, T) in enumerate(v)]; n = int(np.argmin(r)); U[k] = (r[n], v[n][1])
+        r = [e + (float(np.median([lejos(T, T2) for m, (_, T2) in enumerate(v) if m != n])) if len(v) > 1 else 0.5) for n, (e, T) in enumerate(v)]; n = int(np.argmin(r)); U[k] = (r[n], v[n][1])
+    for k, v in (seguros or {}).items(): U[k] = v                             # los puntos en común mandan sobre lo que diga el modelo
     X = dict(M[0]); puestos = {0: (1.0, np.eye(3), np.zeros(3))}
     while True:
-        c = [(e, k, T) for k, (e, T) in U.items() if (k[0] in puestos) != (k[1] in puestos) and e < 0.6]
+        c = [(e, k, T) for k, (e, T) in U.items() if (k[0] in puestos) != (k[1] in puestos) and e < 0.55]
         if not c: break
         e, (a, b), (s, Q, t) = min(c, key=lambda q: q[0])
         if a in puestos: nuevo, base = b, puestos[a]
@@ -99,13 +100,19 @@ def coser(M, tam, mirar, lado=7, hueco=45):
     return X, len(puestos)
 
 
-def recorrido_del_video(F, D, sal, fijos):
+def recorrido_del_video(F, D, sal, fijos, grandes_url=None):
     """→ (los trozos, del más grande al más pequeño; la cámara; qué fotogramas se miraron)"""
     import pycolmap as pc
     N = [P.nitidez(Image.open(f).convert("L").resize((320, 240))) for f in F]; I = sorted(set(P.escoger(N, 3)) | set(fijos)); os.makedirs(D, exist_ok=True)
-    for i in I: Image.open(F[i]).convert("RGB").save(os.path.join(D, f"f{i:05d}_{P.ts(F[i]):.3f}.jpg"), quality=95)
-    e, m = P.rasgos(pc, "sift"); db = os.path.join(sal, "puntos.db"); pc.extract_features(db, D, camera_mode=pc.CameraMode.SINGLE, extraction_options=e, device=pc.Device.cpu); p = pc.SequentialPairingOptions(); p.overlap = 12; p.quadratic_overlap = True; pc.match_sequential(db, matching_options=m, pairing_options=p, device=pc.Device.cpu)
-    d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); return [en_limpio(m) for m in M if m.num_reg_images() >= 12 or m is M[0]], list(M[0].cameras.values())[0], I
+    nom = lambda i: os.path.join(D, f"f{i:05d}_{P.ts(F[i]):.3f}.jpg"); hay = 0
+    if grandes_url:
+        try: import grandes; t0 = time.time(); hay = grandes.bajar(grandes_url, {P.ts(F[i]): nom(i) for i in I}); print(f"SOLO VIDEO fotos grandes: {hay} de {len(I)} en {time.time() - t0:.0f} s", flush=True)
+        except Exception as x: print("SOLO VIDEO sin fotos grandes:", type(x).__name__, x, flush=True)
+    if hay < 0.9 * len(I): [os.remove(f) for f in glob.glob(D + "/*.jpg")]; [Image.open(F[i]).convert("RGB").save(nom(i), quality=95) for i in I]
+    e, m = P.rasgos(pc, "sift"); e.sift.max_num_features = 8000 if hay >= 0.9 * len(I) else 4000; db = os.path.join(sal, "puntos.db"); pc.extract_features(db, D, camera_mode=pc.CameraMode.SINGLE, extraction_options=e, device=pc.Device.cpu); p = pc.SequentialPairingOptions(); p.overlap = 12; p.quadratic_overlap = True; pc.match_sequential(db, matching_options=m, pairing_options=p, device=pc.Device.cpu)
+    d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); M = [x for x in M if x.num_reg_images() >= 12 or x is M[0]]; S = {}
+    if len(M) > 1: import unir; S = unir.por_puntos(pc, db, M, sal, m)
+    return [en_limpio(x) for x in M], list(M[0].cameras.values())[0], I, S
 
 
 def el_modelo():
@@ -149,11 +156,14 @@ def giros_de_apple(f):
     return [da.rodrigues(np.array([float(x) for x in l.split()[1:4]])) for k, l in enumerate(open(f)) if l.strip() and k % 10 == 0]
 
 
-def preparar(H, sal, max_fotos=180, modelo=None):
+def preparar(H, sal, max_fotos=180, modelo=None, grandes_url=None):
     os.makedirs(sal, exist_ok=True); T, C = P.recorrido(os.path.join(H, "lowres_wide.traj")); F = [f for f in sorted(glob.glob(H + "/vga_wide/*.png"), key=P.ts) if T[0] <= P.ts(f) <= T[-1]]
     fijos = list(range(len(F))) if len(F) <= max_fotos else np.linspace(0, len(F) - 1, max_fotos).round().astype(int).tolist()      # las mismas que coge desde_arkit
     G = {0: np.eye(3), 90: np.array([[0, 1, 0], [-1, 0, 0], [0, 0, 1.]]), 180: np.diag([-1, -1, 1.]), 270: np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1.]])}; vo = [min(G, key=lambda g: (G[g] @ (r @ [0, 0, 1.]))[1]) for r in giros_de_apple(os.path.join(H, "lowres_wide.traj"))]; gi = max(set(vo), key=vo.count); k90 = gi // 90      # cómo se llevaba el móvil: en una foto de cliente lo dicen sus metadatos
-    D = os.path.join(sal, "im"); M, cam, _ = recorrido_del_video(F, D, sal, fijos); f0 = float(cam.params[0]); k0 = float(cam.params[3]) if len(cam.params) > 3 else 0.0; w0, h0 = cam.width, cam.height; cx, cy = float(cam.params[1]), float(cam.params[2]); Dg = os.path.join(sal, "derechas"); os.makedirs(Dg, exist_ok=True)
+    D = os.path.join(sal, "im"); M, cam, _, seguros = recorrido_del_video(F, D, sal, fijos, grandes_url); w0, h0 = Image.open(F[0]).size; k_ = w0 / cam.width; f0 = float(cam.params[0]) * k_; k0 = float(cam.params[3]) if len(cam.params) > 3 else 0.0; cx, cy = float(cam.params[1]) * k_, float(cam.params[2]) * k_      # todo, en el tamaño de las fotos del programa
+    for m in M:
+        for x in m.values(): x["uv"] = x["uv"] * k_
+    Dg = os.path.join(sal, "derechas"); os.makedirs(Dg, exist_ok=True)
     def derecha(i):
         f = os.path.join(Dg, f"{i:05d}.jpg")
         if not os.path.exists(f): Image.fromarray(np.ascontiguousarray(np.rot90(np.asarray(Image.open(F[i]).convert("RGB")), k90))).save(f, quality=95)
@@ -161,9 +171,11 @@ def preparar(H, sal, max_fotos=180, modelo=None):
     red = el_modelo() if modelo is None else modelo
     def mirar(J):
         E, Z = sin_sitio([derecha(i) for i in J], red); return [np.vstack([np.c_[G[gi].T @ e[:3, :3], G[gi].T @ e[:3, 3]], [0, 0, 0, 1]]) for e in E], [np.rot90(z, -k90) for z in Z]
-    solo = sum(i in M[0] for i in fijos); X, juntos = coser(M, (w0, h0), mirar)
+    solo = sum(i in M[0] for i in fijos); X, juntos = coser(M, (w0, h0), mirar, seguros=seguros)
     I = sorted(X); B = np.array([-X[i]["R"].T @ X[i]["t"] for i in I]); t = np.array([P.ts(F[i]) for i in I]); A = np.stack([np.interp(t, T, C[:, k]) for k in range(3)], 1); err, s, (Q, mb, ma) = P.encajar(B, A, todo=True)
-    inf = dict(fotos=len(I), trozos=len(M), unidos=juntos, posicion_cm=round(100 * float(np.median(err)), 1), p90_cm=round(100 * float(np.percentile(err, 90)), 1), focal=round(f0 / cam.width, 3), curva=round(k0, 4), fijas=sum(i in X for i in fijos), fijas_sin_unir=solo); print("RESULTADO POSICIONES", json.dumps(inf), flush=True)
+    inf = dict(fotos=len(I), trozos=len(M), unidos=juntos, posicion_cm=round(100 * float(np.median(err)), 1), p90_cm=round(100 * float(np.percentile(err, 90)), 1), focal=round(f0 / w0, 3), curva=round(k0, 4), fijas=sum(i in X for i in fijos), fijas_sin_unir=solo); print("RESULTADO POSICIONES", json.dumps(inf), flush=True)
+    if len(M) > 1:                                                            # cuánto falla cada trozo, con la casa puesta por el más grande: dice cuál se ha pegado mal
+        g0 = [k for k, i in enumerate(I) if i in M[0]]; _, s_, (Q_, mb_, ma_) = P.encajar(B[g0], A[g0], todo=True); e_ = np.linalg.norm(s_ * (B - mb_) @ Q_.T + ma_ - A, axis=1); print("SOLO VIDEO error de cada trozo (cm):", {n: round(100 * float(np.median([e_[k] for k, i in enumerate(I) if i in m]))) for n, m in enumerate(M) if any(i in m for i in I)}, flush=True)
     X = mover((s, Q, ma - s * Q @ mb), X); Rw = {i: X[i]["R"] for i in I}; tw = {i: X[i]["t"] for i in I}; W = [i for i in fijos if i in X]
     K = {0: (f0, cx, cy), 90: (f0, cy, w0 - cx), 180: (f0, w0 - cx, h0 - cy), 270: (f0, h0 - cy, cx)}[gi]; K = np.array([[K[0], 0, K[1]], [0, K[0], K[2]], [0, 0, 1.]]); ru = [derecha(i) for i in W]; E = [np.vstack([np.c_[G[gi] @ Rw[i], G[gi] @ tw[i]], [0, 0, 0, 1]]) for i in W]
     Z = profundidad(ru, E, K, red); S = os.path.join(sal, "como_apple"); shutil.rmtree(S, ignore_errors=True)

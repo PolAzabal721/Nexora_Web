@@ -4,6 +4,14 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (2:00) · SOLO VÍDEO: distancias como el láser, fotos grandes y trozos unidos por sus puntos
+- **Contra el láser**: 48458452 1,8 % (3,5 cm; 95 % a menos de 10 cm); 40958748 1,9 % (2,9 cm; solo su trozo mayor, 57 de 180 fotos); 42444474 2,6 % (4,0 cm; 165 de 180).
+- **Unir con el modelo no es de fiar con un solo corte**: en 42444474, un trozo a 4,5 m. Ahora `unir.py`: puntos que están en los dos trozos, encaje por consenso, 30 puntos de 3 parejas de fotos, y si hay otro encaje casi igual de bueno (papel repetido) no se une. El modelo queda para cuando no hay nada en común, y con un solo corte casi nunca basta. Inventada, con 16 fotos de pared lisa en medio: 0,2 cm.
+- **`grandes.py`**: las fotos eran de 640 × 480 y el vídeo de un cliente es de 1080 para arriba. Se bajan las de 1920 × 1440 (a 1280) solo de los fotogramas elegidos, pidiendo trozos del paquete.
+- **«No encuentro el suelo»**: normales vacías junto a los huecos; arreglado.
+- **claro_libre**: ensayo 11, 45662816 47,5 / 48,3; 40958748 54,7 / 54,9; 48458452 65,2 / 66,2. Con el 9: sube en seis, baja en dos (-0,9 y -0,4). `sin_tono` baja en las tres. La red, 0, -1,8 y -2,4: ya no estropea, pero tampoco mejora.
+- **Ronda 24**: 42444474 90,3 en muebles; 45261201 93,5; 41126856 87,7.
+
 ## 2 ene 2027 (1:00) · posiciones en cinco casas, unión de trozos, y 40958748 con mejores formas
 - **Posiciones solo con vídeo (SIFT por pasos)**: 48458452 327/327, 1,5 cm; 45261598 612/612, 2,0 cm; 47334963 735/741, 1,7 cm, pero una de cada diez se va 1 m; 42444474 en 6 trozos (48 % el mayor, 1,6 cm); 40958748 en 8 (35 %, 1,2 cm).
 - **`preparar.coser`**: en cada corte, Depth Anything mira 7 fotos de cada lado; el giro sale de las cámaras y el tamaño de las distancias. Con varios cortes entre los mismos trozos manda el que más se parece a los demás. Con datos inventados, tres trozos en uno. Falta verlo en casas de verdad.
