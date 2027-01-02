@@ -55,3 +55,10 @@ def test_una_sola_pared_no_tuerce_la_casa():
     import pared_blanco as p
     x = p.lineal([174, 140, 113]); c = [226, 217, 203]; o = [dict(color=[246, 246, 246], fotos=14), dict(color=[227, 197, 186], fotos=24)]
     assert p.sin_apoyo(x, c, o) and not p.sin_apoyo(x, c, o[:1]) and not p.sin_apoyo(x, c, [dict(color=[180, 150, 120], fotos=14), o[0]]) and not p.sin_apoyo(p.lineal([210, 200, 190]), c, o)
+
+
+def test_la_pared_gris_no_sale_lila():
+    """(2 ene) 45261598"""
+    import pared_blanco as p
+    z = p.srgb(p.tono_en_medio(p.lineal([169, 177, 202]), p.lineal([226, 217, 197]))); assert max(z) - min(z) < 14 and 170 < np.mean(z) < 195
+    x = p.lineal([150, 170, 205]); assert np.allclose(p.tono_en_medio(x, p.lineal([170, 180, 200])), x)

@@ -84,3 +84,9 @@ def test_un_trozo_a_kilometros_no_se_pega():
     import preparar as Q
     X = {i: dict(R=np.eye(3), t=np.array([-.1 * i, 0, 0]), uv=np.zeros((3, 2)), z=np.array([2, 2.5, 3.0])) for i in range(12)}
     assert Q.creible((1.2, np.eye(3), np.array([3.0, 0, 0])), X, X) and not Q.creible((900.0, np.eye(3), np.zeros(3)), X, X) and not Q.creible((1.0, np.eye(3), np.array([2000.0, 0, 0])), X, X)
+
+
+def test_el_tabique_que_no_se_ve_hasta_el_techo():
+    import sin_dueno as s
+    r = np.random.default_rng(0); H = 2.34; n = 3000; A = np.c_[-2.6 + r.random(n) * 1.4, r.normal(-.4, .01, n), .41 + r.random(n) * 1.42]; C = [[0, 2, 1.4], [-2, 2, 1.4]]
+    T = s.tabiques(A, H, C, todo=A); assert len(T) == 1 and T[0]["z1"] == H and 1.75 < T[0]["visto"] < 1.84 and not s.tabiques(A[A[:, 2] < 1.3], H, C, todo=A[A[:, 2] < 1.3])

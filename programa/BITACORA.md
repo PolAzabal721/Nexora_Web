@@ -4,6 +4,15 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (10:30) · el mirador, 100 en muebles SOLO CON VÍDEO; cuatro casas nuevas, 82,7
+- **45261598 sin láser: muebles 100** (con láser, 83,3), color 37,9 (41,6). Recorrido de una pieza, 2,3 cm; distancias 2,2 %, 3,4 cm. En la foto: el mirador, el sofá de dibujos, la chimenea y las persianas, bien; paredes lilas, grecas a rayas y lámpara blanca (era antes de esos arreglos).
+- **47331618, la cuarta nunca vista: muebles 90,5, color 65,4.** Media de las cuatro, con láser: muebles 82,7 y color 54,0.
+- **Ensayo 14, lo que va**: 42446595 100 / 39,7; 42444474 90,3 / 54,1; 47430402 89,5 / 43,6; 47334963 81,2 / 55,6 (sin láser, 65,2). La red empata en una y pierde en tres.
+- **El tabique de 42444474, otra vez no**: la cara se ve entera (1,41 m, 76 %), pero el láser solo llega a 1,83 m de 2,34 y se pedían 1,89. Ahora vale desde 1,64 m si por encima no se ve nada a través.
+- **Pared gris que salía lila (45261598)**: una sola pared, con la ventana encima y el rodapié a la bombilla, daba azul. `pared_blanco.tono_en_medio`: con una sola medida, de fotos que no se ponen de acuerdo (± más de 0,15) y de tono contrario al que se ve, el tono se queda en medio. Aquí, [182, 182, 186].
+- **Visto sin arreglar**: 47331618, el mueble de vitrinas de roble sale de módulos sueltos y el radiador de hierro oscuro, blanco; 42444474, butaca de mariposa de cuero que sale orejera, mesa de cristal con patas de madera que sale con patas de metal.
+- **Ensayo 15**: esas dos casas y cuatro sin estrenar (47333117, 41418138, 47334559, 43896066).
+
 ## 2 ene 2027 (8:30) · casas nunca vistas: 86,7, 78,1 y 75,3; cortinas crema que salían naranjas
 - **Ensayo 13, casas sin estrenar (con láser), muebles / color**: 47895824 86,7 / 54,3; 47430074 78,1 / 37,6; 47334624 75,3 / 58,5. Falta 47331618. Media de las tres: 80,0 y 50,1. Faltan sobre todo cosas pequeñas: dos taburetes, silla, tele, dos armarios.
 - **A la vista** se reconocen las tres. Bien: cocina con encimera naranja, póster, torre Eiffel, pared marrón, moqueta morada, ropa de cama. Mal: lámpara de papel de pie que sale con pantalla cuadrada, puerta marrón que sale crema (47895824), sillas de aspa que salen de listones y mancha en la mesa (47334624), cómoda blanca con la tapa de madera (47430074).

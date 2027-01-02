@@ -228,7 +228,7 @@ def cara(Y, c, e, a, b, H, mas=0.8):
     """a lo largo de un plano de pie, el trozo seguido que se ve cubierto y que toca lo que va de a a b → (a, b, z0, z1, cuánto se ve) o None. Y: todos los puntos pegados a ese plano, también los que se había llevado el mueble de al lado"""
     u = (Y[:, :2] - c) @ e; z = Y[:, 2]; m = (u > a - mas) & (u < b + mas) & (z > 0.1) & (z < H - 0.05); u, z = u[m], z[m]
     if len(u) < 60: return None
-    o = a - mas; n = int(math.ceil((b - a + 2 * mas) / 0.1)); G = np.zeros((n, int(math.ceil(H / 0.1))), bool); G[np.minimum(((u - o) / 0.1).astype(int), n - 1), (z / 0.1).astype(int)] = True; arriba = G[:, int((H - 0.55) / 0.1):].any(1); ok = (G.sum(1) >= 0.38 * H / 0.1) & arriba; ok = ndimage.binary_closing(np.pad(ok, 2), np.ones(3))[2:-2]; L, k = ndimage.label(ok); I = [i for i in range(1, k + 1) if ((o + 0.1 * np.flatnonzero(L == i)) < b).any() and ((o + 0.1 * np.flatnonzero(L == i) + 0.1) > a).any()]
+    o = a - mas; n = int(math.ceil((b - a + 2 * mas) / 0.1)); G = np.zeros((n, int(math.ceil(H / 0.1))), bool); G[np.minimum(((u - o) / 0.1).astype(int), n - 1), (z / 0.1).astype(int)] = True; arriba = G[:, int((H - 0.75) / 0.1):].any(1); ok = (G.sum(1) >= 0.38 * H / 0.1) & arriba; ok = ndimage.binary_closing(np.pad(ok, 2), np.ones(3))[2:-2]; L, k = ndimage.label(ok); I = [i for i in range(1, k + 1) if ((o + 0.1 * np.flatnonzero(L == i)) < b).any() and ((o + 0.1 * np.flatnonzero(L == i) + 0.1) > a).any()]
     if not I: return None
     j = np.flatnonzero(L == max(I, key=lambda i: (L == i).sum())); q = (u >= o + 0.1 * j[0]) & (u <= o + 0.1 * j[-1] + 0.1); a2, b2 = np.percentile(u[q], 1), np.percentile(u[q], 99); z0, z1 = np.percentile(z[q], 2), np.percentile(z[q], 98); return float(a2), float(b2), float(z0), float(z1), float(G[j].sum() / max(1.0, len(j) * (z1 - z0) / 0.1))
 
@@ -249,11 +249,11 @@ def tabiques(X, H, camaras=None, paredes=(), semilla=0, todo=None, decir=lambda 
         u = (Y[:, :2] - c) @ e; a, b = np.percentile(u, 2), np.percentile(u, 98); T = Y if todo is None else todo[np.abs((todo[:, :2] - c) @ n) < 0.05]; r = cara(T, c, e, a, b, H) if b - a >= 0.15 else None
         if r is None: decir(f"una cara de {b - a:.2f} m en ({c[0]:.2f}, {c[1]:.2f}) que no llega de abajo arriba"); continue
         a, b, z0, z1, v_ = r
-        if not 0.35 <= b - a <= 3.5 or z1 < H - 0.45 or z1 - z0 < 0.9 or v_ < 0.5: decir(f"una cara de {b - a:.2f} m, de {z0:.2f} a {z1:.2f}, vista al {v_:.0%}: no vale de tabique"); continue
+        if not 0.35 <= b - a <= 3.5 or z1 < H - 0.7 or z1 - z0 < 0.9 or v_ < 0.5: decir(f"una cara de {b - a:.2f} m, de {z0:.2f} a {z1:.2f}, vista al {v_:.0%}: no vale de tabique"); continue
         m = c + e * (a + b) / 2
         if any(abs(float((np.asarray(p, float) - m) @ n)) < 0.30 and abs(float((np.asarray(o, float) - np.asarray(p, float)) @ e)) > 0.9 * math.dist(p, o) and min((np.asarray(p, float) - m) @ e, (np.asarray(o, float) - m) @ e) < 0 < max((np.asarray(p, float) - m) @ e, (np.asarray(o, float) - m) @ e) for p, o in paredes): continue      # la de al lado, medida con unos centímetros de error
         if camaras is not None and len(camaras): m = m - n * 0.04 * (1 if float(np.median((np.asarray(camaras)[:, :2] - m) @ n)) > 0 else -1)      # el grueso, por detrás de lo que se ve
-        S.append(dict(cx=float(m[0]), cy=float(m[1]), sx=float(b - a), sy=0.08, yaw=float(an), z0=0.0, z1=float(H)))
+        S.append(dict(cx=float(m[0]), cy=float(m[1]), sx=float(b - a), sy=0.08, yaw=float(an), z0=0.0, z1=float(H), visto=float(z1)))
     return S
 
 
@@ -271,6 +271,10 @@ def poner(t, objs, R, cams, paredes, planta, H, cuales, tope=10):
             import sitio
             for b in tabiques(g_["X"], H, [c.C for c in cams], paredes, todo=np.asarray(R[1], float), decir=lambda m: t.log("  tabique: " + m)):
                 r_, m_, k_ = sitio.cruzan(R, b, 0.0)
+                v_ = b.pop("visto", H)
+                if v_ < H - 0.45:                                             # (2 ene) no se llega a ver hasta arriba (el bloque de 42444474, hasta 1,83 m de 2,34): sube al techo si por encima no se ve nada a través
+                    ra, ma, _ = sitio.cruzan(R, dict(b, z0=v_ + 0.1, z1=H - 0.05), 0.0)
+                    if ma >= 40 and ra > 0.25: t.log(f"  tabique de {b['sx']:.2f} m, visto hasta {v_:.2f}: por encima se ve a través ({ra:.0%} de {ma}): no llega al techo"); continue
                 if m_ >= 60 and r_ > 0.25: t.log(f"  tabique de {b['sx']:.2f} m en ({b['cx']:.2f}, {b['cy']:.2f}): la vista lo atraviesa ({r_:.0%} de {m_} líneas)"); continue
                 objs.append(dict(id=max([z["id"] for z in objs] + [-1]) + 1, tipo="otro", nombre="tabique", columna=True, tabique=True, confianza=round(p, 2), detecciones=g_["fotos"], puntos=0, sin_puntos=True, desde_fotos=True, sin_dueno=True, color=_color(cams, g_["X"]), texturas={}, caja=b)); n += 1
                 t.log(f"se vio y no estaba: un tabique ({p:.2f}) de {b['sx']:.2f} m en ({b['cx']:.2f}, {b['cy']:.2f}), {g_['fotos']} fotos")
