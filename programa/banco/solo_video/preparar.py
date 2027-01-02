@@ -110,8 +110,9 @@ def recorrido_del_video(F, D, sal, fijos, grandes_url=None):
         except Exception as x: print("SOLO VIDEO sin fotos grandes:", type(x).__name__, x, flush=True)
     if hay < 0.9 * len(I): [os.remove(f) for f in glob.glob(D + "/*.jpg")]; [Image.open(F[i]).convert("RGB").save(nom(i), quality=95) for i in I]
     e, m = P.rasgos(pc, "sift"); e.sift.max_num_features = 8000 if hay >= 0.9 * len(I) else 4000; db = os.path.join(sal, "puntos.db"); pc.extract_features(db, D, camera_mode=pc.CameraMode.SINGLE, extraction_options=e, device=pc.Device.cpu); p = pc.SequentialPairingOptions(); p.overlap = 12; p.quadratic_overlap = True; pc.match_sequential(db, matching_options=m, pairing_options=p, device=pc.Device.cpu)
-    d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); M = [x for x in M if x.num_reg_images() >= 12 or x is M[0]]; S = {}
-    if len(M) > 1: import unir; S = unir.por_puntos(pc, db, M, sal, m)
+    d = os.path.join(sal, "modelo"); os.makedirs(d, exist_ok=True); R = pc.incremental_mapping(db, D, d, options=P.por_pasos(pc)); M = sorted(R.values(), key=lambda r: -r.num_reg_images()); print("SOLO VIDEO trozos", [r.num_reg_images() for r in M], "de", len(I), flush=True); import unir
+    bien = lambda M: [x for x in M if x.num_reg_images() >= 12 or x is M[0]]; M = bien(M); S, si, no = unir.por_puntos(pc, db, M, sal, m); M2 = bien(unir.de_una_vez(pc, db, D, sal, M, si, no, P.por_pasos(pc)))
+    if M2 is not M and M2[0] is not M[0]: M = M2; S = unir.por_puntos(pc, db, M, sal, m, buscar=True)[0] if len(M) > 1 else {}
     return [en_limpio(x) for x in M], list(M[0].cameras.values())[0], I, S
 
 
