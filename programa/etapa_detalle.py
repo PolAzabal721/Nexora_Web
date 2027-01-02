@@ -2055,7 +2055,7 @@ def cortinas_vistas(t, esc, det, ims, cams=None, X=None):
                     f_, _ = g.textura_nitida(cams, np.array([*(a + eu * q["u0"] + nor * 0.09), ca_["z0"]]), np.array([*eu, 0.0]), np.array([0.0, 0.0, 1.0]), ca_["sx"], ca_["z1"] - ca_["z0"], normal=np.array([*nor, 0.0]), px_m=260); r_ = cortinas.mirar(f_, g.ULTIMA_MASCARA.copy(), 260)
                     if r_ and r_["clase"] in ("lisa", "rayas", "estampada") and CFG.get("cortina_contraluz", True):
                         c0_ = list(r_["color"]); k_ = cortinas.a_contraluz(f_, r_, c_)
-                        if k_ > 1: t.log(f"  a contraluz: {c0_} → {r_['color']} (× {k_:.2f})")
+                        if k_ > 1 or c0_ != r_["color"]: t.log(f"  a contraluz: {c0_} → {r_['color']} (× {k_:.2f})")
                 except Exception as e_: t.log(f"tela de la cortina: {e_}")
             if r_:
                 t.log(f"cortina de {q['u1'] - q['u0']:.2f} m en {w['nombre']}: {r_['clase']} {r_['notas']}, color {c_} → {r_['color']}")

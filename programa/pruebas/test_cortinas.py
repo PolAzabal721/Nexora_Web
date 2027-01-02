@@ -73,3 +73,10 @@ def test_la_cortina_del_rincon():
         def log(self, *a): pass
     co = lambda c, sx, **n: dict(color=list(c), opaca=True, caja=dict(sx=sx, z0=0, z1=2.2), _tela=dict(clase="lisa", color=list(c), notas=n))
     N = [co([145, 103, 63], 0.14, lisa=.16, otro=.55), co([16, 46, 47], 0.62, lisa=.93)]; assert cortinas.es_la_pared(T(), N, lambda o: [[118, 103, 84], [149, 109, 66]]) == 1 and N[0]["color"] == [16, 46, 47]
+
+
+def test_la_crema_no_sale_naranja():
+    """(2 ene) 47430074 y 47895824"""
+    n = {k: 0.0 for k in cortinas.CLARO}; v = lambda c: (max(c) - min(c)) / max(c)
+    for c in ([190, 124, 74], [220, 168, 106]): q = cortinas.sin_naranja(c, {**n, "cream": .45, "beige": .35, "gold": .1}); assert .3 < v(q) < .38 and q[0] > q[1] > q[2] and abs(sum(q) - sum(c)) < 45
+    assert cortinas.sin_naranja([190, 124, 74], {**n, "orange": .5, "gold": .3, "beige": .2}) == [190, 124, 74] and cortinas.sin_naranja([215, 195, 165], {**n, "beige": .9}) == [215, 195, 165]

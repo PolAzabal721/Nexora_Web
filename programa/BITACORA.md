@@ -4,6 +4,12 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (8:30) · casas nunca vistas: 86,7, 78,1 y 75,3; cortinas crema que salían naranjas
+- **Ensayo 13, casas sin estrenar (con láser), muebles / color**: 47895824 86,7 / 54,3; 47430074 78,1 / 37,6; 47334624 75,3 / 58,5. Falta 47331618. Media de las tres: 80,0 y 50,1. Faltan sobre todo cosas pequeñas: dos taburetes, silla, tele, dos armarios.
+- **A la vista** se reconocen las tres. Bien: cocina con encimera naranja, póster, torre Eiffel, pared marrón, moqueta morada, ropa de cama. Mal: lámpara de papel de pie que sale con pantalla cuadrada, puerta marrón que sale crema (47895824), sillas de aspa que salen de listones y mancha en la mesa (47334624), cómoda blanca con la tapa de madera (47430074).
+- **Cortinas crema, naranjas en dos de las tres**: a contraluz y con bombilla cogen color de más, y solo estaba hecho el caso del azul. `cortinas.sin_naranja`: si la foto dice crema, blanco o beis, no puede tener mucho más color que eso.
+- **47334963 sin láser, segunda vez**: muebles 65,2, color 52,3; recorrido 1,8 cm, distancias 4,8 cm. Faltan tres mesas y un taburete.
+
 ## 2 ene 2027 (7:00) · 48458452 solo con vídeo, igual que con láser; escalones, grecas y trozos locos
 - **48458452 sin láser**: muebles 85,3 (faltan 0; sobran sofá, mesa y tele), color 64,8 (con láser, 66,2). Recorrido 1,5 cm; distancias 1,7 %, 3,4 cm, 96 % a menos de 10 cm. A la vista, casi la foto.
 - **40958748 sin láser, mal**: muebles 35,4, color 39,7. Recorrido en 6 trozos; `coser` pegó uno a 2 km con una sola mirada del modelo (duda 0,542). Ahora el límite es 0,52, y `creible` mira que el trozo no caiga a otra escala ni a treinta veces lo que se ve. Solo usa 125 de 180 fotos.

@@ -112,8 +112,8 @@ def a_contraluz(im, r, medido, notas=None):
         while k > 1.02 and float(lab(np.clip(c * k, 0, 255))[0]) > Lt + 4: k *= 0.95
         k = max(1.0, k)
     L = float(lab(np.clip(c * k, 0, 255))[0]); Y = lambda l: ((l + 16) / 116) ** 3; k *= float(np.clip((Y(Lt - 6) / Y(L)) ** (0.6 / 2.2), 1.0, 1.6)) if Lt - 6 > L else 1.0; k = min(k, 243 / c.max())
-    if k < 1.04: r["color"] = sin_azul(r["color"], notas) if r.get("foto") is None else r["color"]; return 1.0
-    r["color"] = [int(v) for v in np.clip(c * k, 0, 246)]; r["color"] = sin_azul(r["color"], notas) if r.get("foto") is None else r["color"]
+    if k < 1.04: r["color"] = sin_naranja(sin_azul(r["color"], notas), notas) if r.get("foto") is None else r["color"]; return 1.0
+    r["color"] = [int(v) for v in np.clip(c * k, 0, 246)]; r["color"] = sin_naranja(sin_azul(r["color"], notas), notas) if r.get("foto") is None else r["color"]
     if r.get("foto") is not None: r["foto"] = np.clip(r["foto"].astype(np.float32) * k, 0, 248).astype(np.uint8)
     return k
 
@@ -126,6 +126,18 @@ def sin_azul(c, notas, fuerza=0.88):
     c = np.array(c, float)
     if c[2] < c[0] * 1.03: return [int(v) for v in c]                         # no tira a azul: no es la calle
     s = max(1e-9, sum(notas.values())); q = float(np.clip((sum(notas[k] for k in NEUTROS) - 1.3 * sum(notas[k] for k in AZULES)) / s / 0.45, 0, 1)) * fuerza; l = float(c @ [0.3, 0.59, 0.11]); return [int(round(v)) for v in np.clip(l + (c - l) * (1 - q), 0, 248)]
+
+
+PALIDAS = {"white": .05, "off-white": .09, "cream": .18, "beige": .28, "light yellow": .34, "light grey": .05, "grey": .06}
+
+
+def sin_naranja(c, notas, aire=0.12):
+    """(2 ene) lo mismo del otro lado: unas cortinas crema salían naranjas en dos de tres casas nuevas (47430074, 47895824). Con la ventana detrás, la luz cruza la tela y vuelve, y de la bombilla coge aún más. notas: de qué color dice la foto que son. Si dice sobre todo blanco, crema, beis o gris, no puede tener mucho más color que eso ("aire": lo que pone la bombilla, que se quita luego); si dice dorada, naranja o marrón, se queda"""
+    c = np.array(c, float); s = max(1e-9, sum(notas.values())); p = sum(notas.get(k, 0) for k in PALIDAS) / s
+    if not c[0] >= c[1] >= c[2] or p < 0.5: return [int(v) for v in c]
+    v = (c[0] - c[2]) / max(c[0], 1.0); tope = sum(notas.get(k, 0) * q for k, q in PALIDAS.items()) / max(p * s, 1e-9) + aire
+    if v <= tope: return [int(x) for x in c]
+    f = float(np.clip((p - 0.5) / 0.2, 0, 1)); l = float(c @ [0.3, 0.59, 0.11]); d = c - l; q = tope * l / max(d[0] - d[2] - tope * d[0], 1e-6); q = 1 - f * (1 - min(1.0, q)); return [int(round(x)) for x in np.clip(l + d * q, 0, 246)]
 
 
 def _tono(c):
