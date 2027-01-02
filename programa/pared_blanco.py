@@ -71,6 +71,11 @@ def _bajo(Q):
 def buena(r): return bool(r) and r["fotos"] >= 5 and r["dispersion"] <= 0.30 and max(r["blanco"]) >= 175      # visto en cinco fotos que dicen lo mismo, y con el blanco bien iluminado: contra una ventana, el cerco sale gris y la pared, demasiado clara
 
 
+def sin_apoyo(x, c, otras, fotos=10):
+    """(2 ene) x: lo que dice la única pared bien medida; c: el color que tiene la pintura; otras: las medidas con más dudas. Una pared junto a un blanco azulado de la ventana puso de rosa oscuro una casa crema (45662816), cuando las otras dos, con 14 y 24 fotos, la veían clara → ¿todas las demás quedan más cerca de c que de x?"""
+    l = lambda v: float(np.log(np.asarray(v, float).mean() + 0.02)); O = [l(lineal(r["color"])) for r in otras if r["fotos"] >= fotos]; return len(O) >= 2 and abs(l(x) - l(lineal(c))) > 0.3 and all(abs(o - l(lineal(c))) < abs(o - l(x)) for o in O)
+
+
 def aplicar(t, esc, cams):
     """las paredes de la misma pintura, con lo medido en todas ellas → cuántos colores cambia"""
     J, n = {}, 0
@@ -81,6 +86,7 @@ def aplicar(t, esc, cams):
         if not B: continue
         p = np.array([r["fotos"] / (0.08 + r["dispersion"]) for r in B]); x = np.exp(np.average(np.log(np.maximum(1e-3, lineal([r["color"] for r in B]))), axis=0, weights=p)); d = float(np.abs(np.log((x + 0.02) / (lineal(c) + 0.02))).max())
         if d < 0.18: continue
+        if len(B) == 1 and sin_apoyo(x, c, [r for _, r in V if r and not buena(r)]): t.log(f"pared {list(c)}: una sola da {B[0]['color']} ({B[0]['fotos']} fotos) y las demás salen más parecidas a como está: se queda"); continue
         z = [int(round(v)) for v in srgb(x)]; n += 1
         for w in L: w["color_liso"] = list(z)
         t.log(f"pared {list(c)} → {z}, comparada con lo blanco que tiene al lado: " + "; ".join(f"{k} {r['color']} ({r['fotos']} fotos, ± {r['dispersion']}, blanco {r['blanco']}{'' if buena(r) else ', no cuenta'})" for k, r in V if r))

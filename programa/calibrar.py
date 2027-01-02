@@ -122,7 +122,7 @@ SUYO_TONO = os.environ.get("CAL_SUYO_TONO", "1" if E["render"].get("suyo_tono", 
 
 
 SIN_BLANQUEAR = os.environ.get("CAL_SIN_BLANQUEAR", "1" if E["render"].get("sin_blanquear", False) else "0") == "1"      # (1 ene) un mueble que ya sale en el dibujo tan claro como en la foto no se aclara más: en un cuarto en sombra, el sofá gris de la ventana salía blanco (47334963)
-CLARO_LIBRE = os.environ.get("CAL_CLARO_LIBRE", "1" if E["render"].get("claro_libre", False) else "0") == "1"      # (1 ene) lo claro no pasa por «era gris y la bombilla lo ponía marrón»: esa regla quita toda la luz y el ajuste, un 15 %; un sofá topo salía gris frío (44358222)
+CLARO_LIBRE = os.environ.get("CAL_CLARO_LIBRE", "1" if E["render"].get("claro_libre", True) else "0") == "1"      # (1 ene) lo claro no pasa por «era gris y la bombilla lo ponía marrón»: esa regla quita toda la luz y el ajuste, un 15 %; un sofá topo salía gris frío (44358222)
 RED_COLOR = os.environ.get("CAL_RED", "1" if E["render"].get("red_color", False) else "0") == "1"
 if RED_COLOR: sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "color_ia"))
 NO_APAGA = os.environ.get("CAL_NO_APAGA", "1" if E["render"].get("no_apaga", True) else "0") == "1"      # (31 dic) a un color vivo no se le quita viveza

@@ -4,21 +4,9 @@
   "puntos": true
  },
  {
-  "nombre": "claro_libre",
+  "nombre": "claro_no",
   "env": {
-   "CAL_CLARO_LIBRE": 1
-  }
- },
- {
-  "nombre": "red",
-  "env": {
-   "CAL_RED": 1
-  }
- },
- {
-  "nombre": "sin_tono",
-  "env": {
-   "CAL_MATIZ": "0,0,0,0"
+   "CAL_CLARO_LIBRE": 0
   }
  }
 ]

@@ -48,3 +48,10 @@ def test_la_pared_negra_corta_va_con_la_larga():
     W = [dict(nombre=n, color_liso=[135, 133, 126]) for n in ("n", "s2", "e")]; d.paredes_por_rodapie(W, [dict(pared="n", largo=.96, claro=3.51), dict(pared="s2", largo=.26, claro=8.69)]); W[0].update(color_liso=[50, 54, 58], oscura_de_verdad=True)
     assert p.las_otras_oscuras(T(), dict(paredes=W), ["n"]) == ["s2"] and W[1]["color_liso"] == [50, 54, 58] and W[2]["color_liso"] == [135, 133, 126]
     W = [dict(nombre=n, color_liso=[135, 133, 126]) for n in ("n", "s2")]; d.paredes_por_rodapie(W, [dict(pared="s2", largo=.26, claro=8.69)]); assert p.las_otras_oscuras(T(), dict(paredes=W), []) == [] and W[1]["color_liso"] == [135, 133, 126]
+
+
+def test_una_sola_pared_no_tuerce_la_casa():
+    """(2 ene) 45662816: crema que salía rosa oscuro"""
+    import pared_blanco as p
+    x = p.lineal([174, 140, 113]); c = [226, 217, 203]; o = [dict(color=[246, 246, 246], fotos=14), dict(color=[227, 197, 186], fotos=24)]
+    assert p.sin_apoyo(x, c, o) and not p.sin_apoyo(x, c, o[:1]) and not p.sin_apoyo(x, c, [dict(color=[180, 150, 120], fotos=14), o[0]]) and not p.sin_apoyo(p.lineal([210, 200, 190]), c, o)

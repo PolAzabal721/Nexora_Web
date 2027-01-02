@@ -4,6 +4,11 @@
 - **La clave de las rondas solo la tiene la máquina del chat A.** Por eso 42444474 y 45261598 van en el ensayo de color, que se abre con la de este chat.
 - Meta, orden y normas: `PLAN.md` y el RELEVO de aquí debajo.
 
+## 2 ene 2027 (2:30) · claro_libre, de fábrica; paredes crema que salían rosas
+- **claro_libre encendido**: sube en seis casas y baja en dos menos de un punto; a la vista, sofá crema (48458452) y mantel (42898212), que salían grises o blancos. Para medir sin él, CAL_CLARO_LIBRE=0 (variante `claro_no`).
+- **45662816, crema que salía rosa**: `pared_blanco.aplicar` hacía caso a una sola pared (6 fotos, junto a un blanco azulado) contra otras dos claras (14 y 24 fotos). `sin_apoyo`: si las demás quedan más cerca de como está, se queda. En las otras casas con registro no cambia nada.
+- **Visto sin arreglar**: 48458452, una raya negra cruza las contraventanas; puerta blanca que sale gris; el sofá del salón de al lado, gris. 45662816: nevera blanca que sale de acero.
+
 ## 2 ene 2027 (2:00) · SOLO VÍDEO: distancias como el láser, fotos grandes y trozos unidos por sus puntos
 - **Contra el láser**: 48458452 1,8 % (3,5 cm; 95 % a menos de 10 cm); 40958748 1,9 % (2,9 cm; solo su trozo mayor, 57 de 180 fotos); 42444474 2,6 % (4,0 cm; 165 de 180).
 - **Unir con el modelo no es de fiar con un solo corte**: en 42444474, un trozo a 4,5 m. Ahora `unir.py`: puntos que están en los dos trozos, encaje por consenso, 30 puntos de 3 parejas de fotos, y si hay otro encaje casi igual de bueno (papel repetido) no se une. El modelo queda para cuando no hay nada en común, y con un solo corte casi nunca basta. Inventada, con 16 fotos de pared lisa en medio: 0,2 cm.
